@@ -130,6 +130,18 @@ export default function DeletionRequestModal({
           <p className="text-sm mb-2" style={{ color: "var(--card-text)" }}>
             <strong style={{ color: "var(--heading-text)" }}>{targetLabel}</strong>
           </p>
+
+          {/* Aviso irreversible — siempre visible */}
+          <div className="p-3 rounded-lg flex items-start gap-2 text-xs mb-2 border border-red-500/30 bg-red-500/10">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+            <div className="text-red-400">
+              <p className="font-semibold uppercase tracking-wide">Atención: acción irreversible</p>
+              <p className="mt-0.5">
+                Esta acción <strong>no se podrá revertir</strong>. Una vez confirmada, los datos eliminados no podrán recuperarse.
+              </p>
+            </div>
+          </div>
+
           <div className="p-3 rounded-lg flex items-start gap-2 text-xs" style={{ background: "var(--badge-bg)", color: "var(--muted-text)" }}>
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-corporate-orange" />
             <div>

@@ -408,13 +408,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         onClick={(e) => e.stopPropagation()}
         ref={printAreaRef}
         id="quote-print-area"
-        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] min-h-[1130px] font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] font-sans text-sm mx-auto block quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
       >
 
-        {/* ══ SECCIÓN SUPERIOR — crece para absorber espacio en blanco ══
-            flex-1 hace que este bloque llene todo el espacio disponible
-            antes del bloque inferior, creando el margen dinámico deseado. */}
-        <div className="flex-1 space-y-8 print:space-y-3">
+        {/* ══ SECCIÓN SUPERIOR — flujo natural (sin flex-grow) ══ */}
+        <div className="space-y-8 print:space-y-3">
 
           {/* Encabezado corporativo */}
           <div className="quote-header-row flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 print:pb-2 border-b-2 border-slate-100">
@@ -576,11 +574,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         </div>
         {/* ── fin SECCIÓN SUPERIOR ── */}
 
-        {/* ══ BLOQUE INFERIOR — siempre anclado al fondo de la página ══
-            mt-auto + flex-shrink-0 garantizan que esta sección se posicione
-            en el borde inferior de la hoja, independiente del contenido arriba.
-            La clase `quote-bottom-section` la identifica en handlePrint/handleExportPDF. */}
-        <div className="quote-bottom-section mt-auto flex-shrink-0 space-y-0">
+        {/* ══ BLOQUE INFERIOR — flujo natural debajo del contenido ══ */}
+        <div className="quote-bottom-section mt-6 space-y-0">
 
           {/* Condiciones comerciales + totales */}
           <div className="quote-grid-2 grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 pt-4 print:pt-1 print-avoid-break">
