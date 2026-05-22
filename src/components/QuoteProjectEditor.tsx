@@ -85,10 +85,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
   const [conditions, setConditions] = useState({
     fechaValidez: getEndOfMonth(),
-    plazoEntrega: "Por totalidad",
-    lugarEntrega: "Sucursal Vicuña Mackenna",
-    garantia: "3 años o 100.000 km",
-    comentario: "Valores sujetos a evaluación crediticia.",
+    plazoEntrega: "Por definir",
+    lugarEntrega: "Sucursal Flota Professional",
+    garantia: "Por definir",
+    comentario: "Valores solo disponibles hasta el último día hábil del mes en curso.",
     bonoFinanciamiento: 0,
   });
 
@@ -426,18 +426,18 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                   <Car className="w-5 h-5 text-corporate-orange" />
                   Vehículos del Proyecto
                 </h3>
-                {!isBlocked && (
-                  <button onClick={handleAddVehicle}
-                    className="px-3 py-1.5 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
-                    <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Línea
-                  </button>
-                )}
               </div>
 
               {vehicles.length === 0 ? (
                 <div className="border-2 border-dashed border-dark-border rounded-2xl p-8 text-center text-slate-500">
                   <Car className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm">Sin vehículos en el proyecto. Haz clic en "Agregar Línea" para incluir vehículos a esta cotización.</p>
+                  <p className="text-sm mb-4">Sin vehículos en el proyecto. Haz clic en "Agregar Línea" para incluir vehículos a esta cotización.</p>
+                  {!isBlocked && (
+                    <button onClick={handleAddVehicle}
+                      className="mx-auto px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
+                      <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Línea
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -535,6 +535,14 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                       </div>
                     </div>
                   ))}
+                  {!isBlocked && (
+                    <div className="flex justify-center pt-2">
+                      <button onClick={handleAddVehicle}
+                        className="px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
+                        <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Línea
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -546,18 +554,18 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                   <Wrench className="w-5 h-5 text-corporate-orange" />
                   Accesorios, Mantenciones y Documentos
                 </h3>
-                {!isBlocked && (
-                  <button onClick={handleAddAccessory}
-                    className="px-3 py-1.5 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
-                    <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Ítem
-                  </button>
-                )}
               </div>
 
               {accessories.length === 0 ? (
                 <div className="border-2 border-dashed border-dark-border rounded-2xl p-8 text-center text-slate-500">
                   <Wrench className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm">Sin ítems adicionales. Haz clic en "Agregar Ítem" para incluir accesorios, mantenciones, documentos u otros cargos.</p>
+                  <p className="text-sm mb-4">Sin ítems adicionales. Haz clic en "Agregar Ítem" para incluir accesorios, mantenciones, documentos u otros cargos.</p>
+                  {!isBlocked && (
+                    <button onClick={handleAddAccessory}
+                      className="mx-auto px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
+                      <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Ítem
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -587,6 +595,14 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                       )}
                     </div>
                   ))}
+                  {!isBlocked && (
+                    <div className="flex justify-center pt-2">
+                      <button onClick={handleAddAccessory}
+                        className="px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
+                        <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Ítem
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

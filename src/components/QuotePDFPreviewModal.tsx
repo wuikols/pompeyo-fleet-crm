@@ -169,7 +169,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   };
 
   // ─────────────────────────────────────────────────────────────
-  // EXPORTAR PDF — html2canvas + jsPDF
+  // EXPORTAR PDF — paginación inteligente por filas y secciones
   // ─────────────────────────────────────────────────────────────
   const handleExportPDF = async () => {
     const printArea = printAreaRef.current;
@@ -178,54 +178,60 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     const container = document.createElement("div");
     container.style.cssText =
-      "position:fixed;top:-10000px;left:0;width:820px;background:white;overflow:visible;";
+      "position:fixed;top:-20000px;left:0;width:820px;background:white;overflow:visible;z-index:-1;";
 
     const clone = printArea.cloneNode(true) as HTMLElement;
-    // Flex column con la misma altura mínima de pantalla para que el pie quede abajo
+    // Flujo natural (sin flex-grow). El bottom va al final del contenido,
+    // y como el slicer respeta saltos por fila/sección, las firmas siempre
+    // terminan en la última hoja.
     clone.style.cssText =
-      "display:flex;flex-direction:column;min-height:1130px;" +
-      "width:820px;max-width:820px;padding:24px;margin:0;" +
-      "border:none;box-shadow:none;border-radius:0;background:white;";
+      "display:block;width:820px;max-width:820px;padding:32px;margin:0;" +
+      "border:none;box-shadow:none;border-radius:0;background:white;" +
+      "font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;box-sizing:border-box;";
 
     const fix = (sel: string, css: string) => {
       const el = clone.querySelector<HTMLElement>(sel);
       if (el) el.style.cssText = css;
     };
 
-    // Sección superior: crece para empujar el pie hacia abajo
+    // Anular el flex-grow que apuntaba el bottom a fondo de pantalla
     const topSection = clone.querySelector<HTMLElement>(".space-y-8");
-    if (topSection) topSection.style.setProperty("flex", "1 1 auto");
-
-    // Bloque inferior: anclado al fondo
+    if (topSection) {
+      topSection.style.setProperty("flex", "none");
+      topSection.style.setProperty("display", "block");
+    }
     const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
     if (bottomSection) {
-      bottomSection.style.setProperty("margin-top", "auto");
+      bottomSection.style.setProperty("margin-top", "24px");
       bottomSection.style.setProperty("flex-shrink", "0");
     }
 
-    fix(".quote-header-row", "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;border-bottom:2px solid #f1f5f9;");
-    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;");
+    fix(".quote-header-row", "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:16px;border-bottom:2px solid #f1f5f9;");
+    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;margin-bottom:16px;");
     fix(".quote-grid-2", "display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding-top:12px;");
 
     container.appendChild(clone);
     document.body.appendChild(container);
 
     try {
+      // Esperar imágenes (logo, QR svg ya inline)
       await new Promise<void>((resolve) => {
         const imgs = Array.from(container.querySelectorAll("img"));
-        if (imgs.every((i) => i.complete)) { resolve(); return; }
+        if (imgs.length === 0) { resolve(); return; }
+        if (imgs.every((i) => (i as HTMLImageElement).complete)) { resolve(); return; }
         let loaded = 0;
         imgs.forEach((img) => {
           img.onload = img.onerror = () => { if (++loaded >= imgs.length) resolve(); };
         });
-        setTimeout(resolve, 1500);
+        setTimeout(resolve, 2000);
       });
 
       const html2canvas = (await import("html2canvas")).default;
       const { jsPDF }   = await import("jspdf");
 
+      const scale = 2;
       const canvas = await html2canvas(container, {
-        scale: 2,
+        scale,
         useCORS: true,
         allowTaint: true,
         backgroundColor: "#ffffff",
@@ -234,24 +240,65 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         windowWidth: 820,
       });
 
-      const margin   = 5;
-      const pdf      = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW    = pdf.internal.pageSize.getWidth();
-      const pageH    = pdf.internal.pageSize.getHeight();
-      const contentW = pageW - margin * 2;
-      const contentH = pageH - margin * 2;
-      const imgH     = (canvas.height * contentW) / canvas.width;
-      const imgData  = canvas.toDataURL("image/png");
+      // Detectar puntos de quiebre seguros: cada <tr>, bloques quote-grid-2 y firmas
+      const containerRect = container.getBoundingClientRect();
+      const breakSet = new Set<number>([0]);
+      container.querySelectorAll<HTMLElement>("tr, .quote-grid-2, .quote-bottom-section > div").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        // Tomamos el TOP como punto de quiebre (corte ANTES de la fila)
+        breakSet.add(Math.round((r.top - containerRect.top) * scale));
+      });
+      breakSet.add(canvas.height);
+      const breakYs = Array.from(breakSet).sort((a, b) => a - b);
 
-      const totalPages = Math.ceil(imgH / contentH);
-      for (let i = 0; i < totalPages; i++) {
-        if (i > 0) pdf.addPage();
-        pdf.addImage(imgData, "PNG", margin, margin - i * contentH, contentW, imgH);
+      const pdf       = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const margin    = 8;
+      const pageW     = pdf.internal.pageSize.getWidth();
+      const pageH     = pdf.internal.pageSize.getHeight();
+      const contentW  = pageW - margin * 2;
+      const contentH  = pageH - margin * 2;
+      const pxPerMm   = canvas.width / contentW;
+      const pageHpx   = contentH * pxPerMm;
+
+      let pageStart = 0;
+      let pageIdx   = 0;
+      const safety  = 50; // px de aire al final de página
+      while (pageStart < canvas.height - 1) {
+        const target = pageStart + pageHpx - safety;
+        let pageEnd  = canvas.height;
+        // Mejor punto de corte ≤ target y > pageStart
+        for (let i = breakYs.length - 1; i >= 0; i--) {
+          if (breakYs[i] > pageStart + 100 && breakYs[i] <= target) {
+            pageEnd = breakYs[i];
+            break;
+          }
+        }
+        // Si no hay quiebre dentro del target, corte duro (fila gigante)
+        if (pageEnd === canvas.height && canvas.height - pageStart > pageHpx) {
+          pageEnd = pageStart + Math.floor(pageHpx);
+        }
+
+        const sliceH = pageEnd - pageStart;
+        const slice  = document.createElement("canvas");
+        slice.width  = canvas.width;
+        slice.height = sliceH;
+        const ctx    = slice.getContext("2d")!;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, slice.width, slice.height);
+        ctx.drawImage(canvas, 0, -pageStart);
+        const imgData = slice.toDataURL("image/png");
+        const imgHmm  = sliceH / pxPerMm;
+
+        if (pageIdx > 0) pdf.addPage();
+        pdf.addImage(imgData, "PNG", margin, margin, contentW, imgHmm);
+        pageIdx++;
+        pageStart = pageEnd;
       }
 
       pdf.save(`cotizacion-${quote.id}.pdf`);
     } catch (err) {
       console.error("Error generando PDF:", err);
+      alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       if (document.body.contains(container)) document.body.removeChild(container);
       setExportingPDF(false);

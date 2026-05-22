@@ -139,9 +139,16 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     setIsQuoteEditorOpen(true);
   };
 
-  // Cargar proyectos reales desde /api/quote-projects al montar
+  // Cargar proyectos reales desde /api/quote-projects al montar + polling cada 20s
   useEffect(() => {
     fetchProjects();
+    const interval = setInterval(fetchProjects, 20000);
+    const onFocus = () => fetchProjects();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [id]);
 
   // Backfill one-time: las interacciones de este cliente que estaban en localStorage
