@@ -1,0 +1,238 @@
+{
+  "generatedAt": "2026-05-22T18:34:17.023Z",
+  "users": [
+    {
+      "id": "u3",
+      "rut": "17.644.160-7",
+      "name": "Maykol Ardiles  Ávalos",
+      "email": "maykol.ardiles@pompeyo.cl",
+      "password": "Pompeyo2026",
+      "phone": "+56 9 8900 8619",
+      "costCenter": "Flotas",
+      "branch": "Flotas Professional",
+      "position": "Administrador IT",
+      "role": "Administrador",
+      "status": "Activo",
+      "canReassignPortfolios": false,
+      "canApproveDeletions": false,
+      "canExportData": false,
+      "canManageUsers": false,
+      "createdAt": "2026-05-20T18:11:10.662Z",
+      "updatedAt": "2026-05-21T22:48:14.957Z"
+    },
+    {
+      "id": "3d44774c-9192-42cd-97e5-26da95e6e85e",
+      "rut": "14.169.266-6",
+      "name": "Felipe Gallardo Sepúlveda",
+      "email": "felipe.gallardo@pompeyo.cl",
+      "password": "123123",
+      "phone": "+56 9 5189 9919",
+      "costCenter": "Flotas",
+      "branch": "Flotas Professional",
+      "position": "Key Account Manager",
+      "role": "Vendedor",
+      "status": "Activo",
+      "canReassignPortfolios": false,
+      "canApproveDeletions": false,
+      "canExportData": false,
+      "canManageUsers": false,
+      "createdAt": "2026-05-22T13:18:41.180Z",
+      "updatedAt": "2026-05-22T13:18:41.180Z"
+    },
+    {
+      "id": "6c90469f-a3a2-4aa6-896d-9faea56de337",
+      "rut": "12.581.196-5",
+      "name": "Manuel Urzúa Hernández",
+      "email": "manuel.urzua@pompeyo.cl",
+      "password": "123123",
+      "phone": "+56 9 4071 7748",
+      "costCenter": "Flotas",
+      "branch": "Flotas Professional",
+      "position": "Gerente B2B",
+      "role": "Jefatura",
+      "status": "Activo",
+      "canReassignPortfolios": true,
+      "canApproveDeletions": true,
+      "canExportData": true,
+      "canManageUsers": true,
+      "createdAt": "2026-05-22T13:54:41.029Z",
+      "updatedAt": "2026-05-22T17:02:58.293Z"
+    }
+  ],
+  "dropdownOptions": [
+    {
+      "id": "d2da5dae-bff6-4f03-b7cf-ac5bbf0e2576",
+      "type": "branch",
+      "value": "Casa Matriz"
+    },
+    {
+      "id": "80962e59-e19a-42ae-bf17-08e91dbace93",
+      "type": "branch",
+      "value": "Flotas Professional"
+    },
+    {
+      "id": "31383f4a-dbcf-4b4c-ba2c-068e45653f6c",
+      "type": "costCenter",
+      "value": "Flotas"
+    },
+    {
+      "id": "79f7a080-d6ab-4a87-8ae9-2526fd084b90",
+      "type": "position",
+      "value": "Administrador IT"
+    },
+    {
+      "id": "c98147a0-22d8-404d-8e28-48cf04691cc8",
+      "type": "position",
+      "value": "Ejecutiva Comercial"
+    },
+    {
+      "id": "a17a9f42-ec41-41e6-9423-9ffa40194175",
+      "type": "position",
+      "value": "Gerente B2B"
+    },
+    {
+      "id": "d7b1b337-10cf-49b6-9c58-9c41eff88b85",
+      "type": "position",
+      "value": "Key Account Manager"
+    },
+    {
+      "id": "31d77f1c-0e03-43bd-9186-0512c4460f40",
+      "type": "position",
+      "value": "Supervisora Flotas"
+    },
+    {
+      "id": "abb144d4-453c-4f1a-87ff-33f746fbdd5c",
+      "type": "role",
+      "value": "Administrador"
+    },
+    {
+      "id": "d5619397-7df9-4285-994f-b3d430a7b743",
+      "type": "role",
+      "value": "Jefatura"
+    },
+    {
+      "id": "72981539-cd8b-4ff8-b44a-4bf74c246742",
+      "type": "role",
+      "value": "Vendedor"
+    }
+  ],
+  "portfolios": [
+    {
+      "id": "3207c38c-e74f-4095-a6fa-8e2e9df4d8b4",
+      "name": "Q1",
+      "region": "Metropolitana",
+      "ownerId": "u3",
+      "targetRevenue": 0,
+      "createdAt": "2026-05-22T01:22:53.736Z",
+      "updatedAt": "2026-05-22T01:27:27.122Z"
+    },
+    {
+      "id": "17bf63de-d7b8-4fbe-90e0-6b03c7243adc",
+      "name": "Q2",
+      "region": "Metropolitana",
+      "ownerId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
+      "targetRevenue": 0,
+      "createdAt": "2026-05-22T01:23:19.739Z",
+      "updatedAt": "2026-05-22T13:19:46.518Z"
+    },
+    {
+      "id": "e86c412a-3e68-46e6-82cc-2fa5c3c12278",
+      "name": "Q3",
+      "region": "Metropolitana",
+      "ownerId": "u3",
+      "targetRevenue": 0,
+      "createdAt": "2026-05-22T01:23:30.265Z",
+      "updatedAt": "2026-05-22T13:19:58.774Z"
+    },
+    {
+      "id": "b799190f-a9e4-4cb7-8147-54ab0c0db9c1",
+      "name": "Q4",
+      "region": "Metropolitana",
+      "ownerId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
+      "targetRevenue": 0,
+      "createdAt": "2026-05-22T01:23:39.782Z",
+      "updatedAt": "2026-05-22T13:19:52.202Z"
+    }
+  ],
+  "clients": [
+    {
+      "id": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+      "rut": "96.927.260-1",
+      "name": "Lugamed S.A",
+      "industry": "Salud",
+      "size": "Pequeña",
+      "fleetSize": "Tramo 1 (1–5)",
+      "vehicles": 1,
+      "region": "Región Metropolitana de Santiago",
+      "provincia": "Santiago",
+      "comuna": "La Reina",
+      "address": "Mateo de Toro y Zambrano 3344",
+      "secondaryAddress": null,
+      "status": "Activo",
+      "portfolio": "Q2",
+      "lastContact": "Hoy",
+      "fleetRenewalMonths": 48,
+      "creatorId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
+      "createdAt": "2026-05-22T14:12:33.935Z",
+      "updatedAt": "2026-05-22T14:34:59.933Z",
+      "contacts": [
+        {
+          "id": "c6098ba7-1085-4379-9f9e-bd873f0dbe15",
+          "name": "Alejandra Gallardo",
+          "email": "agallardo@lugamed.cl",
+          "phone": "+56 9 9979 0691",
+          "role": "Gerente",
+          "isPrimary": true,
+          "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+          "createdAt": "2026-05-22T14:12:33.935Z",
+          "updatedAt": "2026-05-22T14:12:33.935Z"
+        },
+        {
+          "id": "852f02ba-1f57-4b93-a12f-d5c8cea69dac",
+          "name": "Luis Gallardo",
+          "email": "lgallardo@lugamed.cl",
+          "phone": "+56 9 9863 4614",
+          "role": "Gerente",
+          "isPrimary": false,
+          "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+          "createdAt": "2026-05-22T14:12:33.935Z",
+          "updatedAt": "2026-05-22T14:12:33.935Z"
+        }
+      ]
+    }
+  ],
+  "opportunities": [
+    {
+      "id": "c942bd78-0dbc-40b5-8bc4-09b672fb7ae2",
+      "amount": 0,
+      "probability": 60,
+      "date": "22 may 2026",
+      "contact": null,
+      "description": null,
+      "companyName": null,
+      "stage": "COTIZACION_ENVIADA",
+      "createdAt": "2026-05-22T14:21:59.664Z",
+      "updatedAt": "2026-05-22T16:40:45.809Z",
+      "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+      "assigneeId": null
+    }
+  ],
+  "quoteProjects": [
+    {
+      "id": "6698d3d4-50b2-43f8-bdca-3616c8dc84c0",
+      "folio": "BORRADOR-1779468045655",
+      "name": "ksjdbklsjfnk",
+      "status": "borrador",
+      "statusLabel": "Borrador",
+      "date": "22-05-2026",
+      "dateISO": "2026-05-22T16:40:45.658Z",
+      "vehicleCount": 0,
+      "amount": 0,
+      "projectData": "{\"id\":\"PRJ-MPH5BYGY\",\"name\":\"ksjdbklsjfnk\",\"status\":\"borrador\",\"statusLabel\":\"Borrador\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T16:40:49.474Z\",\"vehicleCount\":0,\"amount\":0,\"vehicles\":[],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por totalidad\",\"lugarEntrega\":\"Sucursal Vicuña Mackenna\",\"garantia\":\"3 años o 100.000 km\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0}}",
+      "createdAt": "2026-05-22T16:40:45.658Z",
+      "updatedAt": "2026-05-22T16:40:45.658Z",
+      "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5"
+    }
+  ],
+  "activities": []
+}

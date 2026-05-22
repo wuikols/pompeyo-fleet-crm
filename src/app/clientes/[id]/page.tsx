@@ -1,0 +1,1861 @@
+"use client";
+
+import {
+  Building2, MapPin, Briefcase, Car, Mail, Phone, User, Edit2, Trash2, ArrowLeft,
+  Clock, Lock, Calendar, MessageSquare, ShoppingBag, Plus, Globe, Hash, Users, X,
+  Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
+  CheckSquare, Printer,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useRef, useEffect, use } from "react";
+import NewClientModal from "@/components/NewClientModal";
+import DeletionRequestModal from "@/components/DeletionRequestModal";
+import QuoteProjectEditor from "@/components/QuoteProjectEditor";
+import { VehicleSelector, type VehicleSelection } from "@/components/VehicleSelector";
+import { useAuth } from "@/context/AuthContext";
+import OrdenCompraTab from "@/components/OrdenCompraTab";
+import NotaVentaTab from "@/components/NotaVentaTab";
+import MinutasTab from "@/components/MinutasTab";
+import ProjectNameModal from "@/components/ProjectNameModal";
+import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+
+function getTramo(vehicles: number): string {
+  if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
+  if (vehicles >= 6) return "Tramo 2";
+  if (vehicles >= 1) return "Tramo 1";
+  return "Sin especificar";
+}
+
+export default function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const { user } = useAuth();
+  // Estado inicial vacío — los datos reales se cargan desde la BD vía useEffect.
+  // Las arrays vacías evitan mostrar datos ficticios mientras se carga.
+  const mockClient = {
+    id: id,
+    rut: "",
+    name: "Cargando...",
+    industry: "",
+    size: "",
+    fleetSize: "",
+    vehiclesCount: 0,
+    region: "",
+    provincia: "",
+    comuna: "",
+    address: "",
+    portfolio: "Sin asignar",
+    status: "Activo",
+    fleetRenewalMonths: null as number | null,
+    lastPurchaseDate: null as string | null,
+    contacts: [] as any[],
+    recentQuotes: [] as any[],
+    recentProjects: [] as any[],
+    tasks: [] as any[],
+    assignedSeller: null as { name: string; email: string; phone: string } | null,
+    purchases: [] as any[],
+    omnicalHistory: [] as any[],
+    schedule: [] as any[],
+    createdAt: null as string | null,
+  };
+
+  const minutaInitial = {
+    motivo: "",
+    fecha: new Date().toISOString().split("T")[0],
+    horaInicio: "",
+    horaFin: "",
+    modalidad: "Presencial",
+    participantesPompeyo: [user?.name ?? "Vendedor Asignado"],
+    participantesCliente: [] as number[],
+    participantesExternos: [] as string[],
+    resumen: "",
+    vehiculos: [] as { tipo: string; marca: string; modelo: string; version: string; anio: number; cantidad: number; precioRef: number; notas: string }[],
+    acuerdos: [] as { acuerdo: string; responsable: string; fechaLimite: string }[],
+    proximosPasos: "",
+    observaciones: "",
+  };
+
+  const [activeTab, setActiveTab] = useState("datos_basicos");
+  const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "minutas" | "orden_compra" | "nota_venta" | "compras">("cotizaciones");
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+  const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos">("empresa");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [contacts, setContacts] = useState(mockClient.contacts);
+  const [showAddContact, setShowAddContact] = useState(false);
+  const [editingContactId, setEditingContactId] = useState<number | null>(null);
+  const [newContact, setNewContact] = useState({ name: "", role: "", email: "", phone: "", isPrimary: false });
+  const [deleteContactId, setDeleteContactId] = useState<number | null>(null);
+
+  // Estados para Modal de Nombre de Proyecto y Compra Parcial
+  const [isProjectNameModalOpen, setIsProjectNameModalOpen] = useState(false);
+  const [projectNameForNewQuote, setProjectNameForNewQuote] = useState("");
+  const [isPartialPurchaseModalOpen, setIsPartialPurchaseModalOpen] = useState(false);
+  const [selectedQuoteIdForPurchase, setSelectedQuoteIdForPurchase] = useState<string | null>(null);
+
+  // Proyectos / cotizaciones del cliente — se cargan desde la BD (no mock).
+  const [savedProjects, setSavedProjects] = useState<any[]>([]);
+
+  // Helper para recargar proyectos
+  const fetchProjects = () => {
+    if (!id) return;
+    fetch(`/api/quote-projects?clientId=${id}`)
+      .then((r) => r.ok ? r.json() : [])
+      .then((data: any[]) => {
+        // Mapear los QuoteProject de la BD al formato que usa la ficha
+        const mapped = (Array.isArray(data) ? data : []).map((q: any) => {
+          let isBlocked = false;
+          try {
+            const parsed = typeof q.projectData === "string" ? JSON.parse(q.projectData) : (q.projectData || {});
+            isBlocked = !!parsed.isBlocked;
+          } catch {}
+          return {
+            id: q.id,
+            folio: q.folio,
+            name: q.name,
+            vehicleCount: q.vehicleCount,
+            amount: q.amount,
+            status: q.status,
+            statusLabel: q.statusLabel,
+            date: q.date,
+            dateISO: q.dateISO,
+            projectData: typeof q.projectData === "string" ? q.projectData : JSON.stringify(q.projectData || {}),
+            isBlocked,
+          };
+        });
+        setSavedProjects(mapped);
+      })
+      .catch(() => {});
+  };
+
+  const handleConfirmProjectName = (projectName: string) => {
+    setProjectNameForNewQuote(projectName);
+    setIsProjectNameModalOpen(false);
+    setIsQuoteEditorOpen(true);
+  };
+
+  // Cargar proyectos reales desde /api/quote-projects al montar
+  useEffect(() => {
+    fetchProjects();
+  }, [id]);
+
+  // Backfill one-time: las interacciones de este cliente que estaban en localStorage
+  // (registradas antes de migrar a la BD) se suben a /api/activities. Idempotente
+  // gracias a la marca `crm_interactions_migrated_${id}` en localStorage.
+  useEffect(() => {
+    if (!id || !user?.id) return;
+    if (typeof window === "undefined") return;
+    const flagKey = `crm_interactions_migrated_${id}`;
+    if (localStorage.getItem(flagKey) === "v1") return;
+    const stored = localStorage.getItem(`crm_interactions_${id}`);
+    if (!stored) { localStorage.setItem(flagKey, "v1"); return; }
+    let parsed: any[] = [];
+    try { parsed = JSON.parse(stored); } catch { localStorage.setItem(flagKey, "v1"); return; }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(flagKey, "v1"); return;
+    }
+    // Parsea fechas en formato es-CL tipo "21 may 2026, 14:30"
+    const monthMap: Record<string, number> = {
+      ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5,
+      jul: 6, ago: 7, sep: 8, sept: 8, oct: 9, nov: 10, dic: 11,
+    };
+    const parseEsClDate = (str: string): Date | null => {
+      if (!str || typeof str !== "string") return null;
+      const native = new Date(str);
+      if (!isNaN(native.getTime())) return native;
+      const cleaned = str.replace(/,/g, " ").replace(/\./g, "").replace(/\s+/g, " ").trim();
+      const parts = cleaned.split(" ");
+      if (parts.length < 3) return null;
+      const day = parseInt(parts[0], 10);
+      const month = monthMap[parts[1].toLowerCase()];
+      const year = parseInt(parts[2], 10);
+      let hours = 12, minutes = 0;
+      const timePart = parts[3];
+      if (timePart && /^\d{1,2}:\d{2}$/.test(timePart)) {
+        const [h, m] = timePart.split(":").map(Number);
+        hours = h; minutes = m;
+      }
+      if (isNaN(day) || month === undefined || isNaN(year)) return null;
+      return new Date(year, month, day, hours, minutes, 0);
+    };
+
+    (async () => {
+      for (const it of parsed) {
+        // Cada entrada vieja tiene id numérico (Date.now). Si ya es un UUID de la BD,
+        // significa que vino del API y no necesita migrar.
+        if (typeof it.id === "string" && it.id.length > 20) continue;
+        const parsedDate = parseEsClDate(it.date);
+        try {
+          await fetch("/api/activities", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              clientId: id,
+              userId: user.id,
+              type: it.type || "Nota",
+              description: it.description || "",
+              date: (parsedDate ?? new Date()).toISOString(),
+            }),
+          });
+        } catch { /* swallow — best-effort */ }
+      }
+      localStorage.setItem(flagKey, "v1");
+    })();
+  }, [id, user?.id]);
+
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = useState("todos");
+  const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
+
+  const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "cambios">("interacciones");
+  const [showNewInteraction, setShowNewInteraction] = useState(false);
+  const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
+  
+  const [interactions, setInteractions] = useState<any[]>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem(`crm_interactions_${id}`);
+      if (stored) {
+        try { return JSON.parse(stored); } catch { return []; }
+      }
+    }
+    return mockClient.omnicalHistory;
+  });
+  
+  const [filterHistorialType, setFilterHistorialType] = useState("todos");
+  const [filterHistorialDate, setFilterHistorialDate] = useState("");
+  const [changeLogs, setChangeLogs] = useState<any[]>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem(`crm_changelog_${id}`);
+      if (stored) {
+        try { return JSON.parse(stored); } catch { return []; }
+      }
+    }
+    return [];
+  });
+
+  const addChangeLog = (action: string) => {
+    const now = new Date();
+    const date = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    setChangeLogs(prev => {
+      const updated = [{ id: Date.now(), action, user: user?.name ?? "Usuario", date }, ...prev];
+      try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+  };
+
+  // Calendar / Agendamiento state
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [showAgendamientoModal, setShowAgendamientoModal] = useState(false);
+  
+  const [scheduleItems, setScheduleItems] = useState<any[]>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem(`crm_agenda_${id}`);
+      if (stored) {
+        try { return JSON.parse(stored); } catch { return []; }
+      }
+    }
+    return mockClient.schedule;
+  });
+  
+  const [newEvent, setNewEvent] = useState({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
+
+  const [minuta, setMinuta] = useState<any>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem(`crm_minutas_${id}`);
+      if (stored) {
+        try { return JSON.parse(stored); } catch { return minutaInitial; }
+      }
+    }
+    return minutaInitial;
+  });
+  const [showMinutaPreview, setShowMinutaPreview] = useState(false);
+  const [minutaSaved, setMinutaSaved] = useState(false);
+  const minutaPreviewRef = useRef<HTMLDivElement>(null);
+
+  const [clientData, setClientData] = useState<any>(mockClient);
+
+  // Motor reactivo de oportunidades (Triggers)
+  const triggerOpportunityUpdate = async (
+    projectsList = savedProjects,
+    currentMinuta = minuta,
+    currentInteractions = interactions,
+    currentSchedule = scheduleItems
+  ) => {
+    try {
+      const res = await fetch("/api/opportunities");
+      if (!res.ok) return;
+      const opportunities = await res.json();
+      
+      const activeOpp = opportunities.find((opp: any) => opp.clientId === id && opp.stage !== "FRACASADO");
+      if (!activeOpp) return;
+
+      let newStage = activeOpp.stage;
+      let newProbability = activeOpp.probability;
+      let newAmount = activeOpp.amount;
+
+      const activeProjects = projectsList.filter((p: any) => p.status !== "rechazada");
+      const totalProjectAmount = activeProjects.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
+
+      const hasApprovedProject = projectsList.some((p: any) => p.status === "aprobada");
+      const hasNegociacionOrMinuta = projectsList.some((p: any) => p.status === "negociacion") || (currentMinuta && currentMinuta.motivo);
+      const hasAnyProject = projectsList.length > 0;
+      const hasAnyInteractionOrEvent = currentInteractions.length > 0 || currentSchedule.length > 0;
+
+      if (hasApprovedProject) {
+        newStage = "ORDEN_COMPRA";
+        newProbability = 100;
+        if (totalProjectAmount > 0) newAmount = totalProjectAmount;
+      } else if (hasNegociacionOrMinuta) {
+        newStage = "NEGOCIACION";
+        newProbability = 80;
+        if (totalProjectAmount > 0) newAmount = totalProjectAmount;
+      } else if (hasAnyProject) {
+        newStage = "COTIZACION_ENVIADA";
+        newProbability = 60;
+        if (totalProjectAmount > 0) newAmount = totalProjectAmount;
+      } else if (hasAnyInteractionOrEvent) {
+        newStage = "REUNION_REALIZADA";
+        newProbability = 30;
+      }
+
+      if (newStage !== activeOpp.stage || newProbability !== activeOpp.probability || newAmount !== activeOpp.amount) {
+        await fetch(`/api/opportunities/${activeOpp.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stage: newStage,
+            probability: newProbability,
+            amount: newAmount,
+          }),
+        });
+      }
+    } catch (e) {
+      console.error("Error al actualizar la oportunidad automáticamente:", e);
+    }
+  };
+
+  useEffect(() => {
+    fetch(`/api/clients/${id}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) return;
+        setClientData((prev: any) => ({
+          ...prev,
+          ...data,
+          vehiclesCount: data.vehicles ?? 0,
+        }));
+        if (data.contacts?.length) setContacts(data.contacts);
+
+        // Generar changelog inicial si está vacío y hay datos reales
+        const existing = localStorage.getItem(`crm_changelog_${id}`);
+        if (!existing || existing === "[]") {
+          const createdAt = data.createdAt ? new Date(data.createdAt) : new Date();
+          const fmtDate = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+          const baseStr = fmtDate(createdAt);
+          const entries: any[] = [];
+          let seq = createdAt.getTime();
+          const push = (action: string, offset = 0) => {
+            entries.push({ id: seq++, action, user: "Sistema", date: offset === 0 ? baseStr : fmtDate(new Date(createdAt.getTime() + offset)) });
+          };
+          push("Se creó la ficha del cliente");
+          if (data.rut) push(`Se registró RUT: ${data.rut}`, 1000);
+          if (data.industry && data.industry !== "Sin especificar") push(`Se registró rubro: ${data.industry}`, 2000);
+          if (data.region) push(`Se registró ubicación: ${[data.region, data.provincia, data.comuna].filter(Boolean).join(" / ")}`, 3000);
+          if (data.address) push(`Se registró dirección: ${data.address}`, 4000);
+          if (data.fleetRenewalMonths) push(`Se registró renovación de flota: cada ${data.fleetRenewalMonths} meses`, 5000);
+          (data.contacts ?? []).forEach((c: any, idx: number) => {
+            push(`Se agregó contacto: ${c.name}${c.role ? ` (${c.role})` : ""}`, 6000 + idx * 1000);
+          });
+          // Las entradas se guardan en orden cronológico inverso (más reciente primero)
+          const ordered = entries.reverse();
+          setChangeLogs(ordered);
+          try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(ordered)); } catch {}
+        }
+
+        // Trackear cambios al RUT
+        const prevRut = localStorage.getItem(`crm_last_rut_${id}`);
+        if (prevRut && data.rut && prevRut !== data.rut) {
+          const now = new Date();
+          const dateStr = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+          setChangeLogs(prev => {
+            const updated = [{ id: Date.now(), action: `Se modificó RUT: ${prevRut} → ${data.rut}`, user: "Sistema", date: dateStr }, ...prev];
+            try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(updated)); } catch {}
+            return updated;
+          });
+        }
+        if (data.rut) localStorage.setItem(`crm_last_rut_${id}`, data.rut);
+
+        // Asignación inicial al ejecutivo + actividades como interacciones
+        fetch(`/api/opportunities`)
+          .then(r => r.ok ? r.json() : [])
+          .then((opps: any[]) => {
+            const clientOpps = opps.filter((o: any) => o.clientId === id);
+            // Vendedor asignado: prioridad
+            //  1. data.creator desde la BD (usuario que creó la empresa) — visible para todos los usuarios
+            //  2. localStorage `crm_creator_${id}` (fallback para clientes creados antes de persistir en BD)
+            //  3. assignee de la primera oportunidad con ejecutivo
+            let assignedFromCreator = false;
+            if (data.creator?.name) {
+              setClientData((prev: any) => ({
+                ...prev,
+                assignedSeller: {
+                  name: data.creator.name,
+                  email: data.creator.email ?? "",
+                  phone: data.creator.phone ?? "",
+                },
+              }));
+              assignedFromCreator = true;
+            }
+            if (!assignedFromCreator) {
+              try {
+                const creatorRaw = localStorage.getItem(`crm_creator_${id}`);
+                if (creatorRaw) {
+                  const creator = JSON.parse(creatorRaw);
+                  if (creator?.name) {
+                    setClientData((prev: any) => ({
+                      ...prev,
+                      assignedSeller: {
+                        name: creator.name,
+                        email: creator.email ?? "",
+                        phone: creator.phone ?? "",
+                      },
+                    }));
+                    assignedFromCreator = true;
+                  }
+                }
+              } catch {}
+            }
+            if (!assignedFromCreator) {
+              const opp = clientOpps.find((o: any) => o.assignee);
+              if (opp?.assignee) {
+                setClientData((prev: any) => ({
+                  ...prev,
+                  assignedSeller: { name: opp.assignee.name, email: opp.assignee.email ?? "", phone: opp.assignee.phone ?? "" },
+                }));
+              }
+            }
+            // Cargar actividades de la BD como interacciones
+            const dbActivities = clientOpps.flatMap((o: any) =>
+              (o.activities ?? []).map((a: any) => ({
+                id: `act-${a.id}`,
+                type: a.type,
+                date: new Date(a.date).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+                description: a.description,
+                user: a.user?.name ?? "Sistema",
+              }))
+            );
+            if (dbActivities.length > 0) {
+              setInteractions(prev => {
+                // Mantener interacciones de localStorage que no son de la BD, agregar las de la BD
+                const existingActIds = new Set(dbActivities.map(a => a.id));
+                const merged = [...dbActivities, ...prev.filter((p: any) => !existingActIds.has(p.id))];
+                try { localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(merged)); } catch {}
+                return merged;
+              });
+            }
+          })
+          .catch(() => {});
+      })
+      .catch(console.error);
+  }, [id]);
+
+  const handleSaveProject = async (project: any) => {
+    // Detectar si es nuevo: si tiene un uuid (id existente en BD) y está en savedProjects, es update
+    const existing = savedProjects.find(p => p.id === project.id);
+    const isNew = !existing;
+
+    try {
+      if (isNew) {
+        // Crear via POST
+        const res = await fetch(`/api/quote-projects`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: project.name,
+            status: project.status || "borrador",
+            statusLabel: project.statusLabel,
+            vehicleCount: project.vehicleCount,
+            amount: project.amount,
+            date: project.date,
+            dateISO: project.dateISO,
+            projectData: project,
+            clientId: id,
+          }),
+        });
+        if (res.ok) {
+          const created = await res.json();
+          let isBlocked = false;
+          try {
+            const parsed = typeof created.projectData === "string" ? JSON.parse(created.projectData) : (created.projectData || {});
+            isBlocked = !!parsed.isBlocked;
+          } catch {}
+          const next = [{ ...project, id: created.id, folio: created.folio, isBlocked }, ...savedProjects];
+          setSavedProjects(next);
+          addChangeLog(`Se añadió nuevo proyecto: "${project.name}" · ${project.vehicleCount} vehículo${project.vehicleCount !== 1 ? "s" : ""} · ${new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(project.amount)}`);
+          triggerOpportunityUpdate(next, minuta);
+          setProjectNameForNewQuote("");
+        }
+      } else {
+        // Update via PATCH
+        const res = await fetch(`/api/quote-projects/${project.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: project.name,
+            status: project.status,
+            statusLabel: project.statusLabel,
+            vehicleCount: project.vehicleCount,
+            amount: project.amount,
+            projectData: project,
+          }),
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          let isBlocked = false;
+          try {
+            const parsed = typeof updated.projectData === "string" ? JSON.parse(updated.projectData) : (updated.projectData || {});
+            isBlocked = !!parsed.isBlocked;
+          } catch {}
+          const mergedProject = { ...project, folio: updated.folio || project.folio, isBlocked };
+          const next = savedProjects.map(p => p.id === project.id ? mergedProject : p);
+          setSavedProjects(next);
+          addChangeLog(`Se actualizó proyecto: "${project.name}" → estado ${project.statusLabel || project.status}`);
+          triggerOpportunityUpdate(next, minuta);
+        }
+      }
+    } catch (e) {
+      console.error("Error al guardar proyecto:", e);
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    const project = savedProjects.find(p => p.id === projectId);
+    try {
+      const res = await fetch(`/api/quote-projects/${projectId}`, { method: "DELETE" });
+      if (res.ok) {
+        const updated = savedProjects.filter(p => p.id !== projectId);
+        setSavedProjects(updated);
+        if (project) addChangeLog(`Se eliminó proyecto: "${project.name}" (${project.vehicleCount} vehículos)`);
+        setDeleteProjectId(null);
+        triggerOpportunityUpdate(updated, minuta);
+      }
+    } catch (e) {
+      console.error("Error al eliminar proyecto:", e);
+    }
+  };
+
+  const filteredProjects = savedProjects
+    .filter(p => projectStatusFilter === "todos" || p.status === projectStatusFilter)
+    .filter(p => p.name.toLowerCase().includes(projectSearch.toLowerCase()) || p.id.toLowerCase().includes(projectSearch.toLowerCase()))
+    .sort((a, b) => new Date(b.dateISO).getTime() - new Date(a.dateISO).getTime());
+
+  const filteredInteractions = interactions.filter((h: any) => {
+    const matchType = filterHistorialType === "todos" || h.type === filterHistorialType;
+    const matchDate = filterHistorialDate ? h.date.includes(filterHistorialDate) : true;
+    return matchType && matchDate;
+  });
+
+  const STATUS_COLORS: Record<string, string> = {
+    borrador: "bg-slate-500/10 text-slate-400 border-slate-500/20",
+    enviada: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    negociacion: "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20",
+    aprobada: "bg-green-500/10 text-green-400 border-green-500/20",
+    rechazada: "bg-red-500/10 text-red-400 border-red-500/20",
+    pendiente: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+    en_pago: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  };
+
+  const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(v);
+
+  const handleDeleteClient = async () => {
+    try {
+      const res = await fetch(`/api/clients/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        window.location.href = "/clientes";
+      } else {
+        const data = await res.json();
+        alert(data.error || "Error al eliminar el cliente");
+      }
+    } catch {
+      alert("Error al eliminar el cliente");
+    }
+    setShowDeleteConfirm(false);
+  };
+
+  const handleSaveContact = () => {
+    if (!newContact.name.trim()) return;
+    if (editingContactId !== null) {
+      setContacts(contacts.map(c => c.id === editingContactId ? { ...c, ...newContact } : c));
+      addChangeLog(`Se editó el contacto: ${newContact.name}`);
+      setEditingContactId(null);
+    } else {
+      setContacts([...contacts, { ...newContact, id: Date.now() }]);
+      addChangeLog(`Se añadió contacto: ${newContact.name}${newContact.role ? ` (${newContact.role})` : ""}`);
+    }
+    setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false });
+    setShowAddContact(false);
+  };
+
+  const handleEditContact = (contact: typeof contacts[0]) => {
+    setEditingContactId(contact.id);
+    setNewContact({ name: contact.name, role: contact.role, email: contact.email, phone: contact.phone, isPrimary: contact.isPrimary });
+    setShowAddContact(true);
+  };
+
+  const handleDeleteContact = (id: number) => {
+    const removed = contacts.find(c => c.id === id);
+    setContacts(contacts.filter(c => c.id !== id));
+    if (removed) addChangeLog(`Se eliminó el contacto: ${removed.name}`);
+    setDeleteContactId(null);
+  };
+  const formatWhatsApp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
+
+  // Agendamiento helpers
+  const handleDayClick = (day: number) => {
+    const y = calendarMonth.getFullYear();
+    const m = String(calendarMonth.getMonth() + 1).padStart(2, "0");
+    const d = String(day).padStart(2, "0");
+    setSelectedDay(day);
+    setNewEvent(prev => ({ ...prev, date: `${y}-${m}-${d}` }));
+    setShowAgendamientoModal(true);
+  };
+
+  const getEventsForDay = (day: number) => {
+    const y = calendarMonth.getFullYear();
+    const m = calendarMonth.getMonth() + 1;
+    return scheduleItems.filter((s: any) => {
+      const parts = s.date.split(" ");
+      if (parts.length >= 2) {
+        const dayNum = parseInt(parts[0]);
+        const monthAbbr = parts[1].toLowerCase();
+        const monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+        const monthIdx = monthNames.indexOf(monthAbbr) + 1;
+        return dayNum === day && monthIdx === m && (parts[2] ? parseInt(parts[2]) === y : true);
+      }
+      return false;
+    });
+  };
+
+  // Minuta helpers
+  const handleSaveMinuta = () => {
+    setMinutaSaved(true);
+    localStorage.setItem(`crm_minutas_${id}`, JSON.stringify(minuta));
+    triggerOpportunityUpdate(savedProjects, minuta);
+    setTimeout(() => setMinutaSaved(false), 3000);
+  };
+
+  const handlePrintMinuta = () => {
+    const origin = window.location.origin;
+    const fmtCLP = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(n);
+    const fmtDate = (d: string) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-CL", { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "Fecha por definir";
+
+    const pompeyoParticipants = minuta.participantesPompeyo.filter(Boolean).map((p: any) => `<p style="margin:2px 0;font-size:13px;color:#475569">• ${p}</p>`).join("");
+    const clientParticipants = contacts.filter((c: any) => minuta.participantesCliente.includes(c.id)).map((c: any) => `<p style="margin:2px 0;font-size:13px;color:#475569">• ${c.name} (${c.role})</p>`).join("");
+    const externalParticipants = minuta.participantesExternos.filter(Boolean).map((e: any) => `<p style="margin:2px 0;font-size:13px;color:#475569">• ${e}</p>`).join("");
+
+    const vehiculosRows = minuta.vehiculos.map((v: any) => `<tr><td>${v.marca}</td><td>${v.modelo}</td><td>${v.version}</td><td>${v.anio}</td><td>${v.cantidad}</td><td>${v.precioRef ? fmtCLP(v.precioRef) : "—"}</td><td>${v.notas || "—"}</td></tr>`).join("");
+    const acuerdosRows = minuta.acuerdos.map((a: any) => `<tr><td>${a.acuerdo}</td><td>${a.responsable}</td><td>${a.fechaLimite || "—"}</td></tr>`).join("");
+
+    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Minuta — ${clientData.name}</title>
+<style>
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:40px;color:#0f172a;background:#fff;font-size:14px;display:flex;flex-direction:column;min-height:100vh}
+  .main-content{flex:1}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #004DE6;padding-bottom:20px;margin-bottom:24px}
+  .hdr-right{text-align:right}h1{font-size:22px;font-weight:900;margin:0;color:#0f172a}
+  .subtitle{font-size:13px;color:#64748b;margin:4px 0 0}
+  .logo{height:52px;width:auto}
+  .parties{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+  .party{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px}
+  .party-label{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+  .party h3{margin:0 0 3px;font-size:15px;color:#0f172a}
+  .party p{margin:0;font-size:12px;color:#475569}
+  section{margin-bottom:22px}
+  h3{font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin:0 0 10px;letter-spacing:.06em}
+  .motivo{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin-bottom:22px}
+  .motivo .lbl{font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;margin:0 0 4px}
+  .motivo p{margin:0;font-weight:700;font-size:16px;color:#0f172a}
+  .ptwo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .ptwo .sublbl{font-size:12px;font-weight:700;color:#334155;margin-bottom:6px}
+  p.body-text{font-size:13px;color:#475569;white-space:pre-wrap;margin:0}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:#f1f5f9;font-weight:700;font-size:10px;text-transform:uppercase;padding:7px 10px;border:1px solid #e2e8f0;text-align:left;letter-spacing:.04em}
+  td{padding:7px 10px;border:1px solid #e2e8f0;color:#334155}
+  .footer{margin-top:32px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8}
+  @media print{body{padding:20px}@page{margin:1cm}}
+</style></head><body>
+<div class="main-content">
+<div class="hdr">
+  <img src="${origin}/logo-empresas-flotas-azul.png" class="logo" alt="Pompeyo Carrasco" />
+  <div class="hdr-right">
+    <h1>MINUTA DE REUNIÓN</h1>
+    <p class="subtitle">${fmtDate(minuta.fecha)}</p>
+    ${(minuta.horaInicio || minuta.horaFin) ? `<p class="subtitle">${minuta.horaInicio} — ${minuta.horaFin} · ${minuta.modalidad}</p>` : ""}
+  </div>
+</div>
+<div class="parties">
+  <div class="party">
+    <p class="party-label">Pompeyo Carrasco Automóviles</p>
+    <h3>${user?.name ?? "Vendedor Asignado"}</h3>
+    <p>${user?.email ?? ""}</p>
+    <p>${user?.position ?? ""} · ${user?.branch ?? ""}</p>
+  </div>
+  <div class="party">
+    <p class="party-label">Cliente</p>
+    <h3>${clientData.name}</h3>
+    <p>RUT: ${clientData.rut} · ${clientData.address}</p>
+    <p>${clientData.industry} · ${clientData.region}</p>
+  </div>
+</div>
+${minuta.motivo ? `<div class="motivo"><p class="lbl">Motivo de la Reunión</p><p>${minuta.motivo}</p></div>` : ""}
+${(pompeyoParticipants || clientParticipants || externalParticipants) ? `
+<section><h3>Participantes</h3>
+<div class="ptwo">
+  <div><p class="sublbl">Por Pompeyo Carrasco:</p>${pompeyoParticipants}</div>
+  <div><p class="sublbl">Por el Cliente:</p>${clientParticipants}${externalParticipants}</div>
+</div></section>` : ""}
+${minuta.resumen ? `<section><h3>Temas Tratados / Resumen</h3><p class="body-text">${minuta.resumen}</p></section>` : ""}
+${minuta.vehiculos.length > 0 ? `
+<section><h3>Vehículos de Interés Discutidos</h3>
+<table><thead><tr><th>Marca</th><th>Modelo</th><th>Versión</th><th>Año</th><th>Cant.</th><th>Precio Ref.</th><th>Notas</th></tr></thead>
+<tbody>${vehiculosRows}</tbody></table></section>` : ""}
+${minuta.acuerdos.length > 0 ? `
+<section><h3>Acuerdos y Compromisos</h3>
+<table><thead><tr><th>Acuerdo</th><th>Responsable</th><th>Fecha Límite</th></tr></thead>
+<tbody>${acuerdosRows}</tbody></table></section>` : ""}
+${minuta.proximosPasos ? `<section><h3>Próximos Pasos</h3><p class="body-text">${minuta.proximosPasos}</p></section>` : ""}
+${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="body-text">${minuta.observaciones}</p></section>` : ""}
+</div>
+<div class="footer">
+  <span>Documento generado por CRM Pompeyo Carrasco Automóviles</span>
+  <span>${new Date().toLocaleDateString("es-CL")}</span>
+</div>
+</body></html>`;
+
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 600);
+    }
+  };
+
+  const TABS = [
+    { key: "datos_basicos", label: "Datos Básicos", icon: <Building2 className="w-4 h-4" /> },
+    { key: "negocios", label: "Negocios", icon: <Briefcase className="w-4 h-4" /> },
+    { key: "minutas", label: "Minutas", icon: <FileText className="w-4 h-4" /> },
+    { key: "historial", label: "Historial Unificado", icon: <Clock className="w-4 h-4" /> },
+    { key: "chatbot", label: "ChatBot", icon: <MessageSquare className="w-4 h-4" /> },
+  ];
+
+  return (
+    <>
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 print:hidden">
+        {/* Header */}
+        <div className="flex flex-col gap-4">
+          <Link href="/clientes" className="text-slate-400 hover:text-white flex items-center gap-2 w-fit transition-colors text-sm font-medium">
+            <ArrowLeft className="w-4 h-4" />
+            Volver al Listado de Clientes
+          </Link>
+
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-xl bg-corporate-blueLight/20 flex items-center justify-center border border-corporate-blueLight/30 shrink-0">
+                <Building2 className="w-8 h-8 text-corporate-blueLight" />
+              </div>
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  <h1 className="text-2xl font-semibold text-white tracking-tight">{clientData.name}</h1>
+                  <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide ${
+                    clientData.status === "Activo"
+                      ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                      : "bg-red-500/10 text-red-400 border border-red-500/20"
+                  }`}>{clientData.status}</span>
+                </div>
+                <p className="text-slate-400 font-medium">RUT: {clientData.rut} • {clientData.industry}</p>
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <button onClick={() => setIsEditModalOpen(true)} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium border border-dark-border transition-colors flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-corporate-orange" />Editar Cliente
+              </button>
+              <button
+                type="button"
+                aria-label="Eliminar cliente"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="btn-danger-icon"
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
+            </div>
+            <DeletionRequestModal
+              isOpen={showDeleteConfirm}
+              onClose={() => setShowDeleteConfirm(false)}
+              targetType="Client"
+              targetIds={[id]}
+              targetLabel={`Cliente: ${clientData.name}`}
+              onSuccess={() => { setShowDeleteConfirm(false); router.push("/clientes"); }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column */}
+          <div className="space-y-6">
+            <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5">
+              <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-corporate-orange" />
+                Detalles Comerciales
+              </h3>
+              <div className="space-y-4">
+                <div className="p-3 bg-corporate-blue/5 border border-corporate-blue/20 rounded-xl mb-4">
+                  <p className="text-sm text-corporate-blueLight font-bold tracking-wider uppercase mb-1">Vendedor Asignado</p>
+                  <p className="font-bold text-white">{clientData.assignedSeller?.name ?? "Sin asignar"}</p>
+                  {clientData.assignedSeller?.email && (
+                    <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
+                      <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {clientData.assignedSeller.email}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-start gap-3">
+                  <Car className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-slate-400">Tamaño de Flota</p>
+                    <p className="font-medium text-white">
+                      {clientData.vehiclesCount} vehículos
+                      <span className="text-slate-500 text-sm font-normal ml-2">({getTramo(clientData.vehiclesCount)})</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <RefreshCw className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-slate-400">Renovación de Flota</p>
+                    {clientData.fleetRenewalMonths ? (
+                      <>
+                        <p className="font-medium text-white">
+                          Cada {clientData.fleetRenewalMonths} {clientData.fleetRenewalMonths === 1 ? "mes" : "meses"}
+                          {clientData.fleetRenewalMonths % 12 === 0 && clientData.fleetRenewalMonths >= 12 && (
+                            <span className="text-slate-500 text-sm font-normal ml-1">
+                              ({clientData.fleetRenewalMonths / 12} {clientData.fleetRenewalMonths === 12 ? "año" : "años"})
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {clientData.lastPurchaseDate
+                            ? (() => {
+                                const last = new Date(clientData.lastPurchaseDate);
+                                const next = new Date(last);
+                                next.setMonth(next.getMonth() + clientData.fleetRenewalMonths);
+                                const diffMs = next.getTime() - Date.now();
+                                const diffMonths = Math.round(diffMs / (1000 * 60 * 60 * 24 * 30.44));
+                                const nextStr = next.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
+                                if (diffMs < 0) return `Renovación pendiente desde ${nextStr}`;
+                                return `Próxima: ${nextStr} (en ${diffMonths} ${diffMonths === 1 ? "mes" : "meses"})`;
+                              })()
+                            : "Sin compras registradas — cuenta regresiva pendiente"}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-slate-500 italic">No especificado</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-slate-400">Dirección</p>
+                    <p className="font-medium text-white">{clientData.address}</p>
+                    <p className="text-sm text-slate-400">{clientData.comuna}, {clientData.region}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Right Column */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Tabs */}
+            <div className="flex gap-2 p-1 bg-slate-900/50 backdrop-blur-md rounded-xl border border-dark-border overflow-x-auto custom-scrollbar">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className="px-4 py-2.5 rounded-lg text-sm font-bold tracking-wide transition-all whitespace-nowrap flex items-center gap-2"
+                  style={{
+                    color: activeTab === tab.key ? '#ffffff' : hoveredTab === tab.key ? 'var(--heading-text)' : 'var(--muted-text)',
+                    background: activeTab === tab.key ? '#004de6' : hoveredTab === tab.key ? 'var(--table-row-hover)' : 'transparent',
+                    boxShadow: activeTab === tab.key ? '0 4px 6px -1px rgba(0,0,0,0.1)' : 'none',
+                  }}
+                  onMouseEnter={() => setHoveredTab(tab.key)}
+                  onMouseLeave={() => setHoveredTab(null)}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* ── Tab: Datos Básicos ── */}
+            {activeTab === "datos_basicos" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl animate-in fade-in duration-300">
+
+                {/* Sub-tabs */}
+                <div className="flex border-b border-dark-border px-5">
+                  {([
+                    { key: "empresa", label: "Información de la Empresa", icon: <Building2 className="w-3.5 h-3.5" /> },
+                    { key: "contactos", label: "Directorio de Contactos", icon: <Users className="w-3.5 h-3.5" />, badge: contacts.length },
+                  ] as const).map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      onClick={() => setDatosSubTab(st.key)}
+                      className="flex items-center gap-2 px-4 py-3.5 text-sm font-semibold transition-colors relative whitespace-nowrap"
+                      style={{
+                        color: datosSubTab === st.key ? "var(--heading-text)" : "var(--muted-text)",
+                        borderBottom: datosSubTab === st.key ? "2px solid #004de6" : "2px solid transparent",
+                        marginBottom: "-1px",
+                      }}
+                    >
+                      {st.icon}
+                      {st.label}
+                      {"badge" in st && (
+                        <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-corporate-blue/10 text-corporate-blueLight border border-corporate-blue/20">
+                          {st.badge}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sub-tab: Información de la Empresa */}
+                {datosSubTab === "empresa" && (
+                  <div className="p-5 animate-in fade-in duration-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {[
+                        { icon: <Hash className="w-4 h-4" />, label: "RUT", value: clientData.rut },
+                        { icon: <Briefcase className="w-4 h-4" />, label: "Industria", value: clientData.industry },
+                        { icon: <Car className="w-4 h-4" />, label: "Flota", value: `${clientData.vehiclesCount} vehículos (${getTramo(clientData.vehiclesCount)})` },
+                        { icon: <Globe className="w-4 h-4" />, label: "Región", value: clientData.region },
+                        { icon: <MapPin className="w-4 h-4" />, label: "Provincia / Comuna", value: `${clientData.provincia} / ${clientData.comuna}` },
+                        { icon: <MapPin className="w-4 h-4" />, label: "Dirección", value: clientData.address },
+                        { icon: <Briefcase className="w-4 h-4" />, label: "Cartera", value: clientData.portfolio },
+                      ].map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-3 p-3 bg-dark-surface/30 rounded-xl border border-dark-border/50">
+                          <div className="text-slate-500 mt-0.5 shrink-0">{item.icon}</div>
+                          <div>
+                            <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{item.label}</p>
+                            <p className="font-medium text-white mt-0.5">{item.value}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sub-tab: Directorio de Contactos */}
+                {datosSubTab === "contactos" && (
+                  <div className="p-5 animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-sm text-slate-400">
+                        {contacts.length === 0 ? "Sin contactos registrados." : `${contacts.length} contacto${contacts.length !== 1 ? "s" : ""} registrado${contacts.length !== 1 ? "s" : ""}.`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setEditingContactId(null); setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false }); setShowAddContact(true); }}
+                        className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Nuevo Contacto
+                      </button>
+                    </div>
+
+                    {showAddContact && (
+                      <div className="p-4 bg-corporate-blue/5 border border-corporate-blue/20 rounded-xl mb-4 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-sm font-bold text-corporate-blueLight flex items-center gap-2">
+                            <User className="w-4 h-4" />
+                            {editingContactId ? "Editar Contacto" : "Nuevo Contacto"}
+                          </p>
+                          <button type="button" onClick={() => { setShowAddContact(false); setEditingContactId(null); }} className="text-slate-500 hover:text-white transition-colors p-1 hover:bg-slate-700 rounded-md">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                          <div>
+                            <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Nombre completo *</label>
+                            <input type="text" placeholder="Ej: Carlos Mendoza" value={newContact.name} onChange={e => setNewContact({ ...newContact, name: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Cargo</label>
+                            <input type="text" placeholder="Ej: Gerente de Flota" value={newContact.role} onChange={e => setNewContact({ ...newContact, role: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Correo electrónico</label>
+                            <input type="email" placeholder="correo@empresa.cl" value={newContact.email} onChange={e => setNewContact({ ...newContact, email: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Teléfono / WhatsApp</label>
+                            <input type="tel" placeholder="+56 9 1234 5678" value={newContact.phone} onChange={e => setNewContact({ ...newContact, phone: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between pt-3 border-t border-dark-border/50">
+                          <label className="flex items-center gap-2 text-sm text-slate-400 cursor-pointer select-none">
+                            <input type="checkbox" checked={newContact.isPrimary} onChange={e => setNewContact({ ...newContact, isPrimary: e.target.checked })} className="rounded border-dark-border accent-corporate-orange" />
+                            Marcar como Contacto Principal
+                          </label>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => { setShowAddContact(false); setEditingContactId(null); }} className="px-3 py-2 text-slate-400 hover:text-white text-sm font-medium transition-colors">Cancelar</button>
+                            <button type="button" onClick={handleSaveContact} className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors">
+                              {editingContactId ? "Guardar Cambios" : "Añadir Contacto"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {contacts.length === 0 && !showAddContact && (
+                      <div className="text-center py-12 text-slate-500 text-sm">
+                        <User className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                        Sin contactos registrados. Haz clic en &ldquo;Nuevo Contacto&rdquo; para añadir uno.
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {contacts.map((contact) => {
+                        const initials = contact.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
+                        const avatarColors = contact.isPrimary
+                          ? "bg-corporate-orange/20 text-corporate-orange border-corporate-orange/30"
+                          : "bg-corporate-blue/15 text-corporate-blueLight border-corporate-blue/25";
+                        return (
+                          <div key={contact.id} className="rounded-xl border border-dark-border transition-colors" style={{ background: "var(--card-bg)" }}>
+                            {deleteContactId === contact.id && (
+                              <div className="mx-4 mt-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-between">
+                                <p className="text-xs text-red-400 font-medium">¿Eliminar a {contact.name}?</p>
+                                <div className="flex gap-2">
+                                  <button type="button" onClick={() => setDeleteContactId(null)} className="px-2 py-1 bg-slate-800 text-slate-300 rounded text-xs font-medium hover:bg-slate-700">Cancelar</button>
+                                  <button type="button" onClick={() => handleDeleteContact(contact.id)} className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-medium">Eliminar</button>
+                                </div>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-3 p-4">
+                              <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border ${avatarColors}`}>
+                                {initials}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                                  <p className="font-bold text-white text-sm truncate">{contact.name}</p>
+                                  {contact.isPrimary && (
+                                    <span className="px-1.5 py-0.5 bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20 rounded text-[9px] uppercase font-bold tracking-wider shrink-0">Principal</span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-corporate-blueLight font-medium mb-1.5">{contact.role || <span className="text-slate-600 italic">Sin cargo</span>}</p>
+                                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                                  {contact.email && (
+                                    <a href={`mailto:${contact.email}`} className="flex items-center gap-1 text-xs text-slate-400 hover:text-corporate-blueLight transition-colors">
+                                      <Mail className="w-3 h-3 shrink-0" /><span className="underline underline-offset-2 truncate max-w-[140px]">{contact.email}</span>
+                                    </a>
+                                  )}
+                                  {contact.phone && (
+                                    <a href={formatWhatsApp(contact.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-slate-400 hover:text-green-400 transition-colors">
+                                      <Phone className="w-3 h-3 shrink-0" /><span className="underline underline-offset-2">{contact.phone}</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex gap-1 shrink-0">
+                                <button type="button" onClick={() => handleEditContact(contact)} className="p-2 text-slate-500 hover:text-corporate-blueLight hover:bg-corporate-blue/10 rounded-lg transition-colors" title="Editar">
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button type="button" onClick={() => setDeleteContactId(contact.id)} className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors" title="Eliminar">
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* ── Sub-tabs Negocios ── */}
+            {activeTab === "negocios" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl mb-4 overflow-x-auto custom-scrollbar">
+                <div className="flex border-b border-dark-border px-5">
+                  {([
+                    { key: "cotizaciones", label: "Cotizaciones" },
+                    { key: "orden_compra", label: "Orden de Compra" },
+                    { key: "nota_venta", label: "Nota de Venta" },
+                    { key: "compras", label: "Compras" }
+                  ] as const).map((st) => (
+                    <button
+                      key={st.key}
+                      onClick={() => setNegociosSubTab(st.key)}
+                      className="px-4 py-3.5 text-sm font-semibold transition-colors relative whitespace-nowrap"
+                      style={{
+                        color: negociosSubTab === st.key ? "var(--heading-text)" : "var(--muted-text)",
+                        borderBottom: negociosSubTab === st.key ? "2px solid #004de6" : "2px solid transparent",
+                        marginBottom: "-1px",
+                      }}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Cotizaciones ── */}
+            {activeTab === "negocios" && negociosSubTab === "cotizaciones" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Proyectos de Cotización</h3>
+                  <button 
+                    onClick={() => {
+                      setProjectNameForNewQuote("");
+                      setIsProjectNameModalOpen(true);
+                    }} 
+                    className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Nuevo Proyecto
+                  </button>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3 mb-5">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <input type="text" placeholder="Buscar por nombre o ID..." value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)} className="w-full bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  </div>
+                  <div className="relative">
+                    <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <select value={projectStatusFilter} onChange={(e) => setProjectStatusFilter(e.target.value)} className="bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-8 py-2 text-sm text-white appearance-none focus:ring-2 focus:ring-corporate-blue outline-none cursor-pointer">
+                      <option value="todos">Todos los estados</option>
+                      <option value="borrador">Borrador</option>
+                      <option value="enviada">Enviada</option>
+                      <option value="negociacion">En Negociación</option>
+                      <option value="pendiente">Pendiente</option>
+                      <option value="aprobada">Aprobada</option>
+                      <option value="rechazada">Rechazada</option>
+                      <option value="en_pago">En Proceso de Pago</option>
+                    </select>
+                  </div>
+                </div>
+                {filteredProjects.length === 0 ? (
+                  <p className="text-center text-slate-500 py-8 text-sm">No se encontraron proyectos.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredProjects.map((project) => (
+                      <div key={project.id} className="p-5 bg-dark-surface/40 border border-dark-border rounded-xl flex flex-col gap-3 group hover:border-corporate-blue/50 transition-colors">
+                        <div className="flex items-start justify-between">
+                          <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setIsQuoteEditorOpen(true); }}>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-xs text-corporate-blueLight font-bold tracking-wider">
+                                {project.folio?.startsWith('BORRADOR-') ? 'COT-BORRADOR' : (project.folio || 'COT-PENDIENTE')}
+                              </span>
+                              <span className="text-[10px] text-slate-500">•</span>
+                              <span className="text-[10px] text-slate-500">{project.date}</span>
+                              {project.isBlocked && (
+                                <>
+                                  <span className="text-[10px] text-slate-500">•</span>
+                                  <span title="Cotización bloqueada por compra real">
+                                    <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <p className="font-bold text-white group-hover:text-corporate-blueLight transition-colors">{project.name}</p>
+                          </div>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${STATUS_COLORS[project.status] || STATUS_COLORS.borrador}`}>{project.statusLabel || project.status}</span>
+                        </div>
+                        <div className="flex items-center justify-between mt-1 pt-3 border-t border-dark-border">
+                          <div className="flex items-center gap-2 text-slate-400"><Car className="w-4 h-4" /><span className="text-sm font-medium">{project.vehicleCount} vehículos</span></div>
+                          <p className="font-bold text-white">{fmt(project.amount)}</p>
+                        </div>
+                        <div className="flex items-center gap-2 pt-2 border-t border-dark-border/50">
+                          <button onClick={() => { setEditingProjectId(project.id); setIsQuoteEditorOpen(true); }} className="flex-1 px-3 py-1.5 bg-corporate-blueLight/10 text-corporate-blueLight hover:bg-corporate-blueLight/20 border border-blue-500/40 hover:border-blue-400 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                            <Edit2 className="w-3 h-3" /> {project.isBlocked ? 'Ver' : 'Editar'}
+                          </button>
+                          {!project.isBlocked && (
+                            <button
+                              onClick={() => {
+                                setSelectedQuoteIdForPurchase(project.id);
+                                setIsPartialPurchaseModalOpen(true);
+                              }}
+                              className="px-3 py-1.5 bg-corporate-orange/10 text-corporate-orange hover:bg-corporate-orange/20 border border-corporate-orange/40 hover:border-corporate-orange rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                              title="Generar Compra Real"
+                            >
+                              <ShoppingBag className="w-3 h-3" /> Compra Real
+                            </button>
+                          )}
+                          <button onClick={() => setDeleteProjectId(project.id)} className="px-3 py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/40 hover:border-red-400 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                            <Trash2 className="w-3 h-3" /> Eliminar
+                          </button>
+                        </div>
+                        {deleteProjectId === project.id && (
+                          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center justify-between animate-in fade-in duration-150">
+                            <p className="text-xs text-red-400">¿Eliminar este proyecto?</p>
+                            <div className="flex gap-2">
+                              <button onClick={() => setDeleteProjectId(null)} className="px-2 py-1 text-xs bg-slate-800 text-slate-300 rounded border border-dark-border">No</button>
+                              <button onClick={() => handleDeleteProject(project.id)} className="px-2 py-1 text-xs bg-red-600 rounded" style={{ color: "#FFFFFF" }}>Sí</button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Tab: Minutas (Ahora principal) ── */}
+            {activeTab === "minutas" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Orden de Compra ── */}
+            {activeTab === "negocios" && negociosSubTab === "orden_compra" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <OrdenCompraTab clientId={id} />
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Nota de Venta ── */}
+            {activeTab === "negocios" && negociosSubTab === "nota_venta" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <NotaVentaTab clientId={id} />
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Compras ── */}
+            {activeTab === "negocios" && negociosSubTab === "compras" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Historial de Compras</h3>
+                  <div className="flex gap-4 text-sm">
+                    <span className="text-slate-400">Total vehículos: <strong className="text-white">{(clientData.purchases || []).reduce((a: number, p: any) => a + p.cantidad, 0)}</strong></span>
+                    <span className="text-slate-400">Inversión: <strong className="text-corporate-blueLight">{fmt((clientData.purchases || []).reduce((a: number, p: any) => a + (p.precioFinal * p.cantidad), 0))}</strong></span>
+                  </div>
+                </div>
+                {(clientData.purchases || []).length === 0 ? (
+                  <div className="py-12 text-center text-sm text-slate-500 border border-dashed border-dark-border rounded-xl">
+                    Sin compras registradas todavía.
+                  </div>
+                ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-dark-border text-left">
+                        {["Cant.", "Marca", "Modelo / Versión", "Año", "Color", "P. Lista", "Desc.", "P. Final", "Cot.", "Fecha", "Estado"].map(h => (
+                          <th key={h} className={`pb-3 px-2 text-xs font-bold text-slate-500 uppercase ${["P. Lista", "Desc.", "P. Final"].includes(h) ? "text-right" : ""}`}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(clientData.purchases || []).map((p: any) => {
+                        const badgeClass = p.status === "Entregado"
+                          ? "bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/40 hover:text-green-200 cursor-pointer"
+                          : p.status === "En Despacho"
+                          ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20 hover:bg-yellow-500/40 hover:text-yellow-100 cursor-pointer"
+                          : "bg-slate-700/40 text-slate-400 border-slate-600/30 hover:bg-slate-600/60 hover:text-white cursor-pointer";
+                        return (
+                          <tr key={p.id} className="border-b border-dark-border/30 hover:bg-slate-800/30 transition-colors group">
+                            <td className="py-3 px-2 text-white font-bold">{p.cantidad}</td>
+                            <td className="py-3 px-2 text-white font-medium">{p.marca}</td>
+                            <td className="py-3 px-2"><span className="text-white">{p.modelo}</span><span className="text-slate-500 text-xs block">{p.version}</span></td>
+                            <td className="py-3 px-2 text-slate-300">{p.anio}</td>
+                            <td className="py-3 px-2 text-slate-300">{p.color}</td>
+                            <td className="py-3 px-2 text-right text-slate-400">{fmt(p.precioLista)}</td>
+                            <td className="py-3 px-2 text-right text-red-400">-{fmt(p.descuento)}</td>
+                            <td className="py-3 px-2 text-right text-white font-bold">{fmt(p.precioFinal)}</td>
+                            <td className="py-3 px-2"><span className="text-xs text-corporate-blueLight font-bold">{p.cotOrigen}</span></td>
+                            <td className="py-3 px-2 text-xs text-slate-400">{p.date}</td>
+                            <td className="py-3 px-2">
+                              <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase border transition-colors ${badgeClass}`}>{p.status}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Tab: Historial ── */}
+            {activeTab === "historial" && (
+              <div className="bg-dark-surface/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                  <div className="flex gap-1 bg-dark-surface/50 border border-dark-border rounded-lg p-0.5">
+                    {(["interacciones", "agendamiento", "cambios"] as const).map(t => (
+                      <button key={t} onClick={() => setHistorialTab(t)} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${historialTab === t ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-slate-300"}`}>
+                        {t === "interacciones" ? "📞 Interacciones" : t === "agendamiento" ? "📅 Agendamiento" : "📝 Auditoría de Cambios"}
+                      </button>
+                    ))}
+                  </div>
+                  {historialTab === "interacciones" && (
+                    <div className="flex items-center gap-2">
+                      <select value={filterHistorialType} onChange={(e) => setFilterHistorialType(e.target.value)} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
+                        <option value="todos">Todos los Tipos</option>
+                        <option value="Llamada">Llamadas</option>
+                        <option value="Correo">Correos</option>
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Cita en Piso">Citas en Piso</option>
+                        <option value="Reunión en Terreno">Reuniones en Terreno</option>
+                      </select>
+                      <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5">
+                        <Plus className="w-3.5 h-3.5" /> Registrar
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {historialTab === "interacciones" && showNewInteraction && (
+                  <div className="mb-5 p-4 bg-dark-surface/60 border border-dark-border rounded-xl animate-in fade-in duration-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                      <select value={newInteraction.type} onChange={e => setNewInteraction({ ...newInteraction, type: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
+                        <option>Llamada</option><option>Correo</option><option>WhatsApp</option><option>Cita en Piso</option><option>Reunión en Terreno</option>
+                      </select>
+                      <input type="datetime-local" value={newInteraction.date} onChange={e => setNewInteraction({ ...newInteraction, date: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue" />
+                      <button onClick={async () => {
+                        if (!newInteraction.description.trim()) return;
+                        const d = newInteraction.date ? new Date(newInteraction.date) : new Date();
+                        const dateStr = d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+                        // Persistir en la BD vía /api/activities (clientId directo, sin oportunidad)
+                        let createdId: string | number = Date.now();
+                        try {
+                          const res = await fetch("/api/activities", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              clientId: id,
+                              userId: user?.id,
+                              type: newInteraction.type,
+                              description: newInteraction.description,
+                              date: d.toISOString(),
+                            }),
+                          });
+                          if (res.ok) {
+                            const created = await res.json();
+                            createdId = created.id;
+                          }
+                        } catch { /* fallback localStorage abajo */ }
+
+                        const updatedInteractions = [{ id: createdId, type: newInteraction.type, date: dateStr, description: newInteraction.description, user: user?.name ?? "Usuario" }, ...interactions];
+                        setInteractions(updatedInteractions);
+                        localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(updatedInteractions));
+
+                        let updatedSchedule = scheduleItems;
+                        if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
+                          updatedSchedule = [...scheduleItems, { id: Date.now() + 1, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
+                          setScheduleItems(updatedSchedule);
+                          localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(updatedSchedule));
+                        }
+                        setNewInteraction({ type: "Llamada", description: "", date: "" }); setShowNewInteraction(false);
+                        triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
+                      }} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-sm font-bold hover:bg-green-500/20 transition-colors">Guardar</button>
+                    </div>
+                    <textarea placeholder="Descripción de la interacción..." value={newInteraction.description} onChange={e => setNewInteraction({ ...newInteraction, description: e.target.value })} className="w-full bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue resize-none h-16 placeholder:text-slate-500" />
+                  </div>
+                )}
+                {historialTab === "interacciones" && (
+                  <div className="relative border-l border-dark-border ml-3 space-y-5">
+                    {filteredInteractions.length === 0 && <div className="pl-6 text-sm text-slate-500 py-4">No hay interacciones que coincidan con el filtro.</div>}
+                    {filteredInteractions.map((h: any) => (
+                      <div key={h.id} className="pl-6 relative group">
+                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : "bg-corporate-orange"}`} />
+                        <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
+                            <span className="text-xs text-slate-400">{h.date}</span>
+                          </div>
+                          <p className="text-sm text-slate-300 mb-2">{h.description}</p>
+                          <p className="text-xs font-medium text-slate-500">Registrado por: <span className="text-slate-400">{h.user}</span></p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {historialTab === "cambios" && (
+                  <div className="space-y-3">
+                    {changeLogs.map(log => (
+                      <div key={log.id} className="flex items-start gap-3 p-3 bg-dark-surface/40 border border-dark-border rounded-lg">
+                        <div className="w-2 h-2 rounded-full bg-slate-500 mt-2 shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-slate-300">{log.action}</p>
+                          <div className="flex gap-3 mt-1 text-xs text-slate-500"><span>{log.user}</span><span>•</span><span>{log.date}</span></div>
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-[10px] text-slate-500 text-center mt-4 italic">Este registro es inmutable y no puede ser modificado ni eliminado.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Agendamiento (ahora en Historial Unificado) ── */}
+            {activeTab === "historial" && historialTab === "agendamiento" && (() => {
+              const year = calendarMonth.getFullYear();
+              const month = calendarMonth.getMonth();
+              const firstDay = new Date(year, month, 1).getDay();
+              const daysInMonth = new Date(year, month + 1, 0).getDate();
+              const dayNames = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+              const monthName = calendarMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+              const upcoming = scheduleItems.slice(0, 5);
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-4 animate-in fade-in duration-300">
+                  {/* Left: Calendario pequeño */}
+                  <div className="rounded-2xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Calendario</h3>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
+                          className="p-1 rounded-lg transition-colors"
+                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}
+                          onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = "var(--table-header-bg)"; }}
+                        ><ChevronLeft className="w-3.5 h-3.5" /></button>
+                        <span className="text-xs font-bold capitalize w-28 text-center" style={{ color: "var(--foreground)" }}>{monthName}</span>
+                        <button
+                          onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
+                          className="p-1 rounded-lg transition-colors"
+                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}
+                          onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = "var(--table-header-bg)"; }}
+                        ><ChevronRight className="w-3.5 h-3.5" /></button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-px rounded-xl overflow-hidden" style={{ background: "var(--card-border)" }}>
+                      {dayNames.map(d => (
+                        <div key={d} className="text-center py-1.5 text-[9px] font-bold uppercase" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>{d}</div>
+                      ))}
+                      {Array.from({ length: firstDay }).map((_, i) => (
+                        <div key={`e-${i}`} className="h-10" style={{ background: "var(--card-bg)" }} />
+                      ))}
+                      {Array.from({ length: daysInMonth }).map((_, i) => {
+                        const day = i + 1;
+                        const dayEvents = getEventsForDay(day);
+                        const hasEvent = dayEvents.length > 0;
+                        const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
+                        const isSelected = selectedDay === day;
+                        return (
+                          <div
+                            key={day}
+                            onClick={() => handleDayClick(day)}
+                            className="h-10 p-1 relative cursor-pointer transition-colors"
+                            style={{
+                              background: isSelected ? "rgba(0,77,230,0.12)" : "var(--card-bg)",
+                              outline: isToday ? "1px solid rgba(0,77,230,0.45)" : isSelected ? "1px solid rgba(0,77,230,0.35)" : "none",
+                              outlineOffset: "-1px",
+                            }}
+                            onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                            onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = "var(--card-bg)"; }}
+                          >
+                            <span className="text-[10px] font-medium" style={{ color: isToday || isSelected ? "#004de6" : "var(--muted-text)" }}>{day}</span>
+                            {hasEvent && (
+                              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
+                                {dayEvents.slice(0, 3).map((_ev, idx) => (
+                                  <div key={idx} className="w-1 h-1 rounded-full bg-corporate-orange" />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {/* Trailing empty cells to complete last row */}
+                      {Array.from({ length: (7 - ((firstDay + daysInMonth) % 7)) % 7 }).map((_, i) => (
+                        <div key={`t-${i}`} className="h-10" style={{ background: "var(--card-bg)", opacity: 0.4 }} />
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" }); setShowAgendamientoModal(true); }}
+                      className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Añadir Gestión
+                    </button>
+                  </div>
+
+                  {/* Right: Próximas 5 gestiones */}
+                  <div className="rounded-2xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--heading-text)" }}>
+                        Próximas Gestiones
+                      </h4>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+                        {scheduleItems.length} total
+                      </span>
+                    </div>
+                    {scheduleItems.length === 0 ? (
+                      <div className="text-center py-10" style={{ color: "var(--muted-text)" }}>
+                        <Calendar className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                        <p className="text-sm">No hay gestiones agendadas.</p>
+                        <p className="text-xs mt-1 opacity-70">Usa el calendario para añadir una.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {upcoming.map((item: any) => (
+                          <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}>
+                            <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type.includes("Piso") || item.type.includes("Presencial") ? "bg-corporate-blue/10" : "bg-corporate-orange/10"}`}>
+                              {item.type.includes("Terreno") || item.type.includes("Técnica") ? <MapPinned className="w-4 h-4 text-corporate-orange" /> : <Building2 className="w-4 h-4 text-corporate-blueLight" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between mb-1 gap-2">
+                                <p className="font-bold text-sm truncate" style={{ color: "var(--heading-text)" }}>{item.type}</p>
+                                <span
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border shrink-0"
+                                  style={item.status === "Agendado"
+                                    ? { background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", borderColor: "rgba(0,77,230,0.2)" }
+                                    : { background: "var(--table-header-bg)", color: "var(--muted-text)", borderColor: "var(--card-border)" }
+                                  }
+                                >{item.status}</span>
+                              </div>
+                              <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)" }}>{item.description}</p>
+                              <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
+                                <Clock className="w-3 h-3" />{item.date}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                        {scheduleItems.length > 5 && (
+                          <p className="text-xs text-center pt-1" style={{ color: "var(--muted-text)" }}>
+                            + {scheduleItems.length - 5} gestión{scheduleItems.length - 5 !== 1 ? "es" : ""} más
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* ── Tab: ChatBot ── */}
+            {activeTab === "chatbot" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-8 animate-in fade-in duration-300">
+                <div className="flex flex-col items-center justify-center text-center min-h-[420px]">
+                  <div className="w-16 h-16 rounded-2xl bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-5">
+                    <MessageSquare className="w-8 h-8 text-green-400" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2" style={{ color: "var(--heading-text)" }}>
+                    ChatBot WhatsApp con IA
+                  </h3>
+                  <p className="text-sm max-w-md mb-6" style={{ color: "var(--muted-text)" }}>
+                    Aquí se alojará el chat de WhatsApp con IA del cliente. El bot podrá agendar
+                    reuniones, llamadas, citas en terreno y citas en sucursal de forma autónoma.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
+                    {[
+                      { icon: <Calendar className="w-4 h-4" />, label: "Agenda Reuniones" },
+                      { icon: <Phone className="w-4 h-4" />, label: "Agenda Llamadas" },
+                      { icon: <MapPinned className="w-4 h-4" />, label: "Citas en Terreno" },
+                      { icon: <Building2 className="w-4 h-4" />, label: "Citas en Sucursal" },
+                    ].map((cap, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 p-3 rounded-xl"
+                        style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-corporate-blue/10 border border-corporate-blue/20 flex items-center justify-center text-corporate-blueLight shrink-0">
+                          {cap.icon}
+                        </div>
+                        <span className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{cap.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="mt-6 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-md bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20">
+                    Próximamente
+                  </span>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      </div>
+
+      <NewClientModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        initialData={clientData}
+        currentUserId={user?.id}
+        currentUserRole={user?.role}
+        onSave={async (formData: any) => {
+          // Actualización optimista: refleja cambios de inmediato antes de esperar la API
+          setClientData((prev: any) => ({
+            ...prev,
+            name:               formData.name               ?? prev.name,
+            rut:                formData.rut                ?? prev.rut,
+            industry:           formData.industry           ?? prev.industry,
+            size:               formData.size               ?? prev.size,
+            fleetSize:          formData.fleetSize          ?? prev.fleetSize,
+            region:             formData.region             ?? prev.region,
+            provincia:          formData.provincia          ?? prev.provincia,
+            comuna:             formData.comuna             ?? prev.comuna,
+            address:            formData.address            ?? prev.address,
+            vehiclesCount:      formData.vehicleCount       ?? prev.vehiclesCount,
+            fleetRenewalMonths: formData.fleetRenewalMonths ?? prev.fleetRenewalMonths,
+            portfolio:          formData.portfolio          ?? prev.portfolio,
+          }));
+          if (formData.primaryContact?.name) {
+            setContacts([
+              { id: contacts[0]?.id ?? 1, ...formData.primaryContact, isPrimary: true },
+              ...(formData.additionalContacts ?? []).map((c: any, i: number) => ({
+                id: contacts[i + 1]?.id ?? Date.now() + i,
+                ...c,
+                isPrimary: false,
+              })),
+            ]);
+          }
+          addChangeLog(`Se editaron los datos generales de la empresa`);
+          // Persistencia al backend (best-effort)
+          try {
+            const res = await fetch(`/api/clients/${id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(formData),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
+              if (data.contacts?.length) setContacts(data.contacts);
+            }
+          } catch { /* sin DB – cambio local ya aplicado */ }
+        }}
+      />
+      <QuoteProjectEditor
+        isOpen={isQuoteEditorOpen}
+        onClose={() => { 
+          setIsQuoteEditorOpen(false); 
+          setEditingProjectId(null); 
+          setProjectNameForNewQuote("");
+        }}
+        client={clientData}
+        initialData={editingProjectId ? savedProjects.find(p => p.id === editingProjectId) : (projectNameForNewQuote ? { name: projectNameForNewQuote } : undefined)}
+        onSave={handleSaveProject}
+      />
+
+      <ProjectNameModal
+        isOpen={isProjectNameModalOpen}
+        onClose={() => {
+          setIsProjectNameModalOpen(false);
+          setProjectNameForNewQuote("");
+        }}
+        onConfirm={handleConfirmProjectName}
+        clientName={clientData.name}
+      />
+
+      {selectedQuoteIdForPurchase && (
+        <PartialPurchaseModal
+          isOpen={isPartialPurchaseModalOpen}
+          onClose={() => {
+            setIsPartialPurchaseModalOpen(false);
+            setSelectedQuoteIdForPurchase(null);
+          }}
+          quoteId={selectedQuoteIdForPurchase}
+          onSuccess={fetchProjects}
+        />
+      )}
+
+      {/* ── Agendamiento Modal ── */}
+      {showAgendamientoModal && (() => {
+        const year = calendarMonth.getFullYear();
+        const month = calendarMonth.getMonth();
+        const monthNameShort = calendarMonth.toLocaleDateString("es-CL", { month: "long" });
+        const dayEvents = selectedDay ? getEventsForDay(selectedDay) : [];
+        const confirmGestion = async () => {
+          if (!newEvent.description.trim() || !newEvent.date) return;
+          const d = new Date(newEvent.date + "T" + (newEvent.time || "09:00"));
+          const dayNum = d.getDate();
+          const monthAbbr = d.toLocaleDateString("es-CL", { month: "short" });
+          const yearNum = d.getFullYear();
+          const dateStr = `${dayNum} ${monthAbbr} ${yearNum} ${newEvent.time || "09:00"}`;
+          const eventId = Date.now();
+
+          // Persistir la gestión como Activity en la BD (clientId directo)
+          let apiId: string | number = eventId + 1;
+          try {
+            const res = await fetch("/api/activities", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                clientId: id,
+                userId: user?.id,
+                type: newEvent.type,
+                description: newEvent.description,
+                date: d.toISOString(),
+              }),
+            });
+            if (res.ok) {
+              const created = await res.json();
+              apiId = created.id;
+            }
+          } catch { /* fallback localStorage abajo */ }
+
+          const updatedSchedule = [...scheduleItems, {
+            id: eventId,
+            type: newEvent.type,
+            date: dateStr,
+            description: newEvent.description,
+            status: "Agendado",
+          }];
+          setScheduleItems(updatedSchedule);
+          localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(updatedSchedule));
+
+          const updatedInteractions = [{
+            id: apiId,
+            type: newEvent.type,
+            date: dateStr,
+            description: `[Agendado] ${newEvent.description}`,
+            user: user?.name ?? "Usuario",
+          }, ...interactions];
+          setInteractions(updatedInteractions);
+          localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(updatedInteractions));
+
+          setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
+          setShowAgendamientoModal(false);
+          triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
+        };
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowAgendamientoModal(false)} />
+            <div
+              className="relative w-full max-w-2xl rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
+              style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+                <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                  <Calendar className="w-5 h-5 text-corporate-blue" />
+                  {selectedDay ? `${selectedDay} de ${monthNameShort} ${year}` : "Nueva Gestión"}
+                </h3>
+                <button
+                  onClick={() => setShowAgendamientoModal(false)}
+                  className="p-2 rounded-xl transition-all cursor-pointer"
+                  style={{ color: 'var(--muted-text)', background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--heading-text)'; e.currentTarget.style.background = 'var(--table-row-hover)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = 'var(--card-bg)'; }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: 'var(--card-border)' }}>
+                {/* Left: Form */}
+                <div className="p-5 space-y-3">
+                  <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--muted-text)' }}>Añadir Gestión</p>
+                  <select
+                    value={newEvent.type}
+                    onChange={e => setNewEvent({ ...newEvent, type: e.target.value })}
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                  >
+                    <option>Reunión en Piso</option>
+                    <option>Reunión en Terreno</option>
+                    <option>Visita Técnica</option>
+                    <option>Llamada Programada</option>
+                    <option>Entrega de Vehículo</option>
+                    <option>Firma de Contrato</option>
+                    <option>Seguimiento Cotización</option>
+                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      value={newEvent.date}
+                      onChange={e => setNewEvent({ ...newEvent, date: e.target.value })}
+                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                      style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                    />
+                    <input
+                      type="time"
+                      value={newEvent.time}
+                      onChange={e => setNewEvent({ ...newEvent, time: e.target.value })}
+                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                      style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Ubicación o modalidad..."
+                    value={newEvent.location}
+                    onChange={e => setNewEvent({ ...newEvent, location: e.target.value })}
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                  />
+                  <textarea
+                    placeholder="Descripción breve de la gestión..."
+                    value={newEvent.description}
+                    onChange={e => setNewEvent({ ...newEvent, description: e.target.value })}
+                    rows={3}
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
+                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                  />
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={confirmGestion}
+                      disabled={!newEvent.description.trim() || !newEvent.date}
+                      className="flex-1 px-4 py-2 text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40"
+                      style={{ background: '#004DE6' }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#0041c7'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#004DE6'; }}
+                    >
+                      Confirmar Gestión
+                    </button>
+                    <button
+                      onClick={() => setShowAgendamientoModal(false)}
+                      className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                      style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: Events for selected day */}
+                <div className="p-5">
+                  <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--muted-text)' }}>
+                    Gestiones del día ({dayEvents.length})
+                  </p>
+                  {dayEvents.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-32 rounded-xl" style={{ background: 'var(--table-row-hover)' }}>
+                      <Calendar className="w-6 h-6 mb-2" style={{ color: 'var(--muted-text)' }} />
+                      <p className="text-sm font-medium" style={{ color: 'var(--muted-text)' }}>Sin gestiones para este día</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {dayEvents.map((item: any) => (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-xl"
+                          style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-bold" style={{ color: '#004DE6' }}>{item.type}</span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-corporate-blue/10 text-corporate-blueLight border border-corporate-blue/20">{item.status}</span>
+                          </div>
+                          <p className="text-sm" style={{ color: 'var(--heading-text)' }}>{item.description}</p>
+                          <span className="flex items-center gap-1 text-xs mt-1" style={{ color: 'var(--muted-text)' }}>
+                            <Clock className="w-3 h-3" />{item.date}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+    </>
+  );
+}

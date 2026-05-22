@@ -1,0 +1,720 @@
+"use client";
+
+import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { chileData } from "@/lib/chile-data";
+import { formatRut, validateRut, formatPhone, validateEmail } from "@/lib/utils/formatters";
+import { INDUSTRIES } from "@/lib/industries";
+
+interface NewClientModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialData?: any; // To populate form in edit mode
+  onSave?: (client: any) => void;
+  currentUserId?: string;       // Usuario logueado — para cargar SUS carteras al crear
+  currentUserRole?: string;     // "Administrador" | "Jefatura" | "Vendedor"
+}
+
+export default function NewClientModal({ isOpen, onClose, initialData, onSave, currentUserId, currentUserRole }: NewClientModalProps) {
+  const initialRenewal = initialData?.fleetRenewalMonths ?? null;
+  const initialRenewalValue = initialRenewal
+    ? (initialRenewal % 12 === 0 ? String(initialRenewal / 12) : String(initialRenewal))
+    : "";
+  const initialRenewalUnit: "meses" | "años" = initialRenewal && initialRenewal % 12 === 0 ? "años" : "meses";
+
+  const [formData, setFormData] = useState({
+    rut: initialData?.rut || "",
+    name: initialData?.name || "",
+    industry: initialData?.industry || "",
+    size: initialData?.size || "",
+    fleetSize: initialData?.fleetSize || "",
+    region: initialData?.region || "",
+    provincia: initialData?.provincia || "",
+    comuna: initialData?.comuna || "",
+    address: initialData?.address || "",
+    secondaryAddress: initialData?.secondaryAddress || "",
+    renewalValue: initialRenewalValue,
+    renewalUnit: initialRenewalUnit,
+    primaryContact: {
+      name: initialData?.contacts?.[0]?.name || "",
+      email: initialData?.contacts?.[0]?.email || "",
+      phone: initialData?.contacts?.[0]?.phone || "",
+      role: initialData?.contacts?.[0]?.role || ""
+    },
+    additionalContacts: (initialData?.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
+  });
+
+  const [vehicleCount, setVehicleCount] = useState<number | "">(initialData?.vehiclesCount || "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const isEditMode = !!initialData;
+
+  // ── Cartera (Portfolio) ──
+  // - Crear: cartera(s) propias del usuario logueado (auto si 1, pregunta si >=2)
+  // - Editar: todas las carteras (para que jefatura/admin pueda re-asignar)
+  const [availablePortfolios, setAvailablePortfolios] = useState<{ name: string; region?: string }[]>([]);
+  const [selectedPortfolio, setSelectedPortfolio] = useState<string>(initialData?.portfolio || "");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    // Reglas de visibilidad:
+    //  - Vendedor (crear o editar): solo SUS carteras
+    //  - Jefatura / Administrador: todas las carteras
+    //  - Sin rol identificado en modo crear: cae a "sus" carteras por id
+    const isVendedor = currentUserRole === "Vendedor";
+    const url = isVendedor && currentUserId
+      ? `/api/portfolios?ownerId=${currentUserId}`
+      : currentUserRole === "Administrador" || currentUserRole === "Jefatura"
+        ? "/api/portfolios"
+        : currentUserId
+          ? `/api/portfolios?ownerId=${currentUserId}`
+          : null;
+    if (!url) {
+      setAvailablePortfolios([]);
+      return;
+    }
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data: any[]) => {
+        const list = Array.isArray(data) ? data : [];
+        setAvailablePortfolios(list);
+        if (!isEditMode) {
+          // Crear: si solo tiene 1 cartera, asignar silenciosamente
+          if (list.length === 1) setSelectedPortfolio(list[0].name);
+          else if (list.length === 0) setSelectedPortfolio("");
+          else if (!selectedPortfolio) setSelectedPortfolio(""); // forzar elección
+        }
+      })
+      .catch(() => setAvailablePortfolios([]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, isEditMode, currentUserId, currentUserRole]);
+
+  // Auto-calculate fleetSize + size based on vehicleCount
+  // Rangos: Pequeña/Tramo 1: 1-5, Mediana/Tramo 2: 6-98, Gran Empresa/Tramo 3: 99+
+  useEffect(() => {
+    if (typeof vehicleCount === 'number' && vehicleCount > 0) {
+      if (vehicleCount >= 99) setFormData(prev => ({ ...prev, fleetSize: "Tramo 3 — Grandes Cuentas (99+)", size: "Gran Empresa" }));
+      else if (vehicleCount >= 6) setFormData(prev => ({ ...prev, fleetSize: "Tramo 2 (6–98)", size: "Mediana" }));
+      else setFormData(prev => ({ ...prev, fleetSize: "Tramo 1 (1–5)", size: "Pequeña" }));
+    } else {
+      setFormData(prev => ({ ...prev, fleetSize: "", size: "" }));
+    }
+  }, [vehicleCount]);
+
+  // Escape key listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  // Reset form when modal opens/closes
+  useEffect(() => {
+    if (!isOpen) {
+      setErrors({});
+    } else if (initialData) {
+      const reload = initialData.fleetRenewalMonths ?? null;
+      const reloadValue = reload ? (reload % 12 === 0 ? String(reload / 12) : String(reload)) : "";
+      const reloadUnit: "meses" | "años" = reload && reload % 12 === 0 ? "años" : "meses";
+      setFormData({
+        rut: initialData.rut || "",
+        name: initialData.name || "",
+        industry: initialData.industry || "",
+        size: initialData.size || "",
+        fleetSize: initialData.fleetSize || "",
+        region: initialData.region || "",
+        provincia: initialData.provincia || "",
+        comuna: initialData.comuna || "",
+        address: initialData.address || "",
+        secondaryAddress: initialData.secondaryAddress || "",
+        renewalValue: reloadValue,
+        renewalUnit: reloadUnit,
+        primaryContact: {
+          name: initialData.contacts?.[0]?.name || "",
+          email: initialData.contacts?.[0]?.email || "",
+          phone: initialData.contacts?.[0]?.phone || "",
+          role: initialData.contacts?.[0]?.role || ""
+        },
+        additionalContacts: (initialData.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
+      });
+      setVehicleCount(initialData.vehiclesCount || "");
+    }
+  }, [isOpen, initialData]);
+
+  const availableProvincias = chileData.find(r => r.region === formData.region)?.provincias || [];
+  const availableComunas = availableProvincias.find(p => p.provincia === formData.provincia)?.comunas || [];
+
+  if (!isOpen) return null;
+
+  const validateField = (field: string, value: string) => {
+    const newErrors = { ...errors };
+
+    if (field === "rut") {
+      if (!validateRut(value)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
+      else delete newErrors.rut;
+    }
+    
+    if (field === "primaryContact.email") {
+      if (!validateEmail(value)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
+      else delete newErrors["primaryContact.email"];
+    }
+
+    if (field === "primaryContact.phone") {
+      if (value && value.length < 14) newErrors["primaryContact.phone"] = "Teléfono incompleto";
+      else delete newErrors["primaryContact.phone"];
+    }
+
+    // Check additional contacts
+    if (field.startsWith("additionalContacts")) {
+      const match = field.match(/additionalContacts\.(\d+)\.(email|phone)/);
+      if (match) {
+        const index = parseInt(match[1]);
+        const type = match[2];
+        if (type === "email") {
+          if (!validateEmail(value)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
+          else delete newErrors[`additionalContacts.${index}.email`];
+        }
+        if (type === "phone") {
+          if (value && value.length < 14) newErrors[`additionalContacts.${index}.phone`] = "Teléfono incompleto";
+          else delete newErrors[`additionalContacts.${index}.phone`];
+        }
+      }
+    }
+
+    setErrors(newErrors);
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!validateRut(formData.rut)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
+    if (!validateEmail(formData.primaryContact.email)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
+    if (formData.primaryContact.phone && formData.primaryContact.phone.length < 14) newErrors["primaryContact.phone"] = "Formato de teléfono inválido";
+
+    if (typeof vehicleCount !== 'number' || vehicleCount < 1) newErrors.vehicleCount = "Ingresa cantidad de vehículos";
+
+    // Cartera obligatoria al crear si el usuario tiene 2+ carteras
+    if (!isEditMode && availablePortfolios.length >= 2 && !selectedPortfolio) {
+      newErrors.portfolio = "Selecciona una cartera para asignar este cliente";
+    }
+
+    formData.additionalContacts.forEach((contact, index) => {
+      if (!validateEmail(contact.email)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
+      if (contact.phone && contact.phone.length < 14) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido";
+    });
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm()) {
+      const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
+      const fleetRenewalMonths = renewalNum
+        ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
+        : null;
+      const clientData = {
+        ...formData,
+        vehicleCount,
+        fleetRenewalMonths,
+        portfolio: selectedPortfolio || undefined,
+      };
+      if (onSave) {
+        onSave(clientData);
+      }
+      onClose();
+    }
+  };
+
+  const addContact = () => {
+    if (formData.additionalContacts.length < 2) {
+      setFormData({
+        ...formData,
+        additionalContacts: [
+          ...formData.additionalContacts,
+          { name: "", email: "", phone: "", role: "" }
+        ]
+      });
+    }
+  };
+
+  const removeContact = (index: number) => {
+    const newContacts = [...formData.additionalContacts];
+    newContacts.splice(index, 1);
+    setFormData({ ...formData, additionalContacts: newContacts });
+  };
+
+  const updateAdditionalContact = (index: number, field: string, value: string) => {
+    const newContacts = [...formData.additionalContacts];
+    newContacts[index] = { ...newContacts[index], [field]: value };
+    setFormData({ ...formData, additionalContacts: newContacts });
+  };
+
+  const roleOptions = [
+    "Gerente",
+    "Subgerente",
+    "Encargado de Compras",
+    "Jefe de Flota",
+    "Asistente Administrativo",
+    "Secretaria",
+    "Junior",
+    "Otro"
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      {/* Backdrop */}
+      <div 
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+        onClick={onClose}
+      />
+      
+      {/* Modal */}
+      <div className="relative w-full max-w-4xl bg-dark-surface border border-dark-border rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+        <div className="p-6 border-b border-dark-border flex items-center justify-between bg-dark-bg shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-corporate-blue/20 flex items-center justify-center border border-corporate-blue/30">
+              <Building2 className="w-5 h-5 text-corporate-blue" />
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold text-white">{isEditMode ? "Editar Cliente Empresa" : "Nuevo Cliente Empresa"}</h2>
+              <p className="text-sm text-slate-400">{isEditMode ? "Actualiza los datos del cliente B2B" : "Ingresa los datos para registrar un nuevo cliente B2B"}</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="relative p-2 rounded-xl transition-all duration-300 group shadow-md shrink-0 cursor-pointer"
+            style={{ color: 'var(--muted-text)', background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = 'var(--heading-text)';
+              e.currentTarget.style.background = 'var(--table-row-hover)';
+              e.currentTarget.style.borderColor = 'rgba(255,92,0,0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = 'var(--muted-text)';
+              e.currentTarget.style.background = 'var(--card-bg)';
+              e.currentTarget.style.borderColor = 'var(--card-border)';
+            }}
+            title="Cerrar"
+          >
+            <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 overflow-hidden">
+          <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-8">
+            {/* Información de la Empresa */}
+            <div>
+              <h3 className="text-sm font-bold text-corporate-blue uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Briefcase className="w-4 h-4" />
+                Información de la Empresa
+              </h3>
+              <div className="space-y-6">
+                {/* Fila 1: RUT - Razón Social */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-1.5 md:col-span-1">
+                    <label className="text-sm font-medium text-slate-300">RUT Empresa *</label>
+                    <input 
+                      required
+                      type="text" 
+                      placeholder="Ej: 76.123.456-7"
+                      className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors.rut ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-blue'}`}
+                      value={formData.rut}
+                      onChange={(e) => setFormData({...formData, rut: formatRut(e.target.value)})}
+                      onBlur={() => validateField("rut", formData.rut)}
+                    />
+                    {errors.rut && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.rut}</p>}
+                  </div>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-sm font-medium text-slate-300">Razón Social *</label>
+                    <input 
+                      required
+                      type="text" 
+                      placeholder="Ej: Constructora Andes S.A."
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
+                      value={formData.name}
+                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    />
+                  </div>
+                </div>
+                
+                {/* Fila 2: Industria / Rubro - Cantidad de Vehículos */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300">Industria / Rubro *</label>
+                    <select
+                      required
+                      title="Industria / Rubro"
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all"
+                      value={formData.industry}
+                      onChange={(e) => setFormData({...formData, industry: e.target.value})}
+                    >
+                      {INDUSTRIES.map((ind) => (
+                        <option key={ind} value={ind}>{ind}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                      <Car className="w-4 h-4 text-corporate-orange" />
+                      Cantidad de Vehículos *
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        required
+                        type="number"
+                        min="1"
+                        placeholder="Ej: 15"
+                        className={`w-24 bg-slate-800/50 border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors.vehicleCount ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
+                        value={vehicleCount === "" ? "" : vehicleCount}
+                        onChange={(e) => setVehicleCount(e.target.value === "" ? "" : parseInt(e.target.value))}
+                      />
+                      <div className="flex-1 bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-400 flex items-center text-sm">
+                        {formData.size && formData.fleetSize
+                          ? <span><strong className="text-slate-200">{formData.size}</strong> · {formData.fleetSize}</span>
+                          : "Tamaño y tramo automáticos"}
+                      </div>
+                    </div>
+                    {errors.vehicleCount && <p className="text-xs text-red-400">{errors.vehicleCount}</p>}
+                  </div>
+                </div>
+
+                {/* Fila Renovación de Flota */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                    <Car className="w-4 h-4 text-corporate-orange" />
+                    Renovación de flota cada
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="Ej: 24"
+                      className="w-32 bg-slate-800/50 border border-dark-border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all placeholder:text-slate-500"
+                      value={formData.renewalValue}
+                      onChange={(e) => setFormData({ ...formData, renewalValue: e.target.value })}
+                    />
+                    <select
+                      className="w-40 bg-slate-800/50 border border-dark-border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all"
+                      value={formData.renewalUnit}
+                      onChange={(e) => setFormData({ ...formData, renewalUnit: e.target.value as "meses" | "años" })}
+                    >
+                      <option value="meses">Meses</option>
+                      <option value="años">Años</option>
+                    </select>
+                    <div className="flex-1 bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-400 flex items-center text-xs">
+                      Cuenta regresiva desde la última compra
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fila 3: Región - Provincia - Comuna */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">Región *</label>
+                    <select 
+                      required
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all"
+                      value={formData.region}
+                      onChange={(e) => setFormData({...formData, region: e.target.value, provincia: "", comuna: ""})}
+                    >
+                      <option value="">Selecciona Región</option>
+                      {chileData.map((d) => <option key={d.region} value={d.region}>{d.region}</option>)}
+                    </select>
+                  </div>
+  
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">Provincia *</label>
+                    <select 
+                      required
+                      disabled={!formData.region}
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      value={formData.provincia}
+                      onChange={(e) => setFormData({...formData, provincia: e.target.value, comuna: ""})}
+                    >
+                      <option value="">Selecciona Provincia</option>
+                      {availableProvincias.map((p) => <option key={p.provincia} value={p.provincia}>{p.provincia}</option>)}
+                    </select>
+                  </div>
+  
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">Comuna *</label>
+                    <select 
+                      required
+                      disabled={!formData.provincia}
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      value={formData.comuna}
+                      onChange={(e) => setFormData({...formData, comuna: e.target.value})}
+                    >
+                      <option value="">Selecciona Comuna</option>
+                      {availableComunas.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Fila Cartera */}
+                {(isEditMode || availablePortfolios.length >= 1) && (
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                      <Briefcase className="w-4 h-4 text-corporate-blue" />
+                      Cartera asignada {!isEditMode && availablePortfolios.length >= 2 && <span className="text-red-400">*</span>}
+                    </label>
+                    {!isEditMode && availablePortfolios.length === 1 ? (
+                      <div className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-300 text-sm flex items-center gap-2">
+                        <span className="text-corporate-blueLight font-semibold">{availablePortfolios[0].name}</span>
+                        <span className="text-xs text-slate-500">— se asignará automáticamente</span>
+                      </div>
+                    ) : !isEditMode && availablePortfolios.length === 0 ? (
+                      <div className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-400 text-sm italic">
+                        Tu usuario no tiene carteras propias — el cliente quedará como &quot;Sin asignar&quot;.
+                      </div>
+                    ) : (
+                      <>
+                        <select
+                          title="Cartera asignada"
+                          className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors.portfolio ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-blue'}`}
+                          value={selectedPortfolio}
+                          onChange={(e) => {
+                            setSelectedPortfolio(e.target.value);
+                            if (errors.portfolio) {
+                              const next = { ...errors }; delete next.portfolio; setErrors(next);
+                            }
+                          }}
+                        >
+                          <option value="">{isEditMode ? "Sin asignar" : "Selecciona una cartera…"}</option>
+                          {availablePortfolios.map((p) => (
+                            <option key={p.name} value={p.name}>{p.name}{p.region ? ` — ${p.region}` : ""}</option>
+                          ))}
+                        </select>
+                        {errors.portfolio && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.portfolio}</p>}
+                        {!isEditMode && availablePortfolios.length >= 2 && (
+                          <p className="text-xs text-slate-500">Tienes {availablePortfolios.length} carteras asociadas — indica a cuál pertenece este cliente.</p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Fila 4: Dirección Comercial Exacta - Otra dirección */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      Dirección Comercial Exacta
+                    </label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                      <input 
+                        type="text" 
+                        placeholder="Ej: Av. Apoquindo 4501, Las Condes"
+                        className="w-full bg-slate-800/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
+                        value={formData.address}
+                        onChange={(e) => setFormData({...formData, address: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      Otra dirección (Opcional)
+                    </label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                      <input 
+                        type="text" 
+                        placeholder="Ej: Bodega Central, Pudahuel"
+                        className="w-full bg-slate-800/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
+                        value={formData.secondaryAddress}
+                        onChange={(e) => setFormData({...formData, secondaryAddress: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Contacto Principal */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold text-corporate-orange uppercase tracking-wider flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  Contacto Principal
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-dark-surface/40 rounded-xl border border-dark-border">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300">Nombre Completo *</label>
+                  <input 
+                    required
+                    type="text" 
+                    placeholder="Ej: Carlos Mendoza"
+                    className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all placeholder:text-slate-500"
+                    value={formData.primaryContact.name}
+                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, name: e.target.value }})}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300">Cargo *</label>
+                  <select 
+                    required
+                    className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all"
+                    value={formData.primaryContact.role}
+                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, role: e.target.value }})}
+                  >
+                    <option value="">Selecciona un cargo</option>
+                    {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    Correo Electrónico *
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                    <input 
+                      required
+                      type="email" 
+                      placeholder="correo@empresa.cl"
+                      className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors["primaryContact.email"] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
+                      value={formData.primaryContact.email}
+                      onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, email: e.target.value }})}
+                      onBlur={() => validateField("primaryContact.email", formData.primaryContact.email)}
+                    />
+                  </div>
+                  {errors["primaryContact.email"] && <p className="text-xs text-red-400">{errors["primaryContact.email"]}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    Teléfono Móvil
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                    <input 
+                      type="tel" 
+                      placeholder="+56 9 1234 5678"
+                      className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors["primaryContact.phone"] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
+                      value={formData.primaryContact.phone}
+                      onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, phone: formatPhone(e.target.value) }})}
+                      onBlur={() => validateField("primaryContact.phone", formData.primaryContact.phone)}
+                    />
+                  </div>
+                  {errors["primaryContact.phone"] && <p className="text-xs text-red-400">{errors["primaryContact.phone"]}</p>}
+                </div>
+              </div>
+            </div>
+
+            {/* Contactos Adicionales */}
+            {formData.additionalContacts.map((contact, index) => (
+              <div key={index} className="relative animate-in fade-in slide-in-from-top-2 duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    Contacto Adicional {index + 1}
+                  </h3>
+                  <button 
+                    type="button" 
+                    onClick={() => removeContact(index)}
+                    className="text-red-400 hover:text-red-300 text-sm font-medium flex items-center gap-1 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-dark-surface/40 rounded-xl border border-dark-border border-dashed">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300">Nombre Completo *</label>
+                    <input 
+                      required
+                      type="text" 
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-slate-500 transition-all placeholder:text-slate-500"
+                      value={contact.name}
+                      onChange={(e) => updateAdditionalContact(index, 'name', e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300">Cargo *</label>
+                    <select 
+                      required
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-slate-500 transition-all"
+                      value={contact.role}
+                      onChange={(e) => updateAdditionalContact(index, 'role', e.target.value)}
+                    >
+                      <option value="">Selecciona un cargo</option>
+                      {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      Correo Electrónico *
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                      <input 
+                        required
+                        type="email" 
+                        className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors[`additionalContacts.${index}.email`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
+                        value={contact.email}
+                        onChange={(e) => updateAdditionalContact(index, 'email', e.target.value)}
+                        onBlur={() => validateField(`additionalContacts.${index}.email`, contact.email)}
+                      />
+                    </div>
+                    {errors[`additionalContacts.${index}.email`] && <p className="text-xs text-red-400">{errors[`additionalContacts.${index}.email`]}</p>}
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      Teléfono Móvil
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                      <input 
+                        type="tel" 
+                        className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors[`additionalContacts.${index}.phone`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
+                        value={contact.phone}
+                        onChange={(e) => updateAdditionalContact(index, 'phone', formatPhone(e.target.value))}
+                        onBlur={() => validateField(`additionalContacts.${index}.phone`, contact.phone)}
+                      />
+                    </div>
+                    {errors[`additionalContacts.${index}.phone`] && <p className="text-xs text-red-400">{errors[`additionalContacts.${index}.phone`]}</p>}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {formData.additionalContacts.length < 2 && (
+              <button
+                type="button"
+                onClick={addContact}
+                className="w-full py-3 border-2 border-dashed border-dark-border hover:border-corporate-blue text-slate-400 hover:text-corporate-blue rounded-xl font-medium transition-all flex items-center justify-center gap-2"
+              >
+                <Plus className="w-5 h-5" />
+                Añadir contacto adicional (Máx {3 - (formData.additionalContacts.length + 1)} más)
+              </button>
+            )}
+
+          </div>
+
+          <div className="p-6 border-t border-dark-border flex justify-end gap-3 shrink-0 bg-dark-surface">
+            <button 
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 text-slate-300 hover:text-white font-medium transition-colors"
+            >
+              Cancelar
+            </button>
+            <button 
+              type="submit"
+              className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2"
+            >
+              {isEditMode ? "Guardar Cambios" : "Crear Cliente"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

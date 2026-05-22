@@ -1,0 +1,57 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { Sidebar } from "@/components/Sidebar";
+import { Header } from "@/components/Header";
+import { useTheme } from "@/components/ThemeProvider";
+import { useAuth } from "@/context/AuthContext";
+import LocalStorageCleanup from "@/components/LocalStorageCleanup";
+
+export function LayoutWrapper({ children }: { children: React.ReactNode }) {
+  const { isSidebarCollapsed } = useTheme();
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (!isLoading && !user && pathname !== "/login") {
+      router.replace("/login");
+    }
+  }, [user, isLoading, pathname, router]);
+
+  // Login page renders without sidebar/header
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen w-full">
+        <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#004DE6', borderTopColor: 'transparent' }} />
+      </div>
+    );
+  }
+
+  // Not authenticated — redirect is in progress, render nothing
+  if (!user) return null;
+
+  return (
+    <>
+      <LocalStorageCleanup />
+      <Sidebar />
+      <main
+        className={`flex-1 min-h-screen overflow-x-hidden flex flex-col transition-all duration-300 print:ml-0 print:bg-white ${
+          isSidebarCollapsed ? "ml-20" : "ml-64"
+        }`}
+        style={{ background: 'var(--background)' }}
+      >
+        <Header />
+        <div className="p-8 flex-1">
+          {children}
+        </div>
+      </main>
+    </>
+  );
+}

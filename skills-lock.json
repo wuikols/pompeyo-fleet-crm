@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "skills": {
+    "crm-automation": {
+      "source": "claude-office-skills/skills",
+      "sourceType": "github",
+      "skillPath": "crm-automation/SKILL.md",
+      "computedHash": "c73ecbe9c1869423ee086685851e897a4a846d0b0887927945626e37d2b21aa3"
+    },
+    "crm-builder": {
+      "source": "customware-ai/skills",
+      "sourceType": "github",
+      "skillPath": "skills/crm-builder/SKILL.md",
+      "computedHash": "cfff11e506a24a74e327df13422c6b247c64f19a03309ecb676efbb50332b55c"
+    },
+    "crm-cleanup": {
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github",
+      "skillPath": "small-business/skills/crm-cleanup/SKILL.md",
+      "computedHash": "48a1b991e144d7941d541214f735c24fbcaec7b85ad37e8adcf183fad773828f"
+    },
+    "crm-maintenance": {
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github",
+      "skillPath": "small-business/skills/crm-maintenance/SKILL.md",
+      "computedHash": "2f06ece9fb15e3b52a86821e43752845b46a6c9e2c59642df379dd03b177cc02"
+    }
+  }
+}

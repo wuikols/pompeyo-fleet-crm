@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,22 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Prisma — BD local y dumps pesados (no commitear)
+prisma/dev.db
+prisma/dev.db-journal
+prisma/seed-data/vehicles-snapshot.json
+
+# Logs y archivos transitorios del proyecto
+dev.log
+tunnel.log
+tunnel.out.log
+diff.txt
+first_commit_page.tsx
+original_page.tsx
+cleanup.js
+
+# Playwright test artifacts
+/test-results
+/playwright-report
+/playwright/.cache

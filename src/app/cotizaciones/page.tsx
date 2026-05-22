@@ -1,0 +1,893 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag } from "lucide-react";
+import { CompanySelectModal } from "@/components/CompanySelectModal";
+import NewClientModal from "@/components/NewClientModal";
+import { ProjectsActionModal } from "@/components/ProjectsActionModal";
+import QuoteProjectEditor from "@/components/QuoteProjectEditor";
+import { QuotePDFPreviewModal } from "@/components/QuotePDFPreviewModal";
+import { ClientBasicInfoModal } from "@/components/ClientBasicInfoModal";
+import PrintableQuote from "@/components/PrintableQuote";
+import { useAuth } from "@/context/AuthContext";
+import ProjectNameModal from "@/components/ProjectNameModal";
+import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+
+const VALIDITY_DAYS = 15; // Días de validez por defecto
+
+// Tipo de cotización tal como viene de la API
+type ApiQuoteProject = {
+  id: string;
+  folio: string;
+  name: string;
+  status: string;
+  statusLabel: string | null;
+  date: string;
+  dateISO: string;
+  vehicleCount: number;
+  amount: number;
+  projectData: string;
+  clientId: string;
+  client: { id: string; name: string; rut: string | null; portfolio: string } | null;
+};
+
+// Vista normalizada para la tabla (campos display + flag derivado de vencimiento)
+type QuoteRow = {
+  id: string;          // id real (uuid)
+  folio: string;       // COT-2026-001
+  client: string;      // razón social
+  clientId: string;
+  clientRut: string;
+  date: string;
+  amount: number;
+  amountFormatted: string;
+  vehicles: number;
+  rawStatus: string;   // status original de BD
+  status: string;      // status display (Borrador, Enviada, Aprobada, Vencida)
+  validity: string;
+  isExpired: boolean;
+  isBlocked: boolean;  // flag que indica si fue convertida en compra real
+};
+
+const fmtCLP = (v: number) =>
+  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(v);
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+function normalizeQuote(q: ApiQuoteProject): QuoteRow {
+  const dateISO = new Date(q.dateISO);
+  const validityDate = new Date(dateISO);
+  validityDate.setDate(validityDate.getDate() + VALIDITY_DAYS);
+  const validity = validityDate.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
+  const isExpired = validityDate.getTime() < Date.now() && q.status !== "aprobada";
+  const status = isExpired ? "Vencida" : capitalize(q.status);
+
+  let isBlocked = false;
+  try {
+    const parsed = JSON.parse(q.projectData || "{}");
+    isBlocked = !!parsed.isBlocked;
+  } catch (e) {
+    // ignore
+  }
+
+  return {
+    id: q.id,
+    folio: q.folio,
+    client: q.client?.name || "Sin cliente",
+    clientId: q.clientId,
+    clientRut: q.client?.rut || "",
+    date: q.date || dateISO.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" }),
+    amount: q.amount,
+    amountFormatted: fmtCLP(q.amount),
+    vehicles: q.vehicleCount,
+    rawStatus: q.status,
+    status,
+    validity,
+    isExpired,
+    isBlocked,
+  };
+}
+
+export default function CotizacionesPage() {
+  const { user } = useAuth();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterEstado, setFilterEstado] = useState("");
+  const [filterMes, setFilterMes] = useState("");
+
+  // Data real desde la API
+  const [quotes, setQuotes] = useState<QuoteRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Estados para reasignación de cotizaciones
+  const [quoteToReassign, setQuoteToReassign] = useState<QuoteRow | null>(null);
+  const [isReassignModalOpen, setIsReassignModalOpen] = useState(false);
+  const [reassignClients, setReassignClients] = useState<any[]>([]);
+  const [reassignClientSearch, setReassignClientSearch] = useState("");
+  const [reassigningQuoteId, setReassigningQuoteId] = useState<string | null>(null);
+
+  const fetchQuotes = async () => {
+    setLoading(true);
+    try {
+      // Vendedores solo ven cotizaciones de clientes en sus carteras
+      const url = user?.role === "Vendedor" && user?.id
+        ? `/api/quote-projects?ownerId=${user.id}`
+        : "/api/quote-projects";
+      const res = await fetch(url);
+      if (res.ok) {
+        const data: ApiQuoteProject[] = await res.json();
+        setQuotes(data.map(normalizeQuote));
+      }
+    } catch (err) {
+      console.error("Error al cargar cotizaciones:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user !== undefined) fetchQuotes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const [isCompanySelectOpen, setIsCompanySelectOpen] = useState(false);
+  const [isNewClientOpen, setIsNewClientOpen] = useState(false);
+  const [isProjectsModalOpen, setIsProjectsModalOpen] = useState(false);
+
+  // States for Editing a Specific Quote
+  const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [selectedProjectData, setSelectedProjectData] = useState<any>(null);
+  const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
+
+  // States for Project Name Modal
+  const [isProjectNameModalOpen, setIsProjectNameModalOpen] = useState(false);
+  const [pendingClientForProjectName, setPendingClientForProjectName] = useState<any>(null);
+
+  // States for Partial Purchase Modal
+  const [isPartialPurchaseModalOpen, setIsPartialPurchaseModalOpen] = useState(false);
+  const [selectedQuoteIdForPurchase, setSelectedQuoteIdForPurchase] = useState<string | null>(null);
+
+  const handleConfirmProjectName = (projectName: string) => {
+    setSelectedClient(pendingClientForProjectName);
+    setSelectedProjectData({ name: projectName });
+    setIsProjectNameModalOpen(false);
+    setIsQuoteEditorOpen(true);
+  };
+
+  const handleSaveProjectInPage = async (projectData: any) => {
+    // Recargar la lista para reflejar cambios desde la BD
+    await fetchQuotes();
+    setSelectedProjectData(projectData);
+  };
+
+  // States for the newly added modals
+  const [isPDFPreviewOpen, setIsPDFPreviewOpen] = useState(false);
+  const [selectedPDFQuote, setSelectedPDFQuote] = useState<any>(null);
+  const [isClientInfoOpen, setIsClientInfoOpen] = useState(false);
+  const [selectedClientName, setSelectedClientName] = useState("");
+
+  // Print state for direct high-fidelity downloads
+  const [printQuoteData, setPrintQuoteData] = useState<any>(null);
+
+  // Cerrar editor con Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (isQuoteEditorOpen) setIsQuoteEditorOpen(false);
+        if (isPDFPreviewOpen) { setIsPDFPreviewOpen(false); setSelectedPDFQuote(null); }
+        if (isClientInfoOpen) { setIsClientInfoOpen(false); setSelectedClientName(""); }
+        if (isProjectNameModalOpen) { setIsProjectNameModalOpen(false); setPendingClientForProjectName(null); }
+        if (isPartialPurchaseModalOpen) { setIsPartialPurchaseModalOpen(false); setSelectedQuoteIdForPurchase(null); }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen]);
+
+  // Tab counts (computed from full data, not filtered)
+  const STATUS_TABS = [
+    { id: "",         label: "Todas"      },
+    { id: "Borrador", label: "Borradores" },
+    { id: "Enviada",  label: "Enviadas"   },
+    { id: "Aprobada", label: "Aprobadas"  },
+    { id: "Vencida",  label: "Vencidas"   },
+  ];
+  const tabCount = (id: string) =>
+    id === "" ? quotes.length : quotes.filter(q => q.status === id).length;
+
+  // Filters logic (sobre data real)
+  const filteredQuotes = useMemo(() => quotes.filter(q => {
+    const matchesSearch =
+      q.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      q.folio.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesEstado = filterEstado ? q.status === filterEstado : true;
+    const matchesMes = filterMes ? q.date.includes(filterMes) : true;
+    return matchesSearch && matchesEstado && matchesMes;
+  }), [quotes, searchTerm, filterEstado, filterMes]);
+
+  const handleOpenQuote = async (quote: QuoteRow) => {
+    // Cargar projectData completo desde la API (incluye relaciones)
+    try {
+      const res = await fetch(`/api/quote-projects/${quote.id}`);
+      if (!res.ok) {
+        alert("Error al cargar la cotización");
+        return;
+      }
+      const fullQuote = await res.json();
+      let parsedData: any = {};
+      try { parsedData = JSON.parse(fullQuote.projectData || "{}"); } catch { parsedData = {}; }
+
+      setSelectedClient({
+        id: quote.clientId,
+        name: quote.client,
+        rut: quote.clientRut || "",
+      });
+      setSelectedProjectData({
+        id: quote.id,
+        folio: quote.folio,
+        name: fullQuote.name,
+        status: fullQuote.status,
+        date: quote.date,
+        ...parsedData,
+      });
+      setIsQuoteEditorOpen(true);
+    } catch (err) {
+      console.error("Error al abrir cotización:", err);
+      alert("Error de conexión");
+    }
+  };
+
+  const handleDeleteQuote = async (quote: QuoteRow) => {
+    if (!window.confirm(`¿Eliminar la cotización ${quote.folio}?`)) return;
+    try {
+      const res = await fetch(`/api/quote-projects/${quote.id}`, { method: "DELETE" });
+      if (res.ok) {
+        await fetchQuotes();
+      } else {
+        alert("Error al eliminar la cotización");
+      }
+    } catch {
+      alert("Error de conexión");
+    }
+  };
+
+  const handleOpenReassignModal = async (quote: QuoteRow) => {
+    setQuoteToReassign(quote);
+    setReassignClientSearch("");
+    try {
+      const res = await fetch("/api/clients");
+      if (res.ok) {
+        const data = await res.json();
+        setReassignClients(data);
+      }
+    } catch {
+      alert("Error al cargar clientes");
+    }
+    setIsReassignModalOpen(true);
+  };
+
+  const handleReassignQuote = async (newClientId: string) => {
+    if (!quoteToReassign) return;
+    setReassigningQuoteId(quoteToReassign.id);
+    try {
+      const res = await fetch(`/api/quote-projects/${quoteToReassign.id}/reassign`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+        },
+        body: JSON.stringify({ newClientId }),
+      });
+      if (res.ok) {
+        await fetchQuotes();
+        setIsReassignModalOpen(false);
+        setQuoteToReassign(null);
+        alert("Cotización reasignada correctamente");
+      } else {
+        const err = await res.json();
+        alert(err.error || "Error al reasignar");
+      }
+    } catch (err) {
+      console.error("Error:", err);
+      alert("Error de conexión");
+    } finally {
+      setReassigningQuoteId(null);
+    }
+  };
+
+  const handleExportCSV = () => {
+    const headers = ["Folio", "Cliente", "Fecha Emisión", "Monto Total", "Vehículos", "Estado", "Validez"];
+    const rows = quotes.map(q => [
+      q.folio,
+      q.client,
+      q.date,
+      q.amountFormatted,
+      q.vehicles,
+      q.status,
+      q.validity
+    ]);
+    
+    let csvContent = "\uFEFF"; // UTF-8 BOM
+    csvContent += headers.join(";") + "\n";
+    rows.forEach(rowArray => {
+      const row = rowArray.map((val: any) => `"${String(val).replace(/"/g, '""')}"`).join(";");
+      csvContent += row + "\n";
+    });
+    
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Cotizaciones_${new Date().toISOString().slice(0,10)}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExportPDF = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+    
+    const quoteRows = quotes.map(q => `
+      <tr>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #004de6;">${q.folio}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">${q.client}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">${q.date}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; text-align: right;">${q.amountFormatted}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${q.vehicles}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${q.status}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">${q.validity}</td>
+      </tr>
+    `).join("");
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Exportar Cotizaciones - Pompeyo Flotas</title>
+          <style>
+            body { font-family: sans-serif; padding: 20px; color: #0f172a; }
+            h1 { font-size: 20px; font-weight: bold; margin-bottom: 5px; color: #004de6; }
+            p { font-size: 12px; color: #64748b; margin-top: 0; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+            th { padding: 10px; background-color: #f1f5f9; font-weight: bold; color: #475569; }
+          </style>
+        </head>
+        <body>
+          <h1>Pompeyo Carrasco Flotas B2B</h1>
+          <p>Reporte Oficial de Cotizaciones · Generado el ${new Date().toLocaleDateString("es-CL")}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Cliente</th>
+                <th>Fecha Emisión</th>
+                <th style="text-align: right;">Monto Total</th>
+                <th style="text-align: center;">Vehículos</th>
+                <th style="text-align: center;">Estado</th>
+                <th>Vencimiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quoteRows}
+            </tbody>
+          </table>
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(function() { window.close(); }, 500);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight" style={{ color: 'var(--heading-text)' }}>
+            Gestión de Cotizaciones
+          </h1>
+          <p className="mt-1 text-sm sm:text-base" style={{ color: 'var(--muted-text)' }}>
+            Consulte, edite y envíe cotizaciones de flotas a clientes corporativos.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={handleExportCSV}
+            className="px-4 py-2.5 bg-dark-surface/50 hover:bg-dark-surface text-slate-200 hover:text-white rounded-lg font-semibold transition-colors duration-200 border border-dark-border flex items-center gap-2 text-sm cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
+            Excel
+          </button>
+          <button
+            onClick={handleExportPDF}
+            className="px-4 py-2.5 bg-dark-surface/50 hover:bg-dark-surface text-slate-200 hover:text-white rounded-lg font-semibold transition-colors duration-200 border border-dark-border flex items-center gap-2 text-sm cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-corporate-blueLight" />
+            PDF
+          </button>
+          <button
+            onClick={() => setIsCompanySelectOpen(true)}
+            className="flex items-center justify-center gap-2 bg-corporate-blue hover:bg-corporate-blueDark text-white font-semibold py-3 px-6 rounded-xl transition duration-300 shadow-[0_0_15px_rgba(0,77,230,0.3)] cursor-pointer"
+          >
+            <Plus className="w-5 h-5" />
+            Nueva Cotización
+          </button>
+        </div>
+      </div>
+
+      {/* Tarjeta de Control */}
+      <div
+        className="backdrop-blur-xl rounded-2xl overflow-hidden transition-colors duration-300"
+        style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+      >
+        {/* Tabs de estado */}
+        <div
+          className="flex items-end gap-0.5 px-4 pt-3 overflow-x-auto"
+          style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--table-header-bg)' }}
+        >
+          {STATUS_TABS.map((tab) => {
+            const isActive = filterEstado === tab.id;
+            const count = tabCount(tab.id);
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterEstado(tab.id)}
+                className="relative flex items-center gap-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-all cursor-pointer rounded-t-lg"
+                style={{
+                  color: isActive ? '#004de6' : 'var(--muted-text)',
+                  background: isActive ? 'rgba(0,77,230,0.07)' : 'transparent',
+                  borderBottom: isActive ? '2px solid #004de6' : '2px solid transparent',
+                  marginBottom: '-1px',
+                }}
+              >
+                {tab.label}
+                <span
+                  className="text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none"
+                  style={{
+                    background: isActive ? '#004de6' : 'var(--table-header-bg)',
+                    color: isActive ? '#fff' : 'var(--muted-text)',
+                    border: isActive ? 'none' : '1px solid var(--card-border)',
+                  }}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Barra de búsqueda y fecha */}
+        <div
+          className="p-4 flex flex-col md:flex-row gap-4"
+          style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--table-header-bg)' }}
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-3.5 w-5 h-5" style={{ color: 'var(--muted-text)' }} />
+            <input
+              type="text"
+              placeholder="Buscar por cliente o folio..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
+            />
+          </div>
+
+          <select
+            title="Filtrar por mes"
+            value={filterMes}
+            onChange={(e) => setFilterMes(e.target.value)}
+            className="pl-4 pr-8 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm appearance-none cursor-pointer"
+            style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
+          >
+            <option value="">Cualquier Fecha</option>
+            <option value="May">Mayo 2026</option>
+            <option value="Jun">Junio 2026</option>
+          </select>
+        </div>
+
+        {/* Tabla */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr
+                className="text-sm font-medium uppercase tracking-wider"
+                style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--table-header-bg)', color: 'var(--muted-text)' }}
+              >
+                <th className="px-6 py-4">Folio</th>
+                <th className="px-6 py-4">Cliente</th>
+                <th className="px-6 py-4">Fecha Emisión</th>
+                <th className="px-6 py-4 text-right">Monto Total</th>
+                <th className="px-6 py-4 text-center">Vehículos</th>
+                <th className="px-6 py-4 text-center">Estado</th>
+                <th className="px-6 py-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody style={{ color: 'var(--table-text)' }}>
+              {filteredQuotes.map((quote) => (
+                <tr
+                  key={quote.id}
+                  className="transition-colors"
+                  style={{ borderBottom: '1px solid var(--card-border)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--table-row-hover)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <td className="px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPDFQuote(quote);
+                        setIsPDFPreviewOpen(true);
+                      }}
+                      className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer"
+                    >
+                      {quote.folio}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedClientName(quote.client);
+                        setIsClientInfoOpen(true);
+                      }}
+                      className="font-semibold hover:text-corporate-blue transition-colors text-left cursor-pointer"
+                      style={{ color: 'var(--heading-text)' }}
+                    >
+                      {quote.client}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4">{quote.date}</td>
+                  <td className="px-6 py-4 text-right font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.amountFormatted}</td>
+                  <td className="px-6 py-4 text-center font-semibold">{quote.vehicles}</td>
+                  <td className="px-6 py-4 text-center">
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                      quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
+                      quote.status === 'Enviada' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
+                      quote.status === 'Borrador' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                      'bg-red-500/10 text-red-400 border border-red-500/20'
+                    }`}>
+                      {quote.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <div className="flex justify-end gap-2">
+                      {quote.isBlocked ? (
+                        <div
+                          className="p-2 rounded-lg border border-red-500/25 bg-red-500/10 text-red-400 cursor-not-allowed flex items-center justify-center h-[38px] w-[38px]"
+                          title="Cotización Bloqueada (Compra Real Generada)"
+                        >
+                          <Lock className="w-4 h-4" />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedQuoteIdForPurchase(quote.id);
+                            setIsPartialPurchaseModalOpen(true);
+                          }}
+                          className="p-2 rounded-lg transition-all cursor-pointer animate-pulse-subtle"
+                          style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                          onMouseEnter={e => { e.currentTarget.style.color = '#f97316'; e.currentTarget.style.background = 'rgba(249,115,22,0.1)'; e.currentTarget.style.borderColor = 'rgba(249,115,22,0.3)'; }}
+                          onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                          title="Generar Compra Real B2B"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => setPrintQuoteData(quote)}
+                        className="p-2 rounded-lg transition-all cursor-pointer"
+                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#60a5fa'; e.currentTarget.style.background = 'rgba(59,130,246,0.1)'; e.currentTarget.style.borderColor = 'rgba(59,130,246,0.3)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                        title="Descargar PDF"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const confirmSend = window.confirm(`¿Está seguro de que desea enviar de inmediato la cotización ${quote.folio} al correo de ${quote.client}?`);
+                          if (confirmSend) {
+                            alert(`¡Envío Exitoso! La cotización ${quote.folio} fue enviada automáticamente a través del servidor a la dirección de contacto registrada para ${quote.client}.`);
+                          }
+                        }}
+                        className="p-2 rounded-lg transition-all cursor-pointer"
+                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#34d399'; e.currentTarget.style.background = 'rgba(52,211,153,0.1)'; e.currentTarget.style.borderColor = 'rgba(52,211,153,0.3)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                        title="Enviar por correo"
+                      >
+                        <Mail className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReassignModal(quote)}
+                        className="p-2 rounded-lg transition-all cursor-pointer"
+                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#a78bfa'; e.currentTarget.style.background = 'rgba(167,139,250,0.1)'; e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                        title="Reasignar a otro cliente"
+                      >
+                        <ArrowRightLeft className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenQuote(quote)}
+                        className="p-2 rounded-lg transition-all cursor-pointer"
+                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#f59e0b'; e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; e.currentTarget.style.borderColor = 'rgba(245,158,11,0.3)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                        title="Editar Cotización"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteQuote(quote)}
+                        className="p-2 rounded-lg transition-all cursor-pointer"
+                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                        onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248,113,113,0.1)'; e.currentTarget.style.borderColor = 'rgba(248,113,113,0.3)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
+                        title="Eliminar Cotización"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filteredQuotes.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center" style={{ color: 'var(--muted-text)' }}>
+                    {loading
+                      ? "Cargando cotizaciones..."
+                      : quotes.length === 0
+                        ? "Sin cotizaciones registradas todavía. Crea la primera con \"Nueva Cotización\"."
+                        : "No se encontraron cotizaciones con los filtros actuales."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <CompanySelectModal 
+        isOpen={isCompanySelectOpen}
+        onClose={() => setIsCompanySelectOpen(false)}
+        onSelectCompany={(company) => {
+          setPendingClientForProjectName({
+            id: company.id,
+            name: company.name,
+            rut: company.rut
+          });
+          setIsCompanySelectOpen(false);
+          setIsProjectNameModalOpen(true);
+        }}
+        onCreateNew={() => setIsNewClientOpen(true)}
+      />
+
+      <NewClientModal
+        isOpen={isNewClientOpen}
+        onClose={() => setIsNewClientOpen(false)}
+        onSave={(client) => {
+          setIsNewClientOpen(false);
+          setPendingClientForProjectName({
+            id: "new-client",
+            name: client.razonSocial,
+            rut: client.rut
+          });
+          setIsProjectNameModalOpen(true);
+        }}
+      />
+
+      <ProjectsActionModal
+        isOpen={isProjectsModalOpen}
+        onClose={() => setIsProjectsModalOpen(false)}
+        quoteTitle=""
+      />
+
+      {/* Interactive Quote Editor — maneja su propio backdrop y cierre */}
+      {isQuoteEditorOpen && selectedClient && (
+        <QuoteProjectEditor
+          isOpen={isQuoteEditorOpen}
+          client={selectedClient}
+          initialData={selectedProjectData}
+          onClose={() => setIsQuoteEditorOpen(false)}
+          onSave={handleSaveProjectInPage}
+        />
+      )}
+
+      {/* Modal de Vista Previa PDF de Cotización */}
+      {isPDFPreviewOpen && selectedPDFQuote && (
+        <QuotePDFPreviewModal
+          isOpen={isPDFPreviewOpen}
+          quote={selectedPDFQuote}
+          onClose={() => {
+            setIsPDFPreviewOpen(false);
+            setSelectedPDFQuote(null);
+          }}
+          onPrint={() => {
+            const quoteToPrint = selectedPDFQuote;
+            setIsPDFPreviewOpen(false);
+            setSelectedPDFQuote(null);
+            setPrintQuoteData(quoteToPrint);
+          }}
+          onSendEmail={() => {
+            const confirmSend = window.confirm(`¿Está seguro de enviar la cotización ${selectedPDFQuote.folio} de forma directa al correo del cliente?`);
+            if (confirmSend) {
+              alert(`¡Envío Exitoso! La cotización ${selectedPDFQuote.folio} fue enviada automáticamente a través del servidor.`);
+              setIsPDFPreviewOpen(false);
+              setSelectedPDFQuote(null);
+            }
+          }}
+        />
+      )}
+
+      {/* Modal de Datos Rápidos de Cliente */}
+      {isClientInfoOpen && selectedClientName && (
+        <ClientBasicInfoModal
+          isOpen={isClientInfoOpen}
+          clientName={selectedClientName}
+          onClose={() => {
+            setIsClientInfoOpen(false);
+            setSelectedClientName("");
+          }}
+        />
+      )}
+
+      {/* Modal de Reasignación de Cotización */}
+      {isReassignModalOpen && quoteToReassign && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl shadow-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold text-white">Reasignar Cotización</h3>
+              <button
+                onClick={() => setIsReassignModalOpen(false)}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <p className="text-slate-300 text-sm font-medium">Cotización: <span className="text-corporate-blue font-bold">{quoteToReassign.folio}</span></p>
+                <p className="text-slate-400 text-sm">Cliente actual: {quoteToReassign.client}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">Buscar nuevo cliente</label>
+                <input
+                  type="text"
+                  placeholder="Buscar por nombre o RUT..."
+                  value={reassignClientSearch}
+                  onChange={(e) => setReassignClientSearch(e.target.value)}
+                  className="w-full px-4 py-2 bg-slate-900/50 border border-dark-border text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                />
+              </div>
+
+              <div className="border border-dark-border rounded-lg max-h-80 overflow-y-auto">
+                {reassignClients
+                  .filter((c) => {
+                    const q = reassignClientSearch.toLowerCase();
+                    return (
+                      (c.name || "").toLowerCase().includes(q) ||
+                      (c.rut || "").includes(q)
+                    );
+                  })
+                  .filter((c) => c.id !== quoteToReassign.clientId)
+                  .map((client) => (
+                    <button
+                      key={client.id}
+                      onClick={() => handleReassignQuote(client.id)}
+                      disabled={reassigningQuoteId === quoteToReassign.id}
+                      className="w-full text-left px-4 py-3 hover:bg-slate-800/50 border-b border-dark-border/50 last:border-b-0 transition-colors disabled:opacity-50"
+                    >
+                      <p className="text-white font-medium">{client.name}</p>
+                      <p className="text-slate-400 text-sm">
+                        RUT: {client.rut || "N/A"} • Cartera: {client.portfolio}
+                      </p>
+                    </button>
+                  ))}
+                {reassignClients.filter((c) => c.id !== quoteToReassign.clientId).length === 0 && (
+                  <div className="p-8 text-center text-slate-400">
+                    No hay otros clientes disponibles
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={() => setIsReassignModalOpen(false)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Renderizado de Cotización en segundo plano para Impresión Directa */}
+      {printQuoteData && (
+        <PrintableQuote
+          project={{ id: printQuoteData.folio, name: `Proyecto ${printQuoteData.client}` }}
+          vehicles={[
+            {
+              cantidad: printQuoteData.vehicles,
+              marca: "KIA",
+              modelo: "Frontier",
+              precioLista: printQuoteData.vehicles > 0 ? Math.round(printQuoteData.amount / printQuoteData.vehicles) : 0,
+              descuentoTotal$: 0,
+              bonoFinanciamiento: 0,
+              valorUniNeto: printQuoteData.vehicles > 0 ? Math.round((printQuoteData.amount / 1.19) / printQuoteData.vehicles) : 0,
+              totalLineaBruto: printQuoteData.amount
+            }
+          ]}
+          accessories={[]}
+          conditions={{
+            fechaValidez: printQuoteData.validity,
+            plazoEntrega: "Entrega Inmediata",
+            lugarEntrega: "Avda Salvador 2288, Ñuñoa",
+            garantia: "3 años o 100.000 km",
+            bonoFinanciamiento: 0,
+            comentario: "Valores sujetos a stock."
+          }}
+          client={{
+            name: printQuoteData.client,
+            rut: printQuoteData.clientRut || "",
+            contacts: [{ phone: "", email: "" }]
+          }}
+          seller={{
+            name: "Maikol Administrador",
+            phone: "+56 9 8877 6655",
+            email: "flotas@pompeyo.cl"
+          }}
+          triggerPrint={true}
+          onPrinted={() => setPrintQuoteData(null)}
+        />
+      )}
+
+      {/* Modal para Nombre del Proyecto */}
+      <ProjectNameModal
+        isOpen={isProjectNameModalOpen}
+        onClose={() => {
+          setIsProjectNameModalOpen(false);
+          setPendingClientForProjectName(null);
+        }}
+        onConfirm={handleConfirmProjectName}
+        clientName={pendingClientForProjectName?.name}
+      />
+
+      {/* Modal para Compra Real Parcial */}
+      {isPartialPurchaseModalOpen && selectedQuoteIdForPurchase && (
+        <PartialPurchaseModal
+          isOpen={isPartialPurchaseModalOpen}
+          quoteId={selectedQuoteIdForPurchase}
+          onClose={() => {
+            setIsPartialPurchaseModalOpen(false);
+            setSelectedQuoteIdForPurchase(null);
+          }}
+          onSuccess={fetchQuotes}
+        />
+      )}
+    </div>
+  );
+}

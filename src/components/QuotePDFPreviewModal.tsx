@@ -1,0 +1,583 @@
+"use client";
+
+import { useRef, useEffect, useState } from "react";
+import Image from "next/image";
+import { X, Printer, Download, Mail, Loader2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { useAuth } from "@/context/AuthContext";
+
+interface QuotePDFPreviewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  quote: {
+    id: string;
+    client: string;
+    date: string;
+    amount: string;
+    vehicles: number;
+    status: string;
+    validity: string;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  calculatedVehicles?: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  calculatedAccessories?: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  conditions?: any;
+  onSendEmail?: () => void;
+  onPrint?: () => void;
+}
+
+export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint }: QuotePDFPreviewModalProps) {
+  const printAreaRef = useRef<HTMLDivElement>(null);
+  const [exportingPDF, setExportingPDF] = useState(false);
+  const { user } = useAuth();
+
+  // Datos del vendedor desde la sesión activa
+  const sellerName     = user?.name     || "Ejecutivo de Flotas";
+  const sellerPosition = user?.position || "Jefe de Flotas B2B";
+  const sellerEmail    = user?.email    || "flotas@pompeyo.cl";
+  // El QR apunta a un mailto dinámico del ejecutivo conectado
+  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quote.id)}`;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  if (!isOpen) return null;
+
+  const totalAmount = typeof quote.amount === 'string' 
+    ? parseFloat(quote.amount.replace(/[^0-9]/g, "")) 
+    : parseFloat(String(quote.amount));
+  const netAmount   = Math.round(totalAmount / 1.19);
+  const vatAmount   = totalAmount - netAmount;
+
+  const formatCurrency = (val: number) =>
+    new Intl.NumberFormat("es-CL", {
+      style: "currency",
+      currency: "CLP",
+      minimumFractionDigits: 0,
+    }).format(val);
+
+  // ─────────────────────────────────────────────────────────────
+  // IMPRIMIR — clona el DOM, aplica estilos inline y llama print()
+  // ─────────────────────────────────────────────────────────────
+  const handlePrint = () => {
+    if (onPrint) { onPrint(); return; }
+    const printArea = printAreaRef.current;
+    if (!printArea) return;
+
+    const clone = printArea.cloneNode(true) as HTMLElement;
+
+    // Contenedor raíz: flex column, alto mínimo = página completa
+    clone.style.cssText =
+      "display:flex;flex-direction:column;min-height:100vh;" +
+      "width:100%;max-width:100%;padding:0;margin:0;" +
+      "border:none;box-shadow:none;border-radius:0;background:white;" +
+      "font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#0f172a;box-sizing:border-box;";
+
+    // Aplica cssText a un único selector dentro del clon
+    const fix = (sel: string, css: string) => {
+      const el = clone.querySelector<HTMLElement>(sel);
+      if (el) el.style.cssText = css;
+    };
+
+    // Aplica propiedades individuales a todos los elementos del selector
+    const fixAll = (sel: string, styles: Record<string, string>) => {
+      clone.querySelectorAll<HTMLElement>(sel).forEach((el) => {
+        Object.entries(styles).forEach(([prop, val]) => el.style.setProperty(prop, val));
+      });
+    };
+
+    // Sección superior: crece para llenar el espacio disponible
+    const topSection = clone.querySelector<HTMLElement>(".space-y-8");
+    if (topSection) {
+      topSection.style.setProperty("flex", "1 1 auto");
+      topSection.style.setProperty("row-gap", "8px");
+      topSection.style.setProperty("gap", "8px");
+      // También reduce margin-top entre hijos (por si Tailwind v4 usa margin en lugar de gap)
+      Array.from(topSection.children).forEach((child, i) => {
+        (child as HTMLElement).style.marginTop = i === 0 ? "0" : "8px";
+      });
+    }
+
+    // Bloque inferior: anclado al fondo con margin-top auto
+    const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
+    if (bottomSection) {
+      bottomSection.style.setProperty("margin-top", "auto");
+      bottomSection.style.setProperty("flex-shrink", "0");
+    }
+
+    // Encabezado corporativo: logo + folio en fila
+    fix(
+      ".quote-header-row",
+      "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;" +
+        "gap:10px;padding-bottom:10px;border-bottom:2px solid #e2e8f0;"
+    );
+
+    // Sección cliente / contacto / QR: 3 columnas
+    fix(
+      ".quote-grid-3",
+      "display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" +
+        "background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;align-items:start;"
+    );
+
+    // Condiciones + totales: 2 columnas
+    fix(
+      ".quote-grid-2",
+      "display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-top:6px;"
+    );
+
+    // Sección de firmas: reducir espacio superior
+    const sigsSection = clone.querySelector<HTMLElement>(".pt-6.border-t");
+    if (sigsSection) {
+      sigsSection.style.paddingTop = "8px";
+      sigsSection.style.marginTop  = "0";
+    }
+
+    // Thead: repetir encabezado automáticamente si la tabla ocupa más de 1 hoja
+    fixAll("thead", { display: "table-header-group" });
+
+    // Filas: no partir una fila entre dos páginas
+    fixAll("tr", { "break-inside": "avoid", "page-break-inside": "avoid" });
+
+    // Títulos de sección: no quedar solos al final de una página
+    fixAll("h5", { "break-after": "avoid", "page-break-after": "avoid" });
+
+    // Celdas: padding reducido para maximizar contenido por página
+    fixAll("td", { "padding-top": "3px", "padding-bottom": "3px" });
+    fixAll("th", { "padding-top": "4px", "padding-bottom": "4px" });
+
+    // Crear o reutilizar el portal de impresión en <body>
+    let portal = document.getElementById("print-portal");
+    if (!portal) {
+      portal = document.createElement("div");
+      portal.id = "print-portal";
+      document.body.appendChild(portal);
+    }
+    portal.innerHTML = "";
+    portal.appendChild(clone);
+
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => { if (portal) portal.innerHTML = ""; }, 800);
+    }, 300);
+  };
+
+  // ─────────────────────────────────────────────────────────────
+  // EXPORTAR PDF — html2canvas + jsPDF
+  // ─────────────────────────────────────────────────────────────
+  const handleExportPDF = async () => {
+    const printArea = printAreaRef.current;
+    if (!printArea) return;
+    setExportingPDF(true);
+
+    const container = document.createElement("div");
+    container.style.cssText =
+      "position:fixed;top:-10000px;left:0;width:820px;background:white;overflow:visible;";
+
+    const clone = printArea.cloneNode(true) as HTMLElement;
+    // Flex column con la misma altura mínima de pantalla para que el pie quede abajo
+    clone.style.cssText =
+      "display:flex;flex-direction:column;min-height:1130px;" +
+      "width:820px;max-width:820px;padding:24px;margin:0;" +
+      "border:none;box-shadow:none;border-radius:0;background:white;";
+
+    const fix = (sel: string, css: string) => {
+      const el = clone.querySelector<HTMLElement>(sel);
+      if (el) el.style.cssText = css;
+    };
+
+    // Sección superior: crece para empujar el pie hacia abajo
+    const topSection = clone.querySelector<HTMLElement>(".space-y-8");
+    if (topSection) topSection.style.setProperty("flex", "1 1 auto");
+
+    // Bloque inferior: anclado al fondo
+    const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
+    if (bottomSection) {
+      bottomSection.style.setProperty("margin-top", "auto");
+      bottomSection.style.setProperty("flex-shrink", "0");
+    }
+
+    fix(".quote-header-row", "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;border-bottom:2px solid #f1f5f9;");
+    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;");
+    fix(".quote-grid-2", "display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding-top:12px;");
+
+    container.appendChild(clone);
+    document.body.appendChild(container);
+
+    try {
+      await new Promise<void>((resolve) => {
+        const imgs = Array.from(container.querySelectorAll("img"));
+        if (imgs.every((i) => i.complete)) { resolve(); return; }
+        let loaded = 0;
+        imgs.forEach((img) => {
+          img.onload = img.onerror = () => { if (++loaded >= imgs.length) resolve(); };
+        });
+        setTimeout(resolve, 1500);
+      });
+
+      const html2canvas = (await import("html2canvas")).default;
+      const { jsPDF }   = await import("jspdf");
+
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: 820,
+        windowWidth: 820,
+      });
+
+      const margin   = 5;
+      const pdf      = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW    = pdf.internal.pageSize.getWidth();
+      const pageH    = pdf.internal.pageSize.getHeight();
+      const contentW = pageW - margin * 2;
+      const contentH = pageH - margin * 2;
+      const imgH     = (canvas.height * contentW) / canvas.width;
+      const imgData  = canvas.toDataURL("image/png");
+
+      const totalPages = Math.ceil(imgH / contentH);
+      for (let i = 0; i < totalPages; i++) {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, "PNG", margin, margin - i * contentH, contentW, imgH);
+      }
+
+      pdf.save(`cotizacion-${quote.id}.pdf`);
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+    } finally {
+      if (document.body.contains(container)) document.body.removeChild(container);
+      setExportingPDF(false);
+    }
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+
+  // ─────────────────────────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────────────────────────
+  return (
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex flex-col justify-start items-center p-4 sm:p-6 md:p-8 bg-slate-950/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static animate-in fade-in duration-300"
+    >
+      {/* Barra de herramientas — oculta en impresión */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex items-center justify-between gap-3 w-full max-w-[800px] bg-dark-surface border border-dark-border px-5 py-3 rounded-2xl mb-6 shadow-xl print:hidden animate-in slide-in-from-top-4 duration-300"
+      >
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap truncate">
+            <span className="w-2 h-2 rounded-full bg-corporate-blue animate-pulse shrink-0"></span>
+            Vista Previa · Cotización PDF
+          </h3>
+          <p className="text-xs text-slate-400 mt-0.5 truncate">
+            Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="flex items-center gap-1.5 bg-slate-800 hover:bg-corporate-blue text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-corporate-blueDark cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Imprimir
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            disabled={exportingPDF}
+            className="flex items-center gap-1.5 bg-slate-800 hover:bg-corporate-orange text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-corporate-orangeDark cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            {exportingPDF ? "Generando..." : "Exportar PDF"}
+          </button>
+
+          {onSendEmail && (
+            <button
+              type="button"
+              onClick={onSendEmail}
+              className="flex items-center gap-1.5 bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold py-2 px-3.5 rounded-lg text-xs transition-all duration-200 border border-corporate-blue hover:border-corporate-blueDark cursor-pointer shadow-lg shadow-blue-500/20"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Enviar Correo
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 text-slate-400 bg-slate-800 hover:bg-red-600 hover:text-white rounded-lg border border-slate-700 transition-all duration-200 shrink-0 cursor-pointer"
+            title="Cerrar Previsualización"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Documento de cotización ── */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        ref={printAreaRef}
+        id="quote-print-area"
+        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] min-h-[1130px] font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+      >
+
+        {/* ══ SECCIÓN SUPERIOR — crece para absorber espacio en blanco ══
+            flex-1 hace que este bloque llene todo el espacio disponible
+            antes del bloque inferior, creando el margen dinámico deseado. */}
+        <div className="flex-1 space-y-8 print:space-y-3">
+
+          {/* Encabezado corporativo */}
+          <div className="quote-header-row flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 print:pb-2 border-b-2 border-slate-100">
+            <div>
+              <div className="relative w-44 h-12 mb-2">
+                <Image
+                  src="/flotas-logo-1.png"
+                  alt="Pompeyo Carrasco Flotas Logo"
+                  fill
+                  className="object-contain object-left"
+                  priority
+                />
+              </div>
+              <p className="text-xs text-slate-500 leading-relaxed max-w-[320px]">
+                <strong>Pompeyo Carrasco SpA</strong><br />
+                RUT: 81.318.700-0<br />
+                Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
+                Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
+                Mesa Central: 600 006 1300 | flotas@pompeyo.cl
+              </p>
+            </div>
+
+            <div className="text-right sm:self-center">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 print:p-2 inline-block text-left min-w-[220px]">
+                <h4 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Cotización Corporativa</h4>
+                <div className="text-lg font-semibold text-slate-800 tracking-tight mb-2">FOLIO: {quote.id}</div>
+                <div className="space-y-1 text-xs text-slate-600">
+                  <div className="flex justify-between">
+                    <span>Fecha Emisión:</span>
+                    <span className="font-semibold text-slate-700">{quote.date}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Fecha Validez:</span>
+                    <span className="font-semibold text-slate-700">{quote.validity}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Estado:</span>
+                    <span className="font-semibold text-corporate-blue">{quote.status}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Datos del cliente, ejecutivo y QR */}
+          <div className="quote-grid-3 grid grid-cols-1 md:grid-cols-3 gap-6 print:gap-2 bg-slate-50/50 rounded-xl p-6 print:p-2 border border-slate-100 items-center">
+            <div className="md:col-span-1 border-r border-slate-100 pr-2">
+              <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-2 break-after-avoid">
+                Datos del Cliente
+              </h5>
+              <div className="space-y-1.5">
+                <div className="font-semibold text-base text-slate-800 leading-tight">{quote.client}</div>
+                <div className="text-xs text-slate-600">
+                  <span className="font-medium text-slate-400">RUT:</span> 76.124.582-K
+                </div>
+                <div className="text-xs text-slate-600">
+                  <span className="font-medium text-slate-400">Dirección:</span> Av. Vitacura 4325, Las Condes
+                </div>
+              </div>
+            </div>
+
+            {/* Contacto comercial — datos dinámicos desde la sesión activa */}
+            <div className="md:col-span-1 pr-2">
+              <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-2 break-after-avoid">
+                Contacto Comercial
+              </h5>
+              <div className="space-y-1 text-xs text-slate-600">
+                <div>
+                  <span className="font-medium text-slate-400">Ejecutivo:</span>{" "}
+                  {sellerName}
+                </div>
+                <div>
+                  <span className="font-medium text-slate-400">Cargo:</span>{" "}
+                  {sellerPosition}
+                </div>
+                <div>
+                  <span className="font-medium text-slate-400">Email:</span>{" "}
+                  {sellerEmail}
+                </div>
+              </div>
+            </div>
+
+            {/* QR dinámico — mailto del ejecutivo conectado */}
+            <div className="md:col-span-1 flex flex-col items-center justify-center border-l border-slate-100 pl-4 md:pl-2">
+              <QRCodeSVG value={sellerQrUrl} size={76} />
+              <div className="mt-2 text-center flex items-center justify-center gap-1.5 bg-corporate-blue text-white font-semibold py-1 px-2.5 rounded text-[9px] uppercase tracking-wider shadow">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping"></span>
+                Contacta a tu Vendedor
+              </div>
+            </div>
+          </div>
+
+          {/* Tabla de vehículos cotizados */}
+          <div>
+            <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3 break-after-avoid">
+              Detalle de Flota Cotizada
+            </h5>
+            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium uppercase tracking-wider">
+                    <th className="px-4 py-3 print:py-1">Descripción del Vehículo</th>
+                    <th className="px-4 py-3 print:py-1 text-center">Cant</th>
+                    <th className="px-4 py-3 print:py-1 text-right">P. Lista (Neto)</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Desc. Total</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Bono F&amp;I</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Unit. Neto</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Total Neto</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {calculatedVehicles && calculatedVehicles.length > 0 ? (
+                    calculatedVehicles.map((v: any) => {
+                      const listaNeto   = Math.round((v.precioLista || 0) / 1.19);
+                      const descNeto    = Math.round((v.descuentoTotal$ || 0) / 1.19);
+                      const bonoNeto    = Math.round((v.bonoFinanciamiento || 0) / 1.19);
+                      const description = [v.marca, v.modelo, v.version].filter(Boolean).join(" ") || v.tipoVehiculo || "—";
+                      const detail      = [
+                        v.transmision,
+                        v.traccion,
+                        v.anio   ? `Año ${v.anio}`   : null,
+                        v.color  ? v.color             : null,
+                      ].filter(Boolean).join(" · ");
+                      return (
+                        <tr key={v.id} className="break-inside-avoid">
+                          <td className="px-4 py-4 print:py-1">
+                            <div className="font-semibold text-slate-800 text-sm">{description}</div>
+                            {detail && <div className="text-slate-500 mt-0.5 text-[10px]">{detail}</div>}
+                          </td>
+                          <td className="px-4 py-4 print:py-1 text-center font-semibold text-slate-700">{v.cantidad}</td>
+                          <td className="px-4 py-4 print:py-1 text-right">{formatCurrency(listaNeto)}</td>
+                          <td className="px-4 py-4 print:py-1 text-right text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
+                          <td className="px-4 py-4 print:py-1 text-right text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
+                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
+                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr className="break-inside-avoid">
+                      <td className="px-4 py-4 print:py-1 text-slate-400 italic" colSpan={7}>Sin vehículos cotizados</td>
+                    </tr>
+                  )}
+                  {calculatedAccessories && calculatedAccessories.length > 0 && calculatedAccessories.map((a: any) => (
+                    <tr key={a.id} className="break-inside-avoid bg-slate-50/50">
+                      <td className="px-4 py-2 print:py-1 text-slate-600 pl-8">{a.descripcion || "Accesorio"}</td>
+                      <td className="px-4 py-2 print:py-1 text-center text-slate-600">{a.cantidad}</td>
+                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-4 py-2 print:py-1 text-right">—</td>
+                      <td className="px-4 py-2 print:py-1 text-right">—</td>
+                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        {/* ── fin SECCIÓN SUPERIOR ── */}
+
+        {/* ══ BLOQUE INFERIOR — siempre anclado al fondo de la página ══
+            mt-auto + flex-shrink-0 garantizan que esta sección se posicione
+            en el borde inferior de la hoja, independiente del contenido arriba.
+            La clase `quote-bottom-section` la identifica en handlePrint/handleExportPDF. */}
+        <div className="quote-bottom-section mt-auto flex-shrink-0 space-y-0">
+
+          {/* Condiciones comerciales + totales */}
+          <div className="quote-grid-2 grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 pt-4 print:pt-1 print-avoid-break">
+            <div className="space-y-4">
+              <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider break-after-avoid">
+                Condiciones Generales
+              </h5>
+              <div className="space-y-2 text-xs text-slate-600">
+                <div className="flex gap-2">
+                  <span className="font-semibold text-slate-600 min-w-[120px]">Plazo de Entrega:</span>
+                  <span>{conditions?.plazoEntrega || "Inmediata a la confirmación de orden de compra."}</span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="font-semibold text-slate-600 min-w-[120px]">Lugar de Entrega:</span>
+                  <span>{conditions?.lugarEntrega || "Avda Salvador 2288, Ñuñoa (Flotas Pompeyo)."}</span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="font-semibold text-slate-600 min-w-[120px]">Garantía Oficial:</span>
+                  <span>{conditions?.garantia || "3 años o 100.000 kilómetros (lo que ocurra primero)."}</span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="font-semibold text-slate-600 min-w-[120px]">Forma de Pago:</span>
+                  <span>Crédito Directo Pompeyo Carrasco / Leasing Financiero.</span>
+                </div>
+                <div className="flex gap-2 mt-4 pt-4 border-t border-slate-100 text-slate-500 italic">
+                  <span>* {conditions?.comentario || "Precios válidos según disponibilidad de inventario o hasta la fecha de vigencia establecida."}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-end items-end">
+              <div className="w-full max-w-[280px] bg-slate-50 border border-slate-200 rounded-xl p-4 print:p-2 space-y-2.5">
+                <div className="flex justify-between text-xs text-slate-500">
+                  <span>Subtotal Neto:</span>
+                  <span className="font-semibold text-slate-800">{formatCurrency(netAmount)}</span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-500">
+                  <span>IVA (19%):</span>
+                  <span className="font-semibold text-slate-800">{formatCurrency(vatAmount)}</span>
+                </div>
+                <div className="border-t border-slate-200 my-1 pt-2.5 flex justify-between text-slate-900">
+                  <span className="font-semibold text-sm">MONTO TOTAL:</span>
+                  <span className="font-semibold text-base text-corporate-blue">{formatCurrency(totalAmount)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Firmas y pie de documento */}
+          <div className="pt-6 print:pt-2 border-t border-slate-100 print-avoid-break">
+            <div className="grid grid-cols-2 gap-8 print:gap-4 text-center text-xs pb-8 print:pb-3">
+              <div className="flex flex-col items-center">
+                <div className="w-40 border-b border-slate-300 h-16 print:h-8 mb-2 print:mb-1"></div>
+                <span className="font-semibold text-slate-700">{sellerName}</span>
+                <span className="text-slate-400">{sellerPosition}</span>
+                <span className="text-slate-400">Pompeyo Carrasco SpA</span>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-40 border-b border-slate-300 h-16 print:h-8 mb-2 print:mb-1"></div>
+                <span className="font-semibold text-slate-700">Aceptación de Cliente</span>
+                <span className="text-slate-400">Firma y RUT del Representante</span>
+                <span className="text-slate-400">{quote.client}</span>
+              </div>
+            </div>
+
+            <div className="text-center text-[10px] text-slate-400 border-t border-slate-100 pt-4 print:pt-2 leading-normal">
+              Este documento constituye una propuesta técnica y comercial formal emitida por Pompeyo Carrasco SpA. Para concretar su orden de compra, por favor remita este documento firmado digitalmente o en físico junto a su orden de compra respectiva.
+            </div>
+          </div>
+        </div>
+        {/* ── fin BLOQUE INFERIOR ── */}
+
+      </div>
+    </div>
+  );
+}

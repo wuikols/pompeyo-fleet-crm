@@ -1,26 +1,653 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-corporate-blue: #004de6;
+  --color-corporate-blueDark: #003bb3;
+  --color-corporate-blueLight: #60a5fa;
+  --color-corporate-orange: #ff5c00;
+  --color-corporate-orangeDark: #e65300;
+  --color-dark-bg: #0f172a;
+  --color-dark-surface: #1e293b;
+  --color-dark-border: #334155;
+  --font-sans: var(--font-inter);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer utilities {
+  .bg-glass-gradient {
+    background-image: linear-gradient(145deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);
+  }
+  .shadow-glass {
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
   }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   DARK MODE (Default)
+═══════════════════════════════════════════════════════════ */
+:root {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --sidebar-bg: #0f172a;
+  --sidebar-border: #334155;
+  --sidebar-text: #e2e8f0;
+  --sidebar-text-active: #ffffff;
+  --sidebar-hover-bg: #1e293b;
+  --sidebar-hover-text: #ff5c00;
+  --card-bg: rgba(30, 41, 59, 0.7);
+  --card-border: #334155;
+  --card-text: #e2e8f0;
+  --heading-text: #ffffff;
+  --muted-text: #94a3b8;
+  --input-bg: rgba(15, 23, 42, 0.5);
+  --input-border: #334155;
+  --input-text: #ffffff;
+  --table-header-bg: rgba(15, 23, 42, 0.4);
+  --table-row-hover: rgba(30, 41, 59, 0.4);
+  --table-text: #cbd5e1;
+  --badge-bg: #1e293b;
+  --badge-text: #cbd5e1;
+  --badge-border: #475569;
+  --dropdown-bg: #1e293b;
+  --dropdown-text: #cbd5e1;
+  --dropdown-hover-bg: #334155;
+}
+
 body {
-  background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--background);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIGHT THEME
+═══════════════════════════════════════════════════════════ */
+.light-theme {
+  --background: #f1f5f9;
+  --foreground: #0f172a;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e2e8f0;
+  --sidebar-text: #475569;
+  --sidebar-text-active: #1e293b;
+  --sidebar-hover-bg: #f1f5f9;
+  --sidebar-hover-text: #ff5c00;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --card-text: #334155;
+  --heading-text: #0f172a;
+  --muted-text: #64748b;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-text: #0f172a;
+  --table-header-bg: #f8fafc;
+  --table-row-hover: #f8fafc;
+  --table-text: #475569;
+  --badge-bg: #f1f5f9;
+  --badge-text: #475569;
+  --badge-border: #e2e8f0;
+  --dropdown-bg: #ffffff;
+  --dropdown-text: #334155;
+  --dropdown-hover-bg: #f1f5f9;
+
+  --color-dark-bg: #f1f5f9;
+  --color-dark-surface: #ffffff;
+  --color-dark-border: #e2e8f0;
+}
+
+/* ── Glass & Shadow overrides for light ── */
+.light-theme .bg-glass-gradient {
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.98) 100%);
+}
+.light-theme .shadow-glass {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIGHT-THEME: Global Tailwind class overrides
+   These ensure ALL hardcoded dark-mode Tailwind classes
+   automatically adapt when .light-theme is active.
+═══════════════════════════════════════════════════════════ */
+
+/* ── Headings & Body Text ── */
+.light-theme .text-white {
+  color: #0f172a !important;
+}
+
+.light-theme .text-slate-200 {
+  color: #334155 !important;
+}
+
+.light-theme .text-slate-100 {
+  color: #1e293b !important;
+}
+
+.light-theme .text-slate-50 {
+  color: #0f172a !important;
+}
+
+.light-theme .text-slate-300 {
+  color: #475569 !important;
+}
+
+.light-theme .text-slate-400 {
+  color: #64748b !important;
+}
+
+.light-theme .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* ── Card backgrounds ── */
+.light-theme .bg-dark-surface,
+.light-theme .bg-dark-surface\/40,
+.light-theme .bg-dark-surface\/50,
+.light-theme .bg-dark-surface\/80 {
+  background-color: #ffffff !important;
+}
+
+.light-theme .bg-slate-900\/40,
+.light-theme .bg-slate-900\/50 {
+  background-color: #f8fafc !important;
+}
+
+.light-theme .bg-slate-800 {
+  background-color: #f1f5f9 !important;
+}
+
+.light-theme .bg-slate-800\/50 {
+  background-color: #f1f5f9 !important;
+}
+
+/* ── Borders ── */
+.light-theme .border-dark-border {
+  border-color: #e2e8f0 !important;
+}
+
+.light-theme .border-slate-700 {
+  border-color: #e2e8f0 !important;
+}
+
+.light-theme .border-slate-600 {
+  border-color: #e2e8f0 !important;
+}
+
+.light-theme .divide-dark-border > * + * {
+  border-color: #e2e8f0 !important;
+}
+
+/* ── Input fields ── */
+.light-theme input,
+.light-theme select,
+.light-theme textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.light-theme input::placeholder,
+.light-theme textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* ── Hover states on cards/rows ── */
+.light-theme .hover\:bg-dark-surface\/80:hover,
+.light-theme .hover\:bg-dark-surface:hover,
+.light-theme .hover\:bg-dark-surface\/40:hover {
+  background-color: #f8fafc !important;
+}
+
+.light-theme .hover\:bg-slate-700:hover {
+  background-color: #e2e8f0 !important;
+}
+
+.light-theme .hover\:border-dark-border:hover {
+  border-color: #cbd5e1 !important;
+}
+
+/* ── Dropdown menus ── */
+.light-theme .bg-slate-900 {
+  background-color: #ffffff !important;
+}
+
+/* ── Force white on blue buttons (always) ── */
+.light-theme .bg-corporate-blue,
+.light-theme button.bg-corporate-blue,
+.light-theme a.bg-corporate-blue {
+  color: #ffffff !important;
+}
+
+.light-theme .bg-corporate-blue .text-white,
+.light-theme .bg-corporate-blue.text-white {
+  color: #ffffff !important;
+}
+
+/* ── Force white on solid green/red/orange/blue buttons (always) ──
+   Estos botones de acción usan fondo de color saturado y deben mantener
+   texto blanco también en modo día. */
+.light-theme .bg-green-600,
+.light-theme .bg-green-700,
+.light-theme .bg-red-600,
+.light-theme .bg-red-700,
+.light-theme .bg-blue-600,
+.light-theme .bg-blue-700,
+.light-theme .bg-corporate-blueDark,
+.light-theme .bg-corporate-orange,
+.light-theme .bg-corporate-orangeDark,
+.light-theme button.bg-green-600,
+.light-theme button.bg-green-700,
+.light-theme button.bg-red-600,
+.light-theme button.bg-red-700,
+.light-theme button.bg-blue-600,
+.light-theme button.bg-blue-700,
+.light-theme button.bg-corporate-blueDark,
+.light-theme button.bg-corporate-orange,
+.light-theme button.bg-corporate-orangeDark {
+  color: #ffffff !important;
+}
+.light-theme .bg-green-600 .text-white,
+.light-theme .bg-green-600.text-white,
+.light-theme .bg-green-700 .text-white,
+.light-theme .bg-green-700.text-white,
+.light-theme .bg-red-600 .text-white,
+.light-theme .bg-red-600.text-white,
+.light-theme .bg-red-700 .text-white,
+.light-theme .bg-red-700.text-white,
+.light-theme .bg-blue-600 .text-white,
+.light-theme .bg-blue-600.text-white,
+.light-theme .bg-blue-700 .text-white,
+.light-theme .bg-blue-700.text-white,
+.light-theme .bg-corporate-orange .text-white,
+.light-theme .bg-corporate-orange.text-white {
+  color: #ffffff !important;
+}
+
+/* ── Badge text for slate-300 inside badges ── */
+.light-theme .text-slate-300.text-xs,
+.light-theme span.text-slate-300 {
+  color: #475569 !important;
+}
+
+/* ── Hover text overrides ── */
+.light-theme .hover\:text-white:hover {
+  color: #004de6 !important;
+}
+
+/* ── Botones de peligro/eliminar: clase dedicada (alta especificidad) ── */
+button.btn-danger,
+a.btn-danger,
+.btn-danger {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.375rem !important;
+  padding: 0.375rem 0.75rem !important;
+  background-color: rgba(220, 38, 38, 0.12) !important;
+  color: rgb(220, 38, 38) !important;
+  border: 1px solid rgba(220, 38, 38, 0.4) !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  transition: all 0.15s !important;
+  cursor: pointer !important;
+}
+button.btn-danger:hover,
+a.btn-danger:hover,
+.btn-danger:hover,
+button.btn-danger:hover svg,
+a.btn-danger:hover svg,
+.btn-danger:hover svg {
+  background-color: rgb(220, 38, 38) !important;
+  color: #ffffff !important;
+  border-color: rgb(220, 38, 38) !important;
+}
+
+/* Botón solo-icono de peligro (square) */
+button.btn-danger-icon,
+a.btn-danger-icon,
+.btn-danger-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.5rem !important;
+  background-color: rgba(220, 38, 38, 0.12) !important;
+  color: rgb(220, 38, 38) !important;
+  border: 1px solid rgba(220, 38, 38, 0.4) !important;
+  border-radius: 0.5rem !important;
+  transition: all 0.15s !important;
+  cursor: pointer !important;
+}
+button.btn-danger-icon:hover,
+a.btn-danger-icon:hover,
+.btn-danger-icon:hover,
+button.btn-danger-icon:hover svg,
+a.btn-danger-icon:hover svg,
+.btn-danger-icon:hover svg {
+  background-color: rgb(220, 38, 38) !important;
+  color: #ffffff !important;
+  border-color: rgb(220, 38, 38) !important;
+}
+
+/* Botón sólido de peligro en modales (rojo full + texto blanco siempre) */
+.btn-danger-solid {
+  background-color: rgb(220, 38, 38) !important;
+  color: #ffffff !important;
+  border: 1px solid rgb(220, 38, 38) !important;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.btn-danger-solid:hover {
+  background-color: rgb(185, 28, 28) !important;
+  border-color: rgb(185, 28, 28) !important;
+  color: #ffffff !important;
+}
+.light-theme .btn-danger-solid {
+  background-color: rgb(220, 38, 38) !important;
+  color: #ffffff !important;
+}
+.light-theme .btn-danger-solid:hover {
+  background-color: rgb(185, 28, 28) !important;
+  color: #ffffff !important;
+}
+
+/* Tooltip flotante para botones solo-icono */
+.has-tooltip {
+  position: relative;
+}
+.has-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.has-tooltip::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: #0f172a;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 100;
+}
+.has-tooltip:hover::after,
+.has-tooltip:hover::before {
+  opacity: 1;
+}
+
+/* Barra flotante de bulk actions: más visible y sólida */
+div.bulk-action-bar,
+.bulk-action-bar {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  box-shadow:
+    0 0 0 1px rgba(0, 77, 230, 0.3),
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 80px rgba(0, 77, 230, 0.2) !important;
+}
+.light-theme div.bulk-action-bar,
+.light-theme .bulk-action-bar {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(0, 77, 230, 0.25) !important;
+  box-shadow:
+    0 0 0 1px rgba(0, 77, 230, 0.2),
+    0 20px 50px rgba(15, 23, 42, 0.25),
+    0 0 80px rgba(0, 77, 230, 0.15) !important;
+}
+
+/* Fila resaltada en selección bulk: aplicar al <tr> Y a cada <td> hijo */
+tr.bulk-row-selected,
+tr.bulk-row-selected > td,
+.bulk-row-selected,
+.bulk-row-selected > td {
+  background-color: rgba(0, 77, 230, 0.18) !important;
+}
+tr.bulk-row-selected > td:first-child,
+.bulk-row-selected > td:first-child {
+  box-shadow: inset 4px 0 0 #004de6 !important;
+}
+.light-theme tr.bulk-row-selected,
+.light-theme tr.bulk-row-selected > td,
+.light-theme .bulk-row-selected,
+.light-theme .bulk-row-selected > td {
+  background-color: rgba(0, 77, 230, 0.12) !important;
+}
+
+/* ── Pipeline Kanban columns ── */
+.light-theme .bg-dark-bg {
+  background-color: #f1f5f9 !important;
+}
+
+.light-theme .bg-dark-bg\/50 {
+  background-color: #f8fafc !important;
+}
+
+/* ── Badge de disparador automático en columnas Kanban ── */
+.kanban-trigger-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.kanban-trigger-badge span {
+  font-size: 10px;
+  line-height: 1.4;
+  color: rgba(251, 191, 36, 0.85); /* amber-400/85 */
+}
+.light-theme .kanban-trigger-badge {
+  background: rgba(217, 119, 6, 0.09) !important;
+  border-color: rgba(217, 119, 6, 0.28) !important;
+}
+.light-theme .kanban-trigger-badge span {
+  color: #92400e !important; /* amber-800 — contraste suficiente sobre blanco */
+}
+.light-theme .kanban-trigger-badge svg {
+  color: #b45309 !important; /* amber-700 */
+}
+
+/* ── Kanban: tarjetas y cuerpo de columna ── */
+.kanban-card {
+  /* Dark mode: bg-dark-bg aplica #0f172a — sin override necesario */
+}
+.light-theme .kanban-card {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+.light-theme .kanban-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+}
+.light-theme .kanban-column-body {
+  background-color: #f1f5f9 !important;
+}
+.light-theme .kanban-column-header {
+  background-color: #eaeff6 !important;
+}
+
+/* ── Kanban: corrección de contraste en light theme ── */
+/* emerald-400 (#34d399) ratio ~1.8:1 sobre blanco → emerald-700 (#047857) ratio 4.6:1 */
+/* amber-400 (#fbbf24) ratio ~1.5:1 sobre blanco → amber-700 (#b45309) ratio 4.8:1   */
+.light-theme .kanban-kpi .text-emerald-400 {
+  color: #047857 !important;
+}
+.light-theme .kanban-kpi .text-amber-400 {
+  color: #b45309 !important;
+}
+.light-theme .kanban-card .text-emerald-400 {
+  color: #047857 !important;
+}
+.light-theme .kanban-card .text-amber-400 {
+  color: #b45309 !important;
+}
+
+/* ── Botón Fracasar en Pipeline ── */
+.btn-fail-pipeline {
+  background-color: rgba(127, 29, 29, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(127, 29, 29, 0.4);
+}
+.btn-fail-pipeline:hover {
+  background-color: rgba(127, 29, 29, 0.4);
+  color: #fca5a5;
+  border-color: rgba(127, 29, 29, 0.6);
+}
+
+.light-theme .btn-fail-pipeline {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+.light-theme .btn-fail-pipeline:hover {
+  background-color: #fecaca !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PRINT — Uses a portal div (#print-portal) placed directly
+   on <body> so it can be shown while hiding everything else.
+   ═══════════════════════════════════════════════════════════ */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box !important;
+  }
+
+  html, body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Forzar tamaño Carta explícitamente */
+  @page {
+    size: letter portrait;
+    margin: 8mm;
+  }
+
+  /* Ocultar toda la app excepto el portal de impresión */
+  body > *:not(#print-portal) {
+    display: none !important;
+  }
+
+  /* Portal: visible block — children use 100vh for self-sizing */
+  #print-portal {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    z-index: 999999 !important;
+    overflow: visible !important;
+    font-family: sans-serif;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Contenedor principal: flex column para que mt-auto ancle el pie al fondo */
+  #quote-print-area,
+  .quote-container-print {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* ── Espaciado entre secciones: space-y-6 y space-y-8 ──
+     Tailwind v4 puede usar gap o margin-top; cubrimos ambos */
+  .quote-container-print > div:first-child {
+    row-gap: 8px !important;
+    gap: 8px !important;
+  }
+  .quote-container-print .space-y-6 > * + *,
+  .quote-container-print .space-y-6 > :not([hidden]) ~ :not([hidden]),
+  .quote-container-print .space-y-8 > * + *,
+  .quote-container-print .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 8px !important;
+  }
+
+  /* ── Bloque inferior: mt-auto lo ancla al borde inferior de la página ── */
+  .quote-container-print > div:last-child {
+    margin-top: auto !important;
+  }
+
+  /* ── Paddings internos compactos ── */
+  .quote-container-print .p-4 { padding: 8px !important; }
+  .quote-container-print .p-3 { padding: 6px !important; }
+  .quote-container-print .pb-4 { padding-bottom: 8px !important; }
+  .quote-container-print .pt-2 { padding-top: 4px !important; }
+  .quote-container-print .gap-4 { gap: 8px !important; }
+
+  /* ── Tabla: celdas más delgadas ── */
+  .quote-container-print td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+  .quote-container-print th {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  /* Filas de tabla no se parten entre páginas */
+  .quote-container-print tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Encabezado de tabla se repite en cada hoja */
+  .quote-container-print thead {
+    display: table-header-group !important;
+  }
+
+  /* Secciones internas no se parten entre páginas */
+  .quote-container-print > div:first-child > div {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Fondos de recuadros internos */
+  .bg-slate-50,
+  .bg-slate-50\/50,
+  tr.bg-slate-50,
+  div.bg-slate-50,
+  .quote-container-print .bg-slate-50,
+  .quote-container-print .bg-slate-50\/50 {
+    background-color: #f8fafc !important;
+  }
+
+  /* Sin sombras en impresión */
+  .quote-container-print * {
+    box-shadow: none !important;
+  }
+
+  /* Evitar quiebres en bloques marcados */
+  .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }

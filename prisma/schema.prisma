@@ -1,0 +1,284 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                    String        @id @default(uuid())
+  rut                   String?       @unique
+  name                  String
+  email                 String        @unique
+  password              String        // Hasheado o texto plano para entorno local
+  phone                 String?
+  costCenter            String?
+  branch                String?
+  position              String?
+  role                  String        // "Administrador" | "Jefatura" | "Vendedor"
+  status                String        @default("Activo") // "Activo" | "Inactivo"
+  canReassignPortfolios Boolean       @default(false)
+  canApproveDeletions   Boolean       @default(false)
+  canExportData         Boolean       @default(false)
+  canManageUsers        Boolean       @default(false)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  opportunities         Opportunity[] @relation("Assignee")
+  activities            Activity[]
+  clientsCreated        Client[]      @relation("ClientCreator")
+}
+
+model DropdownOption {
+  id    String @id @default(uuid())
+  type  String // "role" | "costCenter" | "branch" | "position"
+  value String
+
+  @@unique([type, value])
+}
+
+
+model Client {
+  id               String        @id @default(uuid())
+  rut              String?       @unique
+  name             String
+  industry         String        @default("Sin especificar")
+  size             String        @default("Sin especificar") // "Mediana" | "Gran Empresa" | "Pequeña"
+  fleetSize        String        @default("Sin especificar") // "Tramo 1" | "Tramo 2" | "Grandes Cuentas"
+  vehicles         Int           @default(0)
+  region           String
+  provincia        String
+  comuna           String
+  address          String?
+  secondaryAddress String?
+  status           String        @default("Activo") // "Activo" | "Inactivo"
+  portfolio        String        @default("Sin asignar") // e.g. "Cartera Norte", "Subcartera RM 1"
+  lastContact      String        @default("Sin contacto") // e.g. "Hoy", "Hace 2 días"
+  fleetRenewalMonths Int?        // Intervalo de renovación de flota en meses
+  creatorId        String?
+  creator          User?         @relation("ClientCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  contacts         Contact[]
+  opportunities    Opportunity[]
+  activities       Activity[]
+  quoteProjects    QuoteProject[]
+  minutas          Minuta[]
+  purchaseOrders   PurchaseOrder[]
+  salesNotes       SalesNote[]
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String?
+  role      String?  // e.g. "Gerente", "Jefe de Flota"
+  isPrimary Boolean  @default(false)
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Opportunity {
+  id          String     @id @default(uuid())
+  amount      Float      @default(0)
+  probability Int
+  date        String     // Mantener tipo string como en el frontend (ej: "15 Jun 2026")
+  contact     String?    // Nombre del contacto asociado de la oportunidad
+  description String?    // Descripción del negocio: "10 Hilux", "Renovación flota RM 2026"
+  companyName String?    // Nombre libre de empresa cuando no hay cliente vinculado en BD
+  stage       String     // "PROSPECTO" | "REUNION_REALIZADA" | "COTIZACION_ENVIADA" | "NEGOCIACION" | "ORDEN_COMPRA" | "FRACASADO"
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  // Relaciones
+  clientId    String?
+  client      Client?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  assigneeId  String?
+  assignee    User?      @relation("Assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  activities  Activity[]
+}
+
+model Activity {
+  id            String      @id @default(uuid())
+  type          String      // "Llamada" | "Correo" | "Reunión" | "Nota"
+  description   String
+  date          DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relaciones
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  clientId      String?
+  client        Client?      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Portfolio {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  region        String
+  ownerId       String?
+  targetRevenue Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Vehicle {
+  id          String  @id @default(uuid())
+  codigoSii   String
+  anio        Int
+  tipo        String
+  marca       String
+  modelo      String
+  version     String
+  puertas     Int?
+  cilindrada  Int?
+  potencia    Int?
+  combustible String?
+  transmision String?
+  marchas     Int?
+  traccion    String?
+  pais        String?
+  equipamiento String?
+  createdAt   DateTime @default(now())
+
+  @@index([tipo])
+  @@index([tipo, marca])
+  @@index([tipo, marca, modelo])
+  @@index([tipo, marca, modelo, version, transmision, traccion])
+}
+
+model VehicleEquipment {
+  id          String @id @default(uuid())
+  codigo      String @unique
+  descripcion String
+}
+
+model DeletionRequest {
+  id              String    @id @default(uuid())
+  targetType      String    // "Client" | "Portfolio" | "User"
+  targetIds       String    // JSON array de IDs ["uuid1","uuid2",...] — soporta bulk
+  reason          String    // Motivo escrito por el solicitante
+  status          String    @default("pending") // "pending" | "approved" | "rejected"
+  requestedById   String
+  requestedAt     DateTime  @default(now())
+  reviewedById    String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  backupSnapshot  String?   // JSON con respaldo completo (cliente + contactos + opps + activities)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([requestedById])
+}
+
+// ─── NUEVO: Proyecto de Cotización ───
+model QuoteProject {
+  id              String    @id @default(uuid())
+  folio           String    @unique              // "COT-001"
+  name            String                         // Nombre del proyecto
+  status          String    @default("borrador") // borrador|enviada|negociacion|aprobada|rechazada|pendiente
+  statusLabel     String?                        // Etiqueta legible
+  date            String                         // Fecha display
+  dateISO         DateTime  @default(now())
+  vehicleCount    Int       @default(0)
+  amount          Float     @default(0)          // Monto total neto
+  projectData     String    @default("{}")       // JSON (vehículos, accesorios, condiciones)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  clientId        String
+  client          Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  minutas         Minuta[]
+  purchaseOrder   PurchaseOrder?
+  salesNote       SalesNote?
+
+  @@index([clientId])
+  @@index([status])
+}
+
+// ─── NUEVO: Minuta (múltiples por proyecto) ───
+model Minuta {
+  id                      String   @id @default(uuid())
+  folio                   String   @unique              // "MIN-001"
+  status                  String   @default("borrador") // borrador|enviada
+  motivo                  String?
+  fecha                   String                        // Fecha de la reunión
+  horaInicio              String?
+  horaFin                 String?
+  modalidad               String   @default("Presencial")
+  participantesPompeyo    String   @default("[]")       // JSON array de strings
+  participantesCliente    String   @default("[]")       // JSON array de contact IDs
+  participantesExternos   String   @default("[]")       // JSON array de strings
+  resumen                 String?
+  vehiculosDiscutidos     String   @default("[]")       // JSON array de objetos vehículo
+  acuerdos                String   @default("[]")       // JSON array de {acuerdo, responsable, fechaLimite}
+  proximosPasos           String?
+  observaciones           String?
+  sentAt                  DateTime?                     // Fecha de envío
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  quoteProjectId          String?
+  quoteProject            QuoteProject? @relation(fields: [quoteProjectId], references: [id], onDelete: Cascade)
+  clientId                String
+  client                  Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([quoteProjectId])
+  @@index([clientId])
+}
+
+// ─── NUEVO: Orden de Compra ───
+model PurchaseOrder {
+  id              String    @id @default(uuid())
+  folio           String    @unique              // "OC-001"
+  status          String    @default("pendiente") // pendiente|recibida|sin_documentacion
+  clientReference String?                        // N° OC del cliente
+  fileName        String?
+  fileData        Bytes?                         // Archivo binario (BLOB)
+  fileMimeType    String?
+  noDocumentation Boolean   @default(false)
+  observations    String?
+  receivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  quoteProjectId  String    @unique
+  quoteProject    QuoteProject @relation(fields: [quoteProjectId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  salesNote       SalesNote?
+
+  @@index([clientId])
+  @@index([status])
+}
+
+// ─── NUEVO: Nota de Venta ───
+model SalesNote {
+  id              String    @id @default(uuid())
+  folio           String    @unique              // "NV-001"
+  status          String    @default("generada") // generada|completada
+  amount          Float     @default(0)
+  observations    String?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  purchaseOrderId String    @unique
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  quoteProjectId  String    @unique
+  quoteProject    QuoteProject @relation(fields: [quoteProjectId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([status])
+}

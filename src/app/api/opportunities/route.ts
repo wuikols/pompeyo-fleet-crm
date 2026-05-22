@@ -1,0 +1,203 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+// Tipos de actividad que disparan el avance a "Contacto y Calificación"
+const CONTACT_ACTIVITY_TYPES = ["Reunión", "Llamada", "Cita en Piso"];
+
+export async function GET() {
+  try {
+    // ── Disparador 1: Generación de Oportunidad ──────────────────────────────
+    // Clientes activos sin ninguna oportunidad activa (no-FRACASADO)
+    // → Se les crea automáticamente una en etapa PROSPECTO
+    const activeClients = await prisma.client.findMany({
+      where: { status: "Activo" },
+      include: {
+        opportunities: {
+          where: { stage: { not: "FRACASADO" } },
+        },
+      },
+    });
+
+    const clientsWithoutActiveOpp = activeClients.filter(
+      (c) => c.opportunities.length === 0
+    );
+
+    if (clientsWithoutActiveOpp.length > 0) {
+      const todayStr = new Date().toLocaleDateString("es-CL", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+      await Promise.all(
+        clientsWithoutActiveOpp.map((client) =>
+          prisma.opportunity.create({
+            data: {
+              amount: 0,
+              probability: 10,
+              date: todayStr,
+              stage: "PROSPECTO",
+              clientId: client.id,
+            },
+          })
+        )
+      );
+    }
+
+    // ── Disparador 2: Contacto y Calificación ────────────────────────────────
+    // Oportunidades en PROSPECTO que ya tienen una actividad de tipo
+    // Reunión / Llamada / Cita en Piso → avanzan a REUNION_REALIZADA
+    const prospectoConActividad = await prisma.opportunity.findMany({
+      where: {
+        stage: "PROSPECTO",
+        activities: {
+          some: { type: { in: CONTACT_ACTIVITY_TYPES } },
+        },
+      },
+      select: { id: true },
+    });
+
+    if (prospectoConActividad.length > 0) {
+      await prisma.opportunity.updateMany({
+        where: { id: { in: prospectoConActividad.map((o) => o.id) } },
+        data: { stage: "REUNION_REALIZADA", probability: 30 },
+      });
+    }
+
+    // ── Disparador 3, 4, 5: Avance por cotizaciones (QuoteProject) ─────────
+    // Cada cliente con QuoteProject activo determina la etapa de su oportunidad:
+    //  - Cotización aprobada → ORDEN_COMPRA (100%)
+    //  - Cotización en negociación → NEGOCIACION (80%)
+    //  - Cotización borrador/enviada/pendiente → COTIZACION_ENVIADA (60%)
+    // Se respeta FRACASADO (no se reactiva automáticamente).
+    const clientsWithQuotes = await prisma.client.findMany({
+      where: { quoteProjects: { some: {} } },
+      include: {
+        quoteProjects: { select: { status: true, amount: true } },
+        opportunities: { where: { stage: { not: "FRACASADO" } }, select: { id: true, stage: true, amount: true } },
+      },
+    });
+
+    for (const c of clientsWithQuotes) {
+      if (c.opportunities.length === 0) continue;
+      const statuses = c.quoteProjects.map((q) => q.status);
+      const totalAmount = c.quoteProjects.reduce((sum, q) => sum + (q.amount || 0), 0);
+      let nextStage: string | null = null;
+      let nextProb = 0;
+      if (statuses.includes("aprobada")) {
+        nextStage = "ORDEN_COMPRA";
+        nextProb = 100;
+      } else if (statuses.includes("negociacion")) {
+        nextStage = "NEGOCIACION";
+        nextProb = 80;
+      } else if (statuses.some((s) => ["borrador", "enviada", "pendiente"].includes(s))) {
+        nextStage = "COTIZACION_ENVIADA";
+        nextProb = 60;
+      }
+      if (!nextStage) continue;
+
+      // Solo avanzar hacia adelante: si ya está en una etapa más avanzada, no retroceder
+      const STAGE_ORDER = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "NEGOCIACION", "ORDEN_COMPRA"];
+      const currentStage = c.opportunities[0].stage;
+      const currentIdx = STAGE_ORDER.indexOf(currentStage);
+      const nextIdx = STAGE_ORDER.indexOf(nextStage);
+      if (nextIdx > currentIdx) {
+        await prisma.opportunity.update({
+          where: { id: c.opportunities[0].id },
+          data: {
+            stage: nextStage,
+            probability: nextProb,
+            amount: totalAmount > 0 ? totalAmount : c.opportunities[0].amount,
+          },
+        });
+      }
+    }
+
+    // ── Retornar todas las oportunidades con sus relaciones ──────────────────
+    const opportunities = await prisma.opportunity.findMany({
+      include: {
+        client: true,
+        assignee: true,
+        activities: {
+          include: { user: true },
+          orderBy: { date: "desc" },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json(opportunities);
+  } catch (error: any) {
+    console.error("Error al obtener oportunidades:", error);
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { clientId, company, description, amount, probability, date, contact, assignee, stage = "PROSPECTO" } = body;
+
+    if (!clientId && !company) {
+      return NextResponse.json(
+        { error: "Se requiere empresa o clientId" },
+        { status: 400 }
+      );
+    }
+
+    // Si viene clientId directo lo usamos; si no, buscamos por nombre
+    let client = null;
+    if (clientId) {
+      client = await prisma.client.findUnique({ where: { id: clientId } });
+    } else if (company) {
+      client = await prisma.client.findFirst({
+        where: { name: { contains: company } },
+      });
+      if (!client) {
+        client = await prisma.client.findFirst({
+          where: { name: { contains: company.split(" ")[0] } },
+        });
+      }
+    }
+
+    // Buscar ejecutivo asignado por nombre
+    let assigneeUser = null;
+    if (assignee && assignee !== "Sin asignar") {
+      assigneeUser = await prisma.user.findFirst({
+        where: { name: { contains: assignee } },
+      });
+    }
+
+    const newOpportunity = await prisma.opportunity.create({
+      data: {
+        amount: amount !== undefined ? Number(amount) : 0,
+        probability: probability !== undefined ? Number(probability) : 10,
+        date: date || new Date().toLocaleDateString("es-CL"),
+        contact: contact || null,
+        companyName: !client && company ? company : null,
+        stage,
+        clientId: client ? client.id : null,
+        assigneeId: assigneeUser ? assigneeUser.id : null,
+      },
+      include: {
+        client: true,
+        assignee: true,
+      },
+    });
+
+    // El cliente Prisma puede estar sin regenerar; guardamos description por SQL directo
+    if (description) {
+      await prisma.$executeRaw`UPDATE "Opportunity" SET description = ${description} WHERE id = ${newOpportunity.id}`;
+    }
+
+    return NextResponse.json({ ...newOpportunity, description: description || null }, { status: 201 });
+  } catch (error: any) {
+    console.error("Error al crear oportunidad:", error);
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,951 @@
+"use client";
+
+import { useState, useRef, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, Car, ShieldAlert } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
+import { useAuth } from "@/context/AuthContext";
+import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
+import UsuariosTab from "@/components/UsuariosTab";
+import CarterasTab from "@/components/CarterasTab";
+import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
+import { VehiculosTab } from "@/components/VehiculosTab";
+
+interface ToggleProps {
+  enabled: boolean;
+  onChange: (v: boolean) => void;
+}
+
+function Toggle({ enabled, onChange }: ToggleProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!enabled)}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${enabled ? "bg-corporate-blue" : "bg-slate-700"}`}
+    >
+      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${enabled ? "translate-x-6" : "translate-x-1"}`} />
+    </button>
+  );
+}
+
+function ConfiguracionContent() {
+  const searchParams = useSearchParams();
+  const { theme, toggleTheme } = useTheme();
+  const { user, refresh } = useAuth();
+
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get("tab");
+    return tab || "perfil";
+  });
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab) setActiveTab(tab);
+  }, [searchParams]);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [rutError, setRutError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Determinar si el usuario es administrador o jefatura con permisos
+  const isPowerUser = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canManageUsers === true;
+  const isApprover = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canApproveDeletions === true;
+
+  // Estados de datos del perfil
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [rut, setRut] = useState("");
+  const [phone, setPhone] = useState("");
+  const [branch, setBranch] = useState("");
+  const [position, setPosition] = useState("");
+  const [role, setRole] = useState("");
+
+  const [branches, setBranches] = useState<string[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([]);
+
+  // Estados para catálogos
+  const [selectedCatalogType, setSelectedCatalogType] = useState<"branch" | "role" | "costCenter" | "position">("branch");
+  const [catalogOptions, setCatalogOptions] = useState<any[]>([]);
+  const [newOptionValue, setNewOptionValue] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogSaving, setCatalogSaving] = useState(false);
+
+  // Estados para cambio de contraseña
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+
+  const [notifs, setNotifs] = useState({
+    nuevaCartera: true,
+    cotizacionAprobada: true,
+    entregaProxima: true,
+    tareaVencida: true,
+    mensajeInterno: false,
+    reporteSemanal: true,
+    alertaStock: false,
+    emailResumen: true,
+  });
+
+  // Cargar las opciones del catálogo seleccionado
+  const loadCatalogOptions = async (type: string) => {
+    setCatalogLoading(true);
+    try {
+      const response = await fetch(`/api/dropdowns?type=${type}`);
+      if (response.ok) {
+        const data = await response.json();
+        setCatalogOptions(data);
+      }
+    } catch (error) {
+      console.error("Error al cargar opciones de catálogo:", error);
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "catalogos") {
+      loadCatalogOptions(selectedCatalogType);
+    }
+  }, [activeTab, selectedCatalogType]);
+
+  const handleAddCatalogOption = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newOptionValue.trim()) return;
+
+    setCatalogSaving(true);
+    try {
+      const response = await fetch("/api/dropdowns", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: selectedCatalogType,
+          value: newOptionValue.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        const newOpt = await response.json();
+        setCatalogOptions((prev) => [...prev, newOpt].sort((a, b) => a.value.localeCompare(b.value)));
+        setNewOptionValue("");
+        // Recargar los catálogos locales también para actualizar los selects en tiempo real
+        if (selectedCatalogType === "branch") {
+          setBranches((prev) => [...prev, newOpt.value].sort());
+        } else if (selectedCatalogType === "role") {
+          setRoles((prev) => [...prev, newOpt.value].sort());
+        } else if (selectedCatalogType === "position") {
+          setPositions((prev) => [...prev, newOpt.value].sort());
+        }
+      } else {
+        const err = await response.json();
+        alert(err.error || "Error al agregar opción");
+      }
+    } catch (error) {
+      console.error("Error al agregar opción:", error);
+      alert("Error al conectar con el servidor");
+    } finally {
+      setCatalogSaving(false);
+    }
+  };
+
+  const handleDeleteCatalogOption = async (id: string, value: string) => {
+    if (!confirm(`¿Está seguro de que desea eliminar la opción "${value}"?`)) return;
+
+    try {
+      const response = await fetch(`/api/dropdowns?id=${id}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        setCatalogOptions((prev) => prev.filter((o) => o.id !== id));
+        // Actualizar catálogos locales
+        if (selectedCatalogType === "branch") {
+          setBranches((prev) => prev.filter((v) => v !== value));
+        } else if (selectedCatalogType === "role") {
+          setRoles((prev) => prev.filter((v) => v !== value));
+        } else if (selectedCatalogType === "position") {
+          setPositions((prev) => prev.filter((v) => v !== value));
+        }
+      } else {
+        const err = await response.json();
+        alert(err.error || "Error al eliminar opción");
+      }
+    } catch (error) {
+      console.error("Error al eliminar opción:", error);
+      alert("Error al conectar con el servidor");
+    }
+  };
+
+  // Cargar catálogos dinámicos
+  useEffect(() => {
+    fetch("/api/dropdowns")
+      .then((res) => res.json())
+      .then((data: any[]) => {
+        if (Array.isArray(data)) {
+          const loadedBranches = data.filter((o) => o.type === "branch").map((o) => o.value);
+          setBranches(loadedBranches.length > 0 ? loadedBranches : ["Casa Matriz", "Casa Matriz (Vicuña Mackenna)", "Las Condes", "La Florida"]);
+          
+          const loadedRoles = data.filter((o) => o.type === "role").map((o) => o.value);
+          setRoles(loadedRoles.length > 0 ? loadedRoles : [
+            "Super Administrador",
+            "Administrador Comercial",
+            "Gestor Comercial",
+            "Auditor / Backoffice",
+            "Operador Logístico",
+          ]);
+
+          const loadedPositions = data.filter((o) => o.type === "position").map((o) => o.value);
+          setPositions(loadedPositions.length > 0 ? loadedPositions : [
+            "Gerente Comercial Flotas",
+            "Jefe de Ventas B2B",
+            "Key Account Manager (KAM)",
+            "Ejecutivo de Ventas Flotas",
+            "Jefe de Crédito y Cobranza",
+            "Analista de Riesgo B2B",
+            "Jefe de Operaciones",
+            "Encargado de Taller",
+          ]);
+        }
+      })
+      .catch((err) => console.error("Error al cargar dropdowns:", err));
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name || "");
+      setEmail(user.email || "");
+      setRut(user.rut || "");
+      setPhone(user.phone || "");
+      setBranch(user.branch || "");
+      setPosition(user.position || "");
+      setRole(user.role || "");
+    }
+  }, [user]);
+
+  // Cargar notificaciones desde localStorage
+  useEffect(() => {
+    if (user?.id) {
+      const stored = localStorage.getItem(`pompeyo_notifications_${user.id}`);
+      if (stored) {
+        try {
+          setNotifs(JSON.parse(stored));
+        } catch (e) {
+          console.error("Error al cargar notificaciones:", e);
+        }
+      }
+    }
+  }, [user]);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setProfileImage(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user) return;
+
+    if (activeTab === "notificaciones") {
+      localStorage.setItem(`pompeyo_notifications_${user.id}`, JSON.stringify(notifs));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+      return;
+    }
+
+    if (isPowerUser && rut) {
+      const clean = cleanRUT(rut);
+      if (!validateRUT(clean)) {
+        setRutError("RUT inválido (Módulo 11 incorrecto)");
+        return;
+      }
+    }
+    setRutError("");
+
+    try {
+      const payload: any = {
+        phone,
+      };
+
+      if (isPowerUser) {
+        payload.name = name;
+        payload.email = email;
+        payload.rut = rut;
+        payload.branch = branch;
+        payload.position = position;
+        payload.role = role;
+      }
+
+      const response = await fetch(`/api/users/${user.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        const updatedUser = await response.json();
+        // Actualizar sesión local en localStorage
+        const sessionKey = "pompeyo_session";
+        const rawSession = localStorage.getItem(sessionKey);
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession);
+          parsed.user = updatedUser;
+          localStorage.setItem(sessionKey, JSON.stringify(parsed));
+        }
+        // Refrescar contexto
+        refresh();
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      } else {
+        const err = await response.json();
+        alert(err.error || "Error al actualizar perfil");
+      }
+    } catch (error) {
+      console.error("Error al guardar configuración:", error);
+      alert("Error de conexión con el servidor");
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setPasswordError("");
+    setPasswordSuccess(false);
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError("Todos los campos de contraseña son obligatorios");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Las contraseñas nuevas no coinciden");
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const response = await fetch("/api/users/change-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      if (response.ok) {
+        setPasswordSuccess(true);
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else {
+        const err = await response.json();
+        setPasswordError(err.error || "Error al cambiar contraseña");
+      }
+    } catch (error) {
+      console.error("Error al cambiar contraseña:", error);
+      setPasswordError("Error al conectar con el servidor");
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  const displayInitial = user?.name
+    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "U";
+
+  const tabs = [
+    { id: "perfil", label: "Mi Perfil", icon: User },
+    { id: "notificaciones", label: "Notificaciones", icon: Bell },
+    { id: "seguridad", label: "Seguridad", icon: Lock },
+    { id: "integraciones", label: "Integraciones", icon: Database },
+    ...(isPowerUser
+      ? [
+          { id: "catalogos", label: "Catálogos", icon: Sliders },
+          { id: "usuarios", label: "Usuarios", icon: Users },
+          { id: "carteras", label: "Carteras", icon: FolderKanban },
+          { id: "vehiculos", label: "Vehículos SII", icon: Car },
+        ]
+      : []),
+    ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
+  ];
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight flex items-center gap-3">
+            <Settings className="text-corporate-blue w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+            Configuración del Sistema
+          </h1>
+          <p className="text-slate-400 mt-1">Cuenta, preferencias y seguridad B2B</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:grid lg:grid-cols-[220px_1fr] gap-6 items-start">
+        {/* Tab nav: horizontal scroll en móvil, vertical en desktop */}
+        <div className="flex lg:flex-col gap-2 lg:gap-1 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0 lg:sticky lg:top-6 w-full lg:w-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-colors text-left border shrink-0 lg:w-full ${
+                activeTab === tab.id
+                  ? "bg-corporate-blue/10 text-corporate-blue border-corporate-blue/20"
+                  : "text-slate-400 hover:bg-dark-surface hover:text-white border-transparent hover:border-dark-border"
+              }`}
+            >
+              <tab.icon className="w-5 h-5 shrink-0" />
+              <span className="text-sm whitespace-nowrap lg:whitespace-normal">{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-6 min-w-0 w-full">
+
+          {activeTab === "perfil" && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Información Personal</h2>
+              <div className="space-y-8">
+                <div className="flex items-center gap-6">
+                  <div className="relative w-24 h-24 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center text-3xl font-bold text-corporate-blue shadow-inner group overflow-hidden">
+                    {profileImage ? <img src={profileImage} alt="Profile" className="w-full h-full object-cover" /> : displayInitial}
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                      <Camera className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div>
+                    <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
+                    <button onClick={() => fileInputRef.current?.click()} className="px-4 py-2 bg-dark-surface border border-dark-border text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm">
+                      Cargar nueva foto
+                    </button>
+                    <p className="text-xs text-slate-500 mt-2">JPG o PNG. Máx. 2MB.</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Nombre Completo */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <User className="w-4 h-4" /> Nombre Completo
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={!isPowerUser}
+                      className={`w-full border rounded-lg px-4 py-2.5 transition-all ${
+                        isPowerUser
+                          ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                          : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
+                      }`}
+                    />
+                    {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                  </div>
+
+                  {/* RUT */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-corporate-blue" /> RUT
+                    </label>
+                    <input
+                      type="text"
+                      value={rut}
+                      onChange={(e) => { setRut(formatRUT(cleanRUT(e.target.value))); setRutError(""); }}
+                      disabled={!isPowerUser}
+                      className={`w-full border rounded-lg px-4 py-2.5 transition-all ${
+                        rutError
+                          ? "border-red-500 bg-slate-900/50 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                          : isPowerUser
+                          ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                          : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
+                      }`}
+                      placeholder="12.345.678-9"
+                    />
+                    {rutError && <p className="text-xs text-red-400 font-medium">{rutError}</p>}
+                    {!isPowerUser && !rutError && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                  </div>
+
+                  {/* Correo */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-corporate-orange" /> Correo
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={!isPowerUser}
+                      className={`w-full border rounded-lg px-4 py-2.5 transition-all ${
+                        isPowerUser
+                          ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                          : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
+                      }`}
+                    />
+                    {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                  </div>
+
+                  {/* Celular Corporativo */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-corporate-blue" /> Celular Corporativo
+                    </label>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(formatPhone(e.target.value))}
+                      className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                      placeholder="+56 9 1234 5678"
+                    />
+                  </div>
+
+                  {/* Sucursal */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <Building className="w-4 h-4 text-corporate-blue" /> Sucursal
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={branch}
+                        onChange={(e) => setBranch(e.target.value)}
+                        disabled={!isPowerUser}
+                        className={`w-full border rounded-lg px-4 py-2.5 transition-all appearance-none ${
+                          isPowerUser
+                            ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                            : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
+                        }`}
+                      >
+                        <option value="">Seleccione Sucursal</option>
+                        {branches.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                  </div>
+
+                  {/* Cargo */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-corporate-orange" /> Cargo
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={position}
+                        onChange={(e) => setPosition(e.target.value)}
+                        disabled={!isPowerUser}
+                        className={`w-full border rounded-lg px-4 py-2.5 transition-all appearance-none ${
+                          isPowerUser
+                            ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                            : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
+                        }`}
+                      >
+                        <option value="">Seleccione Cargo</option>
+                        {positions.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                  </div>
+
+                  {/* Apariencia */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      {theme === "dark" ? <Moon className="w-4 h-4 text-corporate-blue" /> : <Sun className="w-4 h-4 text-corporate-orange" />}
+                      Apariencia
+                    </label>
+                    <div className="flex items-center gap-3 bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2.5">
+                      <span className="text-slate-400 text-sm flex-1">{theme === "dark" ? "Modo Oscuro" : "Modo Claro"}</span>
+                      <Toggle enabled={theme === "dark"} onChange={toggleTheme} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-8 pt-6 border-t border-dark-border flex items-center justify-end gap-3">
+                {saved && <span className="flex items-center gap-1.5 text-green-400 text-sm font-medium"><CheckCircle className="w-4 h-4" /> Guardado</span>}
+                <button onClick={handleSave} className="px-6 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all">
+                  Guardar Preferencias
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "notificaciones" && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <h2 className="text-xl font-semibold text-white mb-2 pb-4 border-b border-dark-border">Preferencias de Alertas</h2>
+              <p className="text-slate-400 text-sm mt-4 mb-6">Controla qué eventos generan notificaciones en el panel y por correo electrónico.</p>
+
+              <div className="space-y-1">
+                {[
+                  { key: "nuevaCartera", label: "Nueva cartera o cliente asignado", desc: "Cuando se te asigne un cliente o cartera nueva" },
+                  { key: "cotizacionAprobada", label: "Cotización aprobada por jefatura", desc: "Al aprobarse una cotización que creaste" },
+                  { key: "entregaProxima", label: "Entrega de vehículo próxima", desc: "48 horas antes de una entrega programada" },
+                  { key: "tareaVencida", label: "Tarea vencida sin completar", desc: "Cuando una tarea asignada supera su fecha límite" },
+                  { key: "mensajeInterno", label: "Mensaje interno de equipo", desc: "Notificaciones de comentarios internos" },
+                  { key: "reporteSemanal", label: "Reporte semanal automático", desc: "Resumen de actividad los lunes a las 08:00" },
+                  { key: "alertaStock", label: "Alerta de stock bajo", desc: "Cuando el inventario disponible cae bajo umbral" },
+                  { key: "emailResumen", label: "Resumen diario por correo", desc: "Email con resumen de tareas y agenda cada mañana" },
+                ].map((item) => (
+                  <div key={item.key} className="flex items-center justify-between p-4 rounded-xl hover:bg-dark-surface/50 transition-colors">
+                    <div className="flex-1">
+                      <p className="text-white font-medium">{item.label}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
+                    </div>
+                    <Toggle
+                      enabled={notifs[item.key as keyof typeof notifs]}
+                      onChange={(v) => setNotifs({ ...notifs, [item.key]: v })}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 pt-4 border-t border-dark-border flex justify-end gap-3">
+                {saved && <span className="flex items-center gap-1.5 text-green-400 text-sm font-medium"><CheckCircle className="w-4 h-4" /> Guardado</span>}
+                <button onClick={handleSave} className="px-6 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium transition-all">
+                  Guardar Preferencias
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "seguridad" && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Seguridad y Accesos</h2>
+              <div className="space-y-6">
+                <div className="bg-dark-surface/50 border border-dark-border rounded-xl p-5">
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-corporate-orange/10 rounded-xl shrink-0">
+                      <KeySquare className="w-6 h-6 text-corporate-orange" />
+                    </div>
+                    <div className="flex-1 animate-in fade-in duration-200">
+                      <h3 className="font-bold text-white text-lg mb-2">Cambiar Contraseña</h3>
+                      <p className="text-sm text-slate-400 mb-4">
+                        Modifica tu contraseña de acceso para la cuenta <strong className="text-white">{user?.email}</strong>.
+                      </p>
+                      <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-400">Contraseña Actual</label>
+                          <input
+                            type="password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                            placeholder="Introduce tu clave actual"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-400">Nueva Contraseña</label>
+                          <input
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                            placeholder="Nueva clave"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-400">Confirmar Nueva Contraseña</label>
+                          <input
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                            placeholder="Repite la nueva clave"
+                            required
+                          />
+                        </div>
+
+                        {passwordError && (
+                          <p className="text-sm text-red-500 font-medium">{passwordError}</p>
+                        )}
+                        {passwordSuccess && (
+                          <p className="text-sm text-green-400 font-medium">Contraseña cambiada exitosamente</p>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={passwordSaving}
+                          className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark disabled:opacity-50 text-white rounded-lg font-medium transition-all text-sm shadow-[0_0_15px_rgba(0,77,230,0.4)] cursor-pointer"
+                        >
+                          {passwordSaving ? "Actualizando..." : "Actualizar Contraseña"}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-white mb-4">Dispositivos y Sesiones</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-4 bg-dark-surface/30 border border-dark-border rounded-xl">
+                      <div className="flex items-center gap-4">
+                        <div className="p-2 bg-slate-800 rounded-lg"><Laptop className="w-5 h-5 text-corporate-blue" /></div>
+                        <div>
+                          <p className="font-bold text-white">Windows 11 • Chrome</p>
+                          <p className="text-xs text-slate-400">Santiago, Chile • Hace 2 minutos (Actual)</p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-1 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded border border-green-500/20">Sesión Activa</span>
+                    </div>
+                    <div className="flex items-center justify-between p-4 bg-dark-surface/30 border border-dark-border rounded-xl">
+                      <div className="flex items-center gap-4">
+                        <div className="p-2 bg-slate-800 rounded-lg"><Smartphone className="w-5 h-5 text-slate-400" /></div>
+                        <div>
+                          <p className="font-bold text-white">iPhone 14 Pro • Safari</p>
+                          <p className="text-xs text-slate-400">Santiago, Chile • Ayer 15:30</p>
+                        </div>
+                      </div>
+                      <button className="text-xs font-bold text-red-400 hover:text-red-300 transition-colors uppercase">Cerrar Sesión</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "integraciones" && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Integraciones de Software</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  { emoji: "📧", name: "Microsoft Outlook", desc: "Sincronización de correos y agenda institucional bidireccional.", connected: true },
+                  { emoji: "📱", name: "WhatsApp Business API", desc: "Enlace de conversaciones directas con clientes desde el CRM.", connected: false },
+                  { emoji: "📊", name: "Power BI", desc: "Exportación de reportes comerciales hacia dashboards ejecutivos.", connected: false },
+                  { emoji: "🗂️", name: "SharePoint", desc: "Sincronización de documentos y contratos corporativos.", connected: true },
+                ].map((int) => (
+                  <div key={int.name} className="border border-dark-border bg-dark-surface/30 p-5 rounded-xl flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center text-xl">{int.emoji}</div>
+                        <h3 className="font-bold text-white">{int.name}</h3>
+                      </div>
+                      <span className={`flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase rounded border ${int.connected ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
+                        {int.connected && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
+                        {int.connected ? "Conectado" : "Desconectado"}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-400 mb-4">{int.desc}</p>
+                    <button className={`w-full py-2 rounded-lg text-sm font-medium transition-all border ${int.connected ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-white" : "bg-corporate-blue hover:bg-corporate-blueDark border-transparent text-white"}`}>
+                      {int.connected ? "Gestionar Conexión" : "Conectar"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "vehiculos" && isPowerUser && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <VehiculosTab />
+            </div>
+          )}
+
+          {activeTab === "usuarios" && isPowerUser && (
+            <div className="animate-in fade-in">
+              <UsuariosTab />
+            </div>
+          )}
+
+          {activeTab === "carteras" && isPowerUser && (
+            <div className="animate-in fade-in">
+              <CarterasTab />
+            </div>
+          )}
+
+          {activeTab === "solicitudes" && isApprover && (
+            <div className="animate-in fade-in">
+              <SolicitudesPendientesTab />
+            </div>
+          )}
+
+          {activeTab === "catalogos" && isPowerUser && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <h2 className="text-xl font-semibold text-white mb-2 pb-4 border-b border-dark-border flex items-center gap-3">
+                <Sliders className="text-corporate-blue w-6 h-6" /> Gestión de Catálogos de Sistema
+              </h2>
+              <p className="text-slate-400 text-sm mb-6">
+                Administra los valores de las listas desplegables utilizadas para los perfiles de usuario y formularios.
+              </p>
+
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                {/* Selector de Catálogo */}
+                <div className="lg:col-span-1 space-y-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                    Seleccionar Catálogo
+                  </label>
+                  {[
+                    { id: "branch", label: "Sucursales", icon: Building },
+                    { id: "role", label: "Roles de Sistema", icon: UserCheck },
+                    { id: "position", label: "Cargos", icon: Briefcase },
+                    { id: "costCenter", label: "Centros de Costo", icon: DollarSign },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => setSelectedCatalogType(cat.id as any)}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all text-left border text-sm ${
+                        selectedCatalogType === cat.id
+                          ? "bg-corporate-blue text-white border-corporate-blue shadow-[0_0_15px_rgba(0,77,230,0.3)]"
+                          : "bg-dark-surface/50 border-dark-border text-slate-300 hover:bg-slate-800 hover:text-white"
+                      }`}
+                    >
+                      <cat.icon className="w-4 h-4 shrink-0" />
+                      <span>{cat.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Listado y Creación */}
+                <div className="lg:col-span-3 space-y-6">
+
+                  {selectedCatalogType === "role" ? (
+                    /* ─── Roles de Sistema — tarjetas estáticas con descripción ─── */
+                    <div className="space-y-3">
+                      <p className="text-xs text-slate-500 mb-1">
+                        Los roles de sistema son fijos y controlan los permisos de acceso en la aplicación.
+                      </p>
+                      {[
+                        {
+                          name: "Super Administrador",
+                          color: "text-purple-400",
+                          bg: "bg-purple-400/10",
+                          border: "border-purple-400/20",
+                          desc: "Acceso total al sistema: logs de auditoría, gestión de integraciones, configuración global y administración de todos los usuarios.",
+                        },
+                        {
+                          name: "Administrador Comercial",
+                          color: "text-corporate-blue",
+                          bg: "bg-corporate-blue/10",
+                          border: "border-corporate-blue/20",
+                          desc: "Visión global del pipeline, reportes consolidados, reasignación de carteras y aprobación de excepciones comerciales.",
+                        },
+                        {
+                          name: "Gestor Comercial",
+                          color: "text-green-400",
+                          bg: "bg-green-400/10",
+                          border: "border-green-400/20",
+                          desc: "Ejecutivos KAM: permisos CRUD limitados estrictamente a su cartera asignada. Sin acceso a carteras de otros vendedores.",
+                        },
+                        {
+                          name: "Auditor / Backoffice",
+                          color: "text-amber-400",
+                          bg: "bg-amber-400/10",
+                          border: "border-amber-400/20",
+                          desc: "Lectura de todas las cuentas. Edición limitada al módulo Documentos para acreditar estados de riesgo crediticio.",
+                        },
+                        {
+                          name: "Operador Logístico",
+                          color: "text-slate-400",
+                          bg: "bg-slate-400/10",
+                          border: "border-slate-400/20",
+                          desc: "Acceso exclusivo a Inventario y Postventa (taller y entregas). Sin visibilidad de montos financieros ni cotizaciones.",
+                        },
+                      ].map((r) => (
+                        <div
+                          key={r.name}
+                          className={`flex items-start gap-4 p-4 rounded-xl border ${r.bg} ${r.border}`}
+                        >
+                          <div className={`p-2 rounded-lg ${r.bg} shrink-0 mt-0.5`}>
+                            <ShieldCheck className={`w-4 h-4 ${r.color}`} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className={`text-sm font-bold ${r.color}`}>{r.name}</p>
+                            <p className="text-xs text-slate-400 mt-1 leading-relaxed">{r.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {/* Formulario de Agregar */}
+                      <form onSubmit={handleAddCatalogOption} className="bg-dark-surface/30 p-4 border border-dark-border rounded-xl">
+                        <label className="block text-sm font-semibold text-white mb-2">
+                          Agregar nueva opción
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            placeholder="Ej. Nueva opción..."
+                            value={newOptionValue}
+                            onChange={(e) => setNewOptionValue(e.target.value)}
+                            className="flex-1 bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue text-sm transition-all"
+                          />
+                          <button
+                            type="submit"
+                            disabled={catalogSaving}
+                            className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark disabled:opacity-50 text-white rounded-lg font-bold text-sm flex items-center gap-1.5 transition-all cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                            {catalogSaving ? "Guardando..." : "Agregar"}
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Listado de Opciones */}
+                      <div className="bg-dark-surface/30 border border-dark-border rounded-xl overflow-hidden">
+                        <div className="p-4 border-b border-dark-border flex items-center justify-between bg-slate-900/20">
+                          <span className="text-sm font-semibold text-white">
+                            Opciones Disponibles ({catalogOptions.length})
+                          </span>
+                        </div>
+
+                        {catalogLoading ? (
+                          <div className="p-8 text-center text-slate-500 text-sm">Cargando opciones...</div>
+                        ) : catalogOptions.length === 0 ? (
+                          <div className="p-8 text-center text-slate-500 text-sm">No hay opciones registradas en este catálogo.</div>
+                        ) : (
+                          <div className="divide-y divide-dark-border max-h-[350px] overflow-y-auto custom-scrollbar">
+                            {catalogOptions.map((opt) => (
+                              <div key={opt.id} className="p-3.5 flex items-center justify-between hover:bg-slate-800/10 transition-colors">
+                                <span className="text-sm font-medium text-slate-200">{opt.value}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCatalogOption(opt.id, opt.value)}
+                                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all"
+                                  title="Eliminar opción"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ConfiguracionPage() {
+  return (
+    <Suspense fallback={<div className="text-slate-400 p-8 text-center">Cargando configuración...</div>}>
+      <ConfiguracionContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const clientId = searchParams.get("clientId");
+    const quoteProjectId = searchParams.get("quoteProjectId");
+
+    let where = {};
+    if (clientId) where = { ...where, clientId };
+    if (quoteProjectId) where = { ...where, quoteProjectId };
+
+    const minutas = await prisma.minuta.findMany({
+      where,
+      orderBy: { createdAt: 'desc' }
+    });
+
+    return NextResponse.json(minutas);
+  } catch (error) {
+    console.error("Error fetching minutas:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { 
+      clientId, quoteProjectId, motivo, fecha, horaInicio, horaFin, 
+      modalidad, participantesPompeyo, participantesCliente, participantesExternos,
+      resumen, vehiculosDiscutidos, acuerdos, proximosPasos, observaciones
+    } = body;
+
+    // Generar Folio
+    const count = await prisma.minuta.count();
+    const folio = `MIN-${String(count + 1).padStart(3, '0')}`;
+
+    const minuta = await prisma.minuta.create({
+      data: {
+        folio,
+        clientId,
+        quoteProjectId,
+        motivo,
+        fecha,
+        horaInicio,
+        horaFin,
+        modalidad,
+        participantesPompeyo: JSON.stringify(participantesPompeyo || []),
+        participantesCliente: JSON.stringify(participantesCliente || []),
+        participantesExternos: JSON.stringify(participantesExternos || []),
+        resumen,
+        vehiculosDiscutidos: JSON.stringify(vehiculosDiscutidos || []),
+        acuerdos: JSON.stringify(acuerdos || []),
+        proximosPasos,
+        observaciones,
+        status: "borrador"
+      },
+    });
+
+    return NextResponse.json(minuta);
+  } catch (error) {
+    console.error("Error creating minuta:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

@@ -1,0 +1,237 @@
+[
+  {
+    "id": "0bdbc2e1-0b68-4247-a2b8-eeffe01ef175",
+    "codigo": "3CA",
+    "descripcion": "3 Corridas De Asientos"
+  },
+  {
+    "id": "84d44bbc-ad1d-4afd-a532-2b76b4b7417b",
+    "codigo": "AA",
+    "descripcion": "Aire Acondicionado"
+  },
+  {
+    "id": "74cf542d-e46d-4ac1-82fd-510457bdc42b",
+    "codigo": "AAF",
+    "descripcion": "Asistencia Al Frenado De Urgencia (Afu-Ebs-Hba-Bas)"
+  },
+  {
+    "id": "fe7667eb-2f41-4065-aabe-8e663ab16ee6",
+    "codigo": "ABP",
+    "descripcion": "Airbag Pasajero"
+  },
+  {
+    "id": "fb8b1b8b-3e16-447a-ab41-da9d4a5d9103",
+    "codigo": "ABS",
+    "descripcion": "ABS"
+  },
+  {
+    "id": "af490457-7150-4b4f-a38e-a8934b51dbad",
+    "codigo": "ACA",
+    "descripcion": "Asientos Calefaccionados"
+  },
+  {
+    "id": "826bd493-1ab8-4356-9c3d-ef26f06f0d23",
+    "codigo": "AED",
+    "descripcion": "Alzavidrios Eléctricos Delanteros"
+  },
+  {
+    "id": "1b9d870b-430b-4ff7-acc2-80e1b4df89a7",
+    "codigo": "AEL",
+    "descripcion": "Asiento Eléctrico"
+  },
+  {
+    "id": "6183437c-bfec-4147-8995-2154ecc55b0a",
+    "codigo": "AEP",
+    "descripcion": "Asistencia En Pendientes"
+  },
+  {
+    "id": "11ffbebf-ab72-404c-aa53-d108156c078e",
+    "codigo": "AET",
+    "descripcion": "Alzavidrios Eléctricos Total"
+  },
+  {
+    "id": "a9200b2f-90c4-4f74-b20b-371b4ef27ae9",
+    "codigo": "AIN",
+    "descripcion": "Anclaje Isofix Para Niños"
+  },
+  {
+    "id": "5b6518f8-142a-467e-b1ef-927111b8fef8",
+    "codigo": "ALC",
+    "descripcion": "Airbags Laterales Y Airbags De Cortina (Superior)"
+  },
+  {
+    "id": "61ba052e-5330-4ae0-b2d7-85e6e65ab6bd",
+    "codigo": "ASR",
+    "descripcion": "Control De Tracción (Asr)"
+  },
+  {
+    "id": "6c701f51-f994-45c5-99c9-1d2c244d1be0",
+    "codigo": "BCU",
+    "descripcion": "Butacas de cuero"
+  },
+  {
+    "id": "1a74b907-c2c4-400e-a077-a416ad1b371f",
+    "codigo": "BPL",
+    "descripcion": "Barras Protectoras Puertas Laterales"
+  },
+  {
+    "id": "1e17d1db-404e-4c32-9f21-4a1d8ce3f7fb",
+    "codigo": "BSD",
+    "descripcion": "Sistema De Detección De Punto Ciego (Bsd)"
+  },
+  {
+    "id": "576e3acb-4f59-4107-a454-29cc3ffc29db",
+    "codigo": "CAP",
+    "descripcion": "Cierre Automático De Puertas En Velocidad"
+  },
+  {
+    "id": "f1a439b9-2c76-45b2-8f17-123b71dd5db8",
+    "codigo": "CBZ",
+    "descripcion": "Climatizador Bi-Zona"
+  },
+  {
+    "id": "f02dec2c-d5ee-4dee-9c21-f0fbfba857aa",
+    "codigo": "CC",
+    "descripcion": "Cierre Centralizado"
+  },
+  {
+    "id": "5368e3ef-6756-44c1-a69f-d3e310a2ae0c",
+    "codigo": "CCR",
+    "descripcion": "Control Crucero"
+  },
+  {
+    "id": "f7913009-cce2-4c3f-b534-acfcdef6b6ea",
+    "codigo": "CDP",
+    "descripcion": "Carrocería Con Zonas De Deformación Programada"
+  },
+  {
+    "id": "536d840f-c85e-4037-bf0e-1b891f907b98",
+    "codigo": "CLZ",
+    "descripcion": "Climatizador"
+  },
+  {
+    "id": "8da0b854-1ca0-424d-bd77-568ce58caa42",
+    "codigo": "CR",
+    "descripcion": "Cámara Retroceso"
+  },
+  {
+    "id": "95852c39-a7ef-4d02-8593-0a2fe1ac5e00",
+    "codigo": "EAL",
+    "descripcion": "Encendido Automático De Luces"
+  },
+  {
+    "id": "85176c35-a50f-48bc-87af-3158ab615dd5",
+    "codigo": "EBO",
+    "descripcion": "Encendido Botón"
+  },
+  {
+    "id": "15f1fbf3-3821-4605-ab90-a11ea2e9820a",
+    "codigo": "ESP",
+    "descripcion": "Control De Estabilidad (Esp)"
+  },
+  {
+    "id": "c67af252-055f-449c-b372-741e0893a7b5",
+    "codigo": "FAE",
+    "descripcion": "Frenado Automático De Emergencia"
+  },
+  {
+    "id": "f560ebc7-3610-4f82-adb9-0a7339c4f5af",
+    "codigo": "GPS",
+    "descripcion": "Navegador Gps"
+  },
+  {
+    "id": "fdf82b7a-0866-46a7-adc0-fe6fe6f72d9d",
+    "codigo": "LAL",
+    "descripcion": "Llantas de Aleación"
+  },
+  {
+    "id": "64b317e3-67d1-4f6b-a1d2-86e97e59a1ef",
+    "codigo": "LCD",
+    "descripcion": "Lcd Delantero Central Con Touchscreen"
+  },
+  {
+    "id": "0e2d7293-35de-4cb1-8cb6-11464e674de3",
+    "codigo": "LPT",
+    "descripcion": "Limpia Parabrisas Trasero"
+  },
+  {
+    "id": "e325f330-6660-4e26-992f-deb9ad380b46",
+    "codigo": "LRF",
+    "descripcion": "Llanta De Repuesto Full Size"
+  },
+  {
+    "id": "d78283ea-319d-4ff5-aee4-253bb526014d",
+    "codigo": "NEB",
+    "descripcion": "Neblineros"
+  },
+  {
+    "id": "9e745b69-3143-456b-84da-986b1e998a39",
+    "codigo": "REE",
+    "descripcion": "Retrovisores Exteriores Ajustables y Retractiles Eléctricos"
+  },
+  {
+    "id": "7650f946-9d36-4516-b3d8-9721f65827f4",
+    "codigo": "SDP",
+    "descripcion": "Sensores De Proximidad Delanteros y/o Traseros"
+  },
+  {
+    "id": "6ecc6591-7704-4bdc-a03d-57868f98a73e",
+    "codigo": "SIA",
+    "descripcion": "Sistema Inmovilizador Antirrobo"
+  },
+  {
+    "id": "e10e8d04-641b-4456-8a9e-1dbcc96ca903",
+    "codigo": "SLL",
+    "descripcion": "Sensor De Lluvia"
+  },
+  {
+    "id": "eb4fbcf9-766b-4827-8671-067b0e63c81e",
+    "codigo": "STR",
+    "descripcion": "Spoiler Trasero"
+  },
+  {
+    "id": "fef5a4c5-bf29-4329-92ba-60e24a04669f",
+    "codigo": "Siglas",
+    "descripcion": "Descripción"
+  },
+  {
+    "id": "855f6d92-5937-4cae-8eab-7183fa3e269f",
+    "codigo": "TCE",
+    "descripcion": "Techo Corredizo Eléctrico"
+  },
+  {
+    "id": "e6463a49-ae1f-460f-bb8d-1ad1282c2494",
+    "codigo": "TCM",
+    "descripcion": "Techo Corredizo Manual"
+  },
+  {
+    "id": "726b2456-a1a1-4e72-8b74-d21c90293f4d",
+    "codigo": "TPN",
+    "descripcion": "Techo Panorámico"
+  },
+  {
+    "id": "2da7a946-fb60-4878-8b0f-7cc3f961d3cf",
+    "codigo": "USB",
+    "descripcion": "Entrada Usb Externa y/o Auxiliar"
+  },
+  {
+    "id": "f87d3586-13ee-4a06-bf39-629cf8f09d0d",
+    "codigo": "VCA",
+    "descripcion": "Volante Calefaccionado"
+  },
+  {
+    "id": "62358e2f-4801-4829-bf83-e6a30514d07a",
+    "codigo": "VCU",
+    "descripcion": "Volante Cuero"
+  },
+  {
+    "id": "6ff77c38-a993-4636-b637-7ed0e8aab20d",
+    "codigo": "VM",
+    "descripcion": "Volante Multifuncional"
+  },
+  {
+    "id": "d9b2131e-4140-43f1-9058-a43bad83253a",
+    "codigo": "VRE",
+    "descripcion": "Volante Regulable"
+  }
+]
