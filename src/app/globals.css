@@ -562,7 +562,7 @@ tr.bulk-row-selected > td:first-child,
     padding: 0 !important;
   }
 
-  /* Contenedor principal: flex column para que mt-auto ancle el pie al fondo */
+  /* Contenedor principal: flujo natural (sin min-height para evitar huecos) */
   #quote-print-area,
   .quote-container-print {
     border: none !important;
@@ -573,9 +573,8 @@ tr.bulk-row-selected > td:first-child,
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
-    min-height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
+    min-height: 0 !important;
+    display: block !important;
   }
 
   /* ── Espaciado entre secciones: space-y-6 y space-y-8 ──
@@ -591,9 +590,11 @@ tr.bulk-row-selected > td:first-child,
     margin-top: 8px !important;
   }
 
-  /* ── Bloque inferior: mt-auto lo ancla al borde inferior de la página ── */
+  /* ── Bloque inferior: pegado al contenido (sin mt-auto, sin huecos) ── */
   .quote-container-print > div:last-child {
-    margin-top: auto !important;
+    margin-top: 16px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   /* ── Paddings internos compactos ── */

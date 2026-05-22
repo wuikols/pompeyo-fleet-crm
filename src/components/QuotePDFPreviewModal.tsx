@@ -73,9 +73,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     const clone = printArea.cloneNode(true) as HTMLElement;
 
-    // Contenedor raíz: flex column, alto mínimo = página completa
+    // Contenedor raíz: flujo natural sin min-height (evita huecos en blanco)
     clone.style.cssText =
-      "display:flex;flex-direction:column;min-height:100vh;" +
+      "display:block;min-height:auto;height:auto;" +
       "width:100%;max-width:100%;padding:0;margin:0;" +
       "border:none;box-shadow:none;border-radius:0;background:white;" +
       "font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#0f172a;box-sizing:border-box;";
@@ -93,23 +93,26 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
     };
 
-    // Sección superior: crece para llenar el espacio disponible
+    // Sección superior: flujo natural (sin flex-grow). Esto evita el hueco
+    // en blanco que aparecía cuando el contenido era corto.
     const topSection = clone.querySelector<HTMLElement>(".space-y-8");
     if (topSection) {
-      topSection.style.setProperty("flex", "1 1 auto");
+      topSection.style.setProperty("flex", "none");
+      topSection.style.setProperty("display", "block");
       topSection.style.setProperty("row-gap", "8px");
       topSection.style.setProperty("gap", "8px");
-      // También reduce margin-top entre hijos (por si Tailwind v4 usa margin en lugar de gap)
       Array.from(topSection.children).forEach((child, i) => {
         (child as HTMLElement).style.marginTop = i === 0 ? "0" : "8px";
       });
     }
 
-    // Bloque inferior: anclado al fondo con margin-top auto
+    // Bloque inferior: pegado al final del contenido (no al fondo de la página)
     const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
     if (bottomSection) {
-      bottomSection.style.setProperty("margin-top", "auto");
+      bottomSection.style.setProperty("margin-top", "16px");
       bottomSection.style.setProperty("flex-shrink", "0");
+      bottomSection.style.setProperty("break-inside", "avoid");
+      bottomSection.style.setProperty("page-break-inside", "avoid");
     }
 
     // Encabezado corporativo: logo + folio en fila
