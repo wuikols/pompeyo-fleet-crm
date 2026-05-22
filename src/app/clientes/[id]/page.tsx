@@ -140,16 +140,20 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   };
 
   // Cargar proyectos reales desde /api/quote-projects al montar + polling cada 20s
+  // (pausado mientras el editor está abierto para no pisar la edición en curso)
   useEffect(() => {
     fetchProjects();
-    const interval = setInterval(fetchProjects, 20000);
-    const onFocus = () => fetchProjects();
+    const interval = setInterval(() => {
+      if (isQuoteEditorOpen) return;
+      fetchProjects();
+    }, 20000);
+    const onFocus = () => { if (!isQuoteEditorOpen) fetchProjects(); };
     window.addEventListener("focus", onFocus);
     return () => {
       clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
-  }, [id]);
+  }, [id, isQuoteEditorOpen]);
 
   // Backfill one-time: las interacciones de este cliente que estaban en localStorage
   // (registradas antes de migrar a la BD) se suben a /api/activities. Idempotente
