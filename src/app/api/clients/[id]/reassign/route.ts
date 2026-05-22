@@ -64,7 +64,11 @@ export async function POST(
     await prisma.$transaction([
       prisma.client.update({
         where: { id },
-        data: { portfolio: targetPortfolio.name },
+        data: {
+          portfolio: targetPortfolio.name,
+          // creatorId mapea al "Vendedor Asignado" mostrado en la ficha del cliente
+          ...(targetPortfolio.ownerId ? { creatorId: targetPortfolio.ownerId } : {}),
+        },
       }),
       ...(targetPortfolio.ownerId
         ? [
