@@ -229,6 +229,32 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         setTimeout(resolve, 2000);
       });
 
+      // Normalizar colores oklch() → rgb() (Tailwind v4 los usa por defecto
+      // y html2canvas no los soporta; sin esto el render falla silenciosamente)
+      const normalizeOklchColors = (root: HTMLElement) => {
+        const probe = document.createElement("canvas").getContext("2d")!;
+        const props = [
+          "color", "background-color", "border-color",
+          "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+          "outline-color", "fill", "stroke", "text-decoration-color", "caret-color",
+        ];
+        const els = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
+        els.forEach((el) => {
+          const cs = getComputedStyle(el);
+          props.forEach((p) => {
+            const v = cs.getPropertyValue(p);
+            if (v && v.includes("oklch")) {
+              try {
+                probe.fillStyle = "#000";
+                probe.fillStyle = v;
+                el.style.setProperty(p, probe.fillStyle as string);
+              } catch {}
+            }
+          });
+        });
+      };
+      normalizeOklchColors(container);
+
       const html2canvas = (await import("html2canvas")).default;
       const { jsPDF }   = await import("jspdf");
 
