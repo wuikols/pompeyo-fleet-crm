@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { ReceiptText, CheckCircle, Save } from "lucide-react";
 
-export default function NotaVentaTab({ clientId }: { clientId: string }) {
+export default function NotaVentaTab({ clientId, onCompleted }: { clientId: string; onCompleted?: () => void }) {
   const [notes, setNotes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -36,7 +36,10 @@ export default function NotaVentaTab({ clientId }: { clientId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "completada" }),
       });
-      if (res.ok) fetchNotes();
+      if (res.ok) {
+        fetchNotes();
+        onCompleted?.();
+      }
     } catch (error) {
       console.error("Error updating note:", error);
     }

@@ -143,11 +143,18 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   // (pausado mientras el editor está abierto para no pisar la edición en curso)
   useEffect(() => {
     fetchProjects();
+    const isUserTyping = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    };
     const interval = setInterval(() => {
       if (isQuoteEditorOpen) return;
+      if (isUserTyping()) return;
       fetchProjects();
     }, 20000);
-    const onFocus = () => { if (!isQuoteEditorOpen) fetchProjects(); };
+    const onFocus = () => { if (!isQuoteEditorOpen && !isUserTyping()) fetchProjects(); };
     window.addEventListener("focus", onFocus);
     return () => {
       clearInterval(interval);
@@ -1245,7 +1252,20 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             {/* ── Sub-Tab: Nota de Venta ── */}
             {activeTab === "negocios" && negociosSubTab === "nota_venta" && (
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
-                <NotaVentaTab clientId={id} />
+                <NotaVentaTab
+                  clientId={id}
+                  onCompleted={() => {
+                    // Recargar cliente para reflejar historial de compras
+                    fetch(`/api/clients/${id}`)
+                      .then(r => r.json())
+                      .then(data => {
+                        if (data && !data.error) {
+                          setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
+                        }
+                      })
+                      .catch(() => {});
+                  }}
+                />
               </div>
             )}
 

@@ -22,7 +22,48 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(client);
+    // Historial de compras = vehículos de notas de venta completadas
+    const completedNotes = await prisma.salesNote.findMany({
+      where: { clientId: id, status: "completada" },
+      include: { quoteProject: true },
+      orderBy: { completedAt: "desc" },
+    });
+
+    const purchases: any[] = [];
+    for (const note of completedNotes) {
+      let parsed: any = {};
+      try {
+        const raw: any = (note.quoteProject as any)?.projectData;
+        parsed = typeof raw === "string" ? JSON.parse(raw) : (raw || {});
+      } catch {}
+      const vehicles = Array.isArray(parsed.vehicles) ? parsed.vehicles : [];
+      vehicles.forEach((v: any, idx: number) => {
+        const precioLista = Number(v.precioLista) || 0;
+        const descuento  = Number(v.descuentoTotal$) || 0;
+        const precioFinal = Number(v.valorUniNeto ?? v.precioFinalBruto) || 0;
+        const cantidad   = Number(v.cantidad) || 1;
+        purchases.push({
+          id: `${note.id}-${v.id || idx}`,
+          cantidad,
+          marca: v.marca || "—",
+          modelo: v.modelo || "",
+          version: v.version || "",
+          anio: v.anio || "",
+          color: v.color || "",
+          precioLista,
+          descuento,
+          precioFinal,
+          cotOrigen: note.quoteProject?.folio || "",
+          date: note.completedAt
+            ? new Date(note.completedAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-")
+            : "",
+          status: "Entregado",
+          notaVentaFolio: note.folio,
+        });
+      });
+    }
+
+    return NextResponse.json({ ...client, purchases });
   } catch (error: any) {
     console.error("Error al obtener cliente:", error);
     return NextResponse.json(

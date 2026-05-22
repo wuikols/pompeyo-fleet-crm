@@ -291,18 +291,22 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
       onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
     >
       <div
-        className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 h-[90vh]"
+        className="rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 h-[90vh]"
         onClick={(e) => e.stopPropagation()}
+        style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
       >
         {/* Header */}
-        <div className="p-6 border-b border-dark-border flex items-center justify-between bg-slate-900/50 shrink-0">
+        <div
+          className="p-6 flex items-center justify-between shrink-0"
+          style={{ background: 'var(--table-row-hover)', borderBottom: '1px solid var(--card-border)' }}
+        >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-corporate-orange/15 rounded-lg flex items-center justify-center border border-corporate-orange/20">
               <ShoppingBag className="w-5 h-5 text-corporate-orange" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-white">Generar Compra Real (Parcial)</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h2 className="text-xl font-semibold" style={{ color: 'var(--heading-text)' }}>Generar Compra Real (Parcial)</h2>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--muted-text)' }}>
                 Seleccione las unidades y accesorios que avanzarán en la compra. Se creará una nueva cotización y se bloqueará la original ({originalQuote?.folio}).
               </p>
             </div>
@@ -310,7 +314,18 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
           <button
             onClick={onClose}
             disabled={saving}
-            className="relative p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/40 hover:bg-corporate-orange/10 border border-slate-700/50 hover:border-corporate-orange/40 transition-all duration-300 group shadow-md shrink-0 cursor-pointer disabled:opacity-50"
+            className="relative p-2 rounded-xl transition-all duration-300 group shadow-md shrink-0 cursor-pointer disabled:opacity-50"
+            style={{ color: 'var(--muted-text)', background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = 'var(--heading-text)';
+              e.currentTarget.style.background = 'var(--table-row-hover)';
+              e.currentTarget.style.borderColor = 'rgba(255,92,0,0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = 'var(--muted-text)';
+              e.currentTarget.style.background = 'var(--card-bg)';
+              e.currentTarget.style.borderColor = 'var(--card-border)';
+            }}
             title="Cerrar"
           >
             <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
@@ -327,8 +342,8 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
           ) : (
             <>
               {/* Project Name Field */}
-              <div className="bg-slate-900/30 p-4 border border-dark-border rounded-xl">
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+              <div className="p-4 rounded-xl" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--muted-text)' }}>
                   Nombre de la Cotización de Compra Real
                 </label>
                 <input
@@ -336,7 +351,8 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
                   value={newQuoteName}
                   onChange={(e) => setNewQuoteName(e.target.value)}
                   placeholder="Ej: Compra Real - Proyecto X..."
-                  className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-600 text-sm"
+                  className="w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm"
+                  style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
                   disabled={saving}
                   required
                 />
@@ -536,27 +552,30 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
         </div>
 
         {/* Footer Summary & Buttons */}
-        <div className="p-6 border-t border-dark-border bg-slate-900/80 flex flex-col md:flex-row items-center justify-between gap-6 shrink-0">
+        <div
+          className="p-6 flex flex-col md:flex-row items-center justify-between gap-6 shrink-0"
+          style={{ background: 'var(--table-row-hover)', borderTop: '1px solid var(--card-border)' }}
+        >
           {/* Real-time Recalculated Summary */}
           <div className="flex items-center gap-6 self-start md:self-auto">
             <div className="flex items-center gap-2">
               <Calculator className="w-5 h-5 text-corporate-blueLight" />
               <div className="text-xs">
-                <p className="text-slate-400 font-medium">Unidades Seleccionadas</p>
-                <p className="font-bold text-white text-base mt-0.5">
+                <p className="font-medium" style={{ color: 'var(--muted-text)' }}>Unidades Seleccionadas</p>
+                <p className="font-semibold text-base mt-0.5" style={{ color: 'var(--heading-text)' }}>
                   {calculations.vehicleCount} vehículo{calculations.vehicleCount !== 1 ? "s" : ""}
                 </p>
               </div>
             </div>
-            <div className="h-8 w-px bg-dark-border" />
+            <div className="h-8 w-px" style={{ background: 'var(--card-border)' }} />
             <div className="text-xs">
-              <p className="text-slate-400 font-medium">Total Neto</p>
-              <p className="font-semibold text-slate-300 mt-0.5">{formatMoney(calculations.totalNeto)}</p>
+              <p className="font-medium" style={{ color: 'var(--muted-text)' }}>Total Neto</p>
+              <p className="font-semibold mt-0.5" style={{ color: 'var(--heading-text)' }}>{formatMoney(calculations.totalNeto)}</p>
             </div>
-            <div className="h-8 w-px bg-dark-border" />
+            <div className="h-8 w-px" style={{ background: 'var(--card-border)' }} />
             <div className="text-xs">
-              <p className="text-slate-400 font-medium">Total Final Bruto</p>
-              <p className="font-extrabold text-corporate-blueLight text-lg mt-0.5">{formatMoney(calculations.totalBruto)}</p>
+              <p className="font-medium" style={{ color: 'var(--muted-text)' }}>Total Final Bruto</p>
+              <p className="font-semibold text-lg mt-0.5 text-corporate-blue">{formatMoney(calculations.totalBruto)}</p>
             </div>
           </div>
 
@@ -566,7 +585,17 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 md:flex-none px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition-all text-sm cursor-pointer disabled:opacity-50 border border-dark-border"
+              className="flex-1 md:flex-none px-5 py-2.5 rounded-lg font-medium transition-all text-sm cursor-pointer disabled:opacity-50"
+              style={{ background: 'var(--card-bg)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+              onMouseEnter={(e) => {
+                if (saving) return;
+                e.currentTarget.style.color = 'var(--heading-text)';
+                e.currentTarget.style.background = 'var(--table-row-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--muted-text)';
+                e.currentTarget.style.background = 'var(--card-bg)';
+              }}
             >
               Cancelar
             </button>
