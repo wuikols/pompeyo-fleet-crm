@@ -349,17 +349,35 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300">Industria / Rubro *</label>
-                    <select
-                      required
-                      title="Industria / Rubro"
-                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all"
-                      value={formData.industry}
-                      onChange={(e) => setFormData({...formData, industry: e.target.value})}
-                    >
-                      {INDUSTRIES.map((ind) => (
-                        <option key={ind} value={ind}>{ind}</option>
-                      ))}
-                    </select>
+                    {(() => {
+                      const isKnown = (INDUSTRIES as readonly string[]).includes(formData.industry);
+                      const isOther = formData.industry === "Otros" || (formData.industry && !isKnown);
+                      return (
+                        <div className="flex flex-col gap-2">
+                          <select
+                            required
+                            title="Industria / Rubro"
+                            className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all"
+                            value={isOther ? "Otros" : formData.industry}
+                            onChange={(e) => setFormData({...formData, industry: e.target.value === "Otros" ? "" : e.target.value})}
+                          >
+                            {INDUSTRIES.map((ind) => (
+                              <option key={ind} value={ind}>{ind}</option>
+                            ))}
+                          </select>
+                          {isOther && (
+                            <input
+                              type="text"
+                              required
+                              placeholder="Especifica el rubro..."
+                              className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
+                              value={formData.industry === "Otros" ? "" : formData.industry}
+                              onChange={(e) => setFormData({...formData, industry: e.target.value})}
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                   
                   <div className="space-y-1.5">

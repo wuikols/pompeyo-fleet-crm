@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Search, MoreVertical, Building2, Edit2, Trash2, ChevronRight, X, AlertTriangle, ArrowRightLeft } from "lucide-react";
+import { Plus, Search, MoreVertical, Building2, Edit2, Trash2, ChevronRight, X, AlertTriangle, ArrowRightLeft, RefreshCw } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
@@ -53,8 +53,24 @@ export default function ClientesPage() {
     }
   };
 
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+
+  const refreshClients = async () => {
+    setIsRefreshing(true);
+    await fetchClients();
+    setLastRefresh(new Date());
+    setTimeout(() => setIsRefreshing(false), 400);
+  };
+
   useEffect(() => {
-    if (user !== undefined) fetchClients();
+    if (user === undefined) return;
+    fetchClients().then(() => setLastRefresh(new Date()));
+    // Polling cada 10s para sincronizar altas/cambios entre vendedores
+    const interval = setInterval(() => {
+      fetchClients().then(() => setLastRefresh(new Date()));
+    }, 10000);
+    return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -143,13 +159,25 @@ export default function ClientesPage() {
           </h1>
           <p className="mt-1" style={{ color: "var(--muted-text)" }}>Gestión integral de cartera B2B y flotas corporativas</p>
         </div>
-        <button
-          onClick={() => { setEditingClient(null); setIsModalOpen(true); }}
-          className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2"
-        >
-          <Plus className="w-5 h-5" />
-          Nuevo Cliente Empresa
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={refreshClients}
+            disabled={isRefreshing}
+            title={lastRefresh ? `Última actualización: ${lastRefresh.toLocaleTimeString("es-CL")}` : "Actualizar lista"}
+            className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 disabled:opacity-60"
+            style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
+          >
+            <RefreshCw className={`w-4 h-4 text-corporate-blue ${isRefreshing ? "animate-spin" : ""}`} />
+            Actualizar
+          </button>
+          <button
+            onClick={() => { setEditingClient(null); setIsModalOpen(true); }}
+            className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2"
+          >
+            <Plus className="w-5 h-5" />
+            Nuevo Cliente Empresa
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

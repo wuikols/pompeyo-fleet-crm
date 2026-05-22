@@ -105,8 +105,8 @@ export default function CotizacionesPage() {
   const [reassignClientSearch, setReassignClientSearch] = useState("");
   const [reassigningQuoteId, setReassigningQuoteId] = useState<string | null>(null);
 
-  const fetchQuotes = async () => {
-    setLoading(true);
+  const fetchQuotes = async (silent: boolean = false) => {
+    if (!silent) setLoading(true);
     try {
       // Vendedores solo ven cotizaciones de clientes en sus carteras
       const url = user?.role === "Vendedor" && user?.id
@@ -120,12 +120,17 @@ export default function CotizacionesPage() {
     } catch (err) {
       console.error("Error al cargar cotizaciones:", err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user !== undefined) fetchQuotes();
+    if (user === undefined) return;
+    fetchQuotes();
+    // Polling cada 10s para que cotizaciones nuevas aparezcan automáticamente
+    // a los usuarios con visualización (Admin/Jefatura o cartera compartida)
+    const interval = setInterval(() => { fetchQuotes(true); }, 10000);
+    return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 

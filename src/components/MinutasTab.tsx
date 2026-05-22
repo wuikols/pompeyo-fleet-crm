@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { FileText, Plus, Send, Clock, Edit, Printer, Trash2, Download, ChevronDown, Check, X, FileDown, Edit2, Eye } from "lucide-react";
-import { VehicleSelector } from "./VehicleSelector";
 import { useAuth } from "@/context/AuthContext";
 import { buildMinutaInlineHtml } from "@/lib/minutaHtml";
 
@@ -528,14 +527,17 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
                   }} />
                 </div>
                 <div className="flex-1 w-full">
-                  <VehicleSelector 
-                    compact 
-                    value={v} 
-                    onChange={(sel) => {
-                      const arr = [...(newMinuta.vehiculosDiscutidos || [])]; 
-                      arr[i] = { ...arr[i], ...sel }; 
-                      setNewMinuta({...newMinuta, vehiculosDiscutidos: arr});
-                    }} 
+                  <label className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-1 block">Vehículo (Marca · Modelo · Versión)</label>
+                  <input
+                    type="text"
+                    placeholder="Ej: BMW X1 SDRIVE20I Automática 4x2 2026"
+                    className="w-full bg-slate-900/50 border border-dark-border rounded-lg text-sm shadow-sm focus:ring-2 focus:ring-corporate-blue focus:border-corporate-blue text-white px-3 py-2"
+                    value={[v.tipo, v.marca, v.modelo, v.version].filter(Boolean).join(" ") || v.descripcion || ""}
+                    onChange={(e) => {
+                      const arr = [...(newMinuta.vehiculosDiscutidos || [])];
+                      arr[i] = { ...arr[i], tipo: "", marca: e.target.value, modelo: "", version: "", descripcion: e.target.value };
+                      setNewMinuta({ ...newMinuta, vehiculosDiscutidos: arr });
+                    }}
                   />
                 </div>
               </div>

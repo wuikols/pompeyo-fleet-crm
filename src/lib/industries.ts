@@ -11,4 +11,5 @@ export const INDUSTRIES = [
   "Tecnología",
   "Financiero",
   "Salud",
+  "Otros",
 ] as const;

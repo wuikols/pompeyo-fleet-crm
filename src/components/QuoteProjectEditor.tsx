@@ -6,7 +6,6 @@ import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
 import Image from "next/image";
-import { VehicleSelector, type VehicleSelection } from "./VehicleSelector";
 
 const PROJECT_STATUSES = [
   { key: "borrador", label: "Borrador", color: "bg-slate-500/10 text-slate-400 border-slate-500/20", dotClass: "bg-slate-400" },
@@ -252,18 +251,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const handleAddVehicle = () =>
     setVehicles([...vehicles, { ...EMPTY_VEHICLE, id: Date.now().toString() }]);
 
-  const updateVehicleFromSelector = (id: string, sel: VehicleSelection) =>
-    setVehicles(vehicles.map((v) => v.id !== id ? v : {
-      ...v,
-      tipoVehiculo: sel.tipo,
-      marca:        sel.marca,
-      modelo:       sel.modelo,
-      version:      sel.version,
-      transmision:  sel.transmision,
-      traccion:     sel.traccion,
-      anio:         sel.anio ?? v.anio,
-    }));
-
   const handleRemoveVehicle = (id: string) => setVehicles(vehicles.filter((v) => v.id !== id));
   const updateVehicle = (id: string, field: keyof VehicleLine, value: any) =>
     setVehicles(vehicles.map((v) => (v.id === id ? { ...v, [field]: value } : v)));
@@ -472,25 +459,21 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                         <input type="text" placeholder="1" title="Cantidad" value={vehicle.cantidad || ""} onChange={(e) => updateVehicle(vehicle.id, "cantidad", parseInt(e.target.value.replace(/\D/g, "")) || 1)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
                       </div>
                       <div className="flex-1 min-w-[500px]">
-                        {isBlocked ? (
-                          <div className="w-full bg-slate-900/30 border border-dark-border/40 rounded-lg px-4 py-2.5 text-slate-300 text-sm font-medium">
-                            {vehicle.tipoVehiculo || "Sin tipo"} • {vehicle.marca || "Sin marca"} {vehicle.modelo || "Sin modelo"} {vehicle.version || "Sin versión"}
-                          </div>
-                        ) : (
-                          <VehicleSelector
-                            compact
-                            value={{
-                              tipo:        vehicle.tipoVehiculo,
-                              marca:       vehicle.marca,
-                              modelo:      vehicle.modelo,
-                              version:     vehicle.version,
-                              transmision: vehicle.transmision,
-                              traccion:    vehicle.traccion,
-                              anio:        vehicle.anio,
-                            }}
-                            onChange={(sel) => updateVehicleFromSelector(vehicle.id, sel)}
-                          />
-                        )}
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Vehículo (Tipo · Marca · Modelo · Versión)</label>
+                        <input
+                          type="text"
+                          placeholder="Ej: SUV · BMW · X1 · SDRIVE20I Automática 4x2"
+                          className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
+                          disabled={isBlocked}
+                          value={[vehicle.tipoVehiculo, vehicle.marca, vehicle.modelo, vehicle.version].filter(Boolean).join(" ")}
+                          onChange={(e) => setVehicles(vehicles.map((v) => v.id !== vehicle.id ? v : {
+                            ...v,
+                            tipoVehiculo: "",
+                            marca: e.target.value,
+                            modelo: "",
+                            version: "",
+                          }))}
+                        />
                       </div>
                       <div className="w-24 shrink-0">
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Año</label>
