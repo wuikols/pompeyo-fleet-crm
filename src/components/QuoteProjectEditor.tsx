@@ -186,15 +186,16 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   // ── Calculations: Vehicles ────────────────────────────────────────────────
   const calculatedVehicles = useMemo(() => {
     return vehicles.map((v) => {
+      // precioLista ahora es NETO (precio de lista del vehículo sin IVA)
       const lista = v.precioLista || 0;
       const descuentoDealer$ = Math.round(lista * (v.descuentoDealerPct || 0) / 100);
       const descuentoMarca$  = Math.round(lista * (v.descuentoMarcaPct  || 0) / 100);
       const descuentoTotal$  = descuentoDealer$ + descuentoMarca$;
       const bono             = conditions.bonoFinanciamiento || 0;
-      const precioFinalBruto = lista - descuentoTotal$ - bono;
-      const valorUniNeto     = Math.round(precioFinalBruto / 1.19);
-      const totalLineaBruto  = precioFinalBruto * (v.cantidad || 1);
+      const valorUniNeto     = lista - descuentoTotal$ - bono;
+      const precioFinalBruto = Math.round(valorUniNeto * 1.19);
       const totalLineaNeto   = valorUniNeto * (v.cantidad || 1);
+      const totalLineaBruto  = precioFinalBruto * (v.cantidad || 1);
 
       return {
         ...v,
@@ -221,10 +222,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
   // ── Grand Totals ──────────────────────────────────────────────────────────
   const grandTotals = useMemo(() => {
-    const vehiclesBruto    = calculatedVehicles.reduce((acc, v) => acc + v.totalLineaBruto, 0);
-    const accesoriosBruto  = calculatedAccessories.reduce((acc, a) => acc + a.totalBruto, 0);
-    const totalBruto       = vehiclesBruto + accesoriosBruto;
-    const totalNeto        = Math.round(totalBruto / 1.19);
+    const vehiclesNeto     = calculatedVehicles.reduce((acc, v) => acc + v.totalLineaNeto, 0);
+    const accesoriosNeto   = calculatedAccessories.reduce((acc, a) => acc + a.totalNeto, 0);
+    const totalNeto        = vehiclesNeto + accesoriosNeto;
+    const totalBruto       = Math.round(totalNeto * 1.19);
     const totalImpuesto    = totalBruto - totalNeto;
     return { totalBruto, totalNeto, totalImpuesto };
   }, [calculatedVehicles, calculatedAccessories]);
@@ -488,7 +489,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     {/* Precios y descuentos */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-dark-border/50 mt-4">
                       <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Precio Lista (Bruto $)</label>
+                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Precio Lista (Neto $)</label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
                           <input type="text" value={formatMonto(vehicle.precioLista)} onChange={(e) => updateVehicle(vehicle.id, "precioLista", parseMonto(e.target.value))} className={`${inputCls} pl-7 disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="10.000.000" disabled={isBlocked} />

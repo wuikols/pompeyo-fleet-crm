@@ -107,10 +107,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .then((data: any[]) => {
         // Mapear los QuoteProject de la BD al formato que usa la ficha
         const mapped = (Array.isArray(data) ? data : []).map((q: any) => {
-          let isBlocked = false;
+          let parsed: any = {};
           try {
-            const parsed = typeof q.projectData === "string" ? JSON.parse(q.projectData) : (q.projectData || {});
-            isBlocked = !!parsed.isBlocked;
+            parsed = typeof q.projectData === "string" ? JSON.parse(q.projectData) : (q.projectData || {});
           } catch {}
           return {
             id: q.id,
@@ -123,7 +122,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             date: q.date,
             dateISO: q.dateISO,
             projectData: typeof q.projectData === "string" ? q.projectData : JSON.stringify(q.projectData || {}),
-            isBlocked,
+            isBlocked: !!parsed.isBlocked,
+            vehicles: parsed.vehicles || [],
+            accessories: parsed.accessories || [],
+            conditions: parsed.conditions || undefined,
           };
         });
         setSavedProjects(mapped);
