@@ -68,6 +68,35 @@ model Client {
   minutas          Minuta[]
   purchaseOrders   PurchaseOrder[]
   salesNotes       SalesNote[]
+  changeLogs       ChangeLog[]
+  scheduleItems    ScheduleItem[]
+}
+
+model ChangeLog {
+  id          String   @id @default(uuid())
+  action      String
+  userName    String
+  createdAt   DateTime @default(now())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, createdAt])
+}
+
+model ScheduleItem {
+  id          String   @id @default(uuid())
+  type        String   // "Reunión en Piso" | "Llamada" | etc
+  date        String   // "YYYY-MM-DD"
+  time        String?  // "HH:mm"
+  description String
+  location    String?
+  createdBy   String?  // Nombre del usuario
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, date])
 }
 
 model Contact {

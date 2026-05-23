@@ -162,6 +162,65 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     };
   }, [id, isQuoteEditorOpen]);
 
+  // Cargar interacciones / changelog / agenda desde la BD (visibles para todos los usuarios)
+  useEffect(() => {
+    if (!id) return;
+    const fmtEsCl = (iso: string) => {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    };
+
+    fetch(`/api/activities?clientId=${id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((acts: any[]) => {
+        if (!Array.isArray(acts) || acts.length === 0) return;
+        const mapped = acts.map(a => ({
+          id: a.id,
+          type: a.type,
+          description: a.description,
+          date: a.date ? fmtEsCl(a.date) : "",
+          user: a.user?.name || "Usuario",
+        }));
+        setInteractions(mapped);
+        try { localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(mapped)); } catch {}
+      })
+      .catch(() => {});
+
+    fetch(`/api/changelog?clientId=${id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((logs: any[]) => {
+        if (!Array.isArray(logs) || logs.length === 0) return;
+        const mapped = logs.map(l => ({
+          id: l.id,
+          action: l.action,
+          user: l.userName,
+          date: l.createdAt ? fmtEsCl(l.createdAt) : "",
+        }));
+        setChangeLogs(mapped);
+        try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(mapped)); } catch {}
+      })
+      .catch(() => {});
+
+    fetch(`/api/schedule?clientId=${id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((items: any[]) => {
+        if (!Array.isArray(items) || items.length === 0) return;
+        const mapped = items.map(s => ({
+          id: s.id,
+          type: s.type,
+          date: s.date,
+          time: s.time || "",
+          description: s.description,
+          location: s.location || "",
+          status: "Agendado",
+        }));
+        setScheduleItems(mapped);
+        try { localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(mapped)); } catch {}
+      })
+      .catch(() => {});
+  }, [id]);
+
   // Backfill one-time: las interacciones de este cliente que estaban en localStorage
   // (registradas antes de migrar a la BD) se suben a /api/activities. Idempotente
   // gracias a la marca `crm_interactions_migrated_${id}` en localStorage.
@@ -259,11 +318,18 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const addChangeLog = (action: string) => {
     const now = new Date();
     const date = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const userName = user?.name ?? "Usuario";
     setChangeLogs(prev => {
-      const updated = [{ id: Date.now(), action, user: user?.name ?? "Usuario", date }, ...prev];
+      const updated = [{ id: Date.now(), action, user: userName, date }, ...prev];
       try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(updated)); } catch {}
       return updated;
     });
+    // Persistir en BD (visible para todos los usuarios)
+    fetch("/api/changelog", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clientId: id, action, userName }),
+    }).catch(() => { /* best-effort */ });
   };
 
   // Calendar / Agendamiento state
@@ -1390,7 +1456,28 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
 
                         let updatedSchedule = scheduleItems;
                         if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
-                          updatedSchedule = [...scheduleItems, { id: Date.now() + 1, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
+                          let scheduleId: string | number = Date.now() + 1;
+                          try {
+                            const ymd = d.toISOString().slice(0, 10);
+                            const hm  = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+                            const sres = await fetch("/api/schedule", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                clientId: id,
+                                type: newInteraction.type,
+                                date: ymd,
+                                time: hm,
+                                description: newInteraction.description,
+                                createdBy: user?.name || "Usuario",
+                              }),
+                            });
+                            if (sres.ok) {
+                              const created = await sres.json();
+                              scheduleId = created.id;
+                            }
+                          } catch { /* fallback localStorage */ }
+                          updatedSchedule = [...scheduleItems, { id: scheduleId, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
                           setScheduleItems(updatedSchedule);
                           localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(updatedSchedule));
                         }
@@ -1734,8 +1821,30 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             }
           } catch { /* fallback localStorage abajo */ }
 
+          // Persistir también como ScheduleItem (visible para todos los usuarios)
+          let scheduleId: string | number = eventId;
+          try {
+            const res = await fetch("/api/schedule", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                clientId: id,
+                type: newEvent.type,
+                date: newEvent.date,
+                time: newEvent.time || "09:00",
+                description: newEvent.description,
+                location: newEvent.location || "",
+                createdBy: user?.name || "Usuario",
+              }),
+            });
+            if (res.ok) {
+              const created = await res.json();
+              scheduleId = created.id;
+            }
+          } catch { /* fallback localStorage */ }
+
           const updatedSchedule = [...scheduleItems, {
-            id: eventId,
+            id: scheduleId,
             type: newEvent.type,
             date: dateStr,
             description: newEvent.description,
