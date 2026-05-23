@@ -24,6 +24,7 @@ model User {
   canApproveDeletions   Boolean       @default(false)
   canExportData         Boolean       @default(false)
   canManageUsers        Boolean       @default(false)
+  notificationPrefs     String?       // JSON con preferencias de notificación
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
   opportunities         Opportunity[] @relation("Assignee")

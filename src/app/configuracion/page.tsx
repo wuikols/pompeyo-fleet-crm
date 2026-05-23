@@ -227,18 +227,17 @@ function ConfiguracionContent() {
     }
   }, [user]);
 
-  // Cargar notificaciones desde localStorage
+  // Cargar notificaciones desde la BD (User.notificationPrefs JSON)
   useEffect(() => {
-    if (user?.id) {
-      const stored = localStorage.getItem(`pompeyo_notifications_${user.id}`);
-      if (stored) {
-        try {
-          setNotifs(JSON.parse(stored));
-        } catch (e) {
-          console.error("Error al cargar notificaciones:", e);
+    if (!user?.id) return;
+    fetch(`/api/users/${user.id}`)
+      .then(r => r.ok ? r.json() : null)
+      .then((u: any) => {
+        if (u?.notificationPrefs) {
+          try { setNotifs(JSON.parse(u.notificationPrefs)); } catch {}
         }
-      }
-    }
+      })
+      .catch(() => {});
   }, [user]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -254,7 +253,13 @@ function ConfiguracionContent() {
     if (!user) return;
 
     if (activeTab === "notificaciones") {
-      localStorage.setItem(`pompeyo_notifications_${user.id}`, JSON.stringify(notifs));
+      try {
+        await fetch(`/api/users/${user.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notificationPrefs: JSON.stringify(notifs) }),
+        });
+      } catch {}
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
       return;

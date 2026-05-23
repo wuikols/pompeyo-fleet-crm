@@ -362,14 +362,7 @@ export default function DashboardPage() {
               body: JSON.stringify(payload),
             });
             if (res.ok && user) {
-              try {
-                const created = await res.clone().json();
-                if (created?.id) {
-                  localStorage.setItem(`crm_creator_${created.id}`, JSON.stringify({
-                    name: user.name, email: user.email, phone: user.phone ?? "",
-                  }));
-                }
-              } catch {}
+              // El creator se persiste en BD vía /api/clients (creatorId)
               setIsNewClientModalOpen(false);
               fetchAll();
             } else {

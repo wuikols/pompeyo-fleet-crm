@@ -389,16 +389,7 @@ export default function NegociosPage() {
         }
         const newClient: any = await clientRes.json();
         resolvedClientId = newClient.id;
-        // Persistir al creador como vendedor asignado de la empresa
-        if (newClient?.id && authUser) {
-          try {
-            localStorage.setItem(`crm_creator_${newClient.id}`, JSON.stringify({
-              name: authUser.name,
-              email: authUser.email,
-              phone: authUser.phone ?? "",
-            }));
-          } catch {}
-        }
+        // El creador (vendedor asignado) ya queda en BD vía /api/clients (creatorId)
         // Actualizar lista local de clientes
         setClients((prev) => [...prev, {
           id: newClient.id,

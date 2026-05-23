@@ -183,7 +183,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           user: a.user?.name || "Usuario",
         }));
         setInteractions(mapped);
-        try { localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(mapped)); } catch {}
       })
       .catch(() => {});
 
@@ -198,7 +197,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           date: l.createdAt ? fmtEsCl(l.createdAt) : "",
         }));
         setChangeLogs(mapped);
-        try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(mapped)); } catch {}
       })
       .catch(() => {});
 
@@ -216,76 +214,11 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           status: "Agendado",
         }));
         setScheduleItems(mapped);
-        try { localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(mapped)); } catch {}
       })
       .catch(() => {});
   }, [id]);
 
-  // Backfill one-time: las interacciones de este cliente que estaban en localStorage
-  // (registradas antes de migrar a la BD) se suben a /api/activities. Idempotente
-  // gracias a la marca `crm_interactions_migrated_${id}` en localStorage.
-  useEffect(() => {
-    if (!id || !user?.id) return;
-    if (typeof window === "undefined") return;
-    const flagKey = `crm_interactions_migrated_${id}`;
-    if (localStorage.getItem(flagKey) === "v1") return;
-    const stored = localStorage.getItem(`crm_interactions_${id}`);
-    if (!stored) { localStorage.setItem(flagKey, "v1"); return; }
-    let parsed: any[] = [];
-    try { parsed = JSON.parse(stored); } catch { localStorage.setItem(flagKey, "v1"); return; }
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(flagKey, "v1"); return;
-    }
-    // Parsea fechas en formato es-CL tipo "21 may 2026, 14:30"
-    const monthMap: Record<string, number> = {
-      ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5,
-      jul: 6, ago: 7, sep: 8, sept: 8, oct: 9, nov: 10, dic: 11,
-    };
-    const parseEsClDate = (str: string): Date | null => {
-      if (!str || typeof str !== "string") return null;
-      const native = new Date(str);
-      if (!isNaN(native.getTime())) return native;
-      const cleaned = str.replace(/,/g, " ").replace(/\./g, "").replace(/\s+/g, " ").trim();
-      const parts = cleaned.split(" ");
-      if (parts.length < 3) return null;
-      const day = parseInt(parts[0], 10);
-      const month = monthMap[parts[1].toLowerCase()];
-      const year = parseInt(parts[2], 10);
-      let hours = 12, minutes = 0;
-      const timePart = parts[3];
-      if (timePart && /^\d{1,2}:\d{2}$/.test(timePart)) {
-        const [h, m] = timePart.split(":").map(Number);
-        hours = h; minutes = m;
-      }
-      if (isNaN(day) || month === undefined || isNaN(year)) return null;
-      return new Date(year, month, day, hours, minutes, 0);
-    };
-
-    (async () => {
-      for (const it of parsed) {
-        // Cada entrada vieja tiene id numérico (Date.now). Si ya es un UUID de la BD,
-        // significa que vino del API y no necesita migrar.
-        if (typeof it.id === "string" && it.id.length > 20) continue;
-        const parsedDate = parseEsClDate(it.date);
-        try {
-          await fetch("/api/activities", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              clientId: id,
-              userId: user.id,
-              type: it.type || "Nota",
-              description: it.description || "",
-              date: (parsedDate ?? new Date()).toISOString(),
-            }),
-          });
-        } catch { /* swallow — best-effort */ }
-      }
-      localStorage.setItem(flagKey, "v1");
-    })();
-  }, [id, user?.id]);
-
-  const [projectSearch, setProjectSearch] = useState("");
+const [projectSearch, setProjectSearch] = useState("");
   const [projectStatusFilter, setProjectStatusFilter] = useState("todos");
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
@@ -293,38 +226,20 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
   
-  const [interactions, setInteractions] = useState<any[]>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(`crm_interactions_${id}`);
-      if (stored) {
-        try { return JSON.parse(stored); } catch { return []; }
-      }
-    }
-    return mockClient.omnicalHistory;
-  });
-  
+  // Interacciones, changelog y agendamiento se cargan desde la BD en el useEffect
+  // de "Cargar interacciones / changelog / agenda desde la BD" (más arriba).
+  const [interactions, setInteractions] = useState<any[]>([]);
+
   const [filterHistorialType, setFilterHistorialType] = useState("todos");
   const [filterHistorialDate, setFilterHistorialDate] = useState("");
-  const [changeLogs, setChangeLogs] = useState<any[]>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(`crm_changelog_${id}`);
-      if (stored) {
-        try { return JSON.parse(stored); } catch { return []; }
-      }
-    }
-    return [];
-  });
+  const [changeLogs, setChangeLogs] = useState<any[]>([]);
 
   const addChangeLog = (action: string) => {
     const now = new Date();
     const date = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const userName = user?.name ?? "Usuario";
-    setChangeLogs(prev => {
-      const updated = [{ id: Date.now(), action, user: userName, date }, ...prev];
-      try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(updated)); } catch {}
-      return updated;
-    });
-    // Persistir en BD (visible para todos los usuarios)
+    setChangeLogs(prev => [{ id: Date.now(), action, user: userName, date }, ...prev]);
+    // Fuente de verdad: BD (visible para todos los usuarios)
     fetch("/api/changelog", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -336,28 +251,12 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [showAgendamientoModal, setShowAgendamientoModal] = useState(false);
-  
-  const [scheduleItems, setScheduleItems] = useState<any[]>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(`crm_agenda_${id}`);
-      if (stored) {
-        try { return JSON.parse(stored); } catch { return []; }
-      }
-    }
-    return mockClient.schedule;
-  });
-  
+
+  const [scheduleItems, setScheduleItems] = useState<any[]>([]);
+
   const [newEvent, setNewEvent] = useState({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
 
-  const [minuta, setMinuta] = useState<any>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(`crm_minutas_${id}`);
-      if (stored) {
-        try { return JSON.parse(stored); } catch { return minutaInitial; }
-      }
-    }
-    return minutaInitial;
-  });
+  const [minuta, setMinuta] = useState<any>(minutaInitial);
   const [showMinutaPreview, setShowMinutaPreview] = useState(false);
   const [minutaSaved, setMinutaSaved] = useState(false);
   const minutaPreviewRef = useRef<HTMLDivElement>(null);
@@ -436,55 +335,11 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         }));
         if (data.contacts?.length) setContacts(data.contacts);
 
-        // Generar changelog inicial si está vacío y hay datos reales
-        const existing = localStorage.getItem(`crm_changelog_${id}`);
-        if (!existing || existing === "[]") {
-          const createdAt = data.createdAt ? new Date(data.createdAt) : new Date();
-          const fmtDate = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-          const baseStr = fmtDate(createdAt);
-          const entries: any[] = [];
-          let seq = createdAt.getTime();
-          const push = (action: string, offset = 0) => {
-            entries.push({ id: seq++, action, user: "Sistema", date: offset === 0 ? baseStr : fmtDate(new Date(createdAt.getTime() + offset)) });
-          };
-          push("Se creó la ficha del cliente");
-          if (data.rut) push(`Se registró RUT: ${data.rut}`, 1000);
-          if (data.industry && data.industry !== "Sin especificar") push(`Se registró rubro: ${data.industry}`, 2000);
-          if (data.region) push(`Se registró ubicación: ${[data.region, data.provincia, data.comuna].filter(Boolean).join(" / ")}`, 3000);
-          if (data.address) push(`Se registró dirección: ${data.address}`, 4000);
-          if (data.fleetRenewalMonths) push(`Se registró renovación de flota: cada ${data.fleetRenewalMonths} meses`, 5000);
-          (data.contacts ?? []).forEach((c: any, idx: number) => {
-            push(`Se agregó contacto: ${c.name}${c.role ? ` (${c.role})` : ""}`, 6000 + idx * 1000);
-          });
-          // Las entradas se guardan en orden cronológico inverso (más reciente primero)
-          const ordered = entries.reverse();
-          setChangeLogs(ordered);
-          try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(ordered)); } catch {}
-        }
-
-        // Trackear cambios al RUT
-        const prevRut = localStorage.getItem(`crm_last_rut_${id}`);
-        if (prevRut && data.rut && prevRut !== data.rut) {
-          const now = new Date();
-          const dateStr = now.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-          setChangeLogs(prev => {
-            const updated = [{ id: Date.now(), action: `Se modificó RUT: ${prevRut} → ${data.rut}`, user: "Sistema", date: dateStr }, ...prev];
-            try { localStorage.setItem(`crm_changelog_${id}`, JSON.stringify(updated)); } catch {}
-            return updated;
-          });
-        }
-        if (data.rut) localStorage.setItem(`crm_last_rut_${id}`, data.rut);
-
-        // Asignación inicial al ejecutivo + actividades como interacciones
+        // Asignación inicial al ejecutivo — fuente: BD (data.creator) o assignee de primera oportunidad
         fetch(`/api/opportunities`)
           .then(r => r.ok ? r.json() : [])
           .then((opps: any[]) => {
             const clientOpps = opps.filter((o: any) => o.clientId === id);
-            // Vendedor asignado: prioridad
-            //  1. data.creator desde la BD (usuario que creó la empresa) — visible para todos los usuarios
-            //  2. localStorage `crm_creator_${id}` (fallback para clientes creados antes de persistir en BD)
-            //  3. assignee de la primera oportunidad con ejecutivo
-            let assignedFromCreator = false;
             if (data.creator?.name) {
               setClientData((prev: any) => ({
                 ...prev,
@@ -494,28 +349,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
                   phone: data.creator.phone ?? "",
                 },
               }));
-              assignedFromCreator = true;
-            }
-            if (!assignedFromCreator) {
-              try {
-                const creatorRaw = localStorage.getItem(`crm_creator_${id}`);
-                if (creatorRaw) {
-                  const creator = JSON.parse(creatorRaw);
-                  if (creator?.name) {
-                    setClientData((prev: any) => ({
-                      ...prev,
-                      assignedSeller: {
-                        name: creator.name,
-                        email: creator.email ?? "",
-                        phone: creator.phone ?? "",
-                      },
-                    }));
-                    assignedFromCreator = true;
-                  }
-                }
-              } catch {}
-            }
-            if (!assignedFromCreator) {
+            } else {
               const opp = clientOpps.find((o: any) => o.assignee);
               if (opp?.assignee) {
                 setClientData((prev: any) => ({
@@ -523,25 +357,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
                   assignedSeller: { name: opp.assignee.name, email: opp.assignee.email ?? "", phone: opp.assignee.phone ?? "" },
                 }));
               }
-            }
-            // Cargar actividades de la BD como interacciones
-            const dbActivities = clientOpps.flatMap((o: any) =>
-              (o.activities ?? []).map((a: any) => ({
-                id: `act-${a.id}`,
-                type: a.type,
-                date: new Date(a.date).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
-                description: a.description,
-                user: a.user?.name ?? "Sistema",
-              }))
-            );
-            if (dbActivities.length > 0) {
-              setInteractions(prev => {
-                // Mantener interacciones de localStorage que no son de la BD, agregar las de la BD
-                const existingActIds = new Set(dbActivities.map(a => a.id));
-                const merged = [...dbActivities, ...prev.filter((p: any) => !existingActIds.has(p.id))];
-                try { localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(merged)); } catch {}
-                return merged;
-              });
             }
           })
           .catch(() => {});
@@ -726,10 +541,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     });
   };
 
-  // Minuta helpers
+  // Minuta helpers (la minuta por-proyecto vive en BD vía /api/minutas; este es
+  // el estado inline para edición rápida — fuente: in-memory dentro de la sesión)
   const handleSaveMinuta = () => {
     setMinutaSaved(true);
-    localStorage.setItem(`crm_minutas_${id}`, JSON.stringify(minuta));
     triggerOpportunityUpdate(savedProjects, minuta);
     setTimeout(() => setMinutaSaved(false), 3000);
   };
@@ -1448,11 +1263,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             const created = await res.json();
                             createdId = created.id;
                           }
-                        } catch { /* fallback localStorage abajo */ }
+                        } catch { /* la fuente de verdad es BD; UI sigue con id temporal */ }
 
                         const updatedInteractions = [{ id: createdId, type: newInteraction.type, date: dateStr, description: newInteraction.description, user: user?.name ?? "Usuario" }, ...interactions];
                         setInteractions(updatedInteractions);
-                        localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(updatedInteractions));
 
                         let updatedSchedule = scheduleItems;
                         if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
@@ -1476,10 +1290,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               const created = await sres.json();
                               scheduleId = created.id;
                             }
-                          } catch { /* fallback localStorage */ }
+                          } catch { /* BD es la fuente; UI sigue con id temporal */ }
                           updatedSchedule = [...scheduleItems, { id: scheduleId, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
                           setScheduleItems(updatedSchedule);
-                          localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(updatedSchedule));
                         }
                         setNewInteraction({ type: "Llamada", description: "", date: "" }); setShowNewInteraction(false);
                         triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
@@ -1819,7 +1632,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const created = await res.json();
               apiId = created.id;
             }
-          } catch { /* fallback localStorage abajo */ }
+          } catch { /* BD es la fuente; UI sigue con id temporal */ }
 
           // Persistir también como ScheduleItem (visible para todos los usuarios)
           let scheduleId: string | number = eventId;
@@ -1841,7 +1654,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const created = await res.json();
               scheduleId = created.id;
             }
-          } catch { /* fallback localStorage */ }
+          } catch { /* BD es la fuente; UI sigue con id temporal */ }
 
           const updatedSchedule = [...scheduleItems, {
             id: scheduleId,
@@ -1851,7 +1664,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             status: "Agendado",
           }];
           setScheduleItems(updatedSchedule);
-          localStorage.setItem(`crm_agenda_${id}`, JSON.stringify(updatedSchedule));
 
           const updatedInteractions = [{
             id: apiId,
@@ -1861,7 +1673,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             user: user?.name ?? "Usuario",
           }, ...interactions];
           setInteractions(updatedInteractions);
-          localStorage.setItem(`crm_interactions_${id}`, JSON.stringify(updatedInteractions));
 
           setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
           setShowAgendamientoModal(false);

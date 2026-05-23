@@ -396,19 +396,7 @@ export default function ClientesPage() {
               body: JSON.stringify(payload),
             });
             if (response.ok) {
-              // Al crear, persistir al creador como vendedor asignado de la empresa.
-              if (method === "POST" && user) {
-                try {
-                  const created = await response.clone().json();
-                  if (created?.id) {
-                    localStorage.setItem(`crm_creator_${created.id}`, JSON.stringify({
-                      name: user.name,
-                      email: user.email,
-                      phone: user.phone ?? "",
-                    }));
-                  }
-                } catch {}
-              }
+              // El creator (vendedor asignado) se persiste en BD vía /api/clients (campo creatorId).
               await fetchClients();
             } else {
               const err = await response.json();
