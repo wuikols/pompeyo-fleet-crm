@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -37,6 +38,48 @@ export async function POST(request: Request) {
         createdBy: createdBy ? String(createdBy) : null,
       },
     });
+    // Notificar al vendedor asignado del cliente + jefaturas
+    try {
+      const client = await prisma.client.findUnique({
+        where: { id: item.clientId },
+        select: { id: true, name: true, creatorId: true },
+      });
+      const clientName = client?.name || "Cliente";
+      const link = `/clientes/${item.clientId}`;
+      const when = `${item.date}${item.time ? " " + item.time : ""}`;
+      const desc = `${item.type} · ${when} — ${item.description.slice(0, 100)}`;
+      // Resolver el actor por nombre (createdBy) para no autonotificar
+      let actorId: string | null = null;
+      if (item.createdBy) {
+        const actor = await prisma.user.findFirst({
+          where: { name: item.createdBy },
+          select: { id: true },
+        });
+        actorId = actor?.id || null;
+      }
+      if (client?.creatorId) {
+        await createNotification({
+          userId: client.creatorId,
+          actorId,
+          type: "schedule",
+          title: `Nueva gestión agendada — ${clientName}`,
+          description: desc,
+          link,
+          entityType: "schedule",
+          entityId: item.id,
+        });
+      }
+      await notifyManagement({
+        actorId,
+        type: "schedule",
+        title: `Agendamiento en ${clientName}`,
+        description: desc,
+        link,
+        entityType: "schedule",
+        entityId: item.id,
+      });
+    } catch (e) { console.error("Notif schedule error:", e); }
+
     return NextResponse.json(item, { status: 201 });
   } catch (error: any) {
     console.error("Error POST schedule:", error);

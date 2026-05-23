@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -107,6 +108,43 @@ export async function POST(request: Request) {
         },
       },
     });
+
+    // Notificaciones: avisar al vendedor asignado del cliente (si es distinto del actor)
+    try {
+      const resolvedClientId = activity.clientId || activity.opportunity?.clientId;
+      if (resolvedClientId) {
+        const client = await prisma.client.findUnique({
+          where: { id: resolvedClientId },
+          select: { id: true, name: true, creatorId: true },
+        });
+        const clientName = client?.name || "Cliente";
+        const link = `/clientes/${resolvedClientId}`;
+        const desc = `${activity.type}: ${activity.description.slice(0, 100)}`;
+        // Vendedor asignado
+        if (client?.creatorId) {
+          await createNotification({
+            userId: client.creatorId,
+            actorId: user.id,
+            type: "interaction",
+            title: `Nueva gestión en ${clientName}`,
+            description: desc,
+            link,
+            entityType: "activity",
+            entityId: activity.id,
+          });
+        }
+        // Jefaturas/Admin
+        await notifyManagement({
+          actorId: user.id,
+          type: "interaction",
+          title: `Gestión registrada en ${clientName}`,
+          description: desc,
+          link,
+          entityType: "activity",
+          entityId: activity.id,
+        });
+      }
+    } catch (e) { console.error("Notif interaction error:", e); }
 
     return NextResponse.json(activity, { status: 201 });
   } catch (error: any) {

@@ -1,11 +1,32 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, Moon, Sun, LogOut, Menu } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
+
+const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
+  interaction: { icon: CheckCircle2, color: "text-blue-400", bg: "bg-blue-400/10" },
+  schedule:    { icon: Calendar,     color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
+  reassign:    { icon: AlertCircle,  color: "text-green-400", bg: "bg-green-400/10" },
+  client:      { icon: Building2,    color: "text-purple-400", bg: "bg-purple-400/10" },
+  task:        { icon: UserPlus,     color: "text-cyan-400", bg: "bg-cyan-400/10" },
+};
+
+function formatRelative(iso: string) {
+  const then = new Date(iso).getTime();
+  const now = Date.now();
+  const diffMin = Math.floor((now - then) / 60000);
+  if (diffMin < 1) return "Justo ahora";
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+  const h = Math.floor(diffMin / 60);
+  if (h < 24) return `Hace ${h} h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `Hace ${d} d`;
+  return new Date(iso).toLocaleDateString("es-CL", { day: "2-digit", month: "short" });
+}
 
 export function Header() {
   const pathname  = usePathname();
@@ -50,11 +71,58 @@ export function Header() {
     return PAGE_TITLES[base] ?? (base.slice(1).charAt(0).toUpperCase() + base.slice(2).replace("-", " "));
   };
 
-  const mockNotifications = [
-    { id: 1, type: "task",    title: "Tarea Pendiente",       desc: "Contactar a Latam Airlines",         time: "Hace 10 min",  icon: CheckCircle2, color: "text-blue-400",           bg: "bg-blue-400/10"           },
-    { id: 2, type: "meeting", title: "Próxima Reunión",        desc: "Cierre de negocios con Codelco",     time: "En 30 min",    icon: Calendar,     color: "text-corporate-orange",  bg: "bg-corporate-orange/10"   },
-    { id: 3, type: "alert",   title: "Asignación de Cartera",  desc: "Se te ha asignado la cartera Norte", time: "Hace 2 horas", icon: AlertCircle,  color: "text-green-400",          bg: "bg-green-400/10"          },
-  ];
+  // Notificaciones reales desde BD
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchNotifications = useCallback(() => {
+    if (!user?.id) return;
+    fetch(`/api/notifications?userId=${user.id}&limit=20`)
+      .then(r => r.ok ? r.json() : null)
+      .then((data) => {
+        if (!data) return;
+        setNotifications(data.items || []);
+        setUnreadCount(data.unreadCount || 0);
+      })
+      .catch(() => {});
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    const onFocus = () => fetchNotifications();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [user?.id, fetchNotifications]);
+
+  const handleNotifClick = async (n: any) => {
+    try {
+      await fetch(`/api/notifications/${n.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ read: true }),
+      });
+    } catch {}
+    setIsNotificationsOpen(false);
+    fetchNotifications();
+    if (n.link) router.push(n.link);
+  };
+
+  const handleMarkAllRead = async () => {
+    if (!user?.id) return;
+    try {
+      await fetch(`/api/notifications`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id }),
+      });
+    } catch {}
+    fetchNotifications();
+  };
 
   const displayName    = user?.name  ?? "Usuario";
   const displayRole    = user?.role  ?? "";
@@ -104,15 +172,19 @@ export function Header() {
             title="Notificaciones"
           >
             <Bell className="w-6 h-6" />
-            <span
-              className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2"
-              style={{ borderColor: "var(--sidebar-bg)" }}
-            />
+            {unreadCount > 0 && (
+              <span
+                className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 text-[10px] font-bold flex items-center justify-center bg-red-500 text-white rounded-full border-2"
+                style={{ borderColor: "var(--sidebar-bg)" }}
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
           </button>
 
           {isNotificationsOpen && (
             <div
-              className="absolute right-0 mt-3 w-80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
+              className="absolute right-0 mt-3 w-96 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
               style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
             >
               {/* Header */}
@@ -121,44 +193,57 @@ export function Header() {
                 style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}
               >
                 <h3 className="font-bold" style={{ color: "var(--heading-text)" }}>Notificaciones</h3>
-                <span className="text-xs font-semibold bg-corporate-blue/20 text-corporate-blue px-2 py-1 rounded-full">
-                  3 Nuevas
-                </span>
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <span className="text-xs font-semibold bg-corporate-blue/20 text-corporate-blue px-2 py-1 rounded-full">
+                      {unreadCount} {unreadCount === 1 ? "nueva" : "nuevas"}
+                    </span>
+                  )}
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[10px] text-corporate-blue hover:text-corporate-orange font-medium transition-colors cursor-pointer"
+                      title="Marcar todas como leídas"
+                    >
+                      Marcar todas
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* List */}
-              <div className="max-h-80 overflow-y-auto">
-                {mockNotifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-4 transition-colors cursor-pointer flex gap-3"
-                    style={{ borderBottom: "1px solid var(--card-border)" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                  >
-                    <div className={`p-2 rounded-lg shrink-0 h-fit ${n.bg}`}>
-                      <n.icon className={`w-4 h-4 ${n.color}`} />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold"   style={{ color: "var(--heading-text)" }}>{n.title}</p>
-                      <p className="text-xs mt-0.5"      style={{ color: "var(--muted-text)" }}>{n.desc}</p>
-                      <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-text)", opacity: 0.7 }}>{n.time}</p>
-                    </div>
+              <div className="max-h-96 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center text-sm" style={{ color: "var(--muted-text)" }}>
+                    Sin notificaciones por el momento.
                   </div>
-                ))}
-              </div>
-
-              {/* Footer */}
-              <div
-                className="p-3 text-center"
-                style={{ background: "var(--table-header-bg)", borderTop: "1px solid var(--card-border)" }}
-              >
-                <button
-                  type="button"
-                  className="text-sm text-corporate-blue hover:text-corporate-orange font-medium transition-colors cursor-pointer"
-                >
-                  Ver todas
-                </button>
+                ) : notifications.map((n) => {
+                  const def = NOTIF_ICONS[n.type] || NOTIF_ICONS.task;
+                  const Icon = def.icon;
+                  return (
+                    <div
+                      key={n.id}
+                      onClick={() => handleNotifClick(n)}
+                      className="p-4 transition-colors cursor-pointer flex gap-3 relative"
+                      style={{ borderBottom: "1px solid var(--card-border)", background: n.read ? "transparent" : "var(--table-row-hover)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = n.read ? "transparent" : "var(--table-row-hover)"; }}
+                    >
+                      {!n.read && (
+                        <span className="absolute top-4 right-3 w-2 h-2 bg-corporate-blue rounded-full" />
+                      )}
+                      <div className={`p-2 rounded-lg shrink-0 h-fit ${def.bg}`}>
+                        <Icon className={`w-4 h-4 ${def.color}`} />
+                      </div>
+                      <div className="min-w-0 flex-1 pr-4">
+                        <p className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{n.title}</p>
+                        <p className="text-xs mt-0.5 line-clamp-2" style={{ color: "var(--muted-text)" }}>{n.description}</p>
+                        <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-text)", opacity: 0.7 }}>{formatRelative(n.createdAt)}</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

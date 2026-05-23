@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notifications";
 
 /**
  * POST /api/clients/[id]/reassign
@@ -79,6 +80,36 @@ export async function POST(
           ]
         : []),
     ]);
+
+    // Notificar al vendedor anterior y al nuevo
+    try {
+      const link = `/clientes/${id}`;
+      const desc = `${client.name} fue reasignado a la cartera "${targetPortfolio.name}".`;
+      // Vendedor anterior (creatorId previo, capturado antes de la transacción)
+      if (client.creatorId && client.creatorId !== targetPortfolio.ownerId) {
+        await createNotification({
+          userId: client.creatorId,
+          type: "reassign",
+          title: `Cliente reasignado: ${client.name}`,
+          description: `${desc} Ya no está bajo tu cartera.`,
+          link,
+          entityType: "client",
+          entityId: id,
+        });
+      }
+      // Vendedor nuevo
+      if (targetPortfolio.ownerId && targetPortfolio.ownerId !== client.creatorId) {
+        await createNotification({
+          userId: targetPortfolio.ownerId,
+          type: "reassign",
+          title: `Nuevo cliente asignado: ${client.name}`,
+          description: `Se te ha asignado ${client.name} (cartera "${targetPortfolio.name}").`,
+          link,
+          entityType: "client",
+          entityId: id,
+        });
+      }
+    } catch (e) { console.error("Notif reassign error:", e); }
 
     return NextResponse.json({
       success: true,
