@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, use } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
+import ChangeRequestReviewModal from "@/components/ChangeRequestReviewModal";
 import QuoteProjectEditor from "@/components/QuoteProjectEditor";
 import { VehicleSelector, type VehicleSelection } from "@/components/VehicleSelector";
 import { useAuth } from "@/context/AuthContext";
@@ -83,6 +84,21 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Solicitudes de cambio de datos
+  const [changeRequests, setChangeRequests] = useState<any[]>([]);
+  const [reviewingRequest, setReviewingRequest] = useState<any | null>(null);
+  const fetchChangeRequests = async () => {
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/client-change-requests?clientId=${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setChangeRequests(Array.isArray(data) ? data : []);
+      }
+    } catch {}
+  };
+  useEffect(() => { fetchChangeRequests(); }, [id]);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [contacts, setContacts] = useState(mockClient.contacts);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -704,6 +720,52 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             />
           </div>
         </div>
+
+        {/* ── Banner de solicitudes de cambio ── */}
+        {changeRequests.filter((r: any) => r.status === "pending" || r.status === "rejected").length > 0 && (
+          <div className="mb-4 space-y-2">
+            {changeRequests.filter((r: any) => r.status === "pending" || r.status === "rejected").map((r: any) => {
+              const isApprover = !!user && ["Administrador", "Jefatura", "Gerencia"].includes(user.role);
+              const isOwner = user?.id === r.requestedById;
+              const pending = r.status === "pending";
+              const fields = (() => { try { return Object.keys(JSON.parse(r.changes)); } catch { return []; } })();
+              return (
+                <div key={r.id} className={`rounded-xl p-4 flex items-start justify-between gap-4 ${pending ? "bg-corporate-orange/10 border border-corporate-orange/30" : "bg-red-500/10 border border-red-500/30"}`}>
+                  <div className="flex-1">
+                    <p className={`text-sm font-semibold ${pending ? "text-corporate-orange" : "text-red-400"}`}>
+                      {pending ? "Solicitud de cambio pendiente" : "Solicitud rechazada"}
+                    </p>
+                    <p className="text-xs mt-1" style={{ color: "var(--card-text)" }}>
+                      <strong>{r.requestedBy?.name || "Vendedor"}</strong> solicita modificar {fields.length} campo(s): {fields.slice(0, 5).join(", ")}{fields.length > 5 ? "..." : ""}
+                    </p>
+                    {r.rejectionReason && (
+                      <p className="text-xs mt-1 text-red-300">
+                        <strong>Motivo del rechazo:</strong> {r.rejectionReason}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    {(isApprover || isOwner) && (
+                      <button
+                        onClick={() => setReviewingRequest(r)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-corporate-blue text-white hover:bg-corporate-blueDark transition-all"
+                      >
+                        {isApprover && pending ? "Revisar" : "Ver detalle"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <ChangeRequestReviewModal
+          isOpen={!!reviewingRequest}
+          onClose={() => setReviewingRequest(null)}
+          request={reviewingRequest}
+          onResolved={() => { fetchChangeRequests(); }}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column */}
@@ -1550,14 +1612,28 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             ]);
           }
           addChangeLog(`Se editaron los datos generales de la empresa`);
-          // Persistencia al backend (best-effort)
+          // Persistencia al backend. Si el usuario es Vendedor, el endpoint creará una
+          // solicitud de cambio (status 202) en lugar de aplicar directamente.
           try {
             const res = await fetch(`/api/clients/${id}`, {
               method: "PATCH",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                "x-user-id": user?.id || "",
+              },
               body: JSON.stringify(formData),
             });
-            if (res.ok) {
+            if (res.status === 202) {
+              // Solicitud pendiente: notificar al usuario y revertir UI local
+              const data = await res.json().catch(() => ({}));
+              alert(`Solicitud enviada a jefatura. Los cambios se aplicarán cuando sean aprobados.\n\n${data.message || ""}`);
+              // Recargar cliente para revertir cambios locales no aprobados
+              const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
+              if (fresh && !fresh.error) {
+                setClientData((prev: any) => ({ ...prev, ...fresh, vehiclesCount: fresh.vehicles ?? prev.vehiclesCount }));
+                if (fresh.contacts?.length) setContacts(fresh.contacts);
+              }
+            } else if (res.ok) {
               const data = await res.json();
               setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
               if (data.contacts?.length) setContacts(data.contacts);

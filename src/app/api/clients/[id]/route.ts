@@ -111,6 +111,73 @@ export async function PATCH(
       );
     }
 
+    // ── Flujo de aprobación: si el actor es Vendedor → crear ClientChangeRequest pending ──
+    // El frontend envía actorUserId en el header x-user-id (o en el body) para identificar al solicitante.
+    const actorUserId = request.headers.get("x-user-id") || body.actorUserId || null;
+    if (actorUserId) {
+      const actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
+      if (actor && actor.role === "Vendedor") {
+        // Calcular diff: only fields que efectivamente cambian
+        const candidateFields: Record<string, any> = {
+          rut, name, industry, size, fleetSize, region, provincia, comuna,
+          address, secondaryAddress, status, portfolio, lastContact, fleetRenewalMonths,
+          vehicles: vehicleCount,
+        };
+        const changes: Record<string, { before: any; after: any }> = {};
+        for (const [field, after] of Object.entries(candidateFields)) {
+          if (after === undefined) continue;
+          const before = (client as any)[field];
+          // normalizar para comparar
+          const a = after === null || after === "" ? null : after;
+          const b = before === null || before === "" ? null : before;
+          if (String(a ?? "") !== String(b ?? "")) {
+            changes[field] = { before, after };
+          }
+        }
+        // Contactos también requieren aprobación si vienen en el body
+        if (primaryContact !== undefined || additionalContacts !== undefined) {
+          const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
+          changes["contacts"] = {
+            before: existingContacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
+            after: [
+              ...(primaryContact && primaryContact.name ? [{ ...primaryContact, isPrimary: true }] : []),
+              ...(Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : []),
+            ],
+          };
+        }
+
+        if (Object.keys(changes).length === 0) {
+          return NextResponse.json({ error: "No hay cambios para solicitar" }, { status: 400 });
+        }
+
+        const req = await prisma.clientChangeRequest.create({
+          data: {
+            clientId: id,
+            requestedById: actorUserId,
+            changes: JSON.stringify(changes),
+            reason: body.changeReason || null,
+            status: "pending",
+          },
+        });
+
+        // Notif a jefatura
+        try {
+          const { notifyManagement } = await import("@/lib/notifications");
+          await notifyManagement({
+            actorId: actorUserId,
+            type: "cambio_datos",
+            title: `Solicitud de cambio: ${client.name}`,
+            description: `${actor.name} solicita modificar ${Object.keys(changes).length} campo(s) de ${client.name}.`,
+            link: `/clientes/${id}?tab=cambios`,
+            entityType: "clientChangeRequest",
+            entityId: req.id,
+          });
+        } catch {}
+
+        return NextResponse.json({ pending: true, requestId: req.id, message: "Solicitud creada — pendiente de aprobación por jefatura" }, { status: 202 });
+      }
+    }
+
     if (rut && rut !== client.rut) {
       const existingClient = await prisma.client.findUnique({
         where: { rut },

@@ -34,6 +34,26 @@ model User {
   loginEvents           LoginEvent[]
 }
 
+model ClientChangeRequest {
+  id              String    @id @default(uuid())
+  clientId        String
+  client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  requestedById   String                                 // Vendedor que solicita
+  requestedAt     DateTime  @default(now())
+  changes         String                                 // JSON {field: {before, after}}
+  reason          String?                                // Motivo opcional del vendedor
+  status          String    @default("pending")          // pending | approved | rejected
+  reviewedById    String?                                // Jefatura/Admin que revisó
+  reviewedAt      DateTime?
+  rejectionReason String?                                // Motivo si rechazada
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([clientId, status])
+  @@index([requestedById])
+  @@index([status])
+}
+
 model LoginEvent {
   id          String   @id @default(uuid())
   userId      String
@@ -104,6 +124,7 @@ model Client {
   salesNotes       SalesNote[]
   changeLogs       ChangeLog[]
   scheduleItems    ScheduleItem[]
+  changeRequests   ClientChangeRequest[]
 }
 
 model ChangeLog {
