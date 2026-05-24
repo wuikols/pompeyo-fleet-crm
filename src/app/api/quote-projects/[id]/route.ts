@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,8 +59,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (status === "aprobada" && currentProject.status !== "aprobada" && !currentProject.purchaseOrder) {
       const ocCount = await prisma.purchaseOrder.count();
       const folioOC = `OC-${String(ocCount + 1).padStart(3, '0')}`;
-      
-      await prisma.purchaseOrder.create({
+
+      const oc = await prisma.purchaseOrder.create({
         data: {
           folio: folioOC,
           quoteProjectId: id,
@@ -67,6 +68,62 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           status: "pendiente"
         }
       });
+
+      // Notif OC creada
+      try {
+        const cli = await prisma.client.findUnique({ where: { id: currentProject.clientId }, select: { name: true, creatorId: true } });
+        const link = `/clientes/${currentProject.clientId}`;
+        const desc = `Se generó la Orden de Compra ${folioOC} a partir de la cotización ${updatedProject.folio || ""}.`;
+        if (cli?.creatorId) {
+          await createNotification({
+            userId: cli.creatorId,
+            type: "orden_compra",
+            title: `Orden de Compra: ${cli?.name || "Cliente"}`,
+            description: desc,
+            link,
+            entityType: "purchaseOrder",
+            entityId: oc.id,
+          });
+        }
+        await notifyManagement({
+          type: "orden_compra",
+          title: `Orden de Compra generada — ${cli?.name || "Cliente"}`,
+          description: desc,
+          link,
+          entityType: "purchaseOrder",
+          entityId: oc.id,
+        });
+      } catch (e) { console.error("Notif OC error:", e); }
+    }
+
+    // Notif cambio de estado de cotización
+    if (status && status !== currentProject.status) {
+      try {
+        const cli = await prisma.client.findUnique({ where: { id: currentProject.clientId }, select: { name: true, creatorId: true } });
+        const link = `/clientes/${currentProject.clientId}`;
+        const folio = updatedProject.folio || currentProject.folio;
+        const label = statusLabel || status;
+        const desc = `Cotización ${folio} — estado: ${label}`;
+        if (cli?.creatorId) {
+          await createNotification({
+            userId: cli.creatorId,
+            type: "cotizacion",
+            title: `Cotización ${label} — ${cli?.name || "Cliente"}`,
+            description: desc,
+            link,
+            entityType: "quoteProject",
+            entityId: id,
+          });
+        }
+        await notifyManagement({
+          type: "cotizacion",
+          title: `Cotización ${label}`,
+          description: `${cli?.name || "Cliente"} — ${desc}`,
+          link,
+          entityType: "quoteProject",
+          entityId: id,
+        });
+      } catch (e) { console.error("Notif cotización error:", e); }
     }
 
     return NextResponse.json(updatedProject);

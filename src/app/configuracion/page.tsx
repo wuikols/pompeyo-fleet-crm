@@ -238,11 +238,21 @@ function ConfiguracionContent() {
       .then(r => r.ok ? r.json() : null)
       .then((u: any) => {
         if (u?.notificationPrefs) {
-          try { setNotifs(JSON.parse(u.notificationPrefs)); } catch {}
+          try { setNotifs((prev) => ({ ...prev, ...JSON.parse(u.notificationPrefs) })); } catch {}
         }
       })
       .catch(() => {});
   }, [user]);
+
+  // Login events (dispositivos)
+  const [loginEvents, setLoginEvents] = useState<any[]>([]);
+  useEffect(() => {
+    if (!user?.id || activeTab !== "seguridad") return;
+    fetch(`/api/login-events?userId=${user.id}&limit=15`)
+      .then(r => r.ok ? r.json() : [])
+      .then((data) => setLoginEvents(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, [user?.id, activeTab]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -662,6 +672,59 @@ function ConfiguracionContent() {
           {activeTab === "seguridad" && (
             <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
               <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Seguridad y Accesos</h2>
+
+              {/* Historial de inicios de sesión */}
+              <div className="mb-6 rounded-xl p-5" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+                <h3 className="text-base font-semibold mb-1" style={{ color: 'var(--heading-text)' }}>Inicios de sesión recientes</h3>
+                <p className="text-xs mb-4" style={{ color: 'var(--muted-text)' }}>Últimos 15 accesos a tu cuenta. Si reconoces un evento marcado como <span className="text-corporate-orange font-medium">nuevo dispositivo</span> y no fuiste tú, cambia tu contraseña inmediatamente.</p>
+                {loginEvents.length === 0 ? (
+                  <div className="text-xs py-6 text-center" style={{ color: 'var(--muted-text)' }}>Sin registros aún.</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left" style={{ borderBottom: '1px solid var(--card-border)' }}>
+                          <th className="pb-2 px-2 font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>Fecha</th>
+                          <th className="pb-2 px-2 font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>Dispositivo</th>
+                          <th className="pb-2 px-2 font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>IP</th>
+                          <th className="pb-2 px-2 font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>Ubicación</th>
+                          <th className="pb-2 px-2 font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {loginEvents.map((ev) => {
+                          const ua = ev.userAgent || "";
+                          const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua);
+                          const browser =
+                            /Edg\//.test(ua) ? "Edge" :
+                            /Chrome\//.test(ua) ? "Chrome" :
+                            /Firefox\//.test(ua) ? "Firefox" :
+                            /Safari\//.test(ua) ? "Safari" :
+                            "Navegador";
+                          const loc = [ev.city, ev.region, ev.country].filter(Boolean).join(", ") || "—";
+                          const fecha = new Date(ev.createdAt).toLocaleString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+                          return (
+                            <tr key={ev.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
+                              <td className="py-3 px-2" style={{ color: 'var(--card-text)' }}>{fecha}</td>
+                              <td className="py-3 px-2" style={{ color: 'var(--card-text)' }}>{isMobile ? "Móvil" : "Escritorio"} · {browser}</td>
+                              <td className="py-3 px-2" style={{ color: 'var(--muted-text)' }}>{ev.ip || "—"}</td>
+                              <td className="py-3 px-2" style={{ color: 'var(--muted-text)' }}>{loc}</td>
+                              <td className="py-3 px-2">
+                                {ev.isNewDevice ? (
+                                  <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase border bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20">Nuevo</span>
+                                ) : (
+                                  <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase border bg-green-500/10 text-green-400 border-green-500/20">Conocido</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-6">
                 <div className="bg-dark-surface/50 border border-dark-border rounded-xl p-5">
                   <div className="flex items-start gap-4">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -46,6 +47,32 @@ export async function POST(request: Request) {
         status: "generada"
       }
     });
+
+    // Notif Nota de Venta creada
+    try {
+      const cli = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true } });
+      const link = `/clientes/${clientId}`;
+      const desc = `Se generó la Nota de Venta ${folio}.`;
+      if (cli?.creatorId) {
+        await createNotification({
+          userId: cli.creatorId,
+          type: "nota_venta",
+          title: `Nota de Venta: ${cli?.name || "Cliente"}`,
+          description: desc,
+          link,
+          entityType: "salesNote",
+          entityId: note.id,
+        });
+      }
+      await notifyManagement({
+        type: "nota_venta",
+        title: `NV ${folio} generada`,
+        description: `${cli?.name || "Cliente"} — ${desc}`,
+        link,
+        entityType: "salesNote",
+        entityId: note.id,
+      });
+    } catch (e) { console.error("Notif NV error:", e); }
 
     return NextResponse.json(note);
   } catch (error) {

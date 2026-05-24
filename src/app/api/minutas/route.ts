@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -57,6 +58,19 @@ export async function POST(request: Request) {
         status: "borrador"
       },
     });
+
+    // Notif a jefaturas/admin
+    try {
+      const cli = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
+      await notifyManagement({
+        type: "minuta",
+        title: `Minuta ${folio} — ${cli?.name || "Cliente"}`,
+        description: `${motivo ? motivo + " · " : ""}Fecha: ${fecha}${horaInicio ? " " + horaInicio : ""}.`,
+        link: `/clientes/${clientId}`,
+        entityType: "minuta",
+        entityId: minuta.id,
+      });
+    } catch (e) { console.error("Notif minuta error:", e); }
 
     return NextResponse.json(minuta);
   } catch (error) {

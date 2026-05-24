@@ -31,6 +31,22 @@ model User {
   activities            Activity[]
   clientsCreated        Client[]      @relation("ClientCreator")
   notifications         Notification[]
+  loginEvents           LoginEvent[]
+}
+
+model LoginEvent {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent   String?
+  ip          String?
+  city        String?
+  region      String?
+  country     String?
+  isNewDevice Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Notification {
