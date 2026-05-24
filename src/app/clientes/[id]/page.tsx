@@ -241,6 +241,8 @@ const [projectSearch, setProjectSearch] = useState("");
   const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "cambios">("interacciones");
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
+  const [editingInteractionId, setEditingInteractionId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<{ type: string; description: string }>({ type: "", description: "" });
   
   // Interacciones, changelog y agendamiento se cargan desde la BD en el useEffect
   // de "Cargar interacciones / changelog / agenda desde la BD" (más arriba).
@@ -1286,8 +1288,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option value="Llamada">Llamadas</option>
                         <option value="Correo">Correos</option>
                         <option value="WhatsApp">WhatsApp</option>
-                        <option value="Cita en Piso">Citas en Piso</option>
-                        <option value="Reunión en Terreno">Reuniones en Terreno</option>
                       </select>
                       <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5">
                         <Plus className="w-3.5 h-3.5" /> Registrar
@@ -1299,7 +1299,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   <div className="mb-5 p-4 bg-dark-surface/60 border border-dark-border rounded-xl animate-in fade-in duration-200">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                       <select value={newInteraction.type} onChange={e => setNewInteraction({ ...newInteraction, type: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
-                        <option>Llamada</option><option>Correo</option><option>WhatsApp</option><option>Cita en Piso</option><option>Reunión en Terreno</option>
+                        <option>Llamada</option>
+                        <option>Correo</option>
+                        <option>WhatsApp</option>
                       </select>
                       <input type="datetime-local" value={newInteraction.date} onChange={e => setNewInteraction({ ...newInteraction, date: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue" />
                       <button onClick={async () => {
@@ -1366,19 +1368,94 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 {historialTab === "interacciones" && (
                   <div className="relative border-l border-dark-border ml-3 space-y-5">
                     {filteredInteractions.length === 0 && <div className="pl-6 text-sm text-slate-500 py-4">No hay interacciones que coincidan con el filtro.</div>}
-                    {filteredInteractions.map((h: any) => (
+                    {filteredInteractions.map((h: any) => {
+                      const isEditing = editingInteractionId === h.id;
+                      return (
                       <div key={h.id} className="pl-6 relative group">
                         <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
                             <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
-                            <span className="text-xs text-slate-400">{h.date}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-slate-400">{h.date}</span>
+                              {!isEditing && (
+                                <button
+                                  onClick={() => { setEditingInteractionId(h.id); setEditDraft({ type: h.type, description: h.description }); }}
+                                  className="text-[10px] text-corporate-blue hover:text-corporate-blueDark font-semibold transition-colors"
+                                  title="Editar interacción"
+                                >
+                                  Editar
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <p className="text-sm text-slate-300 mb-2">{h.description}</p>
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <select
+                                value={editDraft.type}
+                                onChange={(e) => setEditDraft({ ...editDraft, type: e.target.value })}
+                                className="w-full bg-dark-surface border border-dark-border rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
+                              >
+                                <option>Llamada</option>
+                                <option>Correo</option>
+                                <option>WhatsApp</option>
+                              </select>
+                              <textarea
+                                value={editDraft.description}
+                                onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
+                                rows={3}
+                                className="w-full bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue resize-none"
+                              />
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  onClick={() => { setEditingInteractionId(null); setEditDraft({ type: "", description: "" }); }}
+                                  className="text-xs px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors"
+                                >
+                                  Cancelar
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    try {
+                                      const res = await fetch(`/api/activities/${h.id}`, {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          type: editDraft.type,
+                                          description: editDraft.description,
+                                          userId: user?.id,
+                                        }),
+                                      });
+                                      if (res.ok) {
+                                        setInteractions((prev: any[]) => prev.map((x) => x.id === h.id ? { ...x, type: editDraft.type, description: editDraft.description } : x));
+                                        // recargar changelog para reflejar auditoría
+                                        fetch(`/api/changelog?clientId=${id}`)
+                                          .then(r => r.ok ? r.json() : [])
+                                          .then((logs: any[]) => {
+                                            if (!Array.isArray(logs)) return;
+                                            setChangeLogs(logs.map(l => ({
+                                              id: l.id, action: l.action, user: l.userName,
+                                              date: l.createdAt ? new Date(l.createdAt).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "",
+                                            })));
+                                          });
+                                      }
+                                    } catch {}
+                                    setEditingInteractionId(null);
+                                    setEditDraft({ type: "", description: "" });
+                                  }}
+                                  className="text-xs px-3 py-1.5 rounded-lg bg-corporate-blue text-white hover:bg-corporate-blueDark font-semibold transition-colors"
+                                >
+                                  Guardar
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-slate-300 mb-2">{h.description}</p>
+                          )}
                           <p className="text-xs font-medium text-slate-500">Registrado por: <span className="text-slate-400">{h.user}</span></p>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 {historialTab === "cambios" && (
@@ -1788,13 +1865,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     className="w-full rounded-lg px-3 py-2 text-sm outline-none"
                     style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
                   >
+                    <option>Llamada</option>
                     <option>Reunión en Piso</option>
                     <option>Reunión en Terreno</option>
                     <option>Visita Técnica</option>
-                    <option>Llamada Programada</option>
                     <option>Entrega de Vehículo</option>
                     <option>Firma de Contrato</option>
-                    <option>Seguimiento Cotización</option>
+                    <option>Seguimiento de Cotización</option>
                   </select>
                   <div className="grid grid-cols-2 gap-2">
                     <input
