@@ -15,76 +15,87 @@ import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 
 const VALIDITY_DAYS = 15; // Días de validez por defecto
 
-// Tipo de cotización tal como viene de la API
-type ApiQuoteProject = {
+// Tipo de cotización tal como viene de la API (shape nuevo con quotes anidadas)
+type ApiQuote = {
   id: string;
   folio: string;
-  name: string;
+  kind: "PRELIMINAR" | "FINAL";
   status: string;
-  statusLabel: string | null;
+  amount: number;
+  vehicleCount: number;
+  lockedAt: string | null;
+};
+
+type ApiQuoteProject = {
+  id: string;
+  name: string;
+  stage: string;          // preliminar | compra_real | aprobada | rechazada | vencida
   date: string;
   dateISO: string;
-  vehicleCount: number;
-  amount: number;
-  projectData: string;
   clientId: string;
   client: { id: string; name: string; rut: string | null; portfolio: string } | null;
+  quotes: ApiQuote[];
 };
 
 // Vista normalizada para la tabla (campos display + flag derivado de vencimiento)
 type QuoteRow = {
-  id: string;          // id real (uuid)
-  folio: string;       // COT-2026-001
-  client: string;      // razón social
+  id: string;            // id del PROYECTO (uuid)
+  folio: string;         // folio preliminar (COT-2026-0001)
+  folioFinal: string;    // folio final si existe (COT-2026-0001-F)
+  client: string;        // razón social
   clientId: string;
   clientRut: string;
   date: string;
   amount: number;
   amountFormatted: string;
   vehicles: number;
-  rawStatus: string;   // status original de BD
-  status: string;      // status display (Borrador, Enviada, Aprobada, Vencida)
+  rawStatus: string;     // stage del proyecto
+  status: string;        // status display
   validity: string;
   isExpired: boolean;
-  isBlocked: boolean;  // flag que indica si fue convertida en compra real
+  isBlocked: boolean;    // true si ya se generó la FINAL
+  hasFinal: boolean;
 };
 
 const fmtCLP = (v: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(v);
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+const STAGE_DISPLAY: Record<string, string> = {
+  preliminar: "Preliminar",
+  compra_real: "Compra real",
+  aprobada: "Aprobada",
+  rechazada: "Rechazada",
+  vencida: "Vencida",
+};
 
 function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   const dateISO = new Date(q.dateISO);
   const validityDate = new Date(dateISO);
   validityDate.setDate(validityDate.getDate() + VALIDITY_DAYS);
   const validity = validityDate.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
-  const isExpired = validityDate.getTime() < Date.now() && q.status !== "aprobada";
-  const status = isExpired ? "Vencida" : capitalize(q.status);
+  const isExpired = validityDate.getTime() < Date.now() && !["aprobada", "rechazada"].includes(q.stage);
 
-  let isBlocked = false;
-  try {
-    const parsed = JSON.parse(q.projectData || "{}");
-    isBlocked = !!parsed.isBlocked;
-  } catch (e) {
-    // ignore
-  }
+  const preliminar = q.quotes?.find((x) => x.kind === "PRELIMINAR");
+  const final = q.quotes?.find((x) => x.kind === "FINAL");
+  const live = final ?? preliminar;
 
   return {
     id: q.id,
-    folio: q.folio,
+    folio: preliminar?.folio ?? "",
+    folioFinal: final?.folio ?? "",
     client: q.client?.name || "Sin cliente",
     clientId: q.clientId,
     clientRut: q.client?.rut || "",
     date: q.date || dateISO.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" }),
-    amount: q.amount,
-    amountFormatted: fmtCLP(q.amount),
-    vehicles: q.vehicleCount,
-    rawStatus: q.status,
-    status,
+    amount: live?.amount ?? 0,
+    amountFormatted: fmtCLP(live?.amount ?? 0),
+    vehicles: live?.vehicleCount ?? 0,
+    rawStatus: q.stage,
+    status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     validity,
     isExpired,
-    isBlocked,
+    isBlocked: !!preliminar?.lockedAt,
+    hasFinal: !!final,
   };
 }
 
@@ -189,12 +200,14 @@ export default function CotizacionesPage() {
   }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen]);
 
   // Tab counts (computed from full data, not filtered)
+  // Los valores deben coincidir con STAGE_DISPLAY del normalizeQuote
   const STATUS_TABS = [
-    { id: "",         label: "Todas"      },
-    { id: "Borrador", label: "Borradores" },
-    { id: "Enviada",  label: "Enviadas"   },
-    { id: "Aprobada", label: "Aprobadas"  },
-    { id: "Vencida",  label: "Vencidas"   },
+    { id: "",            label: "Todas"        },
+    { id: "Preliminar",  label: "Preliminares" },
+    { id: "Compra real", label: "Compra real"  },
+    { id: "Aprobada",    label: "Aprobadas"    },
+    { id: "Rechazada",   label: "Rechazadas"   },
+    { id: "Vencida",     label: "Vencidas"     },
   ];
   const tabCount = (id: string) =>
     id === "" ? quotes.length : quotes.filter(q => q.status === id).length;
@@ -217,23 +230,15 @@ export default function CotizacionesPage() {
         alert("Error al cargar la cotización");
         return;
       }
-      const fullQuote = await res.json();
-      let parsedData: any = {};
-      try { parsedData = JSON.parse(fullQuote.projectData || "{}"); } catch { parsedData = {}; }
-
+      const fullProject = await res.json();
+      // Shape nuevo: fullProject = { id, name, stage, quotes: [...] }.
+      // El editor consumirá el proyecto completo y resolverá preliminar/final internamente.
       setSelectedClient({
         id: quote.clientId,
         name: quote.client,
         rut: quote.clientRut || "",
       });
-      setSelectedProjectData({
-        id: quote.id,
-        folio: quote.folio,
-        name: fullQuote.name,
-        status: fullQuote.status,
-        date: quote.date,
-        ...parsedData,
-      });
+      setSelectedProjectData(fullProject);
       setIsQuoteEditorOpen(true);
     } catch (err) {
       console.error("Error al abrir cotización:", err);
@@ -532,9 +537,12 @@ export default function CotizacionesPage() {
                         setSelectedPDFQuote(quote);
                         setIsPDFPreviewOpen(true);
                       }}
-                      className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer"
+                      className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer text-left"
                     >
-                      {quote.folio}
+                      <div>{quote.folio || <span className="text-slate-500 italic">Sin folio</span>}</div>
+                      {quote.folioFinal && (
+                        <div className="text-[10px] text-corporate-orange font-bold mt-0.5">{quote.folioFinal}</div>
+                      )}
                     </button>
                   </td>
                   <td className="px-6 py-4">
@@ -556,11 +564,13 @@ export default function CotizacionesPage() {
                   <td className="px-6 py-4 text-center">
                     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
                       quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
-                      quote.status === 'Enviada' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
-                      quote.status === 'Borrador' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
-                      'bg-red-500/10 text-red-400 border border-red-500/20'
+                      quote.status === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
+                      quote.status === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                      quote.status === 'Rechazada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
+                      'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                     }`}>
                       {quote.status}
+                      {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">

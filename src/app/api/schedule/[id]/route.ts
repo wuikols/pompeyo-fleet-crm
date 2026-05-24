@@ -22,16 +22,19 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const item = await prisma.scheduleItem.update({
-      where: { id },
-      data: {
-        ...(body.type !== undefined ? { type: body.type } : {}),
-        ...(body.date !== undefined ? { date: body.date } : {}),
-        ...(body.time !== undefined ? { time: body.time } : {}),
-        ...(body.description !== undefined ? { description: body.description } : {}),
-        ...(body.location !== undefined ? { location: body.location } : {}),
-      },
-    });
+    const data: any = {};
+    if (body.type !== undefined) data.type = body.type;
+    if (body.date !== undefined) data.date = body.date;
+    if (body.time !== undefined) data.time = body.time;
+    if (body.description !== undefined) data.description = body.description;
+    if (body.location !== undefined) data.location = body.location;
+    if (body.assigneeId !== undefined) data.assigneeId = body.assigneeId;
+    if (body.status !== undefined) {
+      data.status = body.status;
+      if (body.status === "completada") data.completedAt = new Date();
+      if (body.status !== "completada") data.completedAt = null;
+    }
+    const item = await prisma.scheduleItem.update({ where: { id }, data });
     return NextResponse.json(item);
   } catch (error: any) {
     console.error("Error PATCH schedule:", error);

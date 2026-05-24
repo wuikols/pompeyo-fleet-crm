@@ -1,60 +1,86 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { X, Plus, Trash2, FileText, Calculator, Car, Wrench, Save, Send, ChevronDown } from "lucide-react";
+import {
+  X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
+  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2,
+} from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
-import Image from "next/image";
 
-const PROJECT_STATUSES = [
-  { key: "borrador", label: "Borrador", color: "bg-slate-500/10 text-slate-400 border-slate-500/20", dotClass: "bg-slate-400" },
-  { key: "enviada", label: "Enviada", color: "bg-blue-500/10 text-blue-400 border-blue-500/20", dotClass: "bg-blue-400" },
-  { key: "negociacion", label: "En Negociación", color: "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20", dotClass: "bg-corporate-orange" },
-  { key: "pendiente", label: "Pendiente", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20", dotClass: "bg-yellow-400" },
-  { key: "aprobada", label: "Aprobada", color: "bg-green-500/10 text-green-400 border-green-500/20", dotClass: "bg-green-400" },
-  { key: "rechazada", label: "Rechazada", color: "bg-red-500/10 text-red-400 border-red-500/20", dotClass: "bg-red-400" },
-  { key: "en_pago", label: "En Proceso de Pago", color: "bg-purple-500/10 text-purple-400 border-purple-500/20", dotClass: "bg-purple-400" },
+/* ─────────────────────────────────────────────────────────────────────────
+ * QuoteProjectEditor — Vista de 2 columnas (PRELIMINAR | FINAL)
+ *
+ * Modelo:
+ *   - El proyecto contiene siempre una cotización PRELIMINAR.
+ *   - Opcionalmente contiene una FINAL, creada al "Marcar compra real".
+ *   - La FINAL hereda los vehículos seleccionados de la PRELIMINAR.
+ *   - Reglas:
+ *      · PRELIMINAR es editable mientras NO exista FINAL (luego se bloquea).
+ *      · FINAL solo permite editar cantidad / precio / descuento. Las marcas,
+ *        modelos, versiones y años son inmutables. Para añadir/quitar
+ *        vehículos se debe editar la PRELIMINAR (requiere desbloqueo via
+ *        eliminación de la FINAL).
+ *      · Aprobar la FINAL cierra el proyecto y dispara la creación de OC.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const QUOTE_STATUSES = [
+  { key: "borrador",  label: "Borrador",  color: "bg-slate-500/10 text-slate-400 border-slate-500/20", dotClass: "bg-slate-400" },
+  { key: "enviada",   label: "Enviada",   color: "bg-blue-500/10 text-blue-400 border-blue-500/20",   dotClass: "bg-blue-400" },
+  { key: "aprobada",  label: "Aprobada",  color: "bg-green-500/10 text-green-400 border-green-500/20", dotClass: "bg-green-400" },
+  { key: "rechazada", label: "Rechazada", color: "bg-red-500/10 text-red-400 border-red-500/20",       dotClass: "bg-red-400" },
+  { key: "vencida",   label: "Vencida",   color: "bg-amber-500/10 text-amber-400 border-amber-500/20", dotClass: "bg-amber-400" },
 ];
+
+const STAGE_LABELS: Record<string, string> = {
+  preliminar: "Preliminar",
+  compra_real: "Compra real",
+  aprobada: "Aprobada",
+  rechazada: "Rechazada",
+  vencida: "Vencida",
+};
+
+interface QuoteVehicleLine {
+  id: string;
+  vehicleSiiId?: string | null;
+  tipo?: string | null;
+  marca: string;
+  modelo: string;
+  version?: string | null;
+  anio?: number | null;
+  transmision?: string | null;
+  traccion?: string | null;
+  cantidad: number;
+  precioUnitarioNet: number;     // Neto unitario CLP
+  descuentoPct: number;          // % de descuento (sobre neto)
+  observaciones?: string | null;
+  sourceVehicleId?: string | null;
+}
+
+interface QuoteState {
+  id: string;
+  folio: string;
+  kind: "PRELIMINAR" | "FINAL";
+  status: string;
+  lockedAt: string | null;
+  vehicles: QuoteVehicleLine[];
+  conditions: {
+    fechaValidez: string;
+    plazoEntrega: string;
+    lugarEntrega: string;
+    garantia: string;
+    comentario: string;
+  };
+  notes: string;
+}
 
 interface QuoteProjectEditorProps {
   isOpen: boolean;
   onClose: () => void;
   client: any;
-  initialData?: any;
+  initialData?: any;          // Proyecto completo: { id, name, stage, quotes: [...] }
   onSave?: (project: any) => void;
-}
-
-const VEHICLE_TYPES = [
-  { category: "Vehículos de Pasajeros y Familiares", types: ["Sedán", "Hatchback", "Citycar (Segmento A)", "Station Wagon (Universal)"] },
-  { category: "Vehículos Utilitarios y Deportivos", types: ["SUV (Utilitario Deportivo)", "Crossover", "Deportivo / Coupé", "Convertible"] },
-  { category: "Carga, Trabajo y Transporte Masivo", types: ["Pick-up (Camioneta)", "Furgoneta / Van", "Camión", "Autobús / Minibús"] },
-  { category: "Movilidad Ágil y Alternativa", types: ["Motocicleta", "Vehículo Eléctrico (VE)", "Híbrido"] },
-];
-
-const DELIVERY_OPTIONS = ["Por totalidad", "Por partes", "Por definir"];
-
-interface VehicleLine {
-  id: string;
-  cantidad: number;
-  tipoVehiculo: string;
-  marca: string;
-  modelo: string;
-  version: string;
-  transmision: string | null;
-  traccion: string | null;
-  anio: number;
-  color: string;
-  precioLista: number;
-  descuentoDealerPct: number;
-  descuentoMarcaPct: number;
-}
-
-interface AccessoryLine {
-  id: string;
-  descripcion: string;
-  cantidad: number;
-  precioUnitarioBruto: number; // precio bruto (c/IVA)
 }
 
 function getEndOfMonth(): string {
@@ -63,654 +89,911 @@ function getEndOfMonth(): string {
   return lastDay.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-");
 }
 
-export default function QuoteProjectEditor({ isOpen, onClose, client, initialData, onSave }: QuoteProjectEditorProps) {
-  const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");
-  const [projectStatus, setProjectStatus] = useState("borrador");
+const DEFAULT_CONDITIONS = {
+  fechaValidez: getEndOfMonth(),
+  plazoEntrega: "Por definir",
+  lugarEntrega: "Sucursal Flota Professional",
+  garantia: "3 años o 100.000 km",
+  comentario: "Valores solo disponibles hasta el último día hábil del mes en curso.",
+};
+
+const formatMoney = (value: number) =>
+  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(value || 0);
+
+const formatMonto = (monto: number | null | undefined) => {
+  if (monto === null || monto === undefined || isNaN(monto) || monto === 0) return "";
+  return monto.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
+
+const parseMonto = (val: string) => parseInt(val.replace(/\./g, "")) || 0;
+
+function quoteFromApi(q: any): QuoteState {
+  let conditions = { ...DEFAULT_CONDITIONS };
+  try {
+    const parsed = q.conditionsJson ? JSON.parse(q.conditionsJson) : {};
+    if (parsed.conditions) conditions = { ...conditions, ...parsed.conditions };
+  } catch {}
+  return {
+    id: q.id,
+    folio: q.folio,
+    kind: q.kind,
+    status: q.status || "borrador",
+    lockedAt: q.lockedAt,
+    notes: q.notes || "",
+    conditions,
+    vehicles: (q.vehicles ?? []).map((v: any) => ({
+      id: v.id,
+      vehicleSiiId: v.vehicleSiiId,
+      tipo: v.tipo,
+      marca: v.marca || "",
+      modelo: v.modelo || "",
+      version: v.version,
+      anio: v.anio,
+      transmision: v.transmision,
+      traccion: v.traccion,
+      cantidad: v.cantidad ?? 1,
+      precioUnitarioNet: v.precioUnitarioNet ?? 0,
+      descuentoPct: v.descuentoPct ?? 0,
+      observaciones: v.observaciones,
+      sourceVehicleId: v.sourceVehicleId,
+    })),
+  };
+}
+
+function emptyVehicleLine(): QuoteVehicleLine {
+  return {
+    id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    marca: "", modelo: "", version: "",
+    anio: new Date().getFullYear(),
+    cantidad: 1,
+    precioUnitarioNet: 0,
+    descuentoPct: 0,
+  };
+}
+
+function computeTotals(vehicles: QuoteVehicleLine[]) {
+  const totalNeto = vehicles.reduce((acc, v) => {
+    const linea = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - (v.descuentoPct || 0) / 100);
+    return acc + linea;
+  }, 0);
+  const totalImpuesto = Math.round(totalNeto * 0.19);
+  const totalBruto = Math.round(totalNeto + totalImpuesto);
+  const vehicleCount = vehicles.reduce((acc, v) => acc + (v.cantidad || 0), 0);
+  return { totalNeto, totalImpuesto, totalBruto, vehicleCount };
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * COLUMNA — render compartido para PRELIMINAR y FINAL
+ * ───────────────────────────────────────────────────────────────────────── */
+
+interface QuoteColumnProps {
+  quote: QuoteState | null;
+  isFinal: boolean;
+  isLocked: boolean;            // true → solo lectura
+  canEditStructure: boolean;    // false en FINAL: no añadir/quitar/cambiar marca-modelo
+  onChange: (vehicles: QuoteVehicleLine[]) => void;
+  onConditionsChange: (c: QuoteState["conditions"]) => void;
+  onStatusChange: (status: string) => void;
+  onSave: () => void;
+  saving: boolean;
+  placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
+}
+
+function QuoteColumn({
+  quote, isFinal, isLocked, canEditStructure,
+  onChange, onConditionsChange, onStatusChange, onSave, saving, placeholder,
+}: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
-  const [showEmailPreview, setShowEmailPreview] = useState(false);
-  const [projectDate, setProjectDate] = useState(() => new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-"));
-  const [vehicles, setVehicles] = useState<VehicleLine[]>([
-    {
-      id: Date.now().toString(),
-      cantidad: 1,
-      tipoVehiculo: "", marca: "", modelo: "", version: "",
-      transmision: null, traccion: null,
-      anio: new Date().getFullYear(),
-      color: "Blanco", precioLista: 0, descuentoDealerPct: 0, descuentoMarcaPct: 0,
-    },
-  ]);
-
-  const [accessories, setAccessories] = useState<AccessoryLine[]>([]);
-
-  const [conditions, setConditions] = useState({
-    fechaValidez: getEndOfMonth(),
-    plazoEntrega: "Por definir",
-    lugarEntrega: "Sucursal Flota Professional",
-    garantia: "Por definir",
-    comentario: "Valores solo disponibles hasta el último día hábil del mes en curso.",
-    bonoFinanciamiento: 0,
-  });
-
-  const [isPDFModalOpen, setIsPDFModalOpen] = useState(false);
-  const [triggerPrint, setTriggerPrint] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-  const [isBlocked, setIsBlocked] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setProjectName(initialData.name || "Nuevo Proyecto de Flota");
-        setProjectStatus(initialData.status || "borrador");
-        setIsBlocked(!!initialData.isBlocked);
-        if (initialData.date) {
-          setProjectDate(initialData.date);
-        }
-        if (initialData.vehicles && initialData.vehicles.length > 0) {
-          setVehicles(initialData.vehicles);
-        } else {
-          setVehicles([]);
-        }
-        if (initialData.accessories) {
-          setAccessories(initialData.accessories);
-        } else {
-          setAccessories([]);
-        }
-        if (initialData.conditions) {
-          setConditions(initialData.conditions);
-        } else {
-          setConditions({
-            fechaValidez: getEndOfMonth(),
-            plazoEntrega: "Por totalidad",
-            lugarEntrega: "Sucursal Vicuña Mackenna",
-            garantia: "3 años o 100.000 km",
-            comentario: "Valores sujetos a evaluación crediticia.",
-            bonoFinanciamiento: 0,
-          });
-        }
-      } else {
-        setProjectName("Nuevo Proyecto de Flota");
-        setProjectStatus("borrador");
-        setIsBlocked(false);
-        setProjectDate(new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-"));
-        setVehicles([]);
-        setAccessories([]);
-        setConditions({
-          fechaValidez: getEndOfMonth(),
-          plazoEntrega: "Por totalidad",
-          lugarEntrega: "Sucursal Vicuña Mackenna",
-          garantia: "3 años o 100.000 km",
-          comentario: "Valores sujetos a evaluación crediticia.",
-          bonoFinanciamiento: 0,
-        });
-      }
-    }
-  }, [isOpen, initialData]);
-
-  // Escape key navigation: Vista Previa → Configuración → Ficha cliente
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (showEmailPreview) {
-          e.stopImmediatePropagation();
-          setShowEmailPreview(false);
-        } else {
-          onClose();
-        }
-      }
-    };
-    if (isOpen) {
-      window.addEventListener("keydown", handleKeyDown, true);
-    }
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown, true);
-    };
-  }, [isOpen, onClose, showEmailPreview]);
-
-  // Click outside status menu to close
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (showStatusMenu && statusMenuRef.current && !statusMenuRef.current.contains(e.target as Node)) {
+    if (!showStatusMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (statusMenuRef.current && !statusMenuRef.current.contains(e.target as Node)) {
         setShowStatusMenu(false);
       }
     };
-    if (showStatusMenu) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
   }, [showStatusMenu]);
 
-  const formatMoney = (value: number) =>
-    new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(value);
+  if (!quote) {
+    return (
+      <div className="flex-1 bg-dark-surface/30 border-2 border-dashed border-dark-border rounded-2xl flex items-center justify-center min-h-[400px]">
+        {placeholder}
+      </div>
+    );
+  }
 
-  // ── Calculations: Vehicles ────────────────────────────────────────────────
-  const calculatedVehicles = useMemo(() => {
-    return vehicles.map((v) => {
-      // precioLista ahora es NETO (precio de lista del vehículo sin IVA)
-      const lista = v.precioLista || 0;
-      const descuentoDealer$ = Math.round(lista * (v.descuentoDealerPct || 0) / 100);
-      const descuentoMarca$  = Math.round(lista * (v.descuentoMarcaPct  || 0) / 100);
-      const descuentoTotal$  = descuentoDealer$ + descuentoMarca$;
-      const bono             = conditions.bonoFinanciamiento || 0;
-      const valorUniNeto     = lista - descuentoTotal$ - bono;
+  const totals = computeTotals(quote.vehicles);
+  const statusDef = QUOTE_STATUSES.find((s) => s.key === quote.status) ?? QUOTE_STATUSES[0];
+  const allowAdd = canEditStructure && !isLocked;
+  const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed";
+
+  const updateLine = (id: string, patch: Partial<QuoteVehicleLine>) => {
+    onChange(quote.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)));
+  };
+
+  const removeLine = (id: string) => {
+    if (!canEditStructure) return;
+    onChange(quote.vehicles.filter((v) => v.id !== id));
+  };
+
+  const addLine = () => {
+    if (!canEditStructure) return;
+    onChange([...quote.vehicles, emptyVehicleLine()]);
+  };
+
+  return (
+    <div className={`flex-1 flex flex-col bg-dark-surface/40 border rounded-2xl overflow-hidden ${
+      isFinal ? "border-corporate-orange/30" : "border-corporate-blue/30"
+    }`}>
+      {/* Header columna */}
+      <div className="px-5 py-4 border-b border-dark-border bg-dark-surface/60 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+            isFinal ? "bg-corporate-orange/15 border border-corporate-orange/30" : "bg-corporate-blue/15 border border-corporate-blue/30"
+          }`}>
+            {isFinal ? <Lock className="w-4 h-4 text-corporate-orange" /> : <FileText className="w-4 h-4 text-corporate-blueLight" />}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              {isFinal ? "Cotización Final · Interna" : "Cotización Preliminar · Cliente"}
+            </p>
+            <p className="text-base font-semibold text-white truncate">{quote.folio}</p>
+          </div>
+        </div>
+
+        <div className="relative" ref={statusMenuRef}>
+          <button
+            onClick={() => setShowStatusMenu((v) => !v)}
+            className={`h-8 px-3 rounded-lg text-xs font-semibold border flex items-center gap-1.5 ${statusDef.color}`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${statusDef.dotClass}`} />
+            {statusDef.label}
+            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+          </button>
+          {showStatusMenu && (
+            <div className="absolute right-0 top-full mt-1 w-48 bg-dark-surface border border-dark-border rounded-lg shadow-2xl z-50 py-1">
+              {QUOTE_STATUSES.map((s) => (
+                <button
+                  key={s.key}
+                  onClick={() => { onStatusChange(s.key); setShowStatusMenu(false); }}
+                  className={`w-full text-left px-3 py-2 text-xs font-medium hover:bg-corporate-blue/10 flex items-center gap-2 ${
+                    quote.status === s.key ? "bg-corporate-blue/10 text-white" : "text-slate-300"
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${s.dotClass}`} />
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Aviso bloqueada */}
+      {isLocked && (
+        <div className="mx-4 mt-4 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 text-xs text-amber-300 flex items-start gap-2">
+          <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>
+            {isFinal
+              ? "Cotización aprobada/cerrada — solo lectura."
+              : "Preliminar bloqueada porque ya se generó la FINAL. Elimina la FINAL para reabrir."}
+          </span>
+        </div>
+      )}
+      {isFinal && !isLocked && (
+        <div className="mx-4 mt-4 bg-corporate-orange/10 border border-corporate-orange/20 rounded-lg px-3 py-2 text-xs text-corporate-orange flex items-start gap-2">
+          <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>Solo puedes ajustar cantidad, precio y descuento. Para añadir/quitar vehículos, edita la preliminar.</span>
+        </div>
+      )}
+
+      {/* Lista vehículos */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4 space-y-3">
+        {quote.vehicles.length === 0 ? (
+          <div className="border-2 border-dashed border-dark-border rounded-xl p-8 text-center text-slate-500">
+            <Car className="w-7 h-7 mx-auto mb-2 opacity-40" />
+            <p className="text-xs mb-3">Sin vehículos.</p>
+            {allowAdd && (
+              <button onClick={addLine}
+                className="px-3 py-1.5 bg-dark-bg border border-dark-border hover:bg-slate-800 text-white rounded-lg inline-flex items-center gap-1.5 text-xs">
+                <Plus className="w-3.5 h-3.5 text-corporate-blue" /> Agregar Línea
+              </button>
+            )}
+          </div>
+        ) : (
+          quote.vehicles.map((v, idx) => {
+            const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - (v.descuentoPct || 0) / 100);
+            return (
+              <div key={v.id} className="bg-glass-gradient border border-dark-border rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded">#{idx + 1}</span>
+                  {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
+                    <button onClick={() => removeLine(v.id)} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-12 gap-2">
+                  <div className="col-span-5">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
+                    <input type="text" value={v.marca} disabled={!canEditStructure || isLocked}
+                      onChange={(e) => updateLine(v.id, { marca: e.target.value })}
+                      className={inputCls} placeholder="BMW" />
+                  </div>
+                  <div className="col-span-5">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
+                    <input type="text" value={v.modelo} disabled={!canEditStructure || isLocked}
+                      onChange={(e) => updateLine(v.id, { modelo: e.target.value })}
+                      className={inputCls} placeholder="X1" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Año</label>
+                    <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
+                      onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
+                      className={inputCls} placeholder="2026" />
+                  </div>
+                  <div className="col-span-12">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Versión</label>
+                    <input type="text" value={v.version ?? ""} disabled={!canEditStructure || isLocked}
+                      onChange={(e) => updateLine(v.id, { version: e.target.value })}
+                      className={inputCls} placeholder="sDrive20i Automática 4x2" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
+                    <input type="text" value={v.cantidad || ""} disabled={isLocked}
+                      onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
+                      className={inputCls} placeholder="1" />
+                  </div>
+                  <div className="col-span-6">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Unitario Neto</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
+                      <input type="text" value={formatMonto(v.precioUnitarioNet)} disabled={isLocked}
+                        onChange={(e) => updateLine(v.id, { precioUnitarioNet: parseMonto(e.target.value) })}
+                        className={`${inputCls} pl-5`} placeholder="10.000.000" />
+                    </div>
+                  </div>
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
+                    <input type="text" value={v.descuentoPct || ""} disabled={isLocked}
+                      onChange={(e) => updateLine(v.id, { descuentoPct: parseFloat(e.target.value.replace(/,/g, ".")) || 0 })}
+                      className={inputCls} placeholder="0" />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-dark-border/40 text-xs">
+                  <span className="text-slate-500">Total línea neto</span>
+                  <span className="font-semibold text-corporate-blueLight">{formatMoney(lineNeto)}</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {quote.vehicles.length > 0 && allowAdd && (
+          <button onClick={addLine}
+            className="w-full px-3 py-2 bg-dark-bg border border-dashed border-dark-border hover:bg-slate-800 text-white rounded-lg inline-flex items-center justify-center gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5 text-corporate-blue" /> Agregar Línea
+          </button>
+        )}
+
+        {/* Condiciones */}
+        <details className="bg-dark-bg/40 border border-dark-border rounded-xl group" open={false}>
+          <summary className="cursor-pointer px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400 list-none flex items-center justify-between">
+            <span>Condiciones comerciales</span>
+            <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />
+          </summary>
+          <div className="px-3 pb-3 space-y-2.5">
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Validez</label>
+              <input type="text" value={quote.conditions.fechaValidez} disabled={isLocked}
+                onChange={(e) => onConditionsChange({ ...quote.conditions, fechaValidez: e.target.value })}
+                className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lugar de entrega</label>
+              <input type="text" value={quote.conditions.lugarEntrega} disabled={isLocked}
+                onChange={(e) => onConditionsChange({ ...quote.conditions, lugarEntrega: e.target.value })}
+                className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Plazo de entrega</label>
+              <input type="text" value={quote.conditions.plazoEntrega} disabled={isLocked}
+                onChange={(e) => onConditionsChange({ ...quote.conditions, plazoEntrega: e.target.value })}
+                className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Garantía</label>
+              <input type="text" value={quote.conditions.garantia} disabled={isLocked}
+                onChange={(e) => onConditionsChange({ ...quote.conditions, garantia: e.target.value })}
+                className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Comentario</label>
+              <textarea value={quote.conditions.comentario} disabled={isLocked}
+                onChange={(e) => onConditionsChange({ ...quote.conditions, comentario: e.target.value })}
+                className={`${inputCls} resize-none h-16`} />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      {/* Footer columna: totales + guardar */}
+      <div className="border-t border-dark-border bg-dark-surface/80 px-4 py-3 space-y-2 shrink-0">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">Vehículos</span>
+          <span className="text-white font-semibold">{totals.vehicleCount}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">Total neto</span>
+          <span className="text-white">{formatMoney(totals.totalNeto)}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">IVA (19%)</span>
+          <span className="text-white">{formatMoney(totals.totalImpuesto)}</span>
+        </div>
+        <div className="flex items-center justify-between pt-2 border-t border-dark-border">
+          <span className="text-sm font-semibold text-white">Total bruto</span>
+          <span className={`text-lg font-semibold ${isFinal ? "text-corporate-orange" : "text-corporate-blue"}`}>
+            {formatMoney(totals.totalBruto)}
+          </span>
+        </div>
+
+        {!isLocked && (
+          <button
+            onClick={onSave}
+            disabled={saving}
+            className={`w-full mt-2 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
+              isFinal
+                ? "bg-corporate-orange hover:bg-corporate-orange/90 text-white"
+                : "bg-corporate-blue hover:bg-corporate-blueDark text-white"
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Guardar {isFinal ? "FINAL" : "preliminar"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * MODAL: Generar FINAL desde la PRELIMINAR
+ * ───────────────────────────────────────────────────────────────────────── */
+
+interface GenerateFinalModalProps {
+  isOpen: boolean;
+  preliminar: QuoteState | null;
+  onClose: () => void;
+  onConfirm: (selections: Array<{ sourceVehicleId: string; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>) => Promise<void>;
+}
+
+function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: GenerateFinalModalProps) {
+  const [picked, setPicked] = useState<Record<string, { selected: boolean; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && preliminar) {
+      const init: typeof picked = {};
+      preliminar.vehicles.forEach((v) => {
+        init[v.id] = {
+          selected: false,
+          cantidad: v.cantidad,
+          precioUnitarioNet: v.precioUnitarioNet,
+          descuentoPct: v.descuentoPct,
+        };
+      });
+      setPicked(init);
+    }
+  }, [isOpen, preliminar]);
+
+  if (!isOpen || !preliminar) return null;
+
+  const selectedCount = Object.values(picked).filter((p) => p.selected).length;
+  const totalNeto = preliminar.vehicles.reduce((acc, v) => {
+    const p = picked[v.id];
+    if (!p?.selected) return acc;
+    return acc + p.cantidad * p.precioUnitarioNet * (1 - p.descuentoPct / 100);
+  }, 0);
+
+  const handleConfirm = async () => {
+    const selections = preliminar.vehicles
+      .filter((v) => picked[v.id]?.selected)
+      .map((v) => ({
+        sourceVehicleId: v.id,
+        cantidad: picked[v.id].cantidad,
+        precioUnitarioNet: picked[v.id].precioUnitarioNet,
+        descuentoPct: picked[v.id].descuentoPct,
+      }));
+    setSubmitting(true);
+    try {
+      await onConfirm(selections);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="bg-dark-bg border border-dark-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 border-b border-dark-border flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-white">Marcar compra real</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Selecciona los vehículos que el cliente confirmó. La preliminar se bloqueará y se generará la cotización FINAL.
+            </p>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-2">
+          {preliminar.vehicles.length === 0 && (
+            <p className="text-center text-slate-500 text-sm py-8">La preliminar no tiene vehículos.</p>
+          )}
+          {preliminar.vehicles.map((v) => {
+            const sel = picked[v.id] ?? { selected: false, cantidad: v.cantidad, precioUnitarioNet: v.precioUnitarioNet, descuentoPct: v.descuentoPct };
+            return (
+              <label key={v.id} className={`block border rounded-xl p-3 cursor-pointer transition-colors ${
+                sel.selected ? "border-corporate-orange/50 bg-corporate-orange/5" : "border-dark-border bg-dark-surface/40 hover:border-slate-600"
+              }`}>
+                <div className="flex items-center gap-3">
+                  <input type="checkbox" checked={sel.selected}
+                    onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, selected: e.target.checked } })}
+                    className="w-4 h-4 accent-corporate-orange" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">
+                      {v.marca} {v.modelo} {v.anio ?? ""}
+                    </p>
+                    <p className="text-xs text-slate-400 truncate">{v.version ?? "—"}</p>
+                  </div>
+                </div>
+
+                {sel.selected && (
+                  <div className="grid grid-cols-3 gap-2 mt-3 pl-7">
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cantidad</label>
+                      <input type="text" value={sel.cantidad || ""}
+                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 } })}
+                        className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Neto</label>
+                      <input type="text" value={formatMonto(sel.precioUnitarioNet)}
+                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, precioUnitarioNet: parseMonto(e.target.value) } })}
+                        className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
+                      <input type="text" value={sel.descuentoPct || ""}
+                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, descuentoPct: parseFloat(e.target.value.replace(/,/g, ".")) || 0 } })}
+                        className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                  </div>
+                )}
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="px-6 py-4 border-t border-dark-border flex items-center justify-between gap-3 bg-dark-surface/40">
+          <div className="text-sm">
+            <span className="text-slate-400">{selectedCount} vehículo(s) · Total neto: </span>
+            <span className="text-white font-semibold">{formatMoney(totalNeto)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={onClose}
+              className="px-4 py-2 text-sm font-semibold rounded-lg"
+              style={{ color: "var(--muted-text)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={selectedCount === 0 || submitting}
+              className="px-4 py-2 bg-corporate-orange hover:bg-corporate-orange/90 text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+              Generar cotización FINAL
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * EDITOR PRINCIPAL
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export default function QuoteProjectEditor({ isOpen, onClose, client, initialData, onSave }: QuoteProjectEditorProps) {
+  const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");
+  const [projectStage, setProjectStage] = useState("preliminar");
+  const [projectDate, setProjectDate] = useState("");
+  const [preliminar, setPreliminar] = useState<QuoteState | null>(null);
+  const [final, setFinal] = useState<QuoteState | null>(null);
+
+  const [savingPrel, setSavingPrel] = useState(false);
+  const [savingFinal, setSavingFinal] = useState(false);
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const [isPDFModalOpen, setIsPDFModalOpen] = useState(false);
+  const [showEmailPreview, setShowEmailPreview] = useState(false);
+  const [triggerPrint, setTriggerPrint] = useState(false);
+
+  // Cargar proyecto desde initialData
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialData) {
+      setProjectName(initialData.name || "Nuevo Proyecto");
+      setProjectStage(initialData.stage || "preliminar");
+      setProjectDate(initialData.date || "");
+      const quotes = Array.isArray(initialData.quotes) ? initialData.quotes : [];
+      const prel = quotes.find((q: any) => q.kind === "PRELIMINAR");
+      const fin = quotes.find((q: any) => q.kind === "FINAL");
+      setPreliminar(prel ? quoteFromApi(prel) : null);
+      setFinal(fin ? quoteFromApi(fin) : null);
+    } else {
+      setProjectName("Nuevo Proyecto");
+      setProjectStage("preliminar");
+      setProjectDate(new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }));
+      setPreliminar(null);
+      setFinal(null);
+    }
+  }, [isOpen, initialData]);
+
+  // ESC para cerrar
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showEmailPreview) { e.stopImmediatePropagation(); setShowEmailPreview(false); }
+        else if (generateModalOpen) { e.stopImmediatePropagation(); setGenerateModalOpen(false); }
+        else onClose();
+      }
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [isOpen, onClose, showEmailPreview, generateModalOpen]);
+
+  const showToast = (kind: "ok" | "err", msg: string) => {
+    setToast({ kind, msg });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  // ── Guardar cotización (PATCH /api/quotes/[id]) ───────────────────────
+  const saveQuote = async (q: QuoteState, kind: "PRELIMINAR" | "FINAL") => {
+    if (!q.id || q.id.startsWith("tmp-")) {
+      showToast("err", "El proyecto aún no se ha guardado en BD.");
+      return;
+    }
+    const isFinal = kind === "FINAL";
+    if (isFinal) setSavingFinal(true); else setSavingPrel(true);
+    try {
+      const res = await fetch(`/api/quotes/${q.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicles: q.vehicles.map((v) => ({
+            id: v.id.startsWith("tmp-") ? undefined : v.id,
+            marca: v.marca,
+            modelo: v.modelo,
+            version: v.version,
+            anio: v.anio,
+            tipo: v.tipo,
+            transmision: v.transmision,
+            traccion: v.traccion,
+            cantidad: v.cantidad,
+            precioUnitarioNet: v.precioUnitarioNet,
+            descuentoPct: v.descuentoPct,
+            observaciones: v.observaciones,
+            vehicleSiiId: v.vehicleSiiId,
+          })),
+          conditionsJson: JSON.stringify({ conditions: q.conditions }),
+          notes: q.notes,
+          status: q.status,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Error al guardar");
+      }
+      showToast("ok", `${isFinal ? "FINAL" : "Preliminar"} guardada`);
+      // Refrescar el proyecto entero para volver a sincronizar IDs de vehículos
+      await refreshFromServer();
+      onSave?.({ id: initialData?.id });
+    } catch (e: any) {
+      showToast("err", e?.message || "Error al guardar");
+    } finally {
+      if (isFinal) setSavingFinal(false); else setSavingPrel(false);
+    }
+  };
+
+  const refreshFromServer = async () => {
+    if (!initialData?.id) return;
+    try {
+      const res = await fetch(`/api/quote-projects/${initialData.id}`);
+      if (!res.ok) return;
+      const full = await res.json();
+      setProjectStage(full.stage || "preliminar");
+      const quotes = Array.isArray(full.quotes) ? full.quotes : [];
+      const prel = quotes.find((q: any) => q.kind === "PRELIMINAR");
+      const fin = quotes.find((q: any) => q.kind === "FINAL");
+      setPreliminar(prel ? quoteFromApi(prel) : null);
+      setFinal(fin ? quoteFromApi(fin) : null);
+    } catch {}
+  };
+
+  // ── Generar FINAL ───────────────────────────────────────────────────────
+  const handleGenerateFinal = async (selections: Array<{ sourceVehicleId: string; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>) => {
+    if (!preliminar) return;
+    try {
+      const res = await fetch(`/api/quotes/${preliminar.id}/generate-final`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vehicleSelections: selections }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Error al generar FINAL");
+      }
+      setGenerateModalOpen(false);
+      showToast("ok", "Cotización FINAL generada");
+      await refreshFromServer();
+      onSave?.({ id: initialData?.id });
+    } catch (e: any) {
+      showToast("err", e?.message || "Error al generar FINAL");
+    }
+  };
+
+  // ── Renombrar proyecto ──────────────────────────────────────────────────
+  const handleProjectNameBlur = async () => {
+    if (!initialData?.id || projectName === initialData.name) return;
+    try {
+      await fetch(`/api/quote-projects/${initialData.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: projectName }),
+      });
+    } catch {}
+  };
+
+  // ── PDF preview (usa la PRELIMINAR para envío a cliente) ───────────────
+  const previewVehiclesForPdf = useMemo(() => {
+    const q = preliminar;
+    if (!q) return [];
+    return q.vehicles.map((v) => {
+      const lista = v.precioUnitarioNet || 0;
+      const descuentoTotal$ = Math.round(lista * (v.descuentoPct || 0) / 100);
+      const valorUniNeto = lista - descuentoTotal$;
       const precioFinalBruto = Math.round(valorUniNeto * 1.19);
-      const totalLineaNeto   = valorUniNeto * (v.cantidad || 1);
-      const totalLineaBruto  = precioFinalBruto * (v.cantidad || 1);
-
       return {
         ...v,
-        descuentoDealer$,
-        descuentoMarca$,
-        descuentoTotal$,
-        bonoFinanciamiento: bono,
-        precioFinalBruto,
-        valorUniNeto,
-        totalLineaBruto,
-        totalLineaNeto,
+        precioLista: lista,
+        descuentoDealer$: descuentoTotal$, descuentoMarca$: 0, descuentoTotal$,
+        bonoFinanciamiento: 0,
+        valorUniNeto, precioFinalBruto,
+        totalLineaNeto: valorUniNeto * (v.cantidad || 1),
+        totalLineaBruto: precioFinalBruto * (v.cantidad || 1),
+        descuentoDealerPct: v.descuentoPct || 0,
+        descuentoMarcaPct: 0,
+        tipoVehiculo: v.tipo || "",
+        color: "",
       };
     });
-  }, [vehicles, conditions.bonoFinanciamiento]);
+  }, [preliminar]);
 
-  // ── Calculations: Accessories ─────────────────────────────────────────────
-  const calculatedAccessories = useMemo(() => {
-    return accessories.map((a) => {
-      const bruto = (a.precioUnitarioBruto || 0) * (a.cantidad || 1);
-      const neto  = Math.round(bruto / 1.19);
-      return { ...a, totalBruto: bruto, totalNeto: neto, precioUniNeto: Math.round((a.precioUnitarioBruto || 0) / 1.19) };
-    });
-  }, [accessories]);
-
-  // ── Grand Totals ──────────────────────────────────────────────────────────
-  const grandTotals = useMemo(() => {
-    const vehiclesNeto     = calculatedVehicles.reduce((acc, v) => acc + v.totalLineaNeto, 0);
-    const accesoriosNeto   = calculatedAccessories.reduce((acc, a) => acc + a.totalNeto, 0);
-    const totalNeto        = vehiclesNeto + accesoriosNeto;
-    const totalBruto       = Math.round(totalNeto * 1.19);
-    const totalImpuesto    = totalBruto - totalNeto;
-    return { totalBruto, totalNeto, totalImpuesto };
-  }, [calculatedVehicles, calculatedAccessories]);
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-  const EMPTY_VEHICLE: VehicleLine = {
-    id: "v-tmp",
-    cantidad: 1,
-    tipoVehiculo: "", marca: "", modelo: "", version: "", transmision: null, traccion: null, anio: new Date().getFullYear(), color: "",
-    precioLista: 0,
-    descuentoDealerPct: 0,
-    descuentoMarcaPct: 0,
-  };
-
-  const formatMonto = (monto: number | null | undefined) => {
-    if (monto === null || monto === undefined || isNaN(monto) || monto === 0) return "";
-    return monto.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  };
-
-  const parseMonto = (val: string) => {
-    return parseInt(val.replace(/\./g, "")) || 0;
-  };
-
-  const handleAddVehicle = () =>
-    setVehicles([...vehicles, { ...EMPTY_VEHICLE, id: Date.now().toString() }]);
-
-  const handleRemoveVehicle = (id: string) => setVehicles(vehicles.filter((v) => v.id !== id));
-  const updateVehicle = (id: string, field: keyof VehicleLine, value: any) =>
-    setVehicles(vehicles.map((v) => (v.id === id ? { ...v, [field]: value } : v)));
-
-  const handleAddAccessory = () =>
-    setAccessories([...accessories, { id: Date.now().toString(), descripcion: "", cantidad: 1, precioUnitarioBruto: 0 }]);
-
-  const handleRemoveAccessory = (id: string) => setAccessories(accessories.filter((a) => a.id !== id));
-  const updateAccessory = (id: string, field: keyof AccessoryLine, value: any) =>
-    setAccessories(accessories.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
-
-  const handleGeneratePDF = () => {
-    setIsPDFModalOpen(true);
-  };
-
-  const mockSeller = {
-    name: "Juan P\u00e9rez",
-    email: "jperez@pompeyocarrasco.cl",
-    phone: "+56 9 8877 6655",
-  };
-
-  const handleSaveProject = () => {
-    const projectData = {
-      id: initialData?.id || `PRJ-${Date.now().toString(36).toUpperCase()}`,
-      name: projectName,
-      status: projectStatus,
-      statusLabel: PROJECT_STATUSES.find(s => s.key === projectStatus)?.label || projectStatus,
-      date: projectDate,
-      dateISO: initialData?.dateISO || new Date().toISOString(),
-      vehicleCount: calculatedVehicles.reduce((a, v) => a + (v.cantidad || 1), 0),
-      amount: grandTotals.totalBruto,
-      vehicles: calculatedVehicles,
-      accessories: calculatedAccessories,
-      conditions,
-      isBlocked,
-    };
-    onSave?.(projectData);
-    setSaveMessage("\u2705 Proyecto guardado exitosamente");
-    setTimeout(() => setSaveMessage(""), 3000);
-  };
+  const totalsForHeader = useMemo(() => {
+    const live = final ?? preliminar;
+    return live ? computeTotals(live.vehicles) : { totalBruto: 0, totalNeto: 0, totalImpuesto: 0, vehicleCount: 0 };
+  }, [preliminar, final]);
 
   if (!isOpen) return null;
 
-  const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
+  const projectClosed = ["aprobada", "rechazada"].includes(projectStage);
 
   return (
     <>
-      {/* ── Editor panel ── */}
       <div
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            onClose();
-          }
-        }}
-        className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 print:hidden cursor-pointer"
+        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 print:hidden"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[95vw] 2xl:max-w-7xl bg-dark-bg h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border cursor-default"
+          className="w-full max-w-[95vw] 2xl:max-w-[1700px] bg-dark-bg h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border"
         >
-
-          {/* Header */}
-          <div className="relative z-20 h-auto min-h-[80px] border-b border-dark-border bg-dark-surface/80 backdrop-blur-xl flex flex-col gap-2 px-8 py-4 shrink-0">
+          {/* Header proyecto */}
+          <div className="h-auto min-h-[80px] border-b border-dark-border bg-dark-surface/80 backdrop-blur-xl flex flex-col gap-2 px-6 py-4 shrink-0">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4 flex-1">
+              <div className="flex items-center gap-4 flex-1 min-w-0">
                 <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0">
                   <Calculator className="w-6 h-6 text-corporate-blueLight" />
                 </div>
-                <div className="flex-1">
-                  <input type="text" value={projectName} onChange={(e) => setProjectName(e.target.value)}
-                    className="bg-transparent text-xl font-semibold text-white focus:outline-none focus:border-b border-corporate-blue w-full placeholder:text-slate-600 disabled:opacity-75 disabled:cursor-not-allowed"
+                <div className="flex-1 min-w-0">
+                  <input
+                    type="text"
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    onBlur={handleProjectNameBlur}
+                    disabled={projectClosed}
+                    className="bg-transparent text-xl font-semibold text-white focus:outline-none focus:border-b border-corporate-blue w-full placeholder:text-slate-600 disabled:opacity-75"
                     placeholder="Nombre del Proyecto..."
-                    disabled={isBlocked} />
-                  <div className="flex items-center gap-3 mt-1">
-                    <p className="text-sm text-slate-400">Cliente: {client?.name}</p>
+                  />
+                  <div className="flex items-center gap-3 mt-1 text-xs">
+                    <span className="text-slate-400">Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
                     <span className="text-slate-600">•</span>
-                    <p className="text-sm text-slate-500">Fecha: {projectDate}</p>
+                    <span className="text-slate-500">{projectDate}</span>
+                    <span className="text-slate-600">•</span>
+                    <span className={`px-2 py-0.5 rounded font-semibold uppercase text-[10px] tracking-wider ${
+                      projectStage === "aprobada" ? "bg-green-500/10 text-green-400 border border-green-500/20" :
+                      projectStage === "rechazada" ? "bg-red-500/10 text-red-400 border border-red-500/20" :
+                      projectStage === "compra_real" ? "bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20" :
+                      "bg-slate-500/10 text-slate-400 border border-slate-500/20"
+                    }`}>
+                      {STAGE_LABELS[projectStage] || projectStage}
+                    </span>
+                    <span className="text-slate-600">•</span>
+                    <span className="text-slate-400">{totalsForHeader.vehicleCount} vehículos · {formatMoney(totalsForHeader.totalBruto)}</span>
                   </div>
                 </div>
               </div>
+
               <div className="flex items-center gap-2">
-                {/* Status selector */}
-                <div className="relative" ref={statusMenuRef}>
-                  <button onClick={() => setShowStatusMenu(!showStatusMenu)}
-                    className={`h-10 px-4 rounded-xl text-sm font-semibold border flex items-center justify-center gap-2 transition-colors relative z-10 ${PROJECT_STATUSES.find(s => s.key === projectStatus)?.color}`}>
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${PROJECT_STATUSES.find(s => s.key === projectStatus)?.dotClass}`} />
-                    <span className="truncate max-w-[120px]">{PROJECT_STATUSES.find(s => s.key === projectStatus)?.label}</span>
-                    <ChevronDown className="w-4 h-4 shrink-0 opacity-70" />
-                  </button>
-                  {showStatusMenu && (
-                    <>
-                      <div className="absolute right-0 top-full mt-1 w-56 bg-dark-surface border border-dark-border rounded-xl shadow-2xl z-50 py-1.5 animate-in fade-in duration-150">
-                        {PROJECT_STATUSES.map(s => {
-                          const isSelected = projectStatus === s.key;
-                          return (
-                            <button key={s.key} onClick={() => { setProjectStatus(s.key); setShowStatusMenu(false); }}
-                              className={`w-full text-left px-4 py-2.5 text-xs font-semibold transition-all flex items-center justify-between border-l-3 border-transparent hover:border-corporate-orange hover:bg-corporate-blue/10 hover:text-white text-slate-300 ${
-                                isSelected ? 'bg-corporate-blue/15 text-white border-l-corporate-orange' : ''
-                              }`}>
-                              <div className="flex items-center gap-2.5">
-                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${s.dotClass} ${isSelected ? 'shadow-[0_0_8px_rgba(0,102,255,0.6)]' : ''}`} />
-                                <span>{s.label}</span>
-                              </div>
-                              {isSelected && (
-                                <div className="w-1.5 h-1.5 rounded-full bg-corporate-orange shadow-[0_0_8px_rgba(255,92,0,0.8)]" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-                </div>
                 <button onClick={() => setShowEmailPreview(true)}
-                  className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5 text-xs sm:text-sm border border-corporate-orange/20 shrink-0 cursor-pointer">
-                  <Send className="w-4 h-4" /> Enviar
+                  className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold text-sm border border-corporate-orange/20 inline-flex items-center gap-1.5">
+                  <Send className="w-4 h-4" /> Enviar al cliente
                 </button>
-                <button onClick={handleSaveProject}
-                  className="h-10 px-3 bg-green-500/10 hover:bg-green-500/20 text-green-400 rounded-xl font-semibold transition-colors flex items-center justify-center gap-1.5 text-xs sm:text-sm border border-green-500/20 shrink-0 cursor-pointer">
-                  <Save className="w-4 h-4" /> Guardar
-                </button>
-                <button onClick={handleGeneratePDF}
-                  className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark !text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-1.5 text-xs sm:text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] shrink-0 cursor-pointer">
-                  <FileText className="w-4 h-4" />
-                  PDF
+                <button onClick={() => setIsPDFModalOpen(true)}
+                  className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
+                  <FileText className="w-4 h-4" /> PDF
                 </button>
                 <button
                   onClick={onClose}
-                  className="relative h-10 w-10 flex items-center justify-center rounded-xl transition-all duration-300 group shadow-md shrink-0 cursor-pointer"
-                  style={{ color: 'var(--muted-text)', background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+                  className="h-10 w-10 flex items-center justify-center rounded-xl"
+                  style={{ color: "var(--muted-text)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--heading-text)';
-                    e.currentTarget.style.background = 'var(--table-row-hover)';
-                    e.currentTarget.style.borderColor = 'rgba(255,92,0,0.4)';
+                    e.currentTarget.style.color = "var(--heading-text)";
+                    e.currentTarget.style.background = "var(--table-row-hover)";
+                    e.currentTarget.style.borderColor = "rgba(255,92,0,0.4)";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--muted-text)';
-                    e.currentTarget.style.background = 'var(--card-bg)';
-                    e.currentTarget.style.borderColor = 'var(--card-border)';
+                    e.currentTarget.style.color = "var(--muted-text)";
+                    e.currentTarget.style.background = "var(--card-bg)";
+                    e.currentTarget.style.borderColor = "var(--card-border)";
                   }}
-                  title="Cerrar Editor"
                 >
-                  <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
-            {saveMessage && (
-              <div className="text-xs text-green-400 font-medium bg-green-500/10 px-3 py-1.5 rounded-lg border border-green-500/20 self-end animate-in fade-in duration-200">{saveMessage}</div>
+
+            {toast && (
+              <div className={`text-xs font-medium px-3 py-1.5 rounded-lg self-end animate-in fade-in duration-200 ${
+                toast.kind === "ok"
+                  ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                  : "bg-red-500/10 text-red-400 border border-red-500/20"
+              }`}>
+                {toast.msg}
+              </div>
             )}
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-8">
-            {isBlocked && (
-              <div className="mb-6 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-start gap-3">
-                <div className="w-8 h-8 bg-amber-500/15 rounded-lg flex items-center justify-center border border-amber-500/20 shrink-0">
-                  <span className="text-amber-500 font-bold text-lg">⚠️</span>
+          {/* Body: 2 columnas */}
+          <div className="flex-1 overflow-hidden p-5 gap-5 flex">
+            <QuoteColumn
+              quote={preliminar}
+              isFinal={false}
+              isLocked={!!preliminar?.lockedAt || projectClosed}
+              canEditStructure={!preliminar?.lockedAt && !projectClosed}
+              onChange={(vehicles) => setPreliminar((p) => p ? { ...p, vehicles } : p)}
+              onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
+              onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
+              onSave={() => preliminar && saveQuote(preliminar, "PRELIMINAR")}
+              saving={savingPrel}
+              placeholder={
+                <div className="text-center text-slate-500 text-sm p-8">
+                  <FileText className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                  El proyecto aún no tiene cotización preliminar. Guarda primero el proyecto.
                 </div>
-                <div className="text-sm text-amber-400">
-                  <p className="font-semibold text-white">Cotización Bloqueada</p>
-                  <p className="mt-1 leading-relaxed">
-                    Esta cotización está bloqueada por haberse generado una compra real a partir de ella. Solo puede modificar su estado. Si requiere realizar modificaciones adicionales, marque esta cotización como <strong>Rechazada</strong> y cree una nueva.
-                  </p>
-                </div>
+              }
+            />
+
+            {/* Botón generar FINAL en el medio (solo cuando aplica) */}
+            {preliminar && !final && !projectClosed && (
+              <div className="flex flex-col items-center justify-center w-12 shrink-0">
+                <button
+                  onClick={() => setGenerateModalOpen(true)}
+                  disabled={!!preliminar.lockedAt || preliminar.vehicles.length === 0}
+                  className="w-12 h-12 rounded-full bg-corporate-orange hover:bg-corporate-orange/90 text-white flex items-center justify-center shadow-[0_0_20px_rgba(255,92,0,0.4)] transition-all disabled:opacity-30 disabled:cursor-not-allowed group"
+                  title="Marcar compra real → generar cotización FINAL"
+                >
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+                <p className="text-[9px] text-center text-slate-500 mt-2 font-bold uppercase tracking-wider leading-tight">Marcar<br/>compra<br/>real</p>
               </div>
             )}
 
-            {/* ── VEHÍCULOS ── */}
-            <div className="mb-8">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <Car className="w-5 h-5 text-corporate-orange" />
-                  Vehículos del Proyecto
-                </h3>
-              </div>
-
-              {vehicles.length === 0 ? (
-                <div className="border-2 border-dashed border-dark-border rounded-2xl p-8 text-center text-slate-500">
-                  <Car className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm mb-4">Sin vehículos en el proyecto. Haz clic en "Agregar Línea" para incluir vehículos a esta cotización.</p>
-                  {!isBlocked && (
-                    <button onClick={handleAddVehicle}
-                      className="mx-auto px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
-                      <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Línea
-                    </button>
-                  )}
+            <QuoteColumn
+              quote={final}
+              isFinal={true}
+              isLocked={!!final?.lockedAt || projectClosed}
+              canEditStructure={false}
+              onChange={(vehicles) => setFinal((f) => f ? { ...f, vehicles } : f)}
+              onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}
+              onStatusChange={(s) => setFinal((f) => f ? { ...f, status: s } : f)}
+              onSave={() => final && saveQuote(final, "FINAL")}
+              saving={savingFinal}
+              placeholder={
+                <div className="text-center text-slate-500 text-sm p-8">
+                  <Lock className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                  <p className="font-semibold text-slate-400 mb-1">Cotización FINAL no generada</p>
+                  <p className="text-xs leading-relaxed max-w-xs mx-auto">
+                    Cuando el cliente confirme los vehículos que comprará, pulsa el botón naranja en el centro para generar la FINAL heredando solo esos vehículos.
+                  </p>
                 </div>
-              ) : (
-                <div className="space-y-6">
-                  {calculatedVehicles.map((vehicle, index) => (
-                  <div key={vehicle.id} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass relative">
-                    <div className="absolute top-4 right-4 flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-500 bg-slate-900 px-2 py-1 rounded-md">Línea #{index + 1}</span>
-                      {vehicles.length > 1 && !isBlocked && (
-                        <button onClick={() => handleRemoveVehicle(vehicle.id)}
-                          className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Identificación del vehículo — fila única forzada */}
-                    <div className="mt-2 flex flex-row items-end gap-3 w-full overflow-x-auto pb-2">
-                      <div className="w-20 shrink-0">
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cant.</label>
-                        <input type="text" placeholder="1" title="Cantidad" value={vehicle.cantidad || ""} onChange={(e) => updateVehicle(vehicle.id, "cantidad", parseInt(e.target.value.replace(/\D/g, "")) || 1)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
-                      </div>
-                      <div className="flex-1 min-w-[500px]">
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Vehículo (Tipo · Marca · Modelo · Versión)</label>
-                        <input
-                          type="text"
-                          placeholder="Ej: SUV · BMW · X1 · SDRIVE20I Automática 4x2"
-                          className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
-                          disabled={isBlocked}
-                          value={[vehicle.tipoVehiculo, vehicle.marca, vehicle.modelo, vehicle.version].filter(Boolean).join(" ")}
-                          onChange={(e) => setVehicles(vehicles.map((v) => v.id !== vehicle.id ? v : {
-                            ...v,
-                            tipoVehiculo: "",
-                            marca: e.target.value,
-                            modelo: "",
-                            version: "",
-                          }))}
-                        />
-                      </div>
-                      <div className="w-24 shrink-0">
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Año</label>
-                        <input type="text" value={vehicle.anio || ""} onChange={(e) => updateVehicle(vehicle.id, "anio", parseInt(e.target.value.replace(/\D/g, "")) || null)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} placeholder={String(new Date().getFullYear())} disabled={isBlocked} />
-                      </div>
-                      <div className="w-32 shrink-0">
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Color</label>
-                        <input type="text" value={vehicle.color} onChange={(e) => updateVehicle(vehicle.id, "color", e.target.value)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="Blanco" disabled={isBlocked} />
-                      </div>
-                    </div>
-
-                    {/* Precios y descuentos */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-dark-border/50 mt-4">
-                      <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Precio Lista (Neto $)</label>
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
-                          <input type="text" value={formatMonto(vehicle.precioLista)} onChange={(e) => updateVehicle(vehicle.id, "precioLista", parseMonto(e.target.value))} className={`${inputCls} pl-7 disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="10.000.000" disabled={isBlocked} />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Desc. Dealer (%)</label>
-                        <div className="relative">
-                          <input type="text" value={vehicle.descuentoDealerPct || ""} onChange={(e) => updateVehicle(vehicle.id, "descuentoDealerPct", parseFloat(e.target.value.replace(/,/g, ".")) || 0)} className={`${inputCls} pr-8 disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="0" disabled={isBlocked} />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">%</span>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Desc. Marca (%)</label>
-                        <div className="relative">
-                          <input type="text" value={vehicle.descuentoMarcaPct || ""} onChange={(e) => updateVehicle(vehicle.id, "descuentoMarcaPct", parseFloat(e.target.value.replace(/,/g, ".")) || 0)} className={`${inputCls} pr-8 disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="0" disabled={isBlocked} />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">%</span>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Bono Finan. ($)</label>
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
-                          <input type="text" value={formatMonto(conditions.bonoFinanciamiento)} onChange={(e) => setConditions({ ...conditions, bonoFinanciamiento: parseMonto(e.target.value) })} className={`${inputCls} pl-7 disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="0" disabled={isBlocked} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Resultados */}
-                    <div className="flex flex-wrap justify-end items-end gap-6 pt-4 border-t border-dark-border/50 mt-4 bg-dark-surface/30 p-4 rounded-xl">
-                      <div className="text-right">
-                        <p className="text-xs text-slate-400 mb-0.5">Desc. Total ($)</p>
-                        <p className="font-semibold text-corporate-orange">{formatMoney(vehicle.descuentoTotal$)}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-slate-400 mb-0.5">Valor Uni. NETO</p>
-                        <p className="text-lg font-semibold text-white">{formatMoney(vehicle.valorUniNeto)}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-slate-400 mb-0.5">Total Línea BRUTO</p>
-                        <p className="text-xl font-semibold text-corporate-blue">{formatMoney(vehicle.totalLineaBruto)}</p>
-                      </div>
-                      </div>
-                    </div>
-                  ))}
-                  {!isBlocked && (
-                    <div className="flex justify-center pt-2">
-                      <button onClick={handleAddVehicle}
-                        className="px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
-                        <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Línea
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ── ACCESORIOS ── */}
-            <div className="mb-8">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <Wrench className="w-5 h-5 text-corporate-orange" />
-                  Accesorios, Mantenciones y Documentos
-                </h3>
-              </div>
-
-              {accessories.length === 0 ? (
-                <div className="border-2 border-dashed border-dark-border rounded-2xl p-8 text-center text-slate-500">
-                  <Wrench className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm mb-4">Sin ítems adicionales. Haz clic en "Agregar Ítem" para incluir accesorios, mantenciones, documentos u otros cargos.</p>
-                  {!isBlocked && (
-                    <button onClick={handleAddAccessory}
-                      className="mx-auto px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
-                      <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Ítem
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {calculatedAccessories.map((acc, index) => (
-                    <div key={acc.id} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-xl p-4 shadow-glass flex items-end gap-4">
-                      <div className="text-xs font-semibold text-slate-500 shrink-0 self-center">#{index + 1}</div>
-                      <div className="flex-1">
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Descripción</label>
-                        <input type="text" value={acc.descripcion} onChange={(e) => updateAccessory(acc.id, "descripcion", e.target.value)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="Ej: Kit accesorios, Mantención 10.000 km..." disabled={isBlocked} />
-                      </div>
-                      <div className="w-24 shrink-0">
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Cantidad</label>
-                        <input type="number" min="1" value={acc.cantidad} onChange={(e) => updateAccessory(acc.id, "cantidad", parseInt(e.target.value) || 1)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
-                      </div>
-                      <div className="w-44 shrink-0">
-                        <label className="block text-xs font-medium text-slate-400 mb-1.5">Precio Unitario (Bruto $)</label>
-                        <input type="number" value={acc.precioUnitarioBruto || ""} onChange={(e) => updateAccessory(acc.id, "precioUnitarioBruto", parseInt(e.target.value) || 0)} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} placeholder="0" disabled={isBlocked} />
-                      </div>
-                      <div className="w-36 shrink-0 text-right">
-                        <p className="text-xs text-slate-400 mb-0.5">Total Bruto</p>
-                        <p className="font-semibold text-corporate-blue">{formatMoney(acc.totalBruto)}</p>
-                      </div>
-                      {!isBlocked && (
-                        <button onClick={() => handleRemoveAccessory(acc.id)} className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors shrink-0">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  {!isBlocked && (
-                    <div className="flex justify-center pt-2">
-                      <button onClick={handleAddAccessory}
-                        className="px-4 py-2 bg-dark-surface border border-dark-border hover:bg-slate-800 text-white rounded-lg transition-colors inline-flex items-center gap-2 text-sm font-medium">
-                        <Plus className="w-4 h-4 text-corporate-blue" /> Agregar Ítem
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ── CONDICIONES + RESUMEN ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Condiciones Comerciales */}
-              <div className="lg:col-span-2">
-                <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Condiciones Comerciales</h3>
-                <div className="bg-slate-900/50 border border-dark-border rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Fecha Precio Válido (hasta fin de mes)</label>
-                    <input type="text" value={conditions.fechaValidez} readOnly className={`${inputCls} cursor-default opacity-75`} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Plazo de Entrega</label>
-                    <select value={conditions.plazoEntrega} onChange={(e) => setConditions({ ...conditions, plazoEntrega: e.target.value })} className={`${inputCls} appearance-none disabled:opacity-50 disabled:cursor-not-allowed bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.2em_1.2em] bg-[right_0.5rem_center] bg-no-repeat`} disabled={isBlocked}>
-                      {DELIVERY_OPTIONS.map((opt) => <option key={opt} value={opt} className="bg-slate-900 text-white">{opt}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Lugar de Entrega</label>
-                    <input type="text" value={conditions.lugarEntrega} onChange={(e) => setConditions({ ...conditions, lugarEntrega: e.target.value })} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Garantía</label>
-                    <input type="text" value={conditions.garantia} onChange={(e) => setConditions({ ...conditions, garantia: e.target.value })} className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Comentarios Adicionales</label>
-                    <textarea value={conditions.comentario} onChange={(e) => setConditions({ ...conditions, comentario: e.target.value })} className={`${inputCls} resize-none h-20 disabled:opacity-50 disabled:cursor-not-allowed`} disabled={isBlocked} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Totales */}
-              <div>
-                <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Resumen Total</h3>
-                <div className="bg-glass-gradient backdrop-blur-xl border border-corporate-blue/30 rounded-2xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.12)]">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400 font-medium">Total Neto</span>
-                      <span className="text-white font-semibold">{formatMoney(grandTotals.totalNeto)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400 font-medium">IVA (19%)</span>
-                      <span className="text-white font-semibold">{formatMoney(grandTotals.totalImpuesto)}</span>
-                    </div>
-                    <div className="pt-4 border-t border-dark-border flex items-center justify-between">
-                      <span className="text-lg text-white font-semibold">Total Final</span>
-                      <span className="text-2xl font-semibold text-corporate-blue">{formatMoney(grandTotals.totalBruto)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+              }
+            />
           </div>
         </div>
       </div>
 
-      {/* ── Vista oculta para impresión ── */}
-      <PrintableQuote
-        project={{ id: initialData?.id || "PRJ-001", name: projectName }}
-        vehicles={calculatedVehicles}
-        accessories={calculatedAccessories}
-        conditions={conditions}
-        client={client}
-        seller={mockSeller}
-        triggerPrint={triggerPrint}
-        onPrinted={() => {
-          setTriggerPrint(false);
-        }}
+      {/* Modal generar FINAL */}
+      <GenerateFinalModal
+        isOpen={generateModalOpen}
+        preliminar={preliminar}
+        onClose={() => setGenerateModalOpen(false)}
+        onConfirm={handleGenerateFinal}
       />
 
-      {/* ── Email Preview Modal ── */}
+      {/* Vista oculta impresión */}
+      <PrintableQuote
+        project={{ id: initialData?.id || "PRJ-001", name: projectName }}
+        vehicles={previewVehiclesForPdf}
+        accessories={[]}
+        conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
+        client={client}
+        seller={{ name: "Juan Pérez", email: "jperez@pompeyocarrasco.cl", phone: "+56 9 8877 6655" }}
+        triggerPrint={triggerPrint}
+        onPrinted={() => setTriggerPrint(false)}
+      />
+
       <EmailPreview
         isOpen={showEmailPreview}
         onClose={() => setShowEmailPreview(false)}
-        onSave={() => { handleSaveProject(); setShowEmailPreview(false); }}
+        onSave={() => setShowEmailPreview(false)}
         client={client}
-        seller={mockSeller}
+        seller={{ name: "Juan Pérez", email: "jperez@pompeyocarrasco.cl", phone: "+56 9 8877 6655" }}
         project={{ name: projectName }}
-        totalBruto={grandTotals.totalBruto}
-        vehicleCount={calculatedVehicles.reduce((a, v) => a + (v.cantidad || 1), 0)}
+        totalBruto={totalsForHeader.totalBruto}
+        vehicleCount={totalsForHeader.vehicleCount}
       />
 
-      {/* ── PDF Preview Modal (nuevo formato) ── */}
       {isPDFModalOpen && (
         <QuotePDFPreviewModal
           isOpen={isPDFModalOpen}
           quote={{
-            id: initialData?.folio?.startsWith("BORRADOR-") ? "COT-BORRADOR" : (initialData?.folio || "COT-BORRADOR"),
+            id: preliminar?.folio || "COT-BORRADOR",
             client: client?.name || "",
             date: projectDate,
-            amount: formatMoney(grandTotals.totalBruto),
-            vehicles: calculatedVehicles.reduce((a, v) => a + (v.cantidad || 1), 0),
-            status: PROJECT_STATUSES.find(s => s.key === projectStatus)?.label || projectStatus,
-            validity: conditions.fechaValidez,
+            amount: formatMoney(totalsForHeader.totalBruto),
+            vehicles: totalsForHeader.vehicleCount,
+            status: STAGE_LABELS[projectStage] || projectStage,
+            validity: preliminar?.conditions.fechaValidez ?? "",
           }}
-          calculatedVehicles={calculatedVehicles}
-          calculatedAccessories={calculatedAccessories}
-          conditions={conditions}
+          calculatedVehicles={previewVehiclesForPdf}
+          calculatedAccessories={[]}
+          conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
           onClose={() => setIsPDFModalOpen(false)}
-          onSendEmail={() => {
-            setIsPDFModalOpen(false);
-            setShowEmailPreview(true);
-          }}
+          onSendEmail={() => { setIsPDFModalOpen(false); setShowEmailPreview(true); }}
         />
       )}
     </>

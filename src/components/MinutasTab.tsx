@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { FileText, Plus, Send, Clock, Edit, Printer, Trash2, Download, ChevronDown, Check, X, FileDown, Edit2, Eye } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { buildMinutaInlineHtml } from "@/lib/minutaHtml";
+import { projectFolio } from "@/lib/quote-helpers";
 
 export default function MinutasTab({ clientId, contacts = [], clientName = "", onAddChangeLog }: { clientId: string, contacts?: any[], clientName?: string, onAddChangeLog?: (msg: string) => void }) {
   const { user: authUser } = useAuth();
@@ -405,7 +406,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           >
             <option value="">Ninguno / Sin Proyecto</option>
             {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.folio} - {p.name}</option>
+              <option key={p.id} value={p.id}>{projectFolio(p)} - {p.name}</option>
             ))}
           </select>
         </div>

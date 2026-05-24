@@ -1,0 +1,62 @@
+[
+  {
+    "id": "1c0a8f05-d26e-4be8-92aa-6853f5939f8e",
+    "folio": "COT-20260522001",
+    "name": "Proyecto Lab Diagnostik SpA - Mayo 2026",
+    "status": "negociacion",
+    "statusLabel": "En Negociación",
+    "date": "22-05-2026",
+    "dateISO": "2026-05-22T21:15:09.967Z",
+    "vehicleCount": 6,
+    "amount": 139646857,
+    "projectData": "{\"id\":\"1c0a8f05-d26e-4be8-92aa-6853f5939f8e\",\"name\":\"Proyecto Lab Diagnostik SpA - Mayo 2026\",\"status\":\"negociacion\",\"statusLabel\":\"En Negociación\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T21:15:09.967Z\",\"vehicleCount\":6,\"amount\":139646857,\"vehicles\":[{\"id\":\"1779484505990\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Landtrek MCA Action4 Diesel 200hp 4x4 AT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"\",\"precioLista\":31790000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":25,\"descuentoDealer$\":0,\"descuentoMarca$\":7947500,\"descuentoTotal$\":7947500,\"bonoFinanciamiento\":0,\"precioFinalBruto\":28372575,\"valorUniNeto\":23842500,\"totalLineaBruto\":28372575,\"totalLineaNeto\":23842500},{\"id\":\"1779484585588\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Partner MCA L1 Diesel 100hp MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"Blanca\",\"precioLista\":19590000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":10,\"descuentoDealer$\":0,\"descuentoMarca$\":1959000,\"descuentoTotal$\":1959000,\"bonoFinanciamiento\":0,\"precioFinalBruto\":20980890,\"valorUniNeto\":17631000,\"totalLineaBruto\":20980890,\"totalLineaNeto\":17631000},{\"id\":\"1779484631688\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Partner MCA L2 Diesel 100hp MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"Blanca\",\"precioLista\":20390000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":10,\"descuentoDealer$\":0,\"descuentoMarca$\":2039000,\"descuentoTotal$\":2039000,\"bonoFinanciamiento\":0,\"precioFinalBruto\":21837690,\"valorUniNeto\":18351000,\"totalLineaBruto\":21837690,\"totalLineaNeto\":18351000},{\"id\":\"1779484648241\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Berlingo MCA M Diesel 100HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"Blanca\",\"precioLista\":19390000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":12,\"descuentoDealer$\":0,\"descuentoMarca$\":2326800,\"descuentoTotal$\":2326800,\"bonoFinanciamiento\":0,\"precioFinalBruto\":20305208,\"valorUniNeto\":17063200,\"totalLineaBruto\":20305208,\"totalLineaNeto\":17063200},{\"id\":\"1779484681954\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Berlingo MCA XL Diesel 100HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"Blanca\",\"precioLista\":20190000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":12,\"descuentoDealer$\":0,\"descuentoMarca$\":2422800,\"descuentoTotal$\":2422800,\"bonoFinanciamiento\":0,\"precioFinalBruto\":21142968,\"valorUniNeto\":17767200,\"totalLineaBruto\":21142968,\"totalLineaNeto\":17767200},{\"id\":\"1779484719124\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Jumpy MCA XL Diesel 145HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"Blanca\",\"precioLista\":26390000,\"descuentoDealerPct\":0,\"descuentoMarcaPct\":14,\"descuentoDealer$\":0,\"descuentoMarca$\":3694600,\"descuentoTotal$\":3694600,\"bonoFinanciamiento\":0,\"precioFinalBruto\":27007526,\"valorUniNeto\":22695400,\"totalLineaBruto\":27007526,\"totalLineaNeto\":22695400}],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por definir\",\"lugarEntrega\":\"Sucursal Flota Professional\",\"garantia\":\"Por definir\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0},\"isBlocked\":false}",
+    "createdAt": "2026-05-22T21:15:09.967Z",
+    "updatedAt": "2026-05-22T21:25:36.621Z",
+    "clientId": "7b5a094b-c357-4abd-83af-d752513128ff"
+  },
+  {
+    "id": "a12a4ef0-75a9-47df-a366-874211594d4b",
+    "folio": "COT-20260522002",
+    "name": "Proyecto Lugamed S.A - Mayo 2026",
+    "status": "rechazada",
+    "statusLabel": "Rechazada",
+    "date": "22-05-2026",
+    "dateISO": "2026-05-22T21:42:02.135Z",
+    "vehicleCount": 1,
+    "amount": 20933528,
+    "projectData": "{\"id\":\"a12a4ef0-75a9-47df-a366-874211594d4b\",\"name\":\"Proyecto Lugamed S.A - Mayo 2026\",\"status\":\"rechazada\",\"statusLabel\":\"Rechazada\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T21:42:02.135Z\",\"vehicleCount\":1,\"amount\":20933528,\"vehicles\":[{\"id\":\"1779486107677\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Jumpy MCA XL Diesel 145HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"blanco\",\"precioLista\":19990000,\"descuentoDealerPct\":12,\"descuentoMarcaPct\":0,\"descuentoDealer$\":2398800,\"descuentoMarca$\":0,\"descuentoTotal$\":2398800,\"bonoFinanciamiento\":0,\"precioFinalBruto\":20933528,\"valorUniNeto\":17591200,\"totalLineaBruto\":20933528,\"totalLineaNeto\":17591200}],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por totalidad\",\"lugarEntrega\":\"Sucursal Vicuña Mackenna\",\"garantia\":\"3 años o 100.000 km\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0},\"isBlocked\":true}",
+    "createdAt": "2026-05-22T21:42:02.135Z",
+    "updatedAt": "2026-05-22T21:42:57.340Z",
+    "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5"
+  },
+  {
+    "id": "4b2ff3d9-bc45-4a11-bd61-0bd1f9a65a97",
+    "folio": "COT-20260522004",
+    "name": "Compra Real - Proyecto Lugamed S.A - Mayo 2026",
+    "status": "rechazada",
+    "statusLabel": "Rechazada",
+    "date": "22-05-2026",
+    "dateISO": "2026-05-22T21:42:36.777Z",
+    "vehicleCount": 1,
+    "amount": 20933528,
+    "projectData": "{\"id\":\"4b2ff3d9-bc45-4a11-bd61-0bd1f9a65a97\",\"name\":\"Compra Real - Proyecto Lugamed S.A - Mayo 2026\",\"status\":\"rechazada\",\"statusLabel\":\"Rechazada\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T21:42:36.777Z\",\"vehicleCount\":1,\"amount\":20933528,\"vehicles\":[{\"id\":\"1779486107677\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Jumpy MCA XL Diesel 145HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"blanco\",\"precioLista\":19990000,\"descuentoDealerPct\":12,\"descuentoMarcaPct\":0,\"descuentoDealer$\":2398800,\"descuentoMarca$\":0,\"descuentoTotal$\":2398800,\"bonoFinanciamiento\":0,\"precioFinalBruto\":20933528,\"valorUniNeto\":17591200,\"totalLineaBruto\":20933528,\"totalLineaNeto\":17591200}],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por totalidad\",\"lugarEntrega\":\"Sucursal Vicuña Mackenna\",\"garantia\":\"3 años o 100.000 km\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0},\"isBlocked\":true}",
+    "createdAt": "2026-05-22T21:42:36.777Z",
+    "updatedAt": "2026-05-22T21:45:12.501Z",
+    "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5"
+  },
+  {
+    "id": "3a7c591d-d46b-435a-a922-f0702cd78d55",
+    "folio": "COT-20260522003",
+    "name": "Compra Real - Compra Real - Proyecto Lugamed S.A - Mayo 2026",
+    "status": "aprobada",
+    "statusLabel": "Aprobada",
+    "date": "22-05-2026",
+    "dateISO": "2026-05-22T21:43:19.794Z",
+    "vehicleCount": 1,
+    "amount": 20933528,
+    "projectData": "{\"id\":\"3a7c591d-d46b-435a-a922-f0702cd78d55\",\"name\":\"Compra Real - Compra Real - Proyecto Lugamed S.A - Mayo 2026\",\"status\":\"aprobada\",\"statusLabel\":\"Aprobada\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T21:43:19.794Z\",\"vehicleCount\":1,\"amount\":20933528,\"vehicles\":[{\"id\":\"1779486107677\",\"cantidad\":1,\"tipoVehiculo\":\"\",\"marca\":\"Jumpy MCA XL Diesel 145HP MT\",\"modelo\":\"\",\"version\":\"\",\"transmision\":null,\"traccion\":null,\"anio\":2026,\"color\":\"blanco\",\"precioLista\":19990000,\"descuentoDealerPct\":12,\"descuentoMarcaPct\":0,\"descuentoDealer$\":2398800,\"descuentoMarca$\":0,\"descuentoTotal$\":2398800,\"bonoFinanciamiento\":0,\"precioFinalBruto\":20933528,\"valorUniNeto\":17591200,\"totalLineaBruto\":20933528,\"totalLineaNeto\":17591200}],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por totalidad\",\"lugarEntrega\":\"Sucursal Vicuña Mackenna\",\"garantia\":\"3 años o 100.000 km\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0},\"isBlocked\":false}",
+    "createdAt": "2026-05-22T21:43:19.794Z",
+    "updatedAt": "2026-05-22T21:43:38.578Z",
+    "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5"
+  }
+]

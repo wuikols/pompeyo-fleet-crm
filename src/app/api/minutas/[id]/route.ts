@@ -8,7 +8,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       where: { id },
       include: {
         quoteProject: {
-          select: { name: true, folio: true }
+          select: {
+            name: true,
+            stage: true,
+            quotes: { select: { id: true, folio: true, kind: true, status: true } },
+          },
         }
       }
     });

@@ -146,8 +146,12 @@ model ScheduleItem {
   description   String
   location      String?
   createdBy     String?  // Nombre del usuario que creó la tarea
+  createdById   String?  // ID del usuario creador (para resolver scope por rol sin matchear por nombre)
+  createdByRole String?  // "Administrador" | "Jefatura" | "Vendedor" — para etiqueta "Asignada por jefatura"
   assigneeId    String?  // Ejecutivo responsable (puede diferir del creador cuando jefatura asigna)
   assignedRole  String?  // Cargo objetivo si la asignación es genérica por rol/cargo
+  status        String   @default("pendiente") // "pendiente" | "completada" | "cancelada"
+  completedAt   DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   clientId      String
@@ -155,6 +159,7 @@ model ScheduleItem {
 
   @@index([clientId, date])
   @@index([assigneeId, date])
+  @@index([assigneeId, status])
 }
 
 model Contact {
@@ -267,29 +272,89 @@ model DeletionRequest {
   @@index([requestedById])
 }
 
-// ─── NUEVO: Proyecto de Cotización ───
+// ─── Proyecto de Cotización (contenedor) ───
+// Un proyecto = una negociación con el cliente.
+// Contiene 1 cotización PRELIMINAR (siempre) + opcionalmente 1 FINAL (al marcar compra real).
 model QuoteProject {
   id              String    @id @default(uuid())
-  folio           String    @unique              // "COT-001"
-  name            String                         // Nombre del proyecto
-  status          String    @default("borrador") // borrador|enviada|negociacion|aprobada|rechazada|pendiente
-  statusLabel     String?                        // Etiqueta legible
-  date            String                         // Fecha display
+  name            String                                 // Nombre del proyecto (ej "Renovación flota Q2")
+  stage           String    @default("preliminar")       // preliminar | compra_real | aprobada | rechazada | vencida
+  date            String                                 // Fecha display (creación)
   dateISO         DateTime  @default(now())
-  vehicleCount    Int       @default(0)
-  amount          Float     @default(0)          // Monto total neto
-  projectData     String    @default("{}")       // JSON (vehículos, accesorios, condiciones)
+  closedAt        DateTime?                              // Cuando se cierra por aprobación/rechazo
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   clientId        String
-  client          Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client          Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  quotes          Quote[]
   minutas         Minuta[]
   purchaseOrder   PurchaseOrder?
   salesNote       SalesNote?
 
   @@index([clientId])
+  @@index([stage])
+}
+
+// ─── Cotización (preliminar o final) ───
+model Quote {
+  id              String    @id @default(uuid())
+  folio           String    @unique                     // "COT-2026-0142" o "COT-2026-0142-F"
+  kind            String                                // "PRELIMINAR" | "FINAL"
+  status          String    @default("borrador")        // borrador | enviada | aprobada | rechazada | vencida
+  amount          Float     @default(0)                 // Monto total neto
+  vehicleCount    Int       @default(0)                 // Suma de cantidades
+  notes           String?                               // Observaciones / condiciones
+  conditionsJson  String    @default("{}")              // JSON con accesorios, descuentos, plazos
+  sentAt          DateTime?                             // Cuándo se envió al cliente
+  decidedAt       DateTime?                             // Aprobación/rechazo
+  validUntil      DateTime?                             // Vencimiento
+  lockedAt        DateTime?                             // Bloqueada para edición (preliminar tras generar final)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  projectId       String
+  project         QuoteProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  vehicles        QuoteVehicle[]
+
+  @@unique([projectId, kind])                           // Máx. 1 preliminar y 1 final por proyecto
+  @@index([projectId])
   @@index([status])
+}
+
+// ─── Vehículo de cotización ───
+model QuoteVehicle {
+  id                String  @id @default(uuid())
+  quoteId           String
+  quote             Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  // Datos descriptivos (snapshot — no FK al catálogo para preservar histórico)
+  vehicleSiiId      String? // ID opcional del catálogo SII al momento de la selección
+  tipo              String?
+  marca             String
+  modelo            String
+  version           String?
+  anio              Int?
+  transmision       String?
+  traccion          String?
+  // Comerciales
+  cantidad          Int     @default(1)
+  precioUnitarioNet Float   @default(0)                 // Neto unitario CLP
+  descuentoPct      Float   @default(0)
+  observaciones     String?
+  // Trazabilidad preliminar → final
+  sourceVehicleId   String? // ID del QuoteVehicle de la preliminar del que se heredó (solo en la final)
+  orden             Int     @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([quoteId])
+  @@index([sourceVehicleId])
+}
+
+// ─── Contador correlativo anual de folios ───
+model QuoteCounter {
+  year       Int @id
+  lastNumber Int @default(0)
 }
 
 // ─── NUEVO: Minuta (múltiples por proyecto) ───

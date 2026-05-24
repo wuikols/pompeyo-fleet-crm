@@ -72,24 +72,34 @@ export async function GET() {
     const clientsWithQuotes = await prisma.client.findMany({
       where: { quoteProjects: { some: {} } },
       include: {
-        quoteProjects: { select: { status: true, amount: true } },
+        quoteProjects: {
+          select: {
+            stage: true,
+            quotes: { select: { status: true, amount: true, kind: true } },
+          },
+        },
         opportunities: { where: { stage: { not: "FRACASADO" } }, select: { id: true, stage: true, amount: true } },
       },
     });
 
     for (const c of clientsWithQuotes) {
       if (c.opportunities.length === 0) continue;
-      const statuses = c.quoteProjects.map((q) => q.status);
-      const totalAmount = c.quoteProjects.reduce((sum, q) => sum + (q.amount || 0), 0);
+      const projectStages = c.quoteProjects.map((q) => q.stage);
+      // Monto total = suma del monto vivo (final si existe, si no preliminar) de cada proyecto
+      const totalAmount = c.quoteProjects.reduce((sum, q) => {
+        const final = q.quotes.find((x) => x.kind === "FINAL");
+        const preliminar = q.quotes.find((x) => x.kind === "PRELIMINAR");
+        return sum + (final?.amount ?? preliminar?.amount ?? 0);
+      }, 0);
       let nextStage: string | null = null;
       let nextProb = 0;
-      if (statuses.includes("aprobada")) {
+      if (projectStages.includes("aprobada")) {
         nextStage = "ORDEN_COMPRA";
         nextProb = 100;
-      } else if (statuses.includes("negociacion")) {
+      } else if (projectStages.includes("compra_real")) {
         nextStage = "NEGOCIACION";
         nextProb = 80;
-      } else if (statuses.some((s) => ["borrador", "enviada", "pendiente"].includes(s))) {
+      } else if (projectStages.includes("preliminar")) {
         nextStage = "COTIZACION_ENVIADA";
         nextProb = 60;
       }

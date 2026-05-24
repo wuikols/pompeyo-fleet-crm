@@ -6,14 +6,54 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
-    if (!clientId) {
-      return NextResponse.json({ error: "clientId requerido" }, { status: 400 });
+    const assigneeId = searchParams.get("assigneeId");
+    const status = searchParams.get("status");
+    const from = searchParams.get("from"); // YYYY-MM-DD
+    const to = searchParams.get("to");
+    // Scope por rol: si el viewer es Vendedor, fuerza assigneeId = viewerId
+    const viewerId = searchParams.get("viewerId");
+    const viewerRole = searchParams.get("viewerRole");
+
+    const where: any = {};
+    if (clientId) where.clientId = clientId;
+    if (status) where.status = status;
+    if (from || to) {
+      where.date = {};
+      if (from) where.date.gte = from;
+      if (to) where.date.lte = to;
     }
+
+    // Scope: Vendedor solo ve lo suyo. Admin/Jefatura ven todo (o filtrado por assigneeId).
+    if (viewerRole === "Vendedor" && viewerId) {
+      where.assigneeId = viewerId;
+    } else if (assigneeId) {
+      where.assigneeId = assigneeId;
+    }
+
     const items = await prisma.scheduleItem.findMany({
-      where: { clientId },
+      where,
+      include: {
+        client: { select: { id: true, name: true, rut: true } },
+      },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     });
-    return NextResponse.json(items);
+
+    // Enriquecer con nombre del asignado para evitar otro round-trip en UI
+    const assigneeIds = Array.from(new Set(items.map((i) => i.assigneeId).filter(Boolean) as string[]));
+    const assignees =
+      assigneeIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: assigneeIds } },
+            select: { id: true, name: true, email: true, role: true },
+          })
+        : [];
+    const byId = new Map(assignees.map((u) => [u.id, u]));
+    const enriched = items.map((i) => ({
+      ...i,
+      assignee: i.assigneeId ? byId.get(i.assigneeId) ?? null : null,
+    }));
+
+    return NextResponse.json(enriched);
   } catch (error: any) {
     console.error("Error GET schedule:", error);
     return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
@@ -23,7 +63,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { clientId, type, date, time, description, location, createdBy, assigneeId, assignedRole } = body;
+    const {
+      clientId, type, date, time, description, location,
+      createdBy, createdById, createdByRole,
+      assigneeId, assignedRole,
+    } = body;
     if (!clientId || !type || !date) {
       return NextResponse.json({ error: "clientId, type y date son requeridos" }, { status: 400 });
     }
@@ -36,8 +80,11 @@ export async function POST(request: Request) {
         description: String(description || ""),
         location: location ? String(location) : null,
         createdBy: createdBy ? String(createdBy) : null,
+        createdById: createdById ? String(createdById) : null,
+        createdByRole: createdByRole ? String(createdByRole) : null,
         assigneeId: assigneeId ? String(assigneeId) : null,
         assignedRole: assignedRole ? String(assignedRole) : null,
+        status: "pendiente",
       },
     });
     // Notificar

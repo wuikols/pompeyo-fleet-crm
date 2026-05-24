@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { ReceiptText, CheckCircle, Save } from "lucide-react";
+import { activeFolio } from "@/lib/quote-helpers";
 
 export default function NotaVentaTab({ clientId, onCompleted }: { clientId: string; onCompleted?: () => void }) {
   const [notes, setNotes] = useState<any[]>([]);
@@ -102,7 +103,7 @@ export default function NotaVentaTab({ clientId, onCompleted }: { clientId: stri
                   </span>
                 </div>
                 <p className="text-sm text-slate-400 font-medium mt-1">
-                  Origen: OC <span className="text-corporate-blueLight">{note.purchaseOrder?.folio}</span> / Proyecto <span className="text-corporate-blueLight">{note.quoteProject?.folio}</span>
+                  Origen: OC <span className="text-corporate-blueLight">{note.purchaseOrder?.folio}</span> / Proyecto <span className="text-corporate-blueLight">{activeFolio(note.quoteProject)}</span>
                 </p>
               </div>
               <div className="text-right text-xs text-slate-500 font-medium">

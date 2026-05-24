@@ -1,0 +1,242 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { createNotification, notifyManagement } from "@/lib/notifications";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const quote = await prisma.quote.findUnique({
+    where: { id },
+    include: {
+      vehicles: { orderBy: { orden: "asc" } },
+      project: { include: { client: { select: { id: true, name: true } } } },
+    },
+  });
+  if (!quote) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json(quote);
+}
+
+/**
+ * PATCH /api/quotes/[id]
+ * Body: { status?, notes?, conditionsJson?, validUntil?, vehicles? }
+ *
+ * Reglas críticas:
+ *  - PRELIMINAR bloqueada (lockedAt != null) → solo se permite cambiar `status`
+ *    (para marcar aprobada/rechazada/vencida en el ciclo final).
+ *  - FINAL NO permite añadir/quitar filas ni cambiar marca/modelo/version/anio.
+ *    Solo cantidad/precioUnitarioNet/descuentoPct/observaciones.
+ *  - Si vehicles llega en PRELIMINAR no bloqueada → reemplazo full (replace all).
+ *  - Si status pasa a "aprobada" en FINAL → cierra proyecto (stage=aprobada, closedAt)
+ *    y auto-crea PurchaseOrder.
+ *  - Si status pasa a "rechazada" en FINAL → stage=rechazada, closedAt.
+ */
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  try {
+    const body = await request.json();
+    const current = await prisma.quote.findUnique({
+      where: { id },
+      include: { vehicles: true, project: { include: { purchaseOrder: true, client: true } } },
+    });
+    if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    const isFinal = current.kind === "FINAL";
+    const isLocked = !!current.lockedAt;
+
+    // Validación: bloqueada solo permite cambio de status
+    if (isLocked) {
+      const allowedKeys = new Set(["status"]);
+      const passed = Object.keys(body).filter((k) => !allowedKeys.has(k));
+      if (passed.length > 0) {
+        return NextResponse.json(
+          { error: `Cotización bloqueada — campos no permitidos: ${passed.join(", ")}` },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Update de vehículos (solo si vienen)
+    if (Array.isArray(body.vehicles)) {
+      if (isLocked) {
+        return NextResponse.json({ error: "Cotización bloqueada" }, { status: 403 });
+      }
+
+      if (isFinal) {
+        // FINAL: solo edita filas existentes (match por id). No añade ni elimina ni cambia estructura.
+        const byId = new Map(current.vehicles.map((v) => [v.id, v]));
+        for (const vIn of body.vehicles) {
+          if (!vIn.id || !byId.has(vIn.id)) {
+            return NextResponse.json(
+              { error: "FINAL no permite añadir vehículos. Hazlo en la preliminar." },
+              { status: 403 }
+            );
+          }
+          const orig = byId.get(vIn.id)!;
+          for (const f of ["marca", "modelo", "version", "anio", "tipo", "transmision", "traccion"] as const) {
+            if (vIn[f] !== undefined && vIn[f] !== (orig as any)[f]) {
+              return NextResponse.json(
+                { error: `FINAL no permite cambiar ${f}. Hazlo en la preliminar.` },
+                { status: 403 }
+              );
+            }
+          }
+        }
+        // IDs presentes en current pero ausentes en body → no se permite eliminar
+        const incomingIds = new Set(body.vehicles.map((v: any) => v.id));
+        const missing = current.vehicles.filter((v) => !incomingIds.has(v.id));
+        if (missing.length > 0) {
+          return NextResponse.json(
+            { error: "FINAL no permite eliminar vehículos. Hazlo en la preliminar." },
+            { status: 403 }
+          );
+        }
+        await prisma.$transaction(
+          body.vehicles.map((v: any) =>
+            prisma.quoteVehicle.update({
+              where: { id: v.id },
+              data: {
+                cantidad: v.cantidad,
+                precioUnitarioNet: v.precioUnitarioNet,
+                descuentoPct: v.descuentoPct ?? 0,
+                observaciones: v.observaciones ?? null,
+              },
+            })
+          )
+        );
+      } else {
+        // PRELIMINAR: replace all
+        await prisma.$transaction([
+          prisma.quoteVehicle.deleteMany({ where: { quoteId: id } }),
+          prisma.quoteVehicle.createMany({
+            data: body.vehicles.map((v: any, idx: number) => ({
+              quoteId: id,
+              vehicleSiiId: v.vehicleSiiId ?? v.id ?? null,
+              tipo: v.tipo ?? null,
+              marca: v.marca ?? "",
+              modelo: v.modelo ?? "",
+              version: v.version ?? null,
+              anio: v.anio ?? null,
+              transmision: v.transmision ?? null,
+              traccion: v.traccion ?? null,
+              cantidad: v.cantidad ?? 1,
+              precioUnitarioNet: v.precioUnitarioNet ?? 0,
+              descuentoPct: v.descuentoPct ?? 0,
+              observaciones: v.observaciones ?? null,
+              orden: idx,
+            })),
+          }),
+        ]);
+      }
+    }
+
+    // Recalcular totales si tocamos vehículos o vienen explícitos
+    let amountUpd: number | undefined;
+    let countUpd: number | undefined;
+    if (Array.isArray(body.vehicles) || body.recalc) {
+      const vs = await prisma.quoteVehicle.findMany({ where: { quoteId: id } });
+      countUpd = vs.reduce((a, v) => a + (v.cantidad || 0), 0);
+      amountUpd = vs.reduce(
+        (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0) * (1 - (v.descuentoPct || 0) / 100),
+        0
+      );
+    }
+
+    const quoteData: any = {};
+    if (body.status !== undefined) {
+      quoteData.status = body.status;
+      if (body.status === "enviada" && !current.sentAt) quoteData.sentAt = new Date();
+      if (["aprobada", "rechazada"].includes(body.status)) quoteData.decidedAt = new Date();
+    }
+    if (body.notes !== undefined) quoteData.notes = body.notes;
+    if (body.conditionsJson !== undefined) quoteData.conditionsJson = body.conditionsJson;
+    if (body.validUntil !== undefined) quoteData.validUntil = body.validUntil ? new Date(body.validUntil) : null;
+    if (amountUpd !== undefined) quoteData.amount = amountUpd;
+    if (countUpd !== undefined) quoteData.vehicleCount = countUpd;
+
+    const updated = await prisma.quote.update({ where: { id }, data: quoteData });
+
+    // ─── Side effects sobre el proyecto cuando se decide la FINAL ───
+    if (isFinal && body.status === "aprobada" && current.status !== "aprobada") {
+      await prisma.quoteProject.update({
+        where: { id: current.projectId },
+        data: { stage: "aprobada", closedAt: new Date() },
+      });
+      // Bloquear ambas cotizaciones (preliminar y final) tras aprobación
+      await prisma.quote.updateMany({
+        where: { projectId: current.projectId, lockedAt: null },
+        data: { lockedAt: new Date() },
+      });
+      // Auto-crear OC
+      if (!current.project.purchaseOrder) {
+        const ocCount = await prisma.purchaseOrder.count();
+        const folioOC = `OC-${String(ocCount + 1).padStart(3, "0")}`;
+        const oc = await prisma.purchaseOrder.create({
+          data: {
+            folio: folioOC,
+            quoteProjectId: current.projectId,
+            clientId: current.project.clientId,
+            status: "pendiente",
+          },
+        });
+        const cli = current.project.client;
+        const link = `/clientes/${current.project.clientId}`;
+        const desc = `Se generó la Orden de Compra ${folioOC} a partir de la cotización ${current.folio}.`;
+        try {
+          if (cli?.creatorId) {
+            await createNotification({
+              userId: cli.creatorId,
+              type: "orden_compra",
+              title: `Orden de Compra: ${cli.name}`,
+              description: desc,
+              link,
+              entityType: "purchaseOrder",
+              entityId: oc.id,
+            });
+          }
+          await notifyManagement({
+            type: "orden_compra",
+            title: `Orden de Compra generada — ${cli?.name || "Cliente"}`,
+            description: desc,
+            link,
+            entityType: "purchaseOrder",
+            entityId: oc.id,
+          });
+        } catch (e) { console.error("Notif OC error:", e); }
+      }
+    }
+
+    if (isFinal && body.status === "rechazada" && current.status !== "rechazada") {
+      await prisma.quoteProject.update({
+        where: { id: current.projectId },
+        data: { stage: "rechazada", closedAt: new Date() },
+      });
+    }
+
+    return NextResponse.json(updated);
+  } catch (error) {
+    console.error("Error updating quote:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const q = await prisma.quote.findUnique({ where: { id } });
+  if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (q.kind === "PRELIMINAR") {
+    return NextResponse.json(
+      { error: "No se puede eliminar la cotización preliminar (elimina el proyecto en su lugar)" },
+      { status: 403 }
+    );
+  }
+  await prisma.quote.delete({ where: { id } });
+  // Reabrir el proyecto a etapa preliminar y desbloquear la preliminar
+  await prisma.quoteProject.update({
+    where: { id: q.projectId },
+    data: { stage: "preliminar", closedAt: null },
+  });
+  await prisma.quote.updateMany({
+    where: { projectId: q.projectId, kind: "PRELIMINAR" },
+    data: { lockedAt: null },
+  });
+  return NextResponse.json({ success: true });
+}

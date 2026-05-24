@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { FileText, Upload, AlertCircle, CheckCircle, Download, FilePlus } from "lucide-react";
+import { activeFolio } from "@/lib/quote-helpers";
 
 export default function OrdenCompraTab({ clientId }: { clientId: string }) {
   const [orders, setOrders] = useState<any[]>([]);
@@ -104,7 +105,7 @@ export default function OrdenCompraTab({ clientId }: { clientId: string }) {
                   </span>
                 </h3>
                 <p className="text-sm text-slate-400 mt-1 font-medium">
-                  Origen: <span className="text-corporate-blueLight">{order.quoteProject?.folio}</span> - {order.quoteProject?.name}
+                  Origen: <span className="text-corporate-blueLight">{activeFolio(order.quoteProject)}</span> - {order.quoteProject?.name}
                 </p>
               </div>
               <div className="text-right text-xs text-slate-500 font-medium">

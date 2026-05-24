@@ -1,382 +1,527 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useState, useEffect, useMemo } from "react";
 import {
-  Calendar as CalendarIcon, Clock, Users, Building2, MapPin, Video, PhoneCall,
-  Mail, FileText, MessageSquare, Info,
+  Calendar, Plus, Filter, CheckCircle, Clock, XCircle, Loader2,
+  Search, User as UserIcon, Building2, X, Tag, AlertTriangle,
 } from "lucide-react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 
-const MONTHS = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
-const DAYS_SHORT = ["Lu","Ma","Mi","Ju","Vi","Sa","Do"];
+/* ─────────────────────────────────────────────────────────────────────────
+ * /agenda — Módulo Agenda y Tareas
+ *
+ * Visibilidad por rol (forzada en backend):
+ *   - Administrador / Jefatura: ven TODAS las tareas; pueden filtrar por
+ *     ejecutivo y crear nuevas tareas asignadas a cualquier vendedor + cliente
+ *   - Vendedor: solo ve tareas donde es assigneeId
+ * ───────────────────────────────────────────────────────────────────────── */
 
-// Configuración por tipo exacto — se usa para renderizar el badge de cada evento
-// individual con el icono/color correcto. NO se usa para el filtro de UI.
-const typeConfig: Record<string, { icon: React.ElementType; color: string; bg: string }> = {
-  "Reunión":               { icon: Users,         color: "text-corporate-orange", bg: "bg-corporate-orange/10 border-corporate-orange/20" },
-  "Reunión en Piso":       { icon: Building2,     color: "text-corporate-blueLight", bg: "bg-corporate-blue/10 border-corporate-blue/20" },
-  "Reunión en Terreno":    { icon: MapPin,        color: "text-corporate-orange", bg: "bg-corporate-orange/10 border-corporate-orange/20" },
-  "Cita en Piso":          { icon: Video,         color: "text-corporate-blue",   bg: "bg-corporate-blue/10 border-corporate-blue/20" },
-  "Visita Técnica":        { icon: MapPin,        color: "text-corporate-orange", bg: "bg-corporate-orange/10 border-corporate-orange/20" },
-  "Llamada":               { icon: PhoneCall,     color: "text-purple-400",       bg: "bg-purple-500/10 border-purple-500/20" },
-  "Llamada Programada":    { icon: PhoneCall,     color: "text-purple-400",       bg: "bg-purple-500/10 border-purple-500/20" },
-  "WhatsApp":              { icon: MessageSquare, color: "text-green-400",        bg: "bg-green-500/10 border-green-500/20" },
-  "Correo":                { icon: Mail,          color: "text-amber-400",        bg: "bg-amber-500/10 border-amber-500/20" },
-  "Entrega de Vehículo":   { icon: Building2,     color: "text-corporate-blue",   bg: "bg-corporate-blue/10 border-corporate-blue/20" },
-  "Firma de Contrato":     { icon: FileText,      color: "text-corporate-blueLight", bg: "bg-corporate-blue/10 border-corporate-blue/20" },
-  "Seguimiento Cotización":{ icon: FileText,      color: "text-amber-400",        bg: "bg-amber-500/10 border-amber-500/20" },
-  "Nota":                  { icon: FileText,      color: "text-slate-400",        bg: "bg-slate-700/40 border-slate-600/30" },
+const TASK_TYPES = [
+  "Llamada",
+  "Reunión en piso",
+  "Reunión virtual",
+  "Visita a terreno",
+  "Envío de cotización",
+  "Seguimiento de OC",
+  "Entrega de Vehículo",
+  "Firma de Contrato",
+  "Otro",
+];
+
+const STATUS_META: Record<string, { label: string; color: string; icon: any }> = {
+  pendiente:  { label: "Pendiente",  color: "bg-amber-500/10 text-amber-400 border-amber-500/20", icon: Clock },
+  completada: { label: "Completada", color: "bg-green-500/10 text-green-400 border-green-500/20", icon: CheckCircle },
+  cancelada:  { label: "Cancelada",  color: "bg-slate-500/10 text-slate-400 border-slate-500/20", icon: XCircle },
 };
 
-// Categorías visuales para el panel de filtros — agrupa tipos similares para que
-// el sidebar no muestre 13 chips. Cada categoría tiene SU propio icono y estilo
-// (no se reutiliza el de los tipos individuales).
-type CategoryDef = {
-  label: string;
-  icon: React.ElementType;
-  color: string;
-  bg: string;
-  types: string[];
-};
-
-const categoryConfig: Record<string, CategoryDef> = {
-  reuniones: {
-    label: "Reuniones",
-    icon: Users,
-    color: "text-corporate-orange",
-    bg: "bg-corporate-orange/10 border-corporate-orange/20",
-    types: ["Reunión", "Reunión en Piso", "Reunión en Terreno", "Cita en Piso", "Visita Técnica"],
-  },
-  llamadas: {
-    label: "Llamadas",
-    icon: PhoneCall,
-    color: "text-purple-400",
-    bg: "bg-purple-500/10 border-purple-500/20",
-    types: ["Llamada", "Llamada Programada"],
-  },
-  logistica: {
-    label: "Entregas y Contratos",
-    icon: Building2,
-    color: "text-corporate-blue",
-    bg: "bg-corporate-blue/10 border-corporate-blue/20",
-    types: ["Entrega de Vehículo", "Firma de Contrato"],
-  },
-  comunicacion: {
-    label: "Comunicación",
-    icon: MessageSquare,
-    color: "text-green-400",
-    bg: "bg-green-500/10 border-green-500/20",
-    types: ["WhatsApp", "Correo"],
-  },
-  otros: {
-    label: "Notas y Seguimiento",
-    icon: FileText,
-    color: "text-slate-400",
-    bg: "bg-slate-700/40 border-slate-600/30",
-    types: ["Nota", "Seguimiento Cotización"],
-  },
-};
-
-// Inverso: type → categoryKey, para mapear un evento a su categoría al filtrar.
-const typeToCategory: Record<string, string> = Object.entries(categoryConfig).reduce(
-  (acc, [key, cat]) => {
-    cat.types.forEach((t) => { acc[t] = key; });
-    return acc;
-  },
-  {} as Record<string, string>
-);
-
-function getDaysInMonth(year: number, month: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-
-function getFirstDayOfMonth(year: number, month: number) {
-  const day = new Date(year, month, 1).getDay();
-  return day === 0 ? 6 : day - 1;
-}
-
-type ApiActivity = {
+type Task = {
   id: string;
   type: string;
-  description: string;
   date: string;
-  user: { id: string; name: string; email: string } | null;
-  client: { id: string; name: string; rut: string } | null;
-  opportunity: { id: string; client: { id: string; name: string; rut: string } | null } | null;
-};
-
-type AgendaEvent = {
-  id: string;
-  title: string;
-  type: string;
-  time: string;
-  end: string;
-  client: string;
-  clientId: string | null;
-  location: string;
+  time: string | null;
+  description: string;
+  location: string | null;
+  createdBy: string | null;
+  createdById: string | null;
+  createdByRole: string | null;
+  assigneeId: string | null;
   status: string;
-  day: number;
-  month: number;
-  year: number;
-  userName: string;
+  completedAt: string | null;
+  clientId: string;
+  client?: { id: string; name: string; rut: string | null } | null;
+  assignee?: { id: string; name: string; email: string; role: string } | null;
 };
 
-function activityToEvent(a: ApiActivity): AgendaEvent {
-  const d = new Date(a.date);
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  // El cliente puede venir directo (Activity.client) o vía oportunidad
-  const resolvedClient = a.client ?? a.opportunity?.client ?? null;
-  return {
-    id: a.id,
-    title: a.description,
-    type: a.type,
-    time: `${hh}:${mm}`,
-    end: "",
-    client: resolvedClient?.name || "Sin cliente",
-    clientId: resolvedClient?.id || null,
-    location: "",
-    status: "Registrada",
-    day: d.getDate(),
-    month: d.getMonth(),
-    year: d.getFullYear(),
-    userName: a.user?.name || "Sistema",
-  };
+type UserLite = { id: string; name: string; email: string; role: string; status?: string };
+type ClientLite = { id: string; name: string; rut: string | null };
+
+function fmtDateParts(iso: string): { day: string; month: string } {
+  try {
+    const d = new Date(iso + "T00:00:00");
+    return {
+      day: String(d.getDate()).padStart(2, "0"),
+      month: d.toLocaleDateString("es-CL", { month: "short" }).replace(".", "").toUpperCase(),
+    };
+  } catch { return { day: "—", month: "—" }; }
+}
+
+function isOverdue(t: Task): boolean {
+  if (t.status !== "pendiente") return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return t.date < today;
+}
+function isToday(t: Task): boolean {
+  return t.date === new Date().toISOString().slice(0, 10);
+}
+
+const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none";
+const selectCls = `${inputCls} appearance-none cursor-pointer pr-8`;
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <div className="bg-dark-surface/60 border border-dark-border rounded-xl p-4">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
+      <p className={`text-2xl font-semibold mt-1 ${color}`}>{value}</p>
+    </div>
+  );
 }
 
 export default function AgendaPage() {
   const { user } = useAuth();
-  const today = new Date();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
-  const [selectedDay, setSelectedDay] = useState(today.getDate());
-  const [events, setEvents] = useState<AgendaEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [categoryFilter, setCategoryFilter] = useState<string[]>(Object.keys(categoryConfig));
-  const [showInfoModal, setShowInfoModal] = useState(false);
+  const isManager = user?.role === "Administrador" || user?.role === "Jefatura";
 
-  const daysInMonth = getDaysInMonth(year, month);
-  const firstDay = getFirstDayOfMonth(year, month);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterAssignee, setFilterAssignee] = useState<string>("");
+  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [searchTerm, setSearchTerm] = useState<string>("");
+
+  const [users, setUsers] = useState<UserLite[]>([]);
+  const [clients, setClients] = useState<ClientLite[]>([]);
+
+  const [showCreate, setShowCreate] = useState(false);
+
+  const fetchTasks = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("viewerId", user.id);
+      params.set("viewerRole", user.role);
+      if (isManager && filterAssignee) params.set("assigneeId", filterAssignee);
+      if (filterStatus) params.set("status", filterStatus);
+      const res = await fetch(`/api/schedule?${params.toString()}`);
+      if (res.ok) setTasks(await res.json());
+    } catch (e) {
+      console.error("Error tareas:", e);
+    } finally { setLoading(false); }
+  };
 
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        // Si es vendedor: solo sus actividades. Si es admin/jefatura: todas.
-        const url = user?.role === "Vendedor" && user?.id ? `/api/activities?userId=${user.id}` : "/api/activities";
-        const res = await fetch(url);
-        if (res.ok) {
-          const data: ApiActivity[] = await res.json();
-          setEvents(data.map(activityToEvent));
-        }
-      } catch (err) {
-        console.error("Error al cargar actividades:", err);
-      } finally {
-        setLoading(false);
+    fetchTasks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, filterAssignee, filterStatus]);
+
+  useEffect(() => {
+    if (!isManager) return;
+    fetch("/api/users").then((r) => r.ok ? r.json() : []).then((data) => {
+      const list = (Array.isArray(data) ? data : []).filter((u: any) => u.status === "Activo");
+      setUsers(list);
+    }).catch(() => {});
+    fetch("/api/clients").then((r) => r.ok ? r.json() : []).then((data) => {
+      setClients(Array.isArray(data) ? data.map((c: any) => ({ id: c.id, name: c.name, rut: c.rut })) : []);
+    }).catch(() => {});
+  }, [isManager]);
+
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return tasks.filter((t) => {
+      if (!q) return true;
+      return (
+        t.description.toLowerCase().includes(q) ||
+        t.type.toLowerCase().includes(q) ||
+        (t.client?.name || "").toLowerCase().includes(q) ||
+        (t.assignee?.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [tasks, searchTerm]);
+
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const pending = tasks.filter((t) => t.status === "pendiente").length;
+    const completed = tasks.filter((t) => t.status === "completada").length;
+    const overdue = tasks.filter(isOverdue).length;
+    return { total, pending, completed, overdue };
+  }, [tasks]);
+
+  const handleStatusChange = async (taskId: string, status: string) => {
+    try {
+      const res = await fetch(`/api/schedule/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) fetchTasks();
+    } catch {}
+  };
+
+  if (!user) return null;
+
+  return (
+    <main className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-corporate-blue/15 rounded-xl flex items-center justify-center border border-corporate-blue/30">
+            <Calendar className="w-6 h-6 text-corporate-blueLight" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold text-white">Agenda y Tareas</h1>
+            <p className="text-sm text-slate-400 mt-0.5">
+              {isManager
+                ? "Visualiza y asigna tareas a los ejecutivos de tu equipo."
+                : "Tus tareas pendientes y completadas."}
+            </p>
+          </div>
+        </div>
+        {isManager && (
+          <button
+            onClick={() => setShowCreate(true)}
+            className="h-10 px-4 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm inline-flex items-center gap-2 shadow-[0_0_15px_rgba(0,77,230,0.4)]"
+          >
+            <Plus className="w-4 h-4" /> Asignar tarea
+          </button>
+        )}
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="Total" value={stats.total} color="text-white" />
+        <StatCard label="Pendientes" value={stats.pending} color="text-amber-400" />
+        <StatCard label="Completadas" value={stats.completed} color="text-green-400" />
+        <StatCard label="Vencidas" value={stats.overdue} color="text-red-400" />
+      </div>
+
+      {/* Filtros */}
+      <div className="bg-dark-surface/60 border border-dark-border rounded-2xl p-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <input
+            type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por cliente, ejecutivo, descripción..."
+            className="w-full bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+          />
+        </div>
+        {isManager && (
+          <div className="relative">
+            <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <select
+              value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)}
+              className="bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-8 py-2 text-sm text-white appearance-none cursor-pointer"
+            >
+              <option value="">Todos los ejecutivos</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+          </div>
+        )}
+        <div className="relative">
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <select
+            value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
+            className="bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-8 py-2 text-sm text-white appearance-none cursor-pointer"
+          >
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="completada">Completadas</option>
+            <option value="cancelada">Canceladas</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Lista */}
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-slate-400">
+          <Loader2 className="w-5 h-5 animate-spin mr-2" /> Cargando tareas...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-dark-surface/40 border border-dashed border-dark-border rounded-2xl p-12 text-center text-slate-500">
+          <Calendar className="w-10 h-10 mx-auto mb-3 opacity-40" />
+          <p className="font-semibold text-slate-400">Sin tareas para mostrar</p>
+          <p className="text-sm mt-1">
+            {isManager ? "Asigna una tarea para arrancar." : "Cuando tu jefatura te asigne algo, aparecerá aquí."}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {filtered.map((t) => {
+            const sm = STATUS_META[t.status] || STATUS_META.pendiente;
+            const StatusIcon = sm.icon;
+            const assignedByManager = !!t.createdByRole && t.createdByRole !== "Vendedor" && t.createdById !== t.assigneeId;
+            const overdue = isOverdue(t);
+            const today = isToday(t);
+            const { day, month } = fmtDateParts(t.date);
+            return (
+              <div key={t.id} className={`bg-dark-surface/60 border rounded-xl p-4 transition-colors hover:border-corporate-blue/30 ${
+                overdue ? "border-red-500/30" : today ? "border-corporate-orange/30" : "border-dark-border"
+              }`}>
+                <div className="flex items-start gap-4">
+                  <div className={`shrink-0 w-16 text-center rounded-lg py-2 ${
+                    overdue ? "bg-red-500/10 text-red-400" : today ? "bg-corporate-orange/10 text-corporate-orange" : "bg-slate-900/50 text-slate-400"
+                  }`}>
+                    <p className="text-[10px] font-bold uppercase tracking-wider">{month}</p>
+                    <p className="text-lg font-semibold leading-tight">{day}</p>
+                    {t.time && <p className="text-[10px] font-medium opacity-80 mt-0.5">{t.time}</p>}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-3 mb-1">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-corporate-blueLight bg-corporate-blue/10 px-2 py-0.5 rounded">{t.type}</span>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border inline-flex items-center gap-1 ${sm.color}`}>
+                            <StatusIcon className="w-3 h-3" />
+                            {sm.label}
+                          </span>
+                          {overdue && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border bg-red-500/10 text-red-400 border-red-500/20 inline-flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3" /> Vencida
+                            </span>
+                          )}
+                          {assignedByManager && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border bg-purple-500/10 text-purple-400 border-purple-500/20 inline-flex items-center gap-1">
+                              <Tag className="w-3 h-3" /> Asignada por {t.createdByRole === "Jefatura" ? "jefatura" : "admin"}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-white mt-1.5 break-words">{t.description || <span className="text-slate-500 italic">Sin descripción</span>}</p>
+                      </div>
+
+                      {t.status === "pendiente" && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => handleStatusChange(t.id, "completada")}
+                            className="px-2.5 py-1.5 bg-green-500/10 hover:bg-green-500/20 text-green-400 rounded-lg text-xs font-semibold border border-green-500/20 inline-flex items-center gap-1"
+                            title="Marcar como completada"
+                          >
+                            <CheckCircle className="w-3.5 h-3.5" /> Completar
+                          </button>
+                          {isManager && (
+                            <button
+                              onClick={() => handleStatusChange(t.id, "cancelada")}
+                              className="px-2.5 py-1.5 bg-slate-500/10 hover:bg-slate-500/20 text-slate-400 rounded-lg text-xs font-semibold border border-slate-500/20 inline-flex items-center gap-1"
+                              title="Cancelar tarea"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {t.status === "completada" && isManager && (
+                        <button
+                          onClick={() => handleStatusChange(t.id, "pendiente")}
+                          className="px-2.5 py-1.5 text-xs text-slate-400 hover:text-white"
+                          title="Reabrir tarea"
+                        >
+                          Reabrir
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-slate-400 mt-2 flex-wrap">
+                      {t.client && (
+                        <Link href={`/clientes/${t.client.id}`} className="inline-flex items-center gap-1.5 hover:text-corporate-blueLight transition-colors">
+                          <Building2 className="w-3.5 h-3.5" /> {t.client.name}
+                        </Link>
+                      )}
+                      <span className="inline-flex items-center gap-1.5">
+                        <UserIcon className="w-3.5 h-3.5" />
+                        {t.assignee?.name || <span className="italic text-slate-600">Sin asignar</span>}
+                      </span>
+                      {t.location && <span className="text-slate-500">📍 {t.location}</span>}
+                      {t.createdBy && t.createdById !== t.assigneeId && (
+                        <span className="text-slate-500">Creada por {t.createdBy}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showCreate && isManager && (
+        <AssignTaskModal
+          users={users}
+          clients={clients}
+          onClose={() => setShowCreate(false)}
+          onSaved={() => { setShowCreate(false); fetchTasks(); }}
+          currentUser={user}
+        />
+      )}
+    </main>
+  );
+}
+
+function AssignTaskModal({
+  users, clients, onClose, onSaved, currentUser,
+}: {
+  users: UserLite[];
+  clients: ClientLite[];
+  onClose: () => void;
+  onSaved: () => void;
+  currentUser: { id: string; name: string; role: string };
+}) {
+  const [assigneeId, setAssigneeId] = useState<string>("");
+  const [clientId, setClientId] = useState<string>("");
+  const [type, setType] = useState<string>(TASK_TYPES[0]);
+  const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [time, setTime] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [location, setLocation] = useState<string>("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string>("");
+  const [clientSearch, setClientSearch] = useState("");
+
+  const sellers = users.filter((u) => u.role === "Vendedor");
+  const filteredClients = useMemo(() => {
+    const q = clientSearch.trim().toLowerCase();
+    if (!q) return clients.slice(0, 20);
+    return clients.filter((c) => c.name.toLowerCase().includes(q) || (c.rut || "").toLowerCase().includes(q)).slice(0, 20);
+  }, [clients, clientSearch]);
+
+  const submit = async () => {
+    if (!assigneeId) return setError("Selecciona un ejecutivo");
+    if (!clientId) return setError("Selecciona un cliente");
+    if (!description.trim()) return setError("Agrega una descripción");
+    setSubmitting(true); setError("");
+    try {
+      const res = await fetch("/api/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId, assigneeId, type, date, time: time || null,
+          description, location: location || null,
+          createdBy: currentUser.name,
+          createdById: currentUser.id,
+          createdByRole: currentUser.role,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Error al asignar tarea");
       }
-    };
-    if (user !== undefined) load();
-  }, [user]);
-
-  const dayEvents = events
-    .filter((e) => {
-      if (e.day !== selectedDay || e.month !== month || e.year !== year) return false;
-      // Eventos cuyo tipo no está mapeado caen en "otros" por defecto
-      const cat = typeToCategory[e.type] ?? "otros";
-      return categoryFilter.includes(cat);
-    })
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  const handlePrevMonth = () => {
-    if (month === 0) { setYear(year - 1); setMonth(11); } else setMonth(month - 1);
-  };
-  const handleNextMonth = () => {
-    if (month === 11) { setYear(year + 1); setMonth(0); } else setMonth(month + 1);
-  };
-
-  const toggleCategoryFilter = (key: string) => {
-    setCategoryFilter((prev) => prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]);
+      onSaved();
+    } catch (e: any) {
+      setError(e?.message || "Error al asignar tarea");
+    } finally { setSubmitting(false); }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-3" style={{ color: "var(--heading-text)" }}>
-            <CalendarIcon className="text-corporate-blue w-8 h-8" />
-            Agenda y Actividades
-          </h1>
-          <p className="mt-1" style={{ color: "var(--muted-text)" }}>
-            Visualiza tus reuniones, llamadas y actividades registradas con clientes.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowInfoModal(true)}
-          className="px-5 py-2.5 bg-corporate-blue/10 hover:bg-corporate-blue/20 text-corporate-blue border border-corporate-blue/20 rounded-lg font-medium transition-all flex items-center gap-2 self-start md:self-auto cursor-pointer"
-        >
-          <Info className="w-4 h-4" />
-          ¿Cómo agendar?
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Sidebar */}
-        <div className="lg:col-span-1 space-y-4">
-          {/* Mini Calendar */}
-          <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
-            <div className="flex items-center justify-between mb-4">
-              <button type="button" aria-label="Mes anterior" onClick={handlePrevMonth} className="p-1.5 hover:bg-dark-surface rounded-lg text-slate-400 hover:text-white transition-colors">‹</button>
-              <h3 className="text-white font-semibold text-sm">{MONTHS[month]} {year}</h3>
-              <button type="button" aria-label="Mes siguiente" onClick={handleNextMonth} className="p-1.5 hover:bg-dark-surface rounded-lg text-slate-400 hover:text-white transition-colors">›</button>
-            </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center text-xs mb-2 text-slate-500">
-              {DAYS_SHORT.map((d) => <div key={d}>{d}</div>)}
-            </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center text-sm text-slate-400">
-              {Array.from({ length: firstDay }).map((_, i) => <div key={`e${i}`} />)}
-              {Array.from({ length: daysInMonth }, (_, i) => {
-                const d = i + 1;
-                const hasEvent = events.some((e) => e.day === d && e.month === month && e.year === year);
-                const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-                const isSelected = d === selectedDay;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-label={`Día ${d}`}
-                    onClick={() => setSelectedDay(d)}
-                    className={`relative p-1.5 rounded-lg transition-colors font-medium ${isSelected ? "bg-corporate-blue text-white" : isToday ? "bg-dark-surface text-corporate-orange border border-corporate-orange/40" : "hover:bg-dark-surface text-slate-300"}`}
-                  >
-                    {d}
-                    {hasEvent && !isSelected && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-corporate-blue" />}
-                  </button>
-                );
-              })}
-            </div>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="bg-dark-bg border border-dark-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 border-b border-dark-border flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-white">Asignar tarea</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Crea una tarea para un ejecutivo en una empresa específica.</p>
           </div>
-
-          {/* Filtros — categorías visuales agrupadas */}
-          <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
-            <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Tipo de Actividad</h3>
-            <div className="space-y-2">
-              {Object.entries(categoryConfig).map(([key, cat]) => {
-                const Icon = cat.icon;
-                const active = categoryFilter.includes(key);
-                return (
-                  <label key={key} className="flex items-center gap-3 cursor-pointer group">
-                    <input type="checkbox" checked={active} onChange={() => toggleCategoryFilter(key)} className="sr-only" />
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all ${active ? cat.bg : "bg-slate-900 border-slate-700"}`}>
-                      <Icon className={`w-4 h-4 ${active ? cat.color : "text-slate-600"}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <span className={`text-sm font-medium transition-colors ${active ? "text-slate-200" : "text-slate-500"}`}>{cat.label}</span>
-                      <p className="text-[10px] text-slate-600 truncate">{cat.types.join(" · ")}</p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Eventos del día */}
-        <div className="lg:col-span-3">
-          <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
-            <div className="p-4 border-b border-dark-border bg-dark-surface/50 flex justify-between items-center">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <Clock className="w-5 h-5 text-slate-400" />
-                {DAYS_SHORT[(new Date(year, month, selectedDay).getDay() + 6) % 7]}, {selectedDay} de {MONTHS[month]}
-              </h2>
-              <span className="text-sm text-slate-400">{dayEvents.length} actividad{dayEvents.length !== 1 ? "es" : ""}</span>
-            </div>
-
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <CalendarIcon className="w-12 h-12 text-slate-700 mb-4 animate-pulse" />
-                <p className="text-slate-400 font-medium">Cargando actividades...</p>
-              </div>
-            ) : dayEvents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <CalendarIcon className="w-12 h-12 text-slate-700 mb-4" />
-                <p className="text-slate-400 font-medium">Sin actividades para este día</p>
-                <p className="text-xs text-slate-500 mt-2 max-w-sm">
-                  Las actividades se registran desde la ficha de cada cliente (pestaña Historial → Interacciones).
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-dark-border">
-                {dayEvents.map((event) => {
-                  const cfg = typeConfig[event.type] ?? typeConfig["Nota"];
-                  const Icon = cfg.icon;
-                  return (
-                    <div key={event.id} className="p-5 hover:bg-dark-surface/40 transition-colors group flex flex-col md:flex-row gap-4 md:items-center">
-                      <div className="flex items-center gap-3 w-36 shrink-0">
-                        <div className={`p-2 rounded-lg border ${cfg.bg}`}>
-                          <Icon className={`w-4 h-4 ${cfg.color}`} />
-                        </div>
-                        <div>
-                          <span className="text-lg font-semibold text-white">{event.time}</span>
-                          <span className="text-xs text-slate-500 block">{event.type}</span>
-                        </div>
-                      </div>
-                      <div className="flex-1 space-y-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-base font-semibold text-white group-hover:text-corporate-blue transition-colors">{event.title}</h3>
-                        </div>
-                        <div className="flex flex-wrap gap-3 text-sm text-slate-400">
-                          {event.clientId ? (
-                            <Link href={`/clientes/${event.clientId}`} className="flex items-center gap-1 hover:text-corporate-blue transition-colors">
-                              <Building2 className="w-3.5 h-3.5" /> {event.client}
-                            </Link>
-                          ) : (
-                            <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5" /> {event.client}</span>
-                          )}
-                          <span className="flex items-center gap-1 text-xs"><Users className="w-3.5 h-3.5" /> {event.userName}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Ejecutivo asignado">
+              <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={selectCls}>
+                <option value="">Selecciona un ejecutivo</option>
+                {sellers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Tipo de tarea">
+              <select value={type} onChange={(e) => setType(e.target.value)} className={selectCls}>
+                {TASK_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </Field>
           </div>
+
+          <Field label="Empresa (cliente)">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <input
+                type="text" value={clientSearch} onChange={(e) => setClientSearch(e.target.value)}
+                placeholder="Buscar por razón social o RUT..."
+                className={`${inputCls} pl-9`}
+              />
+            </div>
+            <div className="mt-2 max-h-44 overflow-y-auto custom-scrollbar bg-slate-900/40 border border-dark-border rounded-lg divide-y divide-dark-border">
+              {filteredClients.length === 0 ? (
+                <p className="text-xs text-slate-500 px-3 py-2">Sin resultados</p>
+              ) : filteredClients.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => { setClientId(c.id); setClientSearch(c.name); }}
+                  className={`w-full text-left px-3 py-2 text-xs hover:bg-corporate-blue/10 transition-colors ${
+                    clientId === c.id ? "bg-corporate-blue/15 text-white" : "text-slate-300"
+                  }`}
+                >
+                  <span className="font-semibold">{c.name}</span>
+                  {c.rut && <span className="text-slate-500 ml-2">{c.rut}</span>}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Fecha">
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+            </Field>
+            <Field label="Hora (opcional)">
+              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+
+          <Field label="Descripción">
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+              placeholder="Detalle de la tarea..."
+              className={`${inputCls} resize-none h-20`} />
+          </Field>
+
+          <Field label="Ubicación (opcional)">
+            <input type="text" value={location} onChange={(e) => setLocation(e.target.value)}
+              placeholder="Sucursal, dirección, etc."
+              className={inputCls} />
+          </Field>
+
+          {error && <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</p>}
+        </div>
+
+        <div className="px-6 py-4 border-t border-dark-border flex items-center justify-end gap-2 bg-dark-surface/40">
+          <button onClick={onClose}
+            className="px-4 py-2 text-sm font-semibold rounded-lg"
+            style={{ color: "var(--muted-text)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            Cancelar
+          </button>
+          <button
+            onClick={submit}
+            disabled={submitting}
+            className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            Asignar tarea
+          </button>
         </div>
       </div>
-
-      {/* Info Modal */}
-      {showInfoModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="rounded-2xl p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
-            <h3 className="text-xl font-semibold mb-4 flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-              <Info className="w-6 h-6 text-corporate-blue" />
-              ¿Cómo agendar una actividad?
-            </h3>
-            <div className="space-y-3 text-sm" style={{ color: "var(--muted-text)" }}>
-              <p><strong style={{ color: "var(--heading-text)" }}>Las actividades se crean desde la ficha del cliente:</strong></p>
-              <ol className="list-decimal pl-5 space-y-1.5">
-                <li>Entra a <Link href="/clientes" className="text-corporate-blue hover:underline">Clientes Corporativos</Link></li>
-                <li>Selecciona el cliente con quien tienes la actividad</li>
-                <li>Ve a la pestaña <strong>Historial → Interacciones</strong> o <strong>Agendamiento</strong></li>
-                <li>Registra la nueva actividad con tipo, fecha y descripción</li>
-              </ol>
-              <p className="text-xs mt-3 opacity-80">
-                La actividad aparecerá automáticamente en esta agenda en la fecha correspondiente.
-              </p>
-            </div>
-            <div className="flex justify-end mt-6">
-              <button
-                type="button"
-                onClick={() => setShowInfoModal(false)}
-                className="px-5 py-2 text-sm font-medium text-white bg-corporate-blue hover:bg-corporate-blueDark rounded-lg transition-all cursor-pointer"
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

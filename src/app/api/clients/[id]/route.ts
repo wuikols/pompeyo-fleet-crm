@@ -22,38 +22,43 @@ export async function GET(
       );
     }
 
-    // Historial de compras = vehículos de notas de venta completadas
+    // Historial de compras = vehículos de la cotización FINAL (o preliminar si no hay final)
+    // para cada nota de venta completada
     const completedNotes = await prisma.salesNote.findMany({
       where: { clientId: id, status: "completada" },
-      include: { quoteProject: true },
+      include: {
+        quoteProject: {
+          include: {
+            quotes: {
+              include: { vehicles: { orderBy: { orden: "asc" } } },
+              orderBy: { kind: "asc" },
+            },
+          },
+        },
+      },
       orderBy: { completedAt: "desc" },
     });
 
     const purchases: any[] = [];
     for (const note of completedNotes) {
-      let parsed: any = {};
-      try {
-        const raw: any = (note.quoteProject as any)?.projectData;
-        parsed = typeof raw === "string" ? JSON.parse(raw) : (raw || {});
-      } catch {}
-      const vehicles = Array.isArray(parsed.vehicles) ? parsed.vehicles : [];
-      vehicles.forEach((v: any, idx: number) => {
-        const precioLista = Number(v.precioLista) || 0;
-        const descuento  = Number(v.descuentoTotal$) || 0;
-        const precioFinal = Number(v.valorUniNeto ?? v.precioFinalBruto) || 0;
-        const cantidad   = Number(v.cantidad) || 1;
+      const quotes = note.quoteProject?.quotes ?? [];
+      const sourceQuote =
+        quotes.find((q) => q.kind === "FINAL") ?? quotes.find((q) => q.kind === "PRELIMINAR");
+      const vehicles = sourceQuote?.vehicles ?? [];
+      vehicles.forEach((v) => {
+        const precioFinal = (v.precioUnitarioNet || 0) * (1 - (v.descuentoPct || 0) / 100);
         purchases.push({
-          id: `${note.id}-${v.id || idx}`,
-          cantidad,
+          id: `${note.id}-${v.id}`,
+          cantidad: v.cantidad || 1,
           marca: v.marca || "—",
           modelo: v.modelo || "",
           version: v.version || "",
           anio: v.anio || "",
-          color: v.color || "",
-          precioLista,
-          descuento,
+          color: "",
+          precioLista: v.precioUnitarioNet || 0,
+          descuento: (v.precioUnitarioNet || 0) * ((v.descuentoPct || 0) / 100),
           precioFinal,
-          cotOrigen: note.quoteProject?.folio || "",
+          cotOrigen: sourceQuote?.folio || "",
           date: note.completedAt
             ? new Date(note.completedAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-")
             : "",

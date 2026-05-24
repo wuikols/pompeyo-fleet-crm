@@ -121,27 +121,36 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     fetch(`/api/quote-projects?clientId=${id}`)
       .then((r) => r.ok ? r.json() : [])
       .then((data: any[]) => {
-        // Mapear los QuoteProject de la BD al formato que usa la ficha
+        // Mapear los QuoteProject (shape nuevo con quotes anidadas) al formato que usa la ficha.
+        // Por ahora se muestra la PRELIMINAR como cotización activa; el editor 2-columnas
+        // (TODO sesión siguiente) reemplazará completamente este mapeo.
         const mapped = (Array.isArray(data) ? data : []).map((q: any) => {
-          let parsed: any = {};
+          const quotes: any[] = Array.isArray(q.quotes) ? q.quotes : [];
+          const preliminar = quotes.find((x) => x.kind === "PRELIMINAR");
+          const final = quotes.find((x) => x.kind === "FINAL");
+          const live = final ?? preliminar;
+          let conditions: any = undefined;
           try {
-            parsed = typeof q.projectData === "string" ? JSON.parse(q.projectData) : (q.projectData || {});
+            const cj = live?.conditionsJson ? JSON.parse(live.conditionsJson) : {};
+            conditions = cj.conditions;
           } catch {}
           return {
             id: q.id,
-            folio: q.folio,
+            folio: preliminar?.folio || "",
+            folioFinal: final?.folio || "",
             name: q.name,
-            vehicleCount: q.vehicleCount,
-            amount: q.amount,
-            status: q.status,
-            statusLabel: q.statusLabel,
+            vehicleCount: live?.vehicleCount ?? 0,
+            amount: live?.amount ?? 0,
+            status: q.stage,           // preliminar | compra_real | aprobada | rechazada | vencida
+            stage: q.stage,
+            statusLabel: q.stage,
             date: q.date,
             dateISO: q.dateISO,
-            projectData: typeof q.projectData === "string" ? q.projectData : JSON.stringify(q.projectData || {}),
-            isBlocked: !!parsed.isBlocked,
-            vehicles: parsed.vehicles || [],
-            accessories: parsed.accessories || [],
-            conditions: parsed.conditions || undefined,
+            hasFinal: !!final,
+            isBlocked: !!preliminar?.lockedAt,
+            vehicles: live?.vehicles || [],
+            accessories: [],
+            conditions,
           };
         });
         setSavedProjects(mapped);
@@ -322,7 +331,7 @@ const [projectSearch, setProjectSearch] = useState("");
       const totalProjectAmount = activeProjects.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
 
       const hasApprovedProject = projectsList.some((p: any) => p.status === "aprobada");
-      const hasNegociacionOrMinuta = projectsList.some((p: any) => p.status === "negociacion") || (currentMinuta && currentMinuta.motivo);
+      const hasNegociacionOrMinuta = projectsList.some((p: any) => p.status === "compra_real") || (currentMinuta && currentMinuta.motivo);
       const hasAnyProject = projectsList.length > 0;
       const hasAnyInteractionOrEvent = currentInteractions.length > 0 || currentSchedule.length > 0;
 
@@ -402,67 +411,71 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const handleSaveProject = async (project: any) => {
     // Detectar si es nuevo: si tiene un uuid (id existente en BD) y está en savedProjects, es update
-    const existing = savedProjects.find(p => p.id === project.id);
+    const existing = savedProjects.find((p) => p.id === project.id);
     const isNew = !existing;
 
     try {
       if (isNew) {
-        // Crear via POST
+        // 1) Crear el proyecto contenedor + Quote PRELIMINAR vacía
         const res = await fetch(`/api/quote-projects`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name: project.name,
-            status: project.status || "borrador",
-            statusLabel: project.statusLabel,
-            vehicleCount: project.vehicleCount,
-            amount: project.amount,
             date: project.date,
-            dateISO: project.dateISO,
-            projectData: project,
             clientId: id,
           }),
         });
-        if (res.ok) {
-          const created = await res.json();
-          let isBlocked = false;
-          try {
-            const parsed = typeof created.projectData === "string" ? JSON.parse(created.projectData) : (created.projectData || {});
-            isBlocked = !!parsed.isBlocked;
-          } catch {}
-          const next = [{ ...project, id: created.id, folio: created.folio, isBlocked }, ...savedProjects];
-          setSavedProjects(next);
-          addChangeLog(`Se añadió nuevo proyecto: "${project.name}" · ${project.vehicleCount} vehículo${project.vehicleCount !== 1 ? "s" : ""} · ${new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(project.amount)}`);
-          triggerOpportunityUpdate(next, minuta);
-          setProjectNameForNewQuote("");
+        if (!res.ok) return;
+        const created = await res.json();
+        const preliminar = created.quotes?.find((q: any) => q.kind === "PRELIMINAR");
+
+        // 2) Si el editor envió vehículos/notas, hacer un PATCH a la PRELIMINAR
+        if (preliminar && Array.isArray(project.vehicles) && project.vehicles.length > 0) {
+          await fetch(`/api/quotes/${preliminar.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              vehicles: project.vehicles,
+              conditionsJson: JSON.stringify({ conditions: project.conditions, accessories: project.accessories }),
+              status: project.status === "enviada" ? "enviada" : undefined,
+            }),
+          });
         }
+        await fetchProjects();
+        addChangeLog(`Se añadió nuevo proyecto: "${project.name}"`);
+        triggerOpportunityUpdate(savedProjects, minuta);
+        setProjectNameForNewQuote("");
       } else {
-        // Update via PATCH
-        const res = await fetch(`/api/quote-projects/${project.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: project.name,
-            status: project.status,
-            statusLabel: project.statusLabel,
-            vehicleCount: project.vehicleCount,
-            amount: project.amount,
-            projectData: project,
-          }),
-        });
-        if (res.ok) {
-          const updated = await res.json();
-          let isBlocked = false;
-          try {
-            const parsed = typeof updated.projectData === "string" ? JSON.parse(updated.projectData) : (updated.projectData || {});
-            isBlocked = !!parsed.isBlocked;
-          } catch {}
-          const mergedProject = { ...project, folio: updated.folio || project.folio, isBlocked };
-          const next = savedProjects.map(p => p.id === project.id ? mergedProject : p);
-          setSavedProjects(next);
-          addChangeLog(`Se actualizó proyecto: "${project.name}" → estado ${project.statusLabel || project.status}`);
-          triggerOpportunityUpdate(next, minuta);
+        // Update: PATCH a la PRELIMINAR del proyecto (no a /api/quote-projects)
+        // TODO sesión "Editor 2 columnas": el editor pasará a manejar preliminar+final por separado.
+        const fullRes = await fetch(`/api/quote-projects/${project.id}`);
+        if (!fullRes.ok) return;
+        const full = await fullRes.json();
+        const preliminar = full.quotes?.find((q: any) => q.kind === "PRELIMINAR");
+
+        // Actualizar el nombre del proyecto si cambió
+        if (project.name !== full.name) {
+          await fetch(`/api/quote-projects/${project.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: project.name }),
+          });
         }
+
+        if (preliminar && !preliminar.lockedAt) {
+          await fetch(`/api/quotes/${preliminar.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              vehicles: project.vehicles,
+              conditionsJson: JSON.stringify({ conditions: project.conditions, accessories: project.accessories }),
+            }),
+          });
+        }
+        await fetchProjects();
+        addChangeLog(`Se actualizó proyecto: "${project.name}"`);
+        triggerOpportunityUpdate(savedProjects, minuta);
       }
     } catch (e) {
       console.error("Error al guardar proyecto:", e);
@@ -497,13 +510,18 @@ const [projectSearch, setProjectSearch] = useState("");
   });
 
   const STATUS_COLORS: Record<string, string> = {
-    borrador: "bg-slate-500/10 text-slate-400 border-slate-500/20",
-    enviada: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-    negociacion: "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20",
+    preliminar: "bg-slate-500/10 text-slate-400 border-slate-500/20",
+    compra_real: "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20",
     aprobada: "bg-green-500/10 text-green-400 border-green-500/20",
     rechazada: "bg-red-500/10 text-red-400 border-red-500/20",
-    pendiente: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
-    en_pago: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+    vencida: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+  };
+  const STAGE_LABELS: Record<string, string> = {
+    preliminar: "Preliminar",
+    compra_real: "Compra real",
+    aprobada: "Aprobada",
+    rechazada: "Rechazada",
+    vencida: "Vencida",
   };
 
   const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(v);
@@ -1121,13 +1139,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <select value={projectStatusFilter} onChange={(e) => setProjectStatusFilter(e.target.value)} className="bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-8 py-2 text-sm text-white appearance-none focus:ring-2 focus:ring-corporate-blue outline-none cursor-pointer">
                       <option value="todos">Todos los estados</option>
-                      <option value="borrador">Borrador</option>
-                      <option value="enviada">Enviada</option>
-                      <option value="negociacion">En Negociación</option>
-                      <option value="pendiente">Pendiente</option>
+                      <option value="preliminar">Preliminar</option>
+                      <option value="compra_real">Compra real</option>
                       <option value="aprobada">Aprobada</option>
                       <option value="rechazada">Rechazada</option>
-                      <option value="en_pago">En Proceso de Pago</option>
+                      <option value="vencida">Vencida</option>
                     </select>
                   </div>
                 </div>
@@ -1141,7 +1157,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setIsQuoteEditorOpen(true); }}>
                             <div className="flex items-center gap-2 mb-1">
                               <span className="text-xs text-corporate-blueLight font-bold tracking-wider">
-                                {project.folio?.startsWith('BORRADOR-') ? 'COT-BORRADOR' : (project.folio || 'COT-PENDIENTE')}
+                                {project.folio || 'COT-PENDIENTE'}{project.folioFinal ? ` / ${project.folioFinal}` : ''}
                               </span>
                               <span className="text-[10px] text-slate-500">•</span>
                               <span className="text-[10px] text-slate-500">{project.date}</span>
@@ -1156,7 +1172,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             </div>
                             <p className="font-bold text-white group-hover:text-corporate-blueLight transition-colors">{project.name}</p>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${STATUS_COLORS[project.status] || STATUS_COLORS.borrador}`}>{project.statusLabel || project.status}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${STATUS_COLORS[project.status] || STATUS_COLORS.preliminar}`}>{STAGE_LABELS[project.status] || project.status}</span>
                         </div>
                         <div className="flex items-center justify-between mt-1 pt-3 border-t border-dark-border">
                           <div className="flex items-center gap-2 text-slate-400"><Car className="w-4 h-4" /><span className="text-sm font-medium">{project.vehicleCount} vehículos</span></div>
@@ -1366,6 +1382,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 time: hm,
                                 description: newInteraction.description,
                                 createdBy: user?.name || "Usuario",
+                                createdById: user?.id || undefined,
+                                createdByRole: user?.role || undefined,
                               }),
                             });
                             if (sres.ok) {
@@ -1819,6 +1837,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 description: newEvent.description,
                 location: newEvent.location || "",
                 createdBy: user?.name || "Usuario",
+                createdById: user?.id || undefined,
+                createdByRole: user?.role || undefined,
                 assigneeId: newEvent.assigneeId || undefined,
                 assignedRole: newEvent.assignedRole || undefined,
               }),

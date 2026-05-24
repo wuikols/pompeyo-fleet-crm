@@ -14,7 +14,16 @@ export async function GET(request: Request) {
     const notes = await prisma.salesNote.findMany({
       where: { clientId },
       include: {
-        quoteProject: { select: { name: true, folio: true } },
+        quoteProject: {
+          select: {
+            name: true,
+            stage: true,
+            quotes: {
+              select: { id: true, folio: true, kind: true, status: true },
+              orderBy: { kind: "asc" },
+            },
+          },
+        },
         purchaseOrder: { select: { folio: true } }
       },
       orderBy: { createdAt: 'desc' }
