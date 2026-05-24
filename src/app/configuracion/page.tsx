@@ -80,14 +80,18 @@ function ConfiguracionContent() {
   const [passwordSaving, setPasswordSaving] = useState(false);
 
   const [notifs, setNotifs] = useState({
-    nuevaCartera: true,
-    cotizacionAprobada: true,
-    entregaProxima: true,
-    tareaVencida: true,
-    mensajeInterno: false,
-    reporteSemanal: true,
-    alertaStock: false,
-    emailResumen: true,
+    interaction: true,           // Interacción de terceros en mis clientes
+    scheduleReminder: true,      // Recordatorio antes de un agendamiento
+    scheduleReminderDays: 1,     // Días de anticipación del recordatorio
+    scheduleOverdue: true,       // Agendamientos vencidos sin completar
+    cotizacion: true,            // Cambios de estado de cotización
+    ordenCompra: true,           // Orden de compra creada
+    notaVenta: true,             // Nota de venta creada / completada
+    minuta: true,                // Minuta emitida
+    cambioDatos: true,           // Solicitud de cambio de datos del cliente
+    eliminacion: true,           // Solicitud de eliminación
+    cartera: true,               // Asignación / reasignación de cartera
+    loginNuevo: true,            // Login desde nuevo dispositivo
   });
 
   // Cargar las opciones del catálogo seleccionado
@@ -600,14 +604,17 @@ function ConfiguracionContent() {
 
               <div className="space-y-1">
                 {[
-                  { key: "nuevaCartera", label: "Nueva cartera o cliente asignado", desc: "Cuando se te asigne un cliente o cartera nueva" },
-                  { key: "cotizacionAprobada", label: "Cotización aprobada por jefatura", desc: "Al aprobarse una cotización que creaste" },
-                  { key: "entregaProxima", label: "Entrega de vehículo próxima", desc: "48 horas antes de una entrega programada" },
-                  { key: "tareaVencida", label: "Tarea vencida sin completar", desc: "Cuando una tarea asignada supera su fecha límite" },
-                  { key: "mensajeInterno", label: "Mensaje interno de equipo", desc: "Notificaciones de comentarios internos" },
-                  { key: "reporteSemanal", label: "Reporte semanal automático", desc: "Resumen de actividad los lunes a las 08:00" },
-                  { key: "alertaStock", label: "Alerta de stock bajo", desc: "Cuando el inventario disponible cae bajo umbral" },
-                  { key: "emailResumen", label: "Resumen diario por correo", desc: "Email con resumen de tareas y agenda cada mañana" },
+                  { key: "interaction",     label: "Interacción de terceros en mis clientes", desc: "Cuando otro vendedor o jefatura registra una llamada, correo, reunión, etc. en un cliente de mi cartera" },
+                  { key: "scheduleReminder",label: "Recordatorio de agendamientos próximos",  desc: "Aviso días antes de un evento agendado (reunión, cita, llamada)" },
+                  { key: "scheduleOverdue", label: "Agendamientos vencidos",                  desc: "Cuando un agendamiento pasa su fecha sin completarse" },
+                  { key: "cotizacion",      label: "Cambios de estado de cotización",         desc: "Al enviarse, aprobarse o rechazarse una cotización vinculada" },
+                  { key: "ordenCompra",     label: "Orden de Compra creada",                  desc: "Cuando se genera una orden de compra para un cliente" },
+                  { key: "notaVenta",       label: "Nota de Venta",                           desc: "Al crearse o marcarse como completada una nota de venta" },
+                  { key: "minuta",          label: "Minuta emitida",                          desc: "Cuando un vendedor emite una minuta de reunión" },
+                  { key: "cambioDatos",     label: "Solicitud de cambio de datos",            desc: "Cualquier modificación de ficha del cliente que requiere aprobación de jefatura" },
+                  { key: "eliminacion",     label: "Solicitud de eliminación",                desc: "Cuando se solicita o se aprueba/rechaza una eliminación de cliente, cartera o usuario" },
+                  { key: "cartera",         label: "Asignación / reasignación de cartera",    desc: "Al asignarte un cliente nuevo o moverlo a otra cartera" },
+                  { key: "loginNuevo",      label: "Login desde nuevo dispositivo",           desc: "Cuando se inicia sesión desde un dispositivo, IP o ubicación no reconocida" },
                 ].map((item) => (
                   <div key={item.key} className="flex items-center justify-between p-4 rounded-xl hover:bg-dark-surface/50 transition-colors">
                     <div className="flex-1">
@@ -615,11 +622,33 @@ function ConfiguracionContent() {
                       <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
                     </div>
                     <Toggle
-                      enabled={notifs[item.key as keyof typeof notifs]}
+                      enabled={notifs[item.key as keyof typeof notifs] as boolean}
                       onChange={(v) => setNotifs({ ...notifs, [item.key]: v })}
                     />
                   </div>
                 ))}
+
+                {/* Configuración de días de anticipación */}
+                {notifs.scheduleReminder && (
+                  <div className="mt-2 p-4 rounded-xl bg-dark-surface/40 border border-dark-border">
+                    <label className="text-white font-medium block mb-2">Anticipación del recordatorio</label>
+                    <p className="text-xs text-slate-500 mb-3">¿Con cuántos días de anticipación quieres recibir el aviso?</p>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="number"
+                        min={0}
+                        max={30}
+                        value={notifs.scheduleReminderDays}
+                        onChange={(e) => setNotifs({ ...notifs, scheduleReminderDays: Math.max(0, Math.min(30, parseInt(e.target.value) || 0)) })}
+                        className="w-24 px-3 py-2 rounded-lg outline-none focus:ring-2 focus:ring-corporate-blue text-center"
+                        style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+                      />
+                      <span className="text-sm" style={{ color: "var(--muted-text)" }}>
+                        día{notifs.scheduleReminderDays === 1 ? "" : "s"} antes del evento
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="mt-6 pt-4 border-t border-dark-border flex justify-end gap-3">
                 {saved && <span className="flex items-center gap-1.5 text-green-400 text-sm font-medium"><CheckCircle className="w-4 h-4" /> Guardado</span>}

@@ -1,8 +1,45 @@
 import { prisma } from "@/lib/prisma";
 
+// Mapping de tipo de notificación a clave de preferencia en User.notificationPrefs.
+// Si el usuario tiene la preferencia en false, la notificación se omite.
+// Si no existe preferencia configurada (usuario nuevo), por defecto se notifica.
+const PREF_KEY_BY_TYPE: Record<string, string> = {
+  interaction:       "interaction",
+  schedule_reminder: "scheduleReminder",
+  schedule_overdue:  "scheduleOverdue",
+  schedule:          "interaction",        // agendamiento creado por tercero usa el mismo toggle
+  reassign:          "cartera",
+  client:            "cartera",
+  cotizacion:        "cotizacion",
+  orden_compra:      "ordenCompra",
+  nota_venta:        "notaVenta",
+  minuta:            "minuta",
+  cambio_datos:      "cambioDatos",
+  eliminacion:       "eliminacion",
+  login_nuevo:       "loginNuevo",
+};
+
+async function shouldNotify(userId: string, type: string): Promise<boolean> {
+  const prefKey = PREF_KEY_BY_TYPE[type];
+  if (!prefKey) return true; // tipo desconocido → notificar por defecto
+  try {
+    const u = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { notificationPrefs: true },
+    });
+    if (!u?.notificationPrefs) return true;
+    const prefs = JSON.parse(u.notificationPrefs);
+    // Si la pref está explícitamente en false, suprimir
+    return prefs[prefKey] !== false;
+  } catch {
+    return true;
+  }
+}
+
 /**
- * Crea una notificación para un usuario. Si actorId === userId, se ignora
- * (no notificar al propio autor de la acción).
+ * Crea una notificación para un usuario. Filtros:
+ *  - No autonotificar (actorId === userId)
+ *  - Respetar preferencia del destinatario (User.notificationPrefs[<key>])
  */
 export async function createNotification(opts: {
   userId: string | null | undefined;
@@ -16,6 +53,7 @@ export async function createNotification(opts: {
 }) {
   if (!opts.userId) return null;
   if (opts.actorId && opts.actorId === opts.userId) return null;
+  if (!(await shouldNotify(opts.userId, opts.type))) return null;
   try {
     return await prisma.notification.create({
       data: {
