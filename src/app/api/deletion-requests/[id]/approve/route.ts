@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notifications";
 
 const APPROVER_ROLES = new Set(["Administrador", "Jefatura", "Gerencia"]);
 
@@ -97,6 +98,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     // Ejecutar borrado después de guardar el snapshot
     await executeDeletion(req.targetType, targetIds);
+
+    // Notificar al solicitante
+    try {
+      const reviewer = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }) : null;
+      await createNotification({
+        userId: req.requestedById,
+        actorId: userId,
+        type: "eliminacion",
+        title: `Eliminación aprobada · ${req.targetType}`,
+        description: `${reviewer?.name || "Una jefatura"} aprobó tu solicitud de eliminación. Los registros fueron eliminados (respaldo generado).`,
+        link: `/configuracion?tab=seguridad`,
+        entityType: "deletionRequest",
+        entityId: id,
+      });
+    } catch (e) { console.error("Notif deletion approve error:", e); }
 
     return NextResponse.json(updated);
   } catch (error: any) {

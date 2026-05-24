@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertTriangle, ShieldCheck, Trash2, X, RotateCcw } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 
@@ -30,8 +30,35 @@ export default function DeletionRequestModal({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [existingRejected, setExistingRejected] = useState<any | null>(null);
 
   const isApprover = !!user && (APPROVER_ROLES.has(user.role) || user.canApproveDeletions === true);
+
+  // Si existe una solicitud rechazada previa del mismo usuario sobre este target,
+  // permitir reenviar en lugar de crear una nueva.
+  useEffect(() => {
+    if (!isOpen || !user?.id || isApprover) { setExistingRejected(null); return; }
+    (async () => {
+      try {
+        const res = await fetch(`/api/deletion-requests?status=rejected`, {
+          headers: { "x-user-id": user.id, "x-user-role": user.role || "" },
+        });
+        if (!res.ok) return;
+        const all: any[] = await res.json();
+        // Buscar el más reciente que coincida con targetIds y user
+        const match = all.find((r) => {
+          if (r.requestedById !== user.id) return false;
+          if (r.targetType !== targetType) return false;
+          const ids: string[] = Array.isArray(r.targetIds) ? r.targetIds : [];
+          return ids.length === targetIds.length && ids.every((x) => targetIds.includes(x));
+        });
+        if (match) {
+          setExistingRejected(match);
+          setReason(match.reason || "");
+        }
+      } catch {}
+    })();
+  }, [isOpen, user?.id, isApprover, targetType, JSON.stringify(targetIds)]);
 
   // Escape para cerrar
   useEffect(() => {
@@ -59,6 +86,24 @@ export default function DeletionRequestModal({
     setSubmitting(true);
     setError("");
     try {
+      // Si existe una solicitud rechazada del mismo target → reenviar
+      if (existingRejected && !isApprover) {
+        const res = await fetch(`/api/deletion-requests/${existingRejected.id}/resubmit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.trim(), userId: user.id }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(data.error || "Error al reenviar la solicitud");
+          return;
+        }
+        onSuccess?.();
+        onClose();
+        return;
+      }
+
+      // Flujo normal: crear nueva
       const res = await fetch("/api/deletion-requests", {
         method: "POST",
         headers: {
@@ -142,6 +187,27 @@ export default function DeletionRequestModal({
             </div>
           </div>
 
+          {/* Estado: rechazada anterior */}
+          {existingRejected && (
+            <div className="p-3 rounded-lg mb-2 border border-corporate-orange/30 bg-corporate-orange/10 text-xs">
+              <p className="font-semibold mb-1 text-corporate-orange flex items-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5" />
+                Solicitud rechazada previamente
+              </p>
+              <p style={{ color: "var(--card-text)" }}>
+                Tu solicitud anterior fue rechazada por <strong>{existingRejected.reviewedBy?.name || "jefatura"}</strong>.
+              </p>
+              {existingRejected.rejectionReason && (
+                <p className="mt-1" style={{ color: "var(--muted-text)" }}>
+                  <strong>Motivo:</strong> {existingRejected.rejectionReason}
+                </p>
+              )}
+              <p className="mt-1" style={{ color: "var(--muted-text)" }}>
+                Edita el motivo abajo y reenvía la solicitud.
+              </p>
+            </div>
+          )}
+
           <div className="p-3 rounded-lg flex items-start gap-2 text-xs" style={{ background: "var(--badge-bg)", color: "var(--muted-text)" }}>
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-corporate-orange" />
             <div>
@@ -210,6 +276,11 @@ export default function DeletionRequestModal({
               <>
                 <Trash2 className="w-4 h-4" />
                 Eliminar con respaldo
+              </>
+            ) : existingRejected ? (
+              <>
+                <RotateCcw className="w-4 h-4" />
+                Reenviar solicitud
               </>
             ) : (
               <>

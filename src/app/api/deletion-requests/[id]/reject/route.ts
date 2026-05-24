@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notifications";
 
 const APPROVER_ROLES = new Set(["Administrador", "Jefatura", "Gerencia"]);
 
@@ -31,15 +32,34 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: `La solicitud ya está ${req.status}` }, { status: 400 });
     }
 
+    if (!rejectionReason || !String(rejectionReason).trim()) {
+      return NextResponse.json({ error: "Motivo del rechazo requerido" }, { status: 400 });
+    }
+
     const updated = await prisma.deletionRequest.update({
       where: { id },
       data: {
         status: "rejected",
         reviewedById: userId,
         reviewedAt: new Date(),
-        rejectionReason: rejectionReason || null,
+        rejectionReason: String(rejectionReason).trim(),
       },
     });
+
+    // Notificar al solicitante con el motivo
+    try {
+      const reviewer = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }) : null;
+      await createNotification({
+        userId: req.requestedById,
+        actorId: userId,
+        type: "eliminacion",
+        title: `Eliminación rechazada · ${req.targetType}`,
+        description: `${reviewer?.name || "Una jefatura"} rechazó tu solicitud. Motivo: ${String(rejectionReason).slice(0, 160)}. Puedes corregir y reenviar.`,
+        link: `/configuracion?tab=seguridad`,
+        entityType: "deletionRequest",
+        entityId: id,
+      });
+    } catch (e) { console.error("Notif deletion reject error:", e); }
 
     return NextResponse.json(updated);
   } catch (error: any) {

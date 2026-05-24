@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, CheckCircle2, X, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, X, ShieldCheck, RotateCcw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 interface ChangeRequestReviewModalProps {
@@ -17,17 +17,35 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
   const [rejectionReason, setRejectionReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [editMode, setEditMode] = useState(false);
+  const [edited, setEdited] = useState<Record<string, any>>({});
+  const [editedReason, setEditedReason] = useState("");
 
   useEffect(() => {
     if (!isOpen) {
       setRejectionReason("");
       setError("");
+      setEditMode(false);
+      setEdited({});
+      setEditedReason("");
+    } else if (request) {
+      // Inicializar edición con los 'after' actuales
+      try {
+        const p = JSON.parse(request.changes || "{}");
+        const initial: Record<string, any> = {};
+        for (const [k, v] of Object.entries(p as any)) {
+          initial[k] = (v as any).after ?? "";
+        }
+        setEdited(initial);
+      } catch {}
+      setEditedReason(request.reason || "");
     }
-  }, [isOpen]);
+  }, [isOpen, request]);
 
   if (!isOpen || !request) return null;
 
   const isApprover = !!user && ["Administrador", "Jefatura", "Gerencia"].includes(user.role);
+  const isOwner = user?.id === request.requestedById;
   let parsed: Record<string, { before: any; after: any }> = {};
   try { parsed = JSON.parse(request.changes || "{}"); } catch {}
   const fields = Object.keys(parsed);
@@ -71,6 +89,35 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(data.error || "Error al rechazar");
+        return;
+      }
+      onResolved?.();
+      onClose();
+    } finally { setBusy(false); }
+  };
+
+  const handleResubmit = async () => {
+    if (!isOwner || !user?.id) return;
+    setBusy(true); setError("");
+    try {
+      // Reconstruir changes con los nuevos 'after' editados
+      const newChanges: Record<string, { before: any; after: any }> = {};
+      for (const f of fields) {
+        newChanges[f] = { before: parsed[f].before, after: edited[f] };
+      }
+      const res = await fetch(`/api/client-change-requests/${request.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "resubmit",
+          userId: user.id,
+          changes: newChanges,
+          reason: editedReason || null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Error al reenviar");
         return;
       }
       onResolved?.();
@@ -135,7 +182,7 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
                   <tr style={{ background: "var(--table-header-bg)" }}>
                     <th className="py-2 px-3 text-left font-semibold uppercase" style={{ color: "var(--muted-text)" }}>Campo</th>
                     <th className="py-2 px-3 text-left font-semibold uppercase" style={{ color: "var(--muted-text)" }}>Antes</th>
-                    <th className="py-2 px-3 text-left font-semibold uppercase" style={{ color: "var(--muted-text)" }}>Propuesto</th>
+                    <th className="py-2 px-3 text-left font-semibold uppercase" style={{ color: "var(--muted-text)" }}>{editMode ? "Corregir valor" : "Propuesto"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -143,12 +190,40 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
                     <tr key={f} style={{ borderTop: "1px solid var(--card-border)" }}>
                       <td className="py-2 px-3 font-medium" style={{ color: "var(--heading-text)" }}>{f}</td>
                       <td className="py-2 px-3 line-through" style={{ color: "var(--muted-text)" }}>{fmt(parsed[f].before)}</td>
-                      <td className="py-2 px-3 font-semibold text-corporate-blue">{fmt(parsed[f].after)}</td>
+                      <td className="py-2 px-3">
+                        {editMode ? (
+                          <input
+                            type="text"
+                            value={typeof edited[f] === "object" ? JSON.stringify(edited[f]) : (edited[f] ?? "")}
+                            onChange={(e) => setEdited({ ...edited, [f]: e.target.value })}
+                            disabled={typeof parsed[f].after === "object"}
+                            className="w-full rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+                          />
+                        ) : (
+                          <span className="font-semibold text-corporate-blue">{fmt(parsed[f].after)}</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            {editMode && (
+              <div className="mt-3">
+                <label className="text-xs font-semibold uppercase tracking-wider block mb-1.5" style={{ color: "var(--muted-text)" }}>
+                  Motivo actualizado (opcional)
+                </label>
+                <textarea
+                  value={editedReason}
+                  onChange={(e) => setEditedReason(e.target.value)}
+                  rows={2}
+                  placeholder="Aclara el motivo para que jefatura pueda aprobar..."
+                  className="w-full rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Rechazo */}
@@ -201,6 +276,35 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
                 className="px-5 py-2 text-sm font-semibold rounded-lg bg-green-500/10 text-green-400 border border-green-500/30 hover:bg-green-500/20 transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" /> {busy ? "Aplicando..." : "Aprobar y aplicar"}
+              </button>
+            </>
+          )}
+
+          {/* Vendedor con solicitud rechazada → corregir y reenviar */}
+          {isOwner && request.status === "rejected" && !editMode && (
+            <button
+              onClick={() => setEditMode(true)}
+              className="px-5 py-2 text-sm font-semibold rounded-lg bg-corporate-blue text-white hover:bg-corporate-blueDark transition-all flex items-center gap-2"
+            >
+              <RotateCcw className="w-4 h-4" /> Corregir y reenviar
+            </button>
+          )}
+          {isOwner && request.status === "rejected" && editMode && (
+            <>
+              <button
+                onClick={() => setEditMode(false)}
+                disabled={busy}
+                className="px-4 py-2 text-sm rounded-lg transition-colors disabled:opacity-50"
+                style={{ color: "var(--muted-text)" }}
+              >
+                Cancelar edición
+              </button>
+              <button
+                onClick={handleResubmit}
+                disabled={busy}
+                className="px-5 py-2 text-sm font-semibold rounded-lg bg-corporate-blue text-white hover:bg-corporate-blueDark transition-all disabled:opacity-50 flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" /> {busy ? "Reenviando..." : "Reenviar solicitud"}
               </button>
             </>
           )}

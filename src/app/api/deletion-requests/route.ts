@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notifyManagement } from "@/lib/notifications";
 
 const APPROVER_ROLES = new Set(["Administrador", "Jefatura", "Gerencia"]);
 
@@ -107,6 +108,21 @@ export async function POST(request: Request) {
         requestedById,
       },
     });
+
+    // Notificar a jefatura/admin
+    try {
+      const requester = await prisma.user.findUnique({ where: { id: requestedById }, select: { name: true } });
+      await notifyManagement({
+        actorId: requestedById,
+        type: "eliminacion",
+        title: `Solicitud de eliminación · ${targetType}`,
+        description: `${requester?.name || "Un vendedor"} solicita eliminar ${targetIds.length} ${targetType.toLowerCase()}${targetIds.length === 1 ? "" : "s"}. Motivo: ${(reason || "").slice(0, 100)}`,
+        link: `/configuracion?tab=seguridad`,
+        entityType: "deletionRequest",
+        entityId: created.id,
+      });
+    } catch (e) { console.error("Notif deletion request error:", e); }
+
     return NextResponse.json(created, { status: 201 });
   } catch (error: any) {
     console.error("Error al crear solicitud de eliminación:", error);
@@ -119,15 +135,20 @@ export async function GET(request: Request) {
     const userRole = request.headers.get("x-user-role");
     const userId = request.headers.get("x-user-id");
     const approver = await canApprove(userId, userRole);
-    if (!approver) {
-      return NextResponse.json({ error: "Solo aprobadores pueden listar solicitudes" }, { status: 403 });
-    }
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status"); // "pending" | "approved" | "rejected"
 
+    // Si no es aprobador, solo puede ver sus propias solicitudes
+    const where: any = {};
+    if (status) where.status = status;
+    if (!approver) {
+      if (!userId) return NextResponse.json({ error: "userId requerido" }, { status: 401 });
+      where.requestedById = userId;
+    }
+
     const requests = await prisma.deletionRequest.findMany({
-      where: status ? { status } : undefined,
+      where,
       orderBy: { requestedAt: "desc" },
     });
 
