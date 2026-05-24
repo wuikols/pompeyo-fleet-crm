@@ -40,10 +40,25 @@ export async function GET(request: Request) {
       include: { client: { select: { id: true, name: true, creatorId: true } } },
     });
 
-    // Cargar prefs de los creators afectados
-    const creatorIds = Array.from(new Set(items.map(i => i.client?.creatorId).filter(Boolean) as string[]));
+    // Resolver destinatario por item: assigneeId > assignedRole (todos los del cargo) > client.creatorId
+    type Target = { userId: string; itemId: string };
+    const targets: Target[] = [];
+    for (const it of items) {
+      if (it.assigneeId) {
+        targets.push({ userId: it.assigneeId, itemId: it.id });
+      } else if (it.assignedRole) {
+        const matches = await prisma.user.findMany({
+          where: { status: "Activo", OR: [{ position: it.assignedRole }, { role: it.assignedRole }] },
+          select: { id: true },
+        });
+        for (const m of matches) targets.push({ userId: m.id, itemId: it.id });
+      } else if (it.client?.creatorId) {
+        targets.push({ userId: it.client.creatorId, itemId: it.id });
+      }
+    }
+    const targetUserIds = Array.from(new Set(targets.map(t => t.userId)));
     const users = await prisma.user.findMany({
-      where: { id: { in: creatorIds } },
+      where: { id: { in: targetUserIds } },
       select: { id: true, notificationPrefs: true },
     });
     const prefsByUser: Record<string, { scheduleReminder: boolean; scheduleReminderDays: number; scheduleOverdue: boolean }> = {};
@@ -68,47 +83,55 @@ export async function GET(request: Request) {
     });
     const existingKey = new Set(existing.map(n => `${n.userId}|${n.entityId}|${n.type}`));
 
-    for (const item of items) {
-      const userId = item.client?.creatorId;
-      if (!userId) continue;
-      const prefs = prefsByUser[userId];
-      if (!prefs) continue;
+    // Index targets por itemId
+    const targetsByItem: Record<string, string[]> = {};
+    for (const t of targets) {
+      (targetsByItem[t.itemId] ||= []).push(t.userId);
+    }
 
+    for (const item of items) {
+      const userIds = targetsByItem[item.id] || [];
+      if (userIds.length === 0) continue;
       const itemDate = new Date(item.date + "T" + (item.time || "09:00") + ":00");
       const itemDay  = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
       const diffDays = Math.round((itemDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
-      // Recordatorio: si scheduleReminder activo y diffDays === scheduleReminderDays
-      if (prefs.scheduleReminder && diffDays === prefs.scheduleReminderDays) {
-        const key = `${userId}|${item.id}|schedule_reminder`;
-        if (!existingKey.has(key)) {
-          await createNotification({
-            userId,
-            type: "schedule_reminder",
-            title: `Recordatorio: ${item.type} en ${diffDays === 0 ? "hoy" : diffDays === 1 ? "1 día" : diffDays + " días"}`,
-            description: `${item.client?.name || "Cliente"} — ${item.date}${item.time ? " " + item.time : ""} · ${item.description.slice(0, 100)}`,
-            link: `/clientes/${item.clientId}`,
-            entityType: "schedule",
-            entityId: item.id,
-          });
-          remindersCreated++;
-        }
-      }
+      for (const userId of userIds) {
+        const prefs = prefsByUser[userId];
+        if (!prefs) continue;
 
-      // Vencido: pasó la fecha y aún no se generó aviso
-      if (prefs.scheduleOverdue && diffDays < 0) {
-        const key = `${userId}|${item.id}|schedule_overdue`;
-        if (!existingKey.has(key)) {
-          await createNotification({
-            userId,
-            type: "schedule_overdue",
-            title: `Agendamiento vencido: ${item.type}`,
-            description: `${item.client?.name || "Cliente"} — Vencido el ${item.date}. ${item.description.slice(0, 100)}`,
-            link: `/clientes/${item.clientId}`,
-            entityType: "schedule",
-            entityId: item.id,
-          });
-          overdueCreated++;
+        // Recordatorio
+        if (prefs.scheduleReminder && diffDays === prefs.scheduleReminderDays) {
+          const key = `${userId}|${item.id}|schedule_reminder`;
+          if (!existingKey.has(key)) {
+            await createNotification({
+              userId,
+              type: "schedule_reminder",
+              title: `Recordatorio: ${item.type} en ${diffDays === 0 ? "hoy" : diffDays === 1 ? "1 día" : diffDays + " días"}`,
+              description: `${item.client?.name || "Cliente"} — ${item.date}${item.time ? " " + item.time : ""} · ${item.description.slice(0, 100)}`,
+              link: `/clientes/${item.clientId}`,
+              entityType: "schedule",
+              entityId: item.id,
+            });
+            remindersCreated++;
+          }
+        }
+
+        // Vencido
+        if (prefs.scheduleOverdue && diffDays < 0) {
+          const key = `${userId}|${item.id}|schedule_overdue`;
+          if (!existingKey.has(key)) {
+            await createNotification({
+              userId,
+              type: "schedule_overdue",
+              title: `Agendamiento vencido: ${item.type}`,
+              description: `${item.client?.name || "Cliente"} — Vencido el ${item.date}. ${item.description.slice(0, 100)}`,
+              link: `/clientes/${item.clientId}`,
+              entityType: "schedule",
+              entityId: item.id,
+            });
+            overdueCreated++;
+          }
         }
       }
     }

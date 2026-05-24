@@ -272,7 +272,25 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
 
-  const [newEvent, setNewEvent] = useState({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
+  const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+
+  // Lista de usuarios y cargos (para que jefatura/admin pueda asignar tareas)
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [allPositions, setAllPositions] = useState<string[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    const canAssign = ["Administrador", "Jefatura", "Gerencia"].includes(user.role);
+    if (!canAssign) return;
+    fetch("/api/users")
+      .then((r) => r.ok ? r.json() : [])
+      .then((data: any[]) => {
+        if (!Array.isArray(data)) return;
+        const active = data.filter((u: any) => u.status === "Activo");
+        setAllUsers(active);
+        setAllPositions(Array.from(new Set(active.map((u: any) => u.position).filter(Boolean))));
+      })
+      .catch(() => {});
+  }, [user]);
 
   const [minuta, setMinuta] = useState<any>(minutaInitial);
   const [showMinutaPreview, setShowMinutaPreview] = useState(false);
@@ -1551,7 +1569,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       ))}
                     </div>
                     <button
-                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" }); setShowAgendamientoModal(true); }}
+                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
                       className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Añadir Gestión
@@ -1801,6 +1819,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 description: newEvent.description,
                 location: newEvent.location || "",
                 createdBy: user?.name || "Usuario",
+                assigneeId: newEvent.assigneeId || undefined,
+                assignedRole: newEvent.assignedRole || undefined,
               }),
             });
             if (res.ok) {
@@ -1827,7 +1847,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           }, ...interactions];
           setInteractions(updatedInteractions);
 
-          setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "" });
+          setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
           triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
         };
@@ -1905,6 +1925,43 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
                     style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
                   />
+
+                  {/* Asignación (solo visible para jefatura/admin) */}
+                  {user && ["Administrador", "Jefatura", "Gerencia"].includes(user.role) && (
+                    <div className="rounded-lg p-3 space-y-2" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>
+                        Asignar tarea a (opcional)
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={newEvent.assigneeId}
+                          onChange={e => setNewEvent({ ...newEvent, assigneeId: e.target.value, assignedRole: e.target.value ? "" : newEvent.assignedRole })}
+                          className="w-full rounded-lg px-2 py-1.5 text-xs outline-none"
+                          style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                        >
+                          <option value="">— Vendedor del cliente —</option>
+                          {allUsers.map((u: any) => (
+                            <option key={u.id} value={u.id}>{u.name} {u.position ? `· ${u.position}` : ""}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={newEvent.assignedRole}
+                          onChange={e => setNewEvent({ ...newEvent, assignedRole: e.target.value, assigneeId: e.target.value ? "" : newEvent.assigneeId })}
+                          className="w-full rounded-lg px-2 py-1.5 text-xs outline-none"
+                          style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                        >
+                          <option value="">— Por cargo —</option>
+                          {allPositions.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <p className="text-[10px]" style={{ color: 'var(--muted-text)' }}>
+                        Si no eliges nadie, la tarea queda asignada al vendedor del cliente. Si eliges un cargo, notifica a todos los usuarios con ese cargo.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={confirmGestion}

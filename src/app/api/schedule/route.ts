@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { clientId, type, date, time, description, location, createdBy } = body;
+    const { clientId, type, date, time, description, location, createdBy, assigneeId, assignedRole } = body;
     if (!clientId || !type || !date) {
       return NextResponse.json({ error: "clientId, type y date son requeridos" }, { status: 400 });
     }
@@ -36,9 +36,11 @@ export async function POST(request: Request) {
         description: String(description || ""),
         location: location ? String(location) : null,
         createdBy: createdBy ? String(createdBy) : null,
+        assigneeId: assigneeId ? String(assigneeId) : null,
+        assignedRole: assignedRole ? String(assignedRole) : null,
       },
     });
-    // Notificar al vendedor asignado del cliente + jefaturas
+    // Notificar
     try {
       const client = await prisma.client.findUnique({
         where: { id: item.clientId },
@@ -57,7 +59,47 @@ export async function POST(request: Request) {
         });
         actorId = actor?.id || null;
       }
-      if (client?.creatorId) {
+
+      // 1) Si hay assigneeId explícito → notificarle directamente
+      if (item.assigneeId) {
+        await createNotification({
+          userId: item.assigneeId,
+          actorId,
+          type: "schedule",
+          title: `Nueva tarea asignada — ${clientName}`,
+          description: desc,
+          link,
+          entityType: "schedule",
+          entityId: item.id,
+        });
+      }
+      // 2) Si hay assignedRole (cargo) → notificar a todos los usuarios con ese cargo/rol
+      else if (item.assignedRole) {
+        const matches = await prisma.user.findMany({
+          where: {
+            status: "Activo",
+            OR: [
+              { position: item.assignedRole },
+              { role: item.assignedRole },
+            ],
+          },
+          select: { id: true },
+        });
+        for (const u of matches) {
+          await createNotification({
+            userId: u.id,
+            actorId,
+            type: "schedule",
+            title: `Nueva tarea para ${item.assignedRole} — ${clientName}`,
+            description: desc,
+            link,
+            entityType: "schedule",
+            entityId: item.id,
+          });
+        }
+      }
+      // 3) Sin destinatario explícito → cae al vendedor asignado del cliente (comportamiento anterior)
+      else if (client?.creatorId) {
         await createNotification({
           userId: client.creatorId,
           actorId,

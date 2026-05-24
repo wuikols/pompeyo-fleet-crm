@@ -139,19 +139,22 @@ model ChangeLog {
 }
 
 model ScheduleItem {
-  id          String   @id @default(uuid())
-  type        String   // "Reunión en Piso" | "Llamada" | etc
-  date        String   // "YYYY-MM-DD"
-  time        String?  // "HH:mm"
-  description String
-  location    String?
-  createdBy   String?  // Nombre del usuario
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  clientId    String
-  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  id            String   @id @default(uuid())
+  type          String   // "Reunión en Piso" | "Llamada" | etc
+  date          String   // "YYYY-MM-DD"
+  time          String?  // "HH:mm"
+  description   String
+  location      String?
+  createdBy     String?  // Nombre del usuario que creó la tarea
+  assigneeId    String?  // Ejecutivo responsable (puede diferir del creador cuando jefatura asigna)
+  assignedRole  String?  // Cargo objetivo si la asignación es genérica por rol/cargo
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  clientId      String
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId, date])
+  @@index([assigneeId, date])
 }
 
 model Contact {
