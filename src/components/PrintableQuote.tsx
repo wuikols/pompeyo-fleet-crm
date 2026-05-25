@@ -203,11 +203,13 @@ export default function PrintableQuote({
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium uppercase tracking-wider">
                     <th className="px-3 py-2">Descripción del Vehículo</th>
                     <th className="px-3 py-2 text-center">Cant</th>
-                    <th className="px-3 py-2 text-right">Precio Lista (Neto)</th>
+                    <th className="px-3 py-2 text-right">P. Lista (Neto)</th>
                     <th className="px-3 py-2 text-right">Bono Marca</th>
                     <th className="px-3 py-2 text-right">Bono F&I</th>
                     <th className="px-3 py-2 text-right">Unit. Neto</th>
+                    <th className="px-3 py-2 text-right">Unit. Bruto</th>
                     <th className="px-3 py-2 text-right">Total Neto</th>
+                    <th className="px-3 py-2 text-right">Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -229,7 +231,9 @@ export default function PrintableQuote({
                         <td className="px-3 py-2.5 text-right text-red-600">-{formatCurrency(bonusBrandNet)}</td>
                         <td className="px-3 py-2.5 text-right text-red-600">-{formatCurrency(bonusFiNet)}</td>
                         <td className="px-3 py-2.5 text-right font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-slate-800">{formatCurrency(Math.round(unitNet * 1.19))}</td>
                         <td className="px-3 py-2.5 text-right font-semibold text-slate-900">{formatCurrency(lineNet)}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-slate-900">{formatCurrency(Math.round(lineNet * 1.19))}</td>
                       </tr>
                     );
                   })}
@@ -312,9 +316,15 @@ export default function PrintableQuote({
                 <span>IVA (19%):</span>
                 <span className="font-semibold text-slate-800">{formatCurrency(vatAmount)}</span>
               </div>
-              <div className="border-t border-slate-200 my-0.5 pt-1.5 flex justify-between text-slate-900">
-                <span className="font-semibold text-xs">MONTO TOTAL:</span>
-                <span className="font-semibold text-sm text-blue-600">{formatCurrency(totalAmount)}</span>
+              <div className="border-t border-slate-200 my-0.5 pt-1 flex flex-col gap-1 text-slate-900">
+                <div className="flex justify-between">
+                  <span className="font-bold text-[10px] text-slate-700">TOTAL NETO:</span>
+                  <span className="font-bold text-[10px] text-slate-800">{formatCurrency(netAmount)}</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-200/60 pt-1">
+                  <span className="font-bold text-xs text-blue-700">TOTAL BRUTO:</span>
+                  <span className="font-bold text-sm text-blue-600">{formatCurrency(totalAmount)}</span>
+                </div>
               </div>
             </div>
           </div>

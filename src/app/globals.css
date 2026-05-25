@@ -517,6 +517,101 @@ tr.bulk-row-selected > td:first-child,
   border-color: #fca5a5 !important;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   ESTILOS DE TARJETAS DE PROYECTO (DÍA / NOCHE)
+   ───────────────────────────────────────────────────────────── */
+.project-card-preliminar {
+  background-color: rgba(30, 41, 59, 0.45) !important;
+  border: 1px solid #475569 !important;
+  border-left: 4px solid #64748b !important;
+}
+.project-card-preliminar:hover {
+  border-color: #004de6 !important;
+}
+
+.project-card-compra_real {
+  background-color: rgba(255, 92, 0, 0.06) !important;
+  border: 1px solid rgba(255, 92, 0, 0.45) !important;
+  border-left: 4px solid #ff5c00 !important;
+}
+.project-card-compra_real:hover {
+  border-color: rgba(255, 92, 0, 0.75) !important;
+}
+
+.project-card-aprobada {
+  background-color: rgba(34, 197, 94, 0.06) !important;
+  border: 1px solid rgba(34, 197, 94, 0.45) !important;
+  border-left: 4px solid #22c55e !important;
+  box-shadow: 0 0 15px rgba(34, 197, 94, 0.04) !important;
+}
+.project-card-aprobada:hover {
+  border-color: rgba(34, 197, 94, 0.75) !important;
+}
+
+.project-card-rechazada {
+  background-color: rgba(239, 68, 68, 0.06) !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
+  border-left: 4px solid #ef4444 !important;
+}
+.project-card-rechazada:hover {
+  border-color: rgba(239, 68, 68, 0.75) !important;
+}
+
+.project-card-vencida {
+  background-color: rgba(234, 179, 8, 0.06) !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-left: 4px solid #eab308 !important;
+}
+.project-card-vencida:hover {
+  border-color: rgba(234, 179, 8, 0.75) !important;
+}
+
+/* Overrides para el tema claro (Light theme) */
+.light-theme .project-card-preliminar {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-left: 4px solid #64748b !important;
+}
+.light-theme .project-card-preliminar:hover {
+  border-color: #004de6 !important;
+}
+
+.light-theme .project-card-compra_real {
+  background-color: rgba(255, 92, 0, 0.03) !important;
+  border: 1px solid rgba(255, 92, 0, 0.35) !important;
+  border-left: 4px solid #ff5c00 !important;
+}
+.light-theme .project-card-compra_real:hover {
+  border-color: rgba(255, 92, 0, 0.65) !important;
+}
+
+.light-theme .project-card-aprobada {
+  background-color: rgba(34, 197, 94, 0.03) !important;
+  border: 1px solid rgba(34, 197, 94, 0.35) !important;
+  border-left: 4px solid #22c55e !important;
+}
+.light-theme .project-card-aprobada:hover {
+  border-color: rgba(34, 197, 94, 0.65) !important;
+}
+
+.light-theme .project-card-rechazada {
+  background-color: rgba(239, 68, 68, 0.03) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  border-left: 4px solid #ef4444 !important;
+}
+.light-theme .project-card-rechazada:hover {
+  border-color: rgba(239, 68, 68, 0.6) !important;
+}
+
+.light-theme .project-card-vencida {
+  background-color: rgba(234, 179, 8, 0.03) !important;
+  border: 1px solid rgba(234, 179, 8, 0.35) !important;
+  border-left: 4px solid #eab308 !important;
+}
+.light-theme .project-card-vencida:hover {
+  border-color: rgba(234, 179, 8, 0.6) !important;
+}
+
 /* ═══════════════════════════════════════════════════════════
    PRINT — Uses a portal div (#print-portal) placed directly
    on <body> so it can be shown while hiding everything else.

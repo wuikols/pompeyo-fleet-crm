@@ -522,7 +522,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                     <th className="px-4 py-3 print:py-1 text-right">Desc. Total</th>
                     <th className="px-4 py-3 print:py-1 text-right">Bono F&amp;I</th>
                     <th className="px-4 py-3 print:py-1 text-right">Unit. Neto</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Unit. Bruto</th>
                     <th className="px-4 py-3 print:py-1 text-right">Total Neto</th>
+                    <th className="px-4 py-3 print:py-1 text-right">Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -549,13 +551,15 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                           <td className="px-4 py-4 print:py-1 text-right text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
                           <td className="px-4 py-4 print:py-1 text-right text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
                           <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
+                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-800">{formatCurrency(Math.round((v.valorUniNeto || 0) * 1.19))}</td>
                           <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
+                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-900">{formatCurrency(Math.round((v.totalLineaNeto || 0) * 1.19))}</td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr className="break-inside-avoid">
-                      <td className="px-4 py-4 print:py-1 text-slate-400 italic" colSpan={7}>Sin vehículos cotizados</td>
+                      <td className="px-4 py-4 print:py-1 text-slate-400 italic" colSpan={9}>Sin vehículos cotizados</td>
                     </tr>
                   )}
                   {calculatedAccessories && calculatedAccessories.length > 0 && calculatedAccessories.map((a: any) => (
@@ -566,7 +570,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                       <td className="px-4 py-2 print:py-1 text-right">—</td>
                       <td className="px-4 py-2 print:py-1 text-right">—</td>
                       <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(Math.round((a.precioUniNeto || 0) * 1.19))}</td>
                       <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
+                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(Math.round((a.totalNeto || 0) * 1.19))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -618,9 +624,15 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   <span>IVA (19%):</span>
                   <span className="font-semibold text-slate-800">{formatCurrency(vatAmount)}</span>
                 </div>
-                <div className="border-t border-slate-200 my-1 pt-2.5 flex justify-between text-slate-900">
-                  <span className="font-semibold text-sm">MONTO TOTAL:</span>
-                  <span className="font-semibold text-base text-corporate-blue">{formatCurrency(totalAmount)}</span>
+                <div className="border-t border-slate-200 my-1 pt-2 flex flex-col gap-1 text-slate-900">
+                  <div className="flex justify-between">
+                    <span className="font-bold text-xs text-slate-700">TOTAL NETO:</span>
+                    <span className="font-bold text-xs text-slate-800">{formatCurrency(netAmount)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-200/60 pt-1">
+                    <span className="font-bold text-sm text-blue-700">TOTAL BRUTO:</span>
+                    <span className="font-bold text-base text-corporate-blue">{formatCurrency(totalAmount)}</span>
+                  </div>
                 </div>
               </div>
             </div>

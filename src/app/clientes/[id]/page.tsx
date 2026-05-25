@@ -522,11 +522,11 @@ const [projectSearch, setProjectSearch] = useState("");
     vencida: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
   };
   const CARD_STATUS_STYLES: Record<string, string> = {
-    preliminar: "border-slate-500/20 bg-slate-950/20 hover:border-corporate-blue/50 border-l-4 border-l-slate-500",
-    compra_real: "border-corporate-orange/30 bg-corporate-orange/5 hover:border-corporate-orange/50 border-l-4 border-l-corporate-orange",
-    aprobada: "border-green-500/30 bg-green-500/5 hover:border-green-500/50 border-l-4 border-l-green-500 shadow-[0_0_15px_rgba(34,197,94,0.05)]",
-    rechazada: "border-red-500/20 bg-red-950/10 hover:border-red-500/40 border-l-4 border-l-red-500",
-    vencida: "border-yellow-500/20 bg-yellow-950/10 hover:border-yellow-500/40 border-l-4 border-l-yellow-500",
+    preliminar: "project-card-preliminar",
+    compra_real: "project-card-compra_real",
+    aprobada: "project-card-aprobada",
+    rechazada: "project-card-rechazada",
+    vencida: "project-card-vencida",
   };
   const STAGE_LABELS: Record<string, string> = {
     preliminar: "Preliminar",
