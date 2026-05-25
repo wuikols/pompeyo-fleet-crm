@@ -100,6 +100,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   };
   useEffect(() => { fetchChangeRequests(); }, [id]);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [selectedProjectData, setSelectedProjectData] = useState<any>(null);
   const [contacts, setContacts] = useState(mockClient.contacts);
   const [showAddContact, setShowAddContact] = useState(false);
   const [editingContactId, setEditingContactId] = useState<number | null>(null);
@@ -160,10 +161,31 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .catch(() => {});
   };
 
-  const handleConfirmProjectName = (projectName: string) => {
-    setProjectNameForNewQuote(projectName);
-    setIsProjectNameModalOpen(false);
-    setIsQuoteEditorOpen(true);
+  const handleConfirmProjectName = async (projectName: string) => {
+    try {
+      const today = new Date();
+      const dateStr = today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
+      const res = await fetch(`/api/quote-projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: projectName,
+          date: dateStr,
+          clientId: id,
+        }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        await fetchProjects();
+        addChangeLog(`Se añadió nuevo proyecto: "${projectName}"`);
+        setSelectedProjectData(created);
+        setIsQuoteEditorOpen(true);
+      }
+    } catch (err) {
+      console.error("Error al crear proyecto:", err);
+    } finally {
+      setIsProjectNameModalOpen(false);
+    }
   };
 
   // Cargar proyectos reales desde /api/quote-projects al montar + polling cada 20s
@@ -412,72 +434,53 @@ const [projectSearch, setProjectSearch] = useState("");
   }, [id]);
 
   const handleSaveProject = async (project: any) => {
-    // Detectar si es nuevo: si tiene un uuid (id existente en BD) y está en savedProjects, es update
-    const existing = savedProjects.find((p) => p.id === project.id);
-    const isNew = !existing;
-
     try {
-      if (isNew) {
-        // 1) Crear el proyecto contenedor + Quote PRELIMINAR vacía
-        const res = await fetch(`/api/quote-projects`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: project.name,
-            date: project.date,
-            clientId: id,
-          }),
-        });
-        if (!res.ok) return;
-        const created = await res.json();
-        const preliminar = created.quotes?.find((q: any) => q.kind === "PRELIMINAR");
-
-        // 2) Si el editor envió vehículos/notas, hacer un PATCH a la PRELIMINAR
-        if (preliminar && Array.isArray(project.vehicles) && project.vehicles.length > 0) {
-          await fetch(`/api/quotes/${preliminar.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              vehicles: project.vehicles,
-              conditionsJson: JSON.stringify({ conditions: project.conditions, accessories: project.accessories }),
-              status: project.status === "enviada" ? "enviada" : undefined,
-            }),
-          });
-        }
-        await fetchProjects();
-        addChangeLog(`Se añadió nuevo proyecto: "${project.name}"`);
-        triggerOpportunityUpdate(savedProjects, minuta);
-        setProjectNameForNewQuote("");
-      } else {
-        // Update: PATCH a la PRELIMINAR del proyecto (no a /api/quote-projects)
-        // TODO sesión "Editor 2 columnas": el editor pasará a manejar preliminar+final por separado.
+      if (project?.id) {
         const fullRes = await fetch(`/api/quote-projects/${project.id}`);
-        if (!fullRes.ok) return;
-        const full = await fullRes.json();
-        const preliminar = full.quotes?.find((q: any) => q.kind === "PRELIMINAR");
-
-        // Actualizar el nombre del proyecto si cambió
-        if (project.name !== full.name) {
-          await fetch(`/api/quote-projects/${project.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: project.name }),
-          });
+        if (fullRes.ok) {
+          const full = await fullRes.json();
+          setSelectedProjectData(full);
         }
-
-        if (preliminar && !preliminar.lockedAt) {
-          await fetch(`/api/quotes/${preliminar.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              vehicles: project.vehicles,
-              conditionsJson: JSON.stringify({ conditions: project.conditions, accessories: project.accessories }),
-            }),
+      }
+      // Recargar proyectos de la BD para actualizar la lista principal
+      if (id) {
+        const res = await fetch(`/api/quote-projects?clientId=${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          const mapped = data.map((q: any) => {
+            const quotes: any[] = Array.isArray(q.quotes) ? q.quotes : [];
+            const preliminar = quotes.find((x) => x.kind === "PRELIMINAR");
+            const final = quotes.find((x) => x.kind === "FINAL");
+            const live = final ?? preliminar;
+            let conditions: any = undefined;
+            try {
+              const cj = live?.conditionsJson ? JSON.parse(live.conditionsJson) : {};
+              conditions = cj.conditions;
+            } catch {}
+            return {
+              id: q.id,
+              folio: preliminar?.folio || "",
+              folioFinal: final?.folio || "",
+              name: q.name,
+              vehicleCount: live?.vehicleCount ?? 0,
+              amount: live?.amount ?? 0,
+              status: q.stage,
+              stage: q.stage,
+              statusLabel: q.stage,
+              date: q.date,
+              dateISO: q.dateISO,
+              hasFinal: !!final,
+              isBlocked: !!preliminar?.lockedAt,
+              vehicles: live?.vehicles || [],
+              accessories: [],
+              conditions,
+              quotes: q.quotes,
+              client: q.client,
+            };
           });
+          setSavedProjects(mapped);
+          triggerOpportunityUpdate(mapped, minuta);
         }
-        await fetchProjects();
-        addChangeLog(`Se actualizó proyecto: "${project.name}"`);
-        triggerOpportunityUpdate(savedProjects, minuta);
       }
     } catch (e) {
       console.error("Error al guardar proyecto:", e);
@@ -517,6 +520,13 @@ const [projectSearch, setProjectSearch] = useState("");
     aprobada: "bg-green-500/10 text-green-400 border-green-500/20",
     rechazada: "bg-red-500/10 text-red-400 border-red-500/20",
     vencida: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+  };
+  const CARD_STATUS_STYLES: Record<string, string> = {
+    preliminar: "border-slate-500/20 bg-slate-950/20 hover:border-corporate-blue/50 border-l-4 border-l-slate-500",
+    compra_real: "border-corporate-orange/30 bg-corporate-orange/5 hover:border-corporate-orange/50 border-l-4 border-l-corporate-orange",
+    aprobada: "border-green-500/30 bg-green-500/5 hover:border-green-500/50 border-l-4 border-l-green-500 shadow-[0_0_15px_rgba(34,197,94,0.05)]",
+    rechazada: "border-red-500/20 bg-red-950/10 hover:border-red-500/40 border-l-4 border-l-red-500",
+    vencida: "border-yellow-500/20 bg-yellow-950/10 hover:border-yellow-500/40 border-l-4 border-l-yellow-500",
   };
   const STAGE_LABELS: Record<string, string> = {
     preliminar: "Preliminar",
@@ -1154,9 +1164,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {filteredProjects.map((project) => (
-                      <div key={project.id} className="p-5 bg-dark-surface/40 border border-dark-border rounded-xl flex flex-col gap-3 group hover:border-corporate-blue/50 transition-colors">
+                      <div key={project.id} className={`p-5 rounded-xl flex flex-col gap-3 group border transition-all duration-300 ${
+                        CARD_STATUS_STYLES[project.status] || CARD_STATUS_STYLES.preliminar
+                      }`}>
                         <div className="flex items-start justify-between">
-                          <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setIsQuoteEditorOpen(true); }}>
+                          <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setSelectedProjectData(project); setIsQuoteEditorOpen(true); }}>
                             <div className="flex items-center gap-2 mb-1">
                               <span className="text-xs text-corporate-blueLight font-bold tracking-wider">
                                 {project.folio || 'COT-PENDIENTE'}{project.folioFinal ? ` / ${project.folioFinal}` : ''}
@@ -1181,7 +1193,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           <p className="font-bold text-white">{fmt(project.amount)}</p>
                         </div>
                         <div className="flex items-center gap-2 pt-2 border-t border-dark-border/50">
-                          <button onClick={() => { setEditingProjectId(project.id); setIsQuoteEditorOpen(true); }} className="flex-1 px-3 py-1.5 bg-corporate-blueLight/10 text-corporate-blueLight hover:bg-corporate-blueLight/20 border border-blue-500/40 hover:border-blue-400 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                          <button onClick={() => { setEditingProjectId(project.id); setSelectedProjectData(project); setIsQuoteEditorOpen(true); }} className="flex-1 px-3 py-1.5 bg-corporate-blueLight/10 text-corporate-blueLight hover:bg-corporate-blueLight/20 border border-blue-500/40 hover:border-blue-400 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
                             <Edit2 className="w-3 h-3" /> {project.isBlocked ? 'Ver' : 'Editar'}
                           </button>
                           {!project.isBlocked && (
@@ -1761,10 +1773,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
         onClose={() => { 
           setIsQuoteEditorOpen(false); 
           setEditingProjectId(null); 
+          setSelectedProjectData(null);
           setProjectNameForNewQuote("");
         }}
         client={clientData}
-        initialData={editingProjectId ? savedProjects.find(p => p.id === editingProjectId) : (projectNameForNewQuote ? { name: projectNameForNewQuote } : undefined)}
+        initialData={selectedProjectData}
         onSave={handleSaveProject}
       />
 

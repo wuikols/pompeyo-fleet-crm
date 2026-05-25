@@ -24,6 +24,8 @@ type ApiQuote = {
   amount: number;
   vehicleCount: number;
   lockedAt: string | null;
+  conditionsJson: string;
+  vehicles: any[];
 };
 
 type ApiQuoteProject = {
@@ -33,7 +35,7 @@ type ApiQuoteProject = {
   date: string;
   dateISO: string;
   clientId: string;
-  client: { id: string; name: string; rut: string | null; portfolio: string } | null;
+  client: { id: string; name: string; rut: string | null; portfolio: string; creator?: any } | null;
   quotes: ApiQuote[];
 };
 
@@ -55,6 +57,10 @@ type QuoteRow = {
   isExpired: boolean;
   isBlocked: boolean;    // true si ya se generó la FINAL
   hasFinal: boolean;
+  vehiclesList: any[];
+  conditions: any;
+  seller: any;
+  clientObj: any;
 };
 
 const fmtCLP = (v: number) =>
@@ -79,6 +85,12 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   const final = q.quotes?.find((x) => x.kind === "FINAL");
   const live = final ?? preliminar;
 
+  let conditions: any = {};
+  try {
+    const cj = live?.conditionsJson ? JSON.parse(live.conditionsJson) : {};
+    conditions = cj.conditions || {};
+  } catch {}
+
   return {
     id: q.id,
     folio: preliminar?.folio ?? "",
@@ -96,6 +108,10 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
     hasFinal: !!final,
+    vehiclesList: live?.vehicles || [],
+    conditions: conditions,
+    seller: q.client?.creator || null,
+    clientObj: q.client || null,
   };
 }
 
@@ -162,11 +178,32 @@ export default function CotizacionesPage() {
   const [isPartialPurchaseModalOpen, setIsPartialPurchaseModalOpen] = useState(false);
   const [selectedQuoteIdForPurchase, setSelectedQuoteIdForPurchase] = useState<string | null>(null);
 
-  const handleConfirmProjectName = (projectName: string) => {
-    setSelectedClient(pendingClientForProjectName);
-    setSelectedProjectData({ name: projectName });
-    setIsProjectNameModalOpen(false);
-    setIsQuoteEditorOpen(true);
+  const handleConfirmProjectName = async (projectName: string) => {
+    try {
+      const today = new Date();
+      const dateStr = today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
+      const res = await fetch(`/api/quote-projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: projectName,
+          date: dateStr,
+          clientId: pendingClientForProjectName.id,
+        }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        await fetchQuotes();
+        setSelectedClient(pendingClientForProjectName);
+        setSelectedProjectData(created);
+        setIsQuoteEditorOpen(true);
+      }
+    } catch (err) {
+      console.error("Error al crear proyecto:", err);
+    } finally {
+      setIsProjectNameModalOpen(false);
+      setPendingClientForProjectName(null);
+    }
   };
 
   const handleSaveProjectInPage = async (projectData: any) => {
@@ -740,6 +777,11 @@ export default function CotizacionesPage() {
         <QuotePDFPreviewModal
           isOpen={isPDFPreviewOpen}
           quote={selectedPDFQuote}
+          calculatedVehicles={selectedPDFQuote.vehiclesList}
+          calculatedAccessories={[]}
+          conditions={selectedPDFQuote.conditions}
+          seller={selectedPDFQuote.seller}
+          client={selectedPDFQuote.clientObj}
           onClose={() => {
             setIsPDFPreviewOpen(false);
             setSelectedPDFQuote(null);

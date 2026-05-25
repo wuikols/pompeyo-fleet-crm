@@ -3,7 +3,7 @@
 import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { chileData } from "@/lib/chile-data";
-import { formatRut, validateRut, formatPhone, validateEmail } from "@/lib/utils/formatters";
+import { formatRut, validateRut, formatPhone, validateEmail, validatePhone } from "@/lib/utils/formatters";
 import { INDUSTRIES } from "@/lib/industries";
 
 interface NewClientModalProps {
@@ -166,7 +166,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
 
     if (field === "primaryContact.phone") {
-      if (value && value.length < 14) newErrors["primaryContact.phone"] = "Teléfono incompleto";
+      if (value && !validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
       else delete newErrors["primaryContact.phone"];
     }
 
@@ -181,7 +181,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
           else delete newErrors[`additionalContacts.${index}.email`];
         }
         if (type === "phone") {
-          if (value && value.length < 14) newErrors[`additionalContacts.${index}.phone`] = "Teléfono incompleto";
+          if (value && !validatePhone(value)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
           else delete newErrors[`additionalContacts.${index}.phone`];
         }
       }
@@ -195,7 +195,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
 
     if (!validateRut(formData.rut)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
     if (!validateEmail(formData.primaryContact.email)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
-    if (formData.primaryContact.phone && formData.primaryContact.phone.length < 14) newErrors["primaryContact.phone"] = "Formato de teléfono inválido";
+    if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
 
     if (typeof vehicleCount !== 'number' || vehicleCount < 1) newErrors.vehicleCount = "Ingresa cantidad de vehículos";
 
@@ -206,7 +206,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
 
     formData.additionalContacts.forEach((contact, index) => {
       if (!validateEmail(contact.email)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
-      if (contact.phone && contact.phone.length < 14) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido";
+      if (contact.phone && !validatePhone(contact.phone)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
     });
 
     setErrors(newErrors);

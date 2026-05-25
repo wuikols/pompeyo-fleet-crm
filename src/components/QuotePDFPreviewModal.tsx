@@ -26,17 +26,19 @@ interface QuotePDFPreviewModalProps {
   conditions?: any;
   onSendEmail?: () => void;
   onPrint?: () => void;
+  seller?: any;
+  client?: any;
 }
 
-export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint }: QuotePDFPreviewModalProps) {
+export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client }: QuotePDFPreviewModalProps) {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [exportingPDF, setExportingPDF] = useState(false);
   const { user } = useAuth();
 
-  // Datos del vendedor desde la sesión activa
-  const sellerName     = user?.name     || "Ejecutivo de Flotas";
-  const sellerPosition = user?.position || "Jefe de Flotas B2B";
-  const sellerEmail    = user?.email    || "flotas@pompeyo.cl";
+  // Datos del vendedor: preferir el prop seller (creador original) o caer al usuario de la sesión activa
+  const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
+  const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
+  const sellerEmail    = seller?.email    || user?.email    || "flotas@pompeyo.cl";
   // El QR apunta a un mailto dinámico del ejecutivo conectado
   const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quote.id)}`;
 
@@ -466,10 +468,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               <div className="space-y-1.5">
                 <div className="font-semibold text-base text-slate-800 leading-tight">{quote.client}</div>
                 <div className="text-xs text-slate-600">
-                  <span className="font-medium text-slate-400">RUT:</span> 76.124.582-K
+                  <span className="font-medium text-slate-400">RUT:</span> {client?.rut || "N/A"}
                 </div>
                 <div className="text-xs text-slate-600">
-                  <span className="font-medium text-slate-400">Dirección:</span> Av. Vitacura 4325, Las Condes
+                  <span className="font-medium text-slate-400">Dirección:</span> {client?.address || "Av. Vitacura 4325, Las Condes"}
                 </div>
               </div>
             </div>

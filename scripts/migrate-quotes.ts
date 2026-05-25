@@ -89,6 +89,14 @@ async function importDump() {
     });
     if (existing) { skipped++; continue; }
 
+    // Verificar que el cliente existe
+    const client = await prisma.client.findUnique({ where: { id: proj.clientId } });
+    if (!client) {
+      console.log(`⊘ ${proj.folio} | Cliente no encontrado (${proj.clientId}), saltando`);
+      skipped++;
+      continue;
+    }
+
     const year = new Date(proj.dateISO || proj.createdAt).getFullYear();
     counterByYear[year] = (counterByYear[year] || 0) + 1;
     const folio = normalizeFolio(proj.folio || "", year, counterByYear[year]);
@@ -105,10 +113,24 @@ async function importDump() {
     if (!APPLY) continue;
 
     await prisma.$transaction(async (tx) => {
-      await tx.quoteProject.update({
-        where: { id: proj.id },
-        data: { name: proj.name, stage, date: proj.date },
-      });
+      const existing = await tx.quoteProject.findUnique({ where: { id: proj.id } });
+      if (existing) {
+        await tx.quoteProject.update({
+          where: { id: proj.id },
+          data: { name: proj.name, stage, date: proj.date },
+        });
+      } else {
+        await tx.quoteProject.create({
+          data: {
+            id: proj.id,
+            name: proj.name,
+            stage,
+            date: proj.date,
+            dateISO: new Date(proj.dateISO || proj.createdAt),
+            clientId: proj.clientId,
+          },
+        });
+      }
 
       await tx.quote.create({
         data: {

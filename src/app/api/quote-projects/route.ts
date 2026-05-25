@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     const projects = await prisma.quoteProject.findMany({
       where,
       include: {
-        client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true } },
+        client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
         quotes: {
           include: { vehicles: { orderBy: { orden: "asc" } } },
           orderBy: { kind: "asc" }, // FINAL ('F'), PRELIMINAR ('P') — asc pone FINAL primero; resolvemos en cliente
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
         },
         include: {
           quotes: { include: { vehicles: true } },
-          client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true } },
+          client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
         },
       });
     });

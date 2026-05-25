@@ -28,34 +28,50 @@ export const validateRut = (rut: string): boolean => {
 
 export const formatPhone = (phone: string): string => {
   const digits = phone.replace(/\D/g, '');
-  
-  let normalized = digits;
-  if (normalized.startsWith('569')) {
-    normalized = normalized.slice(3);
-  } else if (normalized.startsWith('56')) {
-    normalized = normalized.slice(2);
-  } else if (normalized.startsWith('9')) {
-    normalized = normalized.slice(1);
-  }
-
-  if (normalized.length === 0 && phone.length > 0 && !phone.includes('9')) {
-     return phone; // Allow typing before reaching 9
+  let rest = digits;
+  if (rest.startsWith('56')) {
+    rest = rest.slice(2);
   }
   
-  let result = '+56 9';
-  if (normalized.length > 0) {
-    result += ' ' + normalized.slice(0, 4);
-  }
-  if (normalized.length > 4) {
-    result += ' ' + normalized.slice(4, 8);
+  if (rest.length === 0) {
+    return phone.startsWith('+') ? '+' : '';
   }
   
-  return result;
+  if (rest.startsWith('9')) {
+    let result = '+56 9';
+    if (rest.length > 1) {
+      result += ' ' + rest.slice(1, 5);
+    }
+    if (rest.length > 5) {
+      result += ' ' + rest.slice(5, 9);
+    }
+    return result;
+  } else if (rest.startsWith('2')) {
+    let result = '+56 2';
+    if (rest.length > 1) {
+      result += ' ' + rest.slice(1, 5);
+    }
+    if (rest.length > 5) {
+      result += ' ' + rest.slice(5, 9);
+    }
+    return result;
+  } else {
+    const area = rest.slice(0, 2);
+    const num = rest.slice(2);
+    let result = `+56 ${area}`;
+    if (num.length > 0) {
+      result += ' ' + num.slice(0, 4);
+    }
+    if (num.length > 4) {
+      result += ' ' + num.slice(4, 8);
+    }
+    return result;
+  }
 };
 
 export const validatePhone = (phone: string): boolean => {
-  // Should match +56 9 XXXX XXXX completely
-  return /^\+56 9 \d{4} \d{4}$/.test(phone);
+  const digits = phone.replace(/\D/g, '');
+  return digits.length === 11 && digits.startsWith('56');
 };
 
 export const validateEmail = (email: string): boolean => {

@@ -53,6 +53,13 @@ export async function PATCH(
             rejectionReason: null,
           },
         }),
+        prisma.changeLog.create({
+          data: {
+            clientId: req.clientId,
+            action: `Se aprobaron los cambios solicitados en los datos generales`,
+            userName: reviewer.name,
+          },
+        }),
       ]);
 
       // Notificar al vendedor
@@ -80,15 +87,24 @@ export async function PATCH(
         return NextResponse.json({ error: "No autorizado" }, { status: 403 });
       }
 
-      await prisma.clientChangeRequest.update({
-        where: { id },
-        data: {
-          status: "rejected",
-          reviewedById: reviewerId,
-          reviewedAt: new Date(),
-          rejectionReason: rejectionReason.trim(),
-        },
-      });
+      await prisma.$transaction([
+        prisma.clientChangeRequest.update({
+          where: { id },
+          data: {
+            status: "rejected",
+            reviewedById: reviewerId,
+            reviewedAt: new Date(),
+            rejectionReason: rejectionReason.trim(),
+          },
+        }),
+        prisma.changeLog.create({
+          data: {
+            clientId: req.clientId,
+            action: `Se rechazaron los cambios solicitados en los datos generales. Motivo: ${rejectionReason.trim()}`,
+            userName: reviewer.name,
+          },
+        }),
+      ]);
 
       // Notificar al vendedor con motivo
       await createNotification({

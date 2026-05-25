@@ -209,7 +209,7 @@ function QuoteColumn({
   const totals = computeTotals(quote.vehicles);
   const statusDef = QUOTE_STATUSES.find((s) => s.key === quote.status) ?? QUOTE_STATUSES[0];
   const allowAdd = canEditStructure && !isLocked;
-  const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed";
+  const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-90 disabled:text-slate-200 disabled:cursor-not-allowed";
 
   const updateLine = (id: string, patch: Partial<QuoteVehicleLine>) => {
     onChange(quote.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)));
@@ -308,9 +308,15 @@ function QuoteColumn({
           quote.vehicles.map((v, idx) => {
             const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - (v.descuentoPct || 0) / 100);
             return (
-              <div key={v.id} className="bg-glass-gradient border border-dark-border rounded-xl p-3 space-y-2.5">
+              <div key={v.id} className={`p-4 rounded-xl flex flex-col gap-3 group border transition-all duration-300 relative ${
+                isFinal 
+                  ? "border-corporate-orange/20 hover:border-corporate-orange/40 bg-corporate-orange/5 border-l-4 border-l-corporate-orange shadow-[0_0_15px_rgba(255,92,0,0.03)]" 
+                  : "border-corporate-blue/20 hover:border-corporate-blue/40 bg-corporate-blue/5 border-l-4 border-l-corporate-blue"
+              }`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded">#{idx + 1}</span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                    isFinal ? "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20" : "bg-corporate-blue/10 text-corporate-blueLight border-corporate-blue/20"
+                  }`}>Vehículo #{idx + 1}</span>
                   {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
                     <button onClick={() => removeLine(v.id)} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
                       <Trash2 className="w-3.5 h-3.5" />
@@ -814,6 +820,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     return live ? computeTotals(live.vehicles) : { totalBruto: 0, totalNeto: 0, totalImpuesto: 0, vehicleCount: 0 };
   }, [preliminar, final]);
 
+  const originalSeller = useMemo(() => {
+    return initialData?.client?.creator || client?.creator || user || { name: "Juan Pérez", email: "jperez@pompeyocarrasco.cl", phone: "+56 9 8877 6655" };
+  }, [initialData, client, user]);
+
   if (!isOpen) return null;
 
   const projectClosed = ["aprobada", "rechazada"].includes(projectStage);
@@ -984,7 +994,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         accessories={[]}
         conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
         client={client}
-        seller={{ name: "Juan Pérez", email: "jperez@pompeyocarrasco.cl", phone: "+56 9 8877 6655" }}
+        seller={originalSeller}
         triggerPrint={triggerPrint}
         onPrinted={() => setTriggerPrint(false)}
       />
@@ -994,7 +1004,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         onClose={() => setShowEmailPreview(false)}
         onSave={() => setShowEmailPreview(false)}
         client={client}
-        seller={{ name: "Juan Pérez", email: "jperez@pompeyocarrasco.cl", phone: "+56 9 8877 6655" }}
+        seller={user}
         project={{ name: projectName }}
         totalBruto={totalsForHeader.totalBruto}
         vehicleCount={totalsForHeader.vehicleCount}
@@ -1015,6 +1025,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           calculatedVehicles={previewVehiclesForPdf}
           calculatedAccessories={[]}
           conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
+          seller={originalSeller}
+          client={client}
           onClose={() => setIsPDFModalOpen(false)}
           onSendEmail={() => { setIsPDFModalOpen(false); setShowEmailPreview(true); }}
         />
