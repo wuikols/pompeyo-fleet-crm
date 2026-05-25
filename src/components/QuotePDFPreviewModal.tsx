@@ -514,16 +514,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               Detalle de Flota Cotizada
             </h5>
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-              <table className="w-full text-left text-[8.5px] border-collapse" style={{ tableLayout: "fixed" }}>
+              <table className="w-full text-left text-[10px] border-collapse" style={{ tableLayout: "fixed" }}>
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[8px]">
-                    <th className="px-1 py-1.5" style={{ width: "16%" }}>Descripción</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[9px]">
+                    <th className="px-1 py-1.5" style={{ width: "15%" }}>Descripción</th>
                     <th className="px-0.5 py-1.5 text-center" style={{ width: "4%" }}>Cant</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10%" }}>P. Lista</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10%" }}>Desc. Total</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10%" }}>Bono F&amp;I</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "12%" }}>Unit. Neto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "12%" }}>Unit. Bruto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>P. Lista</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>Desc. Total</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>Bono F&amp;I</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.5%" }}>Unit. Neto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.5%" }}>Unit. Bruto</th>
                     <th className="px-0.5 py-1.5 text-right" style={{ width: "13%" }}>Total Neto</th>
                     <th className="px-0.5 py-1.5 text-right" style={{ width: "13%" }}>Total Bruto</th>
                   </tr>
@@ -544,8 +544,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                       return (
                         <tr key={v.id} className="break-inside-avoid">
                           <td className="px-1 py-1.5 print:py-0.5 truncate-text">
-                            <div className="font-semibold text-slate-800 text-[8px] truncate">{description}</div>
-                            {detail && <div className="text-slate-500 mt-0.5 text-[7px] truncate" title={detail}>{detail}</div>}
+                            <div className="font-semibold text-slate-800 text-[9px] truncate">{description}</div>
+                            {detail && <div className="text-slate-500 mt-0.5 text-[8px] truncate" title={detail}>{detail}</div>}
                           </td>
                           <td className="px-0.5 py-1.5 text-center font-bold text-slate-800">{v.cantidad}</td>
                           <td className="px-0.5 py-1.5 text-right">{formatCurrency(listaNeto)}</td>
@@ -566,7 +566,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   {calculatedAccessories && calculatedAccessories.length > 0 && calculatedAccessories.map((a: any) => (
                     <tr key={a.id} className="break-inside-avoid bg-slate-50/50">
                       <td className="px-1 py-1 text-slate-600 pl-2 truncate-text">
-                        <div className="truncate text-[8px]">{a.descripcion || "Accesorio"}</div>
+                        <div className="truncate text-[9px]">{a.descripcion || "Accesorio"}</div>
                       </td>
                       <td className="px-0.5 py-1 text-center text-slate-600">{a.cantidad}</td>
                       <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
