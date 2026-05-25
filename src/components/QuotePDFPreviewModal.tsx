@@ -182,11 +182,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     const container = document.createElement("div");
     container.style.cssText =
-      "position:fixed;top:-20000px;left:0;width:820px;background:white;overflow:visible;z-index:-1;";
+      "position:fixed;top:-20000px;left:0;width:800px;background:white;overflow:visible;z-index:-1;";
 
     const clone = printArea.cloneNode(true) as HTMLElement;
+    // Quitar clases responsivas que limitan el ancho o centran
+    clone.classList.remove("max-w-[800px]", "w-full", "mx-auto");
     clone.style.cssText =
-      "display:block;width:820px;max-width:820px;padding:32px;margin:0;" +
+      "display:block;width:800px;max-w:800px;padding:32px;margin:0;" +
       "border:none;box-shadow:none;border-radius:0;background:white;" +
       "font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;box-sizing:border-box;";
 
@@ -231,7 +233,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         const props = [
           "color", "background-color", "border-color",
           "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
-          "fill", "stroke"
+          "fill", "stroke", "box-shadow", "background-image", "background", "outline-color"
         ];
         const els = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
         els.forEach((el) => {
@@ -241,6 +243,19 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             if (v && (v.includes("oklch") || v.includes("oklab") || v.includes("lab"))) {
               let fallbackColor = "#000000";
               
+              if (p === "box-shadow") {
+                el.style.setProperty(p, "none", "important");
+                return;
+              }
+              if (p === "background-image" || p === "background") {
+                let bgVal = "none";
+                if (el.classList.contains("bg-gradient-to-r") && el.classList.contains("from-corporate-blue/20")) {
+                  bgVal = "rgba(0, 77, 230, 0.05)";
+                }
+                el.style.setProperty(p, bgVal, "important");
+                return;
+              }
+
               if (p === "background-color") {
                 fallbackColor = "transparent";
                 if (el.classList.contains("bg-corporate-blue") || el.classList.contains("bg-blue-600")) fallbackColor = "#004de6";
@@ -307,7 +322,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                     }
                   }
                 } catch {
-                  // Si da error al leer la regla, removerla
                   toRemove.push(j);
                 }
               }
@@ -347,8 +361,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         allowTaint: true,
         backgroundColor: "#ffffff",
         logging: false,
-        width: 820,
-        windowWidth: 820,
+        width: 800,
+        windowWidth: 800,
       });
 
       const containerRect = container.getBoundingClientRect();
