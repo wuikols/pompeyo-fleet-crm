@@ -26,8 +26,15 @@ export async function GET(request: Request) {
         select: { name: true },
       });
       const names = portfolios.map((p) => p.name);
-      if (names.length === 0) return NextResponse.json([]);
-      where = { ...where, client: { portfolio: { in: names } } };
+      where = {
+        ...where,
+        client: {
+          OR: [
+            { portfolio: { in: names } },
+            { creatorId: ownerId }
+          ]
+        }
+      };
     }
 
     const projects = await prisma.quoteProject.findMany({

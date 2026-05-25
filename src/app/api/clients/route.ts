@@ -20,7 +20,14 @@ export async function GET(request: NextRequest) {
     }
 
     const clients = await prisma.client.findMany({
-      where: portfolioNames !== null ? { portfolio: { in: portfolioNames } } : undefined,
+      where: portfolioNames !== null
+        ? {
+            OR: [
+              { portfolio: { in: portfolioNames } },
+              { creatorId: ownerId }
+            ]
+          }
+        : undefined,
       include: {
         contacts: true,
         creator: { select: { id: true, name: true, email: true, phone: true } },
