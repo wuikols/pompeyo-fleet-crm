@@ -151,6 +151,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             vehicles: live?.vehicles || [],
             accessories: [],
             conditions,
+            quotes: q.quotes,
+            client: q.client,
           };
         });
         setSavedProjects(mapped);
