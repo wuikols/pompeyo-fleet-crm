@@ -228,11 +228,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
 
       const normalizeOklchColors = (root: HTMLElement) => {
-        const probe = document.createElement("canvas").getContext("2d")!;
         const props = [
           "color", "background-color", "border-color",
           "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
-          "outline-color", "fill", "stroke", "text-decoration-color", "caret-color",
+          "fill", "stroke"
         ];
         const els = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
         els.forEach((el) => {
@@ -240,11 +239,37 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           props.forEach((p) => {
             const v = cs.getPropertyValue(p);
             if (v && (v.includes("oklch") || v.includes("oklab") || v.includes("lab"))) {
-              try {
-                probe.fillStyle = "#000";
-                probe.fillStyle = v;
-                el.style.setProperty(p, probe.fillStyle as string);
-              } catch {}
+              let fallbackColor = "#000000";
+              
+              if (p === "background-color") {
+                fallbackColor = "transparent";
+                if (el.classList.contains("bg-corporate-blue") || el.classList.contains("bg-blue-600")) fallbackColor = "#004de6";
+                else if (el.classList.contains("bg-corporate-orange")) fallbackColor = "#ff5c00";
+                else if (el.classList.contains("bg-slate-50")) fallbackColor = "#f8fafc";
+                else if (el.classList.contains("bg-slate-100")) fallbackColor = "#f1f5f9";
+                else if (el.classList.contains("bg-slate-800")) fallbackColor = "#1e293b";
+                else if (el.classList.contains("bg-blue-500/10")) fallbackColor = "#e6f0ff";
+                else if (el.classList.contains("bg-red-500/10")) fallbackColor = "#ffebee";
+                else if (v.includes("0.04") || v.includes("0.05") || v.includes("0.1")) fallbackColor = "#f8fafc";
+              } else if (p.includes("border-color") || p.startsWith("border-")) {
+                fallbackColor = "#e2e8f0";
+                if (el.classList.contains("border-corporate-blue")) fallbackColor = "#004de6";
+                else if (el.classList.contains("border-corporate-orange")) fallbackColor = "#ff5c00";
+              } else if (p === "color") {
+                fallbackColor = "#0f172a";
+                if (el.classList.contains("text-corporate-blue") || el.classList.contains("text-blue-700") || el.classList.contains("text-blue-600")) fallbackColor = "#004de6";
+                else if (el.classList.contains("text-corporate-orange") || el.classList.contains("text-red-600")) fallbackColor = "#ff5c00";
+                else if (el.classList.contains("text-slate-400")) fallbackColor = "#94a3b8";
+                else if (el.classList.contains("text-slate-500")) fallbackColor = "#64748b";
+                else if (el.classList.contains("text-slate-600")) fallbackColor = "#475569";
+                else if (el.classList.contains("text-slate-700")) fallbackColor = "#334155";
+                else if (el.classList.contains("text-slate-800")) fallbackColor = "#1e293b";
+                else if (el.classList.contains("text-white")) fallbackColor = "#ffffff";
+              } else if (p === "fill") {
+                fallbackColor = "#004de6";
+              }
+
+              el.style.setProperty(p, fallbackColor, "important");
             }
           });
         });
