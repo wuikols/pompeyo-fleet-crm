@@ -513,18 +513,18 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               Detalle de Flota Cotizada
             </h5>
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-[9px] border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium uppercase tracking-wider">
-                    <th className="px-4 py-3 print:py-1">Descripción del Vehículo</th>
-                    <th className="px-4 py-3 print:py-1 text-center">Cant</th>
-                    <th className="px-4 py-3 print:py-1 text-right">P. Lista (Neto)</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Desc. Total</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Bono F&amp;I</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Unit. Neto</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Unit. Bruto</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Total Neto</th>
-                    <th className="px-4 py-3 print:py-1 text-right">Total Bruto</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[8px]">
+                    <th className="px-2 py-1.5">Descripción</th>
+                    <th className="px-1 py-1.5 text-center">Cant</th>
+                    <th className="px-1 py-1.5 text-right">P. Lista (Neto)</th>
+                    <th className="px-1 py-1.5 text-right">Desc. Total</th>
+                    <th className="px-1 py-1.5 text-right">Bono F&amp;I</th>
+                    <th className="px-1 py-1.5 text-right">Unit. Neto</th>
+                    <th className="px-1 py-1.5 text-right">Unit. Bruto</th>
+                    <th className="px-1 py-1.5 text-right">Total Neto</th>
+                    <th className="px-1 py-1.5 text-right">Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -542,37 +542,37 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                       ].filter(Boolean).join(" · ");
                       return (
                         <tr key={v.id} className="break-inside-avoid">
-                          <td className="px-4 py-4 print:py-1">
-                            <div className="font-semibold text-slate-800 text-sm">{description}</div>
-                            {detail && <div className="text-slate-500 mt-0.5 text-[10px]">{detail}</div>}
+                          <td className="px-2 py-2 print:py-0.5">
+                            <div className="font-semibold text-slate-800 text-[10px]">{description}</div>
+                            {detail && <div className="text-slate-500 mt-0.5 text-[8px]">{detail}</div>}
                           </td>
-                          <td className="px-4 py-4 print:py-1 text-center font-semibold text-slate-700">{v.cantidad}</td>
-                          <td className="px-4 py-4 print:py-1 text-right">{formatCurrency(listaNeto)}</td>
-                          <td className="px-4 py-4 print:py-1 text-right text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
-                          <td className="px-4 py-4 print:py-1 text-right text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
-                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
-                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-800">{formatCurrency(Math.round((v.valorUniNeto || 0) * 1.19))}</td>
-                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
-                          <td className="px-4 py-4 print:py-1 text-right font-semibold text-slate-900">{formatCurrency(Math.round((v.totalLineaNeto || 0) * 1.19))}</td>
+                          <td className="px-1 py-2 text-center font-bold text-slate-800">{v.cantidad}</td>
+                          <td className="px-1 py-2 text-right">{formatCurrency(listaNeto)}</td>
+                          <td className="px-1 py-2 text-right text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
+                          <td className="px-1 py-2 text-right text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
+                          <td className="px-1 py-2 text-right font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
+                          <td className="px-1 py-2 text-right font-semibold text-slate-800">{formatCurrency(Math.round((v.valorUniNeto || 0) * 1.19))}</td>
+                          <td className="px-1 py-2 text-right font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
+                          <td className="px-1 py-2 text-right font-semibold text-slate-900">{formatCurrency(Math.round((v.totalLineaNeto || 0) * 1.19))}</td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr className="break-inside-avoid">
-                      <td className="px-4 py-4 print:py-1 text-slate-400 italic" colSpan={9}>Sin vehículos cotizados</td>
+                      <td className="px-1 py-2 text-slate-400 italic" colSpan={9}>Sin vehículos cotizados</td>
                     </tr>
                   )}
                   {calculatedAccessories && calculatedAccessories.length > 0 && calculatedAccessories.map((a: any) => (
                     <tr key={a.id} className="break-inside-avoid bg-slate-50/50">
-                      <td className="px-4 py-2 print:py-1 text-slate-600 pl-8">{a.descripcion || "Accesorio"}</td>
-                      <td className="px-4 py-2 print:py-1 text-center text-slate-600">{a.cantidad}</td>
-                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
-                      <td className="px-4 py-2 print:py-1 text-right">—</td>
-                      <td className="px-4 py-2 print:py-1 text-right">—</td>
-                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
-                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(Math.round((a.precioUniNeto || 0) * 1.19))}</td>
-                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
-                      <td className="px-4 py-2 print:py-1 text-right text-slate-600">{formatCurrency(Math.round((a.totalNeto || 0) * 1.19))}</td>
+                      <td className="px-2 py-1.5 text-slate-600 pl-4">{a.descripcion || "Accesorio"}</td>
+                      <td className="px-1 py-1.5 text-center text-slate-600">{a.cantidad}</td>
+                      <td className="px-1 py-1.5 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-1 py-1.5 text-right">—</td>
+                      <td className="px-1 py-1.5 text-right">—</td>
+                      <td className="px-1 py-1.5 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-1 py-1.5 text-right text-slate-600">{formatCurrency(Math.round((a.precioUniNeto || 0) * 1.19))}</td>
+                      <td className="px-1 py-1.5 text-right text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
+                      <td className="px-1 py-1.5 text-right text-slate-600">{formatCurrency(Math.round((a.totalNeto || 0) * 1.19))}</td>
                     </tr>
                   ))}
                 </tbody>
