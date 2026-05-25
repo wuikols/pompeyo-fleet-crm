@@ -116,70 +116,110 @@ export async function PATCH(
       );
     }
 
-    // ── Flujo de aprobación: si el actor es Vendedor → crear ClientChangeRequest pending ──
-    // El frontend envía actorUserId en el header x-user-id (o en el body) para identificar al solicitante.
+    // ── Flujo de aprobación: si el actor es Vendedor → crear ClientChangeRequest pending SOLO para email/phone ──
     const actorUserId = request.headers.get("x-user-id") || body.actorUserId || null;
     if (actorUserId) {
       const actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
       if (actor && actor.role === "Vendedor") {
-        // Calcular diff: only fields que efectivamente cambian
-        const candidateFields: Record<string, any> = {
-          rut, name, industry, size, fleetSize, region, provincia, comuna,
-          address, secondaryAddress, status, portfolio, lastContact, fleetRenewalMonths,
-          vehicles: vehicleCount,
-        };
-        const changes: Record<string, { before: any; after: any }> = {};
-        for (const [field, after] of Object.entries(candidateFields)) {
-          if (after === undefined) continue;
-          const before = (client as any)[field];
-          // normalizar para comparar
-          const a = after === null || after === "" ? null : after;
-          const b = before === null || before === "" ? null : before;
-          if (String(a ?? "") !== String(b ?? "")) {
-            changes[field] = { before, after };
+        const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
+        
+        let contactsEmailOrPhoneChanged = false;
+
+        // Comparar contacto primario
+        const existingPrimary = existingContacts.find(c => c.isPrimary);
+        if (primaryContact) {
+          const oldEmail = existingPrimary?.email || "";
+          const oldPhone = existingPrimary?.phone || "";
+          const newEmail = primaryContact.email || "";
+          const newPhone = primaryContact.phone || "";
+          if (oldEmail !== newEmail || oldPhone !== newPhone) {
+            contactsEmailOrPhoneChanged = true;
+          }
+        } else if (existingPrimary) {
+          contactsEmailOrPhoneChanged = true;
+        }
+
+        // Comparar contactos adicionales
+        const existingAdditionals = existingContacts.filter(c => !c.isPrimary);
+        const newAdditionals = Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : [];
+        if (existingAdditionals.length !== newAdditionals.length) {
+          contactsEmailOrPhoneChanged = true;
+        } else {
+          for (let idx = 0; idx < newAdditionals.length; idx++) {
+            const oldContact = existingAdditionals[idx];
+            const newContact = newAdditionals[idx];
+            if (
+              (oldContact?.email || "") !== (newContact?.email || "") ||
+              (oldContact?.phone || "") !== (newContact?.phone || "")
+            ) {
+              contactsEmailOrPhoneChanged = true;
+              break;
+            }
           }
         }
-        // Contactos también requieren aprobación si vienen en el body
-        if (primaryContact !== undefined || additionalContacts !== undefined) {
-          const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
-          changes["contacts"] = {
-            before: existingContacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
-            after: [
-              ...(primaryContact && primaryContact.name ? [{ ...primaryContact, isPrimary: true }] : []),
-              ...(Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : []),
-            ],
+
+        // Si cambiaron email o teléfono, generamos una solicitud de cambio para los contactos
+        if (contactsEmailOrPhoneChanged) {
+          const changes = {
+            contacts: {
+              before: existingContacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
+              after: [
+                ...(primaryContact && primaryContact.name ? [{ ...primaryContact, isPrimary: true }] : []),
+                ...(Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : []),
+              ],
+            }
           };
-        }
 
-        if (Object.keys(changes).length === 0) {
-          return NextResponse.json({ error: "No hay cambios para solicitar" }, { status: 400 });
-        }
-
-        const req = await prisma.clientChangeRequest.create({
-          data: {
-            clientId: id,
-            requestedById: actorUserId,
-            changes: JSON.stringify(changes),
-            reason: body.changeReason || null,
-            status: "pending",
-          },
-        });
-
-        // Notif a jefatura
-        try {
-          const { notifyManagement } = await import("@/lib/notifications");
-          await notifyManagement({
-            actorId: actorUserId,
-            type: "cambio_datos",
-            title: `Solicitud de cambio: ${client.name}`,
-            description: `${actor.name} solicita modificar ${Object.keys(changes).length} campo(s) de ${client.name}.`,
-            link: `/clientes/${id}?tab=cambios`,
-            entityType: "clientChangeRequest",
-            entityId: req.id,
+          const req = await prisma.clientChangeRequest.create({
+            data: {
+              clientId: id,
+              requestedById: actorUserId,
+              changes: JSON.stringify(changes),
+              reason: body.changeReason || "Cambio en datos de contacto (Email/Teléfono)",
+              status: "pending",
+            },
           });
-        } catch {}
 
-        return NextResponse.json({ pending: true, requestId: req.id, message: "Solicitud creada — pendiente de aprobación por jefatura" }, { status: 202 });
+          // Notificación a jefatura
+          try {
+            const { notifyManagement } = await import("@/lib/notifications");
+            await notifyManagement({
+              actorId: actorUserId,
+              type: "cambio_datos",
+              title: `Solicitud de cambio (Contacto): ${client.name}`,
+              description: `${actor.name} solicita modificar el correo o teléfono de ${client.name}.`,
+              link: `/clientes/${id}?tab=cambios`,
+              entityType: "clientChangeRequest",
+              entityId: req.id,
+            });
+          } catch {}
+
+          // Actualizar los datos básicos (Grupo B) inmediatamente
+          await prisma.client.update({
+            where: { id },
+            data: {
+              rut: rut !== undefined ? rut : undefined,
+              name: name !== undefined ? name : undefined,
+              industry: industry !== undefined ? industry : undefined,
+              size: size !== undefined ? size : undefined,
+              fleetSize: fleetSize !== undefined ? fleetSize : undefined,
+              vehicles: vehicleCount !== undefined ? Number(vehicleCount) : undefined,
+              region: region !== undefined ? region : undefined,
+              provincia: provincia !== undefined ? provincia : undefined,
+              comuna: comuna !== undefined ? comuna : undefined,
+              address: address !== undefined ? address : undefined,
+              secondaryAddress: secondaryAddress !== undefined ? secondaryAddress : undefined,
+              status: status !== undefined ? status : undefined,
+              portfolio: portfolio !== undefined ? portfolio : undefined,
+              lastContact: lastContact !== undefined ? lastContact : undefined,
+              fleetRenewalMonths: fleetRenewalMonths !== undefined
+                ? (fleetRenewalMonths === null || fleetRenewalMonths === "" ? null : Number(fleetRenewalMonths))
+                : undefined,
+            },
+          });
+
+          return NextResponse.json({ pending: true, requestId: req.id, message: "Datos básicos actualizados. El cambio de correo/celular requiere aprobación de jefatura." }, { status: 202 });
+        }
       }
     }
 

@@ -252,37 +252,60 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       normalizeOklchColors(container);
 
       const cleanStyleSheets = () => {
-        const originalRules: { sheet: CSSStyleSheet; rules: { cssText: string; index: number }[] }[] = [];
+        const disabledSheets: CSSStyleSheet[] = [];
+
         for (let i = 0; i < document.styleSheets.length; i++) {
           const sheet = document.styleSheets[i];
           try {
             const rules = sheet.cssRules || sheet.rules;
-            if (!rules) continue;
-            const rulesToRemove: number[] = [];
-            const sheetSaved: { sheet: CSSStyleSheet; rules: { cssText: string; index: number }[] } = { sheet, rules: [] };
-            for (let j = rules.length - 1; j >= 0; j--) {
-              const ruleText = rules[j].cssText;
-              if (ruleText.includes("lab(") || ruleText.includes("oklab(") || ruleText.includes("oklch(")) {
-                sheetSaved.rules.push({ cssText: ruleText, index: j });
-                rulesToRemove.push(j);
+            if (!rules) {
+              sheet.disabled = true;
+              disabledSheets.push(sheet);
+              continue;
+            }
+
+            const processRules = (ruleList: CSSRuleList, parent: any) => {
+              const toRemove: number[] = [];
+              for (let j = ruleList.length - 1; j >= 0; j--) {
+                const rule = ruleList[j];
+                try {
+                  if (rule instanceof CSSGroupingRule) {
+                    processRules(rule.cssRules, rule);
+                  } else {
+                    const text = rule.cssText;
+                    if (
+                      text.includes("lab(") ||
+                      text.includes("oklab(") ||
+                      text.includes("oklch(")
+                    ) {
+                      toRemove.push(j);
+                    }
+                  }
+                } catch {
+                  // Si da error al leer la regla, removerla
+                  toRemove.push(j);
+                }
               }
-            }
-            for (const idx of rulesToRemove) {
-              sheet.deleteRule(idx);
-            }
-            if (sheetSaved.rules.length > 0) {
-              originalRules.push(sheetSaved);
-            }
-          } catch (e) {}
+              for (const idx of toRemove) {
+                try {
+                  parent.deleteRule(idx);
+                } catch {}
+              }
+            };
+
+            processRules(rules, sheet);
+          } catch (e) {
+            try {
+              sheet.disabled = true;
+              disabledSheets.push(sheet);
+            } catch {}
+          }
         }
         return () => {
-          for (const saved of originalRules) {
-            const sorted = [...saved.rules].sort((a, b) => a.index - b.index);
-            for (const rule of sorted) {
-              try {
-                saved.sheet.insertRule(rule.cssText, rule.index);
-              } catch (e) {}
-            }
+          for (const sheet of disabledSheets) {
+            try {
+              sheet.disabled = false;
+            } catch {}
           }
         };
       };

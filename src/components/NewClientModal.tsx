@@ -161,12 +161,14 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
     
     if (field === "primaryContact.email") {
-      if (!validateEmail(value)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
+      if (!value) newErrors["primaryContact.email"] = "El correo electrónico es obligatorio";
+      else if (!validateEmail(value)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
       else delete newErrors["primaryContact.email"];
     }
 
     if (field === "primaryContact.phone") {
-      if (value && !validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      if (!value) newErrors["primaryContact.phone"] = "El celular/teléfono es obligatorio";
+      else if (!validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
       else delete newErrors["primaryContact.phone"];
     }
 
@@ -194,8 +196,12 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     const newErrors: Record<string, string> = {};
 
     if (!validateRut(formData.rut)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
-    if (!validateEmail(formData.primaryContact.email)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
-    if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+    
+    if (!formData.primaryContact.email) newErrors["primaryContact.email"] = "El correo electrónico es obligatorio";
+    else if (!validateEmail(formData.primaryContact.email)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
+
+    if (!formData.primaryContact.phone) newErrors["primaryContact.phone"] = "El celular/teléfono es obligatorio";
+    else if (!validatePhone(formData.primaryContact.phone)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
 
     if (typeof vehicleCount !== 'number' || vehicleCount < 1) newErrors.vehicleCount = "Ingresa cantidad de vehículos";
 
