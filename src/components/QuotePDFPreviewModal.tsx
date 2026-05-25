@@ -245,7 +245,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           const cs = getComputedStyle(el);
           props.forEach((p) => {
             const v = cs.getPropertyValue(p);
-            if (v && v.includes("oklch")) {
+            if (v && (v.includes("oklch") || v.includes("oklab") || v.includes("lab"))) {
               try {
                 probe.fillStyle = "#000";
                 probe.fillStyle = v;
