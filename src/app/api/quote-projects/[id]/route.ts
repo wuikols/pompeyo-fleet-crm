@@ -7,7 +7,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const project = await prisma.quoteProject.findUnique({
       where: { id },
       include: {
-        client: { select: { id: true, name: true, rut: true, portfolio: true } },
+        client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true } },
         quotes: {
           include: { vehicles: { orderBy: { orden: "asc" } } },
           orderBy: { kind: "asc" },
@@ -33,6 +33,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id");
+
+    const project = await prisma.quoteProject.findUnique({
+      where: { id },
+      include: { client: true }
+    });
+    if (!project) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    if (userRole === "Vendedor" && userId) {
+      if (project.client?.creatorId && project.client.creatorId !== userId) {
+        return NextResponse.json({ error: "No tienes permiso para modificar este proyecto." }, { status: 403 });
+      }
+    }
+
     const body = await request.json();
     const data: any = {};
     if (body.name !== undefined) data.name = body.name;
@@ -47,9 +62,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id");
+
+    const project = await prisma.quoteProject.findUnique({
+      where: { id },
+      include: { client: true }
+    });
+    if (!project) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    if (userRole === "Vendedor" && userId) {
+      if (project.client?.creatorId && project.client.creatorId !== userId) {
+        return NextResponse.json({ error: "No tienes permiso para eliminar este proyecto." }, { status: 403 });
+      }
+    }
+
     await prisma.quoteProject.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -32,12 +32,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const body = await request.json();
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id");
+
     const current = await prisma.quote.findUnique({
       where: { id },
       include: { vehicles: true, project: { include: { purchaseOrder: true, client: true } } },
     });
     if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    if (userRole === "Vendedor" && userId) {
+      if (current.project.client?.creatorId && current.project.client.creatorId !== userId) {
+        return NextResponse.json(
+          { error: "No tienes permiso para modificar esta cotización." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const body = await request.json();
 
     const isFinal = current.kind === "FINAL";
     const isLocked = !!current.lockedAt;
@@ -218,25 +231,42 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const q = await prisma.quote.findUnique({ where: { id } });
-  if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  try {
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id");
+
+    const q = await prisma.quote.findUnique({
+      where: { id },
+      include: { project: { include: { client: true } } },
+    });
+    if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    if (userRole === "Vendedor" && userId) {
+      if (q.project.client?.creatorId && q.project.client.creatorId !== userId) {
+        return NextResponse.json({ error: "No tienes permiso para eliminar esta cotización." }, { status: 403 });
+      }
+    }
   if (q.kind === "PRELIMINAR") {
     return NextResponse.json(
       { error: "No se puede eliminar la cotización preliminar (elimina el proyecto en su lugar)" },
       { status: 403 }
     );
   }
-  await prisma.quote.delete({ where: { id } });
-  // Reabrir el proyecto a etapa preliminar y desbloquear la preliminar
-  await prisma.quoteProject.update({
-    where: { id: q.projectId },
-    data: { stage: "preliminar", closedAt: null },
-  });
-  await prisma.quote.updateMany({
-    where: { projectId: q.projectId, kind: "PRELIMINAR" },
-    data: { lockedAt: null },
-  });
-  return NextResponse.json({ success: true });
+    await prisma.quote.delete({ where: { id } });
+    // Reabrir el proyecto a etapa preliminar y desbloquear la preliminar
+    await prisma.quoteProject.update({
+      where: { id: q.projectId },
+      data: { stage: "preliminar", closedAt: null },
+    });
+    await prisma.quote.updateMany({
+      where: { projectId: q.projectId, kind: "PRELIMINAR" },
+      data: { lockedAt: null },
+    });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting quote:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }

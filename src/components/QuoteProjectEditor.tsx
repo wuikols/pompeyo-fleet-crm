@@ -8,6 +8,7 @@ import {
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
+import { useAuth } from "@/context/AuthContext";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * QuoteProjectEditor — Vista de 2 columnas (PRELIMINAR | FINAL)
@@ -616,6 +617,14 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
  * ───────────────────────────────────────────────────────────────────────── */
 
 export default function QuoteProjectEditor({ isOpen, onClose, client, initialData, onSave }: QuoteProjectEditorProps) {
+  const { user } = useAuth();
+  const canEdit = useMemo(() => {
+    if (!user) return false;
+    if (user.role === "Administrador" || user.role === "Jefatura") return true;
+    const clientCreatorId = initialData?.client?.creatorId || client?.creatorId;
+    return !clientCreatorId || clientCreatorId === user.id;
+  }, [user, initialData, client]);
+
   const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");
   const [projectStage, setProjectStage] = useState("preliminar");
   const [projectDate, setProjectDate] = useState("");
@@ -681,7 +690,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     try {
       const res = await fetch(`/api/quotes/${q.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
         body: JSON.stringify({
           vehicles: q.vehicles.map((v) => ({
             id: v.id.startsWith("tmp-") ? undefined : v.id,
@@ -761,7 +774,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     try {
       await fetch(`/api/quote-projects/${initialData.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
         body: JSON.stringify({ name: projectName }),
       });
     } catch {}
@@ -824,7 +841,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
                     onBlur={handleProjectNameBlur}
-                    disabled={projectClosed}
+                    disabled={projectClosed || !canEdit}
                     className="bg-transparent text-xl font-semibold text-white focus:outline-none focus:border-b border-corporate-blue w-full placeholder:text-slate-600 disabled:opacity-75"
                     placeholder="Nombre del Proyecto..."
                   />
@@ -848,6 +865,12 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               </div>
 
               <div className="flex items-center gap-2">
+                {!canEdit && (
+                  <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 mr-2">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Sólo lectura (Pertenece a otro vendedor)</span>
+                  </div>
+                )}
                 <button onClick={() => setShowEmailPreview(true)}
                   className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold text-sm border border-corporate-orange/20 inline-flex items-center gap-1.5">
                   <Send className="w-4 h-4" /> Enviar al cliente
@@ -892,8 +915,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             <QuoteColumn
               quote={preliminar}
               isFinal={false}
-              isLocked={!!preliminar?.lockedAt || projectClosed}
-              canEditStructure={!preliminar?.lockedAt && !projectClosed}
+              isLocked={!!preliminar?.lockedAt || projectClosed || !canEdit}
+              canEditStructure={!preliminar?.lockedAt && !projectClosed && canEdit}
               onChange={(vehicles) => setPreliminar((p) => p ? { ...p, vehicles } : p)}
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
@@ -912,7 +935,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               <div className="flex flex-col items-center justify-center w-12 shrink-0">
                 <button
                   onClick={() => setGenerateModalOpen(true)}
-                  disabled={!!preliminar.lockedAt || preliminar.vehicles.length === 0}
+                  disabled={!!preliminar.lockedAt || preliminar.vehicles.length === 0 || !canEdit}
                   className="w-12 h-12 rounded-full bg-corporate-orange hover:bg-corporate-orange/90 text-white flex items-center justify-center shadow-[0_0_20px_rgba(255,92,0,0.4)] transition-all disabled:opacity-30 disabled:cursor-not-allowed group"
                   title="Marcar compra real → generar cotización FINAL"
                 >
@@ -925,7 +948,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             <QuoteColumn
               quote={final}
               isFinal={true}
-              isLocked={!!final?.lockedAt || projectClosed}
+              isLocked={!!final?.lockedAt || projectClosed || !canEdit}
               canEditStructure={false}
               onChange={(vehicles) => setFinal((f) => f ? { ...f, vehicles } : f)}
               onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}

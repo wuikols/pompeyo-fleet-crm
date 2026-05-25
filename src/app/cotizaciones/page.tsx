@@ -249,11 +249,18 @@ export default function CotizacionesPage() {
   const handleDeleteQuote = async (quote: QuoteRow) => {
     if (!window.confirm(`¿Eliminar la cotización ${quote.folio}?`)) return;
     try {
-      const res = await fetch(`/api/quote-projects/${quote.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/quote-projects/${quote.id}`, {
+        method: "DELETE",
+        headers: {
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
+      });
       if (res.ok) {
         await fetchQuotes();
       } else {
-        alert("Error al eliminar la cotización");
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Error al eliminar la cotización");
       }
     } catch {
       alert("Error de conexión");
