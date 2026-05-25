@@ -198,18 +198,18 @@ export default function PrintableQuote({
           <div>
             <h5 className="text-[9px] font-medium text-slate-400 uppercase tracking-wider mb-2">Detalle de Flota Cotizada</h5>
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-              <table className="w-full text-left text-[9px] border-collapse">
+              <table className="w-full text-left text-[7.8px] border-collapse" style={{ tableLayout: "fixed" }}>
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[8px]">
-                    <th className="px-2 py-1.5">Descripción</th>
-                    <th className="px-1 py-1.5 text-center">Cant</th>
-                    <th className="px-1 py-1.5 text-right">P. Lista (Neto)</th>
-                    <th className="px-1 py-1.5 text-right">Bono Marca</th>
-                    <th className="px-1 py-1.5 text-right">Bono F&I</th>
-                    <th className="px-1 py-1.5 text-right">Unit. Neto</th>
-                    <th className="px-1 py-1.5 text-right">Unit. Bruto</th>
-                    <th className="px-1 py-1.5 text-right">Total Neto</th>
-                    <th className="px-1 py-1.5 text-right">Total Bruto</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[7px]">
+                    <th className="px-1 py-1.5" style={{ width: "22%" }}>Descripción</th>
+                    <th className="px-0.5 py-1.5 text-center" style={{ width: "4%" }}>Cant</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9.5%" }}>P. Lista</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9.5%" }}>Desc. Total</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9.5%" }}>Bono F&amp;I</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Neto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Bruto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.75%" }}>Total Neto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.75%" }}>Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -222,18 +222,18 @@ export default function PrintableQuote({
 
                     return (
                       <tr key={v.id || idx}>
-                        <td className="px-2 py-2 print:py-0.5">
-                          <div className="font-semibold text-slate-800 text-[10px]">{v.marca} {v.modelo}</div>
-                          <div className="text-slate-500 mt-0.5 text-[8px]">{v.version || "Cabina Simple | Mecánico 6V"} (Año {v.anio || 2026})</div>
+                        <td className="px-1 py-1.5 print:py-0.5 truncate-text">
+                          <div className="font-semibold text-slate-800 text-[8.5px] truncate">{v.marca} {v.modelo}</div>
+                          <div className="text-slate-500 mt-0.5 text-[7px] truncate" title={v.version || ""}>{v.version || "Cabina Simple | Mecánico 6V"} (Año {v.anio || 2026})</div>
                         </td>
-                        <td className="px-1 py-2 text-center font-bold text-slate-800">{v.cantidad}</td>
-                        <td className="px-1 py-2 text-right">{formatCurrency(priceListNet)}</td>
-                        <td className="px-1 py-2 text-right text-red-600">-{formatCurrency(bonusBrandNet)}</td>
-                        <td className="px-1 py-2 text-right text-red-600">-{formatCurrency(bonusFiNet)}</td>
-                        <td className="px-1 py-2 text-right font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
-                        <td className="px-1 py-2 text-right font-semibold text-slate-800">{formatCurrency(Math.round(unitNet * 1.19))}</td>
-                        <td className="px-1 py-2 text-right font-semibold text-slate-900">{formatCurrency(lineNet)}</td>
-                        <td className="px-1 py-2 text-right font-semibold text-slate-900">{formatCurrency(Math.round(lineNet * 1.19))}</td>
+                        <td className="px-0.5 py-1.5 text-center font-bold text-slate-800">{v.cantidad}</td>
+                        <td className="px-0.5 py-1.5 text-right">{formatCurrency(priceListNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right text-red-600">-{formatCurrency(bonusBrandNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right text-red-600">-{formatCurrency(bonusFiNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(Math.round(unitNet * 1.19))}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(lineNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(Math.round(lineNet * 1.19))}</td>
                       </tr>
                     );
                   })}
