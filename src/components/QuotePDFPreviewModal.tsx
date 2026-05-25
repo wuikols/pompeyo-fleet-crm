@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { X, Printer, Download, Mail, Loader2 } from "lucide-react";
+import { X, Printer, Download, Save, Mail, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -174,21 +174,17 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   };
 
   // ─────────────────────────────────────────────────────────────
-  // EXPORTAR PDF — paginación inteligente por filas y secciones
+  // GENERAR INSTANCIA PDF (html2canvas + jsPDF)
   // ─────────────────────────────────────────────────────────────
-  const handleExportPDF = async () => {
+  const generatePDFInstance = async () => {
     const printArea = printAreaRef.current;
-    if (!printArea) return;
-    setExportingPDF(true);
+    if (!printArea) return null;
 
     const container = document.createElement("div");
     container.style.cssText =
       "position:fixed;top:-20000px;left:0;width:820px;background:white;overflow:visible;z-index:-1;";
 
     const clone = printArea.cloneNode(true) as HTMLElement;
-    // Flujo natural (sin flex-grow). El bottom va al final del contenido,
-    // y como el slicer respeta saltos por fila/sección, las firmas siempre
-    // terminan en la última hoja.
     clone.style.cssText =
       "display:block;width:820px;max-width:820px;padding:32px;margin:0;" +
       "border:none;box-shadow:none;border-radius:0;background:white;" +
@@ -199,7 +195,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       if (el) el.style.cssText = css;
     };
 
-    // Anular el flex-grow que apuntaba el bottom a fondo de pantalla
     const topSection = clone.querySelector<HTMLElement>(".space-y-8");
     if (topSection) {
       topSection.style.setProperty("flex", "none");
@@ -221,7 +216,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     let restoreStyleSheets: (() => void) | null = null;
 
     try {
-      // Esperar imágenes (logo, QR svg ya inline)
       await new Promise<void>((resolve) => {
         const imgs = Array.from(container.querySelectorAll("img"));
         if (imgs.length === 0) { resolve(); return; }
@@ -233,7 +227,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         setTimeout(resolve, 2000);
       });
 
-      // Normalizar colores oklch() / lab() → rgb() en estilos computados inline
       const normalizeOklchColors = (root: HTMLElement) => {
         const probe = document.createElement("canvas").getContext("2d")!;
         const props = [
@@ -258,7 +251,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       };
       normalizeOklchColors(container);
 
-      // Limpiar reglas de stylesheets globales que contengan lab/oklch para evitar crash del parser interno de html2canvas
       const cleanStyleSheets = () => {
         const originalRules: { sheet: CSSStyleSheet; rules: { cssText: string; index: number }[] }[] = [];
         for (let i = 0; i < document.styleSheets.length; i++) {
@@ -281,9 +273,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             if (sheetSaved.rules.length > 0) {
               originalRules.push(sheetSaved);
             }
-          } catch (e) {
-            // Ignorar errores CORS de estilos externos
-          }
+          } catch (e) {}
         }
         return () => {
           for (const saved of originalRules) {
@@ -313,12 +303,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         windowWidth: 820,
       });
 
-      // Detectar puntos de quiebre seguros: cada <tr>, bloques quote-grid-2 y firmas
       const containerRect = container.getBoundingClientRect();
       const breakSet = new Set<number>([0]);
       container.querySelectorAll<HTMLElement>("tr, .quote-grid-2, .quote-bottom-section > div").forEach((el) => {
         const r = el.getBoundingClientRect();
-        // Tomamos el TOP como punto de quiebre (corte ANTES de la fila)
         breakSet.add(Math.round((r.top - containerRect.top) * scale));
       });
       breakSet.add(canvas.height);
@@ -335,18 +323,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
       let pageStart = 0;
       let pageIdx   = 0;
-      const safety  = 50; // px de aire al final de página
+      const safety  = 50;
       while (pageStart < canvas.height - 1) {
         const target = pageStart + pageHpx - safety;
         let pageEnd  = canvas.height;
-        // Mejor punto de corte ≤ target y > pageStart
         for (let i = breakYs.length - 1; i >= 0; i--) {
           if (breakYs[i] > pageStart + 100 && breakYs[i] <= target) {
             pageEnd = breakYs[i];
             break;
           }
         }
-        // Si no hay quiebre dentro del target, corte duro (fila gigante)
         if (pageEnd === canvas.height && canvas.height - pageStart > pageHpx) {
           pageEnd = pageStart + Math.floor(pageHpx);
         }
@@ -368,11 +354,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         pageStart = pageEnd;
       }
 
-      const blobUrl = pdf.output("bloburl");
-      window.open(blobUrl, "_blank");
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
+      return pdf;
     } finally {
       if (document.body.contains(container)) document.body.removeChild(container);
       if (restoreStyleSheets) {
@@ -380,7 +362,193 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           restoreStyleSheets();
         } catch {}
       }
+    }
+  };
+
+  // Exportar PDF para abrir en otra pestaña
+  const handleExportPDF = async () => {
+    setExportingPDF(true);
+    try {
+      const pdf = await generatePDFInstance();
+      if (pdf) {
+        const blobUrl = pdf.output("bloburl");
+        window.open(blobUrl, "_blank");
+      }
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
       setExportingPDF(false);
+    }
+  };
+
+  // Guardar PDF (Descarga Directa)
+  const handleSavePDF = async () => {
+    setExportingPDF(true);
+    try {
+      const pdf = await generatePDFInstance();
+      if (pdf) {
+        const sanitizedFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+        pdf.save(sanitizedFilename);
+      }
+    } catch (err) {
+      console.error("Error al descargar PDF:", err);
+      alert("Error al descargar PDF: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setExportingPDF(false);
+    }
+  };
+
+  // Enviar Correo (Generar .eml y descargar para abrir en Outlook)
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const handleSendEmailEML = async () => {
+    setSendingEmail(true);
+    try {
+      const pdf = await generatePDFInstance();
+      if (!pdf) throw new Error("No se pudo generar el PDF");
+
+      // Obtener el PDF como string Base64 sin prefijo URI
+      const pdfDataUri = pdf.output("datauristring");
+      const base64Index = pdfDataUri.indexOf("base64,");
+      if (base64Index === -1) throw new Error("Error al convertir PDF a base64");
+      const pdfBase64 = pdfDataUri.substring(base64Index + 7);
+
+      const toEmail = client?.contacts?.[0]?.email || client?.email || "";
+      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quote.id}`;
+      const pdfFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+
+      // Armar el diseño HTML corporativo para el cuerpo
+      const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(v);
+      const amountVal = typeof quote.amount === "string" 
+        ? parseFloat(quote.amount.replace(/[^0-9]/g, "")) 
+        : parseFloat(String(quote.amount));
+      const todayStr = new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "long", year: "numeric" });
+
+      const htmlBody = `
+<html>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f7fc;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f7fc; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color: #004de6; padding: 24px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">POMPEYO CARRASCO</h1>
+              <p style="color: #93c5fd; margin: 4px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Empresas y Flotas</p>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding: 32px;">
+              <h2 style="color: #004de6; font-size: 20px; font-weight: bold; margin: 0 0 8px;">Cotización de tu vehículo</h2>
+              <p style="color: #64748b; font-size: 13px; margin: 0 0 24px;">Fecha: ${todayStr}</p>
+              
+              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
+                Estimado/a <strong>${client?.name || quote.client}</strong>,
+              </p>
+              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
+                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quote.id}</strong> para su proyecto de flota.
+              </p>
+              
+              <!-- Resumen -->
+              <div style="background-color: #f0f4ff; border: 1px solid #dbeafe; border-radius: 10px; padding: 20px; margin: 0 0 24px;">
+                <table width="100%" style="font-size: 14px; color: #1e293b; border-collapse: collapse;">
+                  <tr>
+                    <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Folio de Cotización</td>
+                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quote.id}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Vehículos Cotizados</td>
+                    <td style="padding: 6px 0; text-align: right;">${quote.vehicles} unidades</td>
+                  </tr>
+                  <tr style="border-top: 1px solid #dbeafe;">
+                    <td style="padding: 10px 0 0; font-weight: bold; color: #004de6; font-size: 16px;">Total Bruto</td>
+                    <td style="padding: 10px 0 0; text-align: right; font-weight: bold; color: #004de6; font-size: 16px;">${fmt(amountVal)}</td>
+                  </tr>
+                </table>
+              </div>
+              
+              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 24px;">
+                Adjunto a este correo encontrará el documento PDF oficial con el detalle completo de equipamiento, precios unitarios, bonificaciones y condiciones comerciales generales.
+              </p>
+              
+              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 24px;">
+                Quedamos atentos a sus comentarios y consultas para avanzar con su solicitud.
+              </p>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #0f172a; padding: 24px 32px; color: #94a3b8; font-size: 12px;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <p style="margin: 0 0 4px; color: #ffffff; font-weight: bold; font-size: 13px;">${sellerName}</p>
+                    <p style="margin: 0 0 2px; color: #94a3b8;">${sellerPosition}</p>
+                    <p style="margin: 0 0 2px; color: #94a3b8;">Email: ${sellerEmail}</p>
+                  </td>
+                  <td align="right" style="vertical-align: bottom;">
+                    <p style="margin: 0 0 4px; color: #ffffff; font-weight: bold; font-size: 13px;">Pompeyo Carrasco SpA</p>
+                    <p style="margin: 0; color: #64748b;">Departamento de Flotas B2B</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+      `.trim();
+
+      // Construcción del contenido del archivo EML
+      const boundary = "----=_NextPart_" + Math.random().toString(36).substring(2);
+      const encodedSubject = "=?utf-8?B?" + btoa(unescape(encodeURIComponent(emailSubject))) + "?=";
+
+      const emlLines = [
+        "X-Unsent: 1",
+        `To: ${toEmail}`,
+        `Subject: ${encodedSubject}`,
+        "MIME-Version: 1.0",
+        `Content-Type: multipart/mixed; boundary="${boundary}"`,
+        "",
+        `--${boundary}`,
+        'Content-Type: text/html; charset="utf-8"',
+        "Content-Transfer-Encoding: base64",
+        "",
+        btoa(unescape(encodeURIComponent(htmlBody))),
+        "",
+        `--${boundary}`,
+        `Content-Type: application/pdf; name="${pdfFilename}"`,
+        `Content-Disposition: attachment; filename="${pdfFilename}"`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        pdfBase64,
+        "",
+        `--${boundary}--`
+      ];
+
+      const emlContent = emlLines.join("\r\n");
+      const blob = new Blob([emlContent], { type: "message/rfc822" });
+      const blobUrl = URL.createObjectURL(blob);
+
+      // Crear un elemento de descarga temporal
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.eml`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+
+    } catch (err) {
+      console.error("Error al generar correo EML:", err);
+      alert("Error al generar correo: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -431,16 +599,25 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             {exportingPDF ? "Generando..." : "Exportar PDF"}
           </button>
 
-          {onSendEmail && (
-            <button
-              type="button"
-              onClick={onSendEmail}
-              className="flex items-center gap-1.5 bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold py-2 px-3.5 rounded-lg text-xs transition-all duration-200 border border-corporate-blue hover:border-corporate-blueDark cursor-pointer shadow-lg shadow-blue-500/20"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              Enviar Correo
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleSavePDF}
+            disabled={exportingPDF}
+            className="flex items-center gap-1.5 bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-green-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            {exportingPDF ? "Guardando..." : "Guardar PDF"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSendEmailEML}
+            disabled={sendingEmail}
+            className="flex items-center gap-1.5 bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold py-2 px-3.5 rounded-lg text-xs transition-all duration-200 border border-corporate-blue hover:border-corporate-blueDark cursor-pointer shadow-lg shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {sendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+            {sendingEmail ? "Generando Correo..." : "Enviar Correo"}
+          </button>
 
           <button
             type="button"
