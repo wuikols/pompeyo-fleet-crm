@@ -124,6 +124,7 @@ export async function PATCH(
         const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
         
         let contactsEmailOrPhoneChanged = false;
+        const rutChanged = rut !== undefined && rut !== null && String(rut).trim() !== String(client.rut || "").trim();
 
         // Comparar contacto primario
         const existingPrimary = existingContacts.find(c => c.isPrimary);
@@ -158,24 +159,30 @@ export async function PATCH(
           }
         }
 
-        // Si cambiaron email o teléfono, generamos una solicitud de cambio para los contactos
-        if (contactsEmailOrPhoneChanged) {
-          const changes = {
-            contacts: {
+        // Si cambiaron email/teléfono o el RUT, generamos una solicitud de cambio
+        if (contactsEmailOrPhoneChanged || rutChanged) {
+          const changes: Record<string, any> = {};
+          
+          if (rutChanged) {
+            changes.rut = { before: client.rut, after: rut };
+          }
+          
+          if (contactsEmailOrPhoneChanged) {
+            changes.contacts = {
               before: existingContacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
               after: [
                 ...(primaryContact && primaryContact.name ? [{ ...primaryContact, isPrimary: true }] : []),
                 ...(Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : []),
               ],
-            }
-          };
+            };
+          }
 
           const req = await prisma.clientChangeRequest.create({
             data: {
               clientId: id,
               requestedById: actorUserId,
               changes: JSON.stringify(changes),
-              reason: body.changeReason || "Cambio en datos de contacto (Email/Teléfono)",
+              reason: body.changeReason || "Cambio en datos de identificación (RUT) o contacto (Email/Teléfono)",
               status: "pending",
             },
           });
@@ -183,22 +190,22 @@ export async function PATCH(
           // Notificación a jefatura
           try {
             const { notifyManagement } = await import("@/lib/notifications");
+            const fieldsLabel = [rutChanged ? "RUT" : "", contactsEmailOrPhoneChanged ? "Contacto" : ""].filter(Boolean).join(" y ");
             await notifyManagement({
               actorId: actorUserId,
               type: "cambio_datos",
-              title: `Solicitud de cambio (Contacto): ${client.name}`,
-              description: `${actor.name} solicita modificar el correo o teléfono de ${client.name}.`,
+              title: `Solicitud de cambio (${fieldsLabel}): ${client.name}`,
+              description: `${actor.name} solicita modificar ${fieldsLabel} de ${client.name}.`,
               link: `/clientes/${id}?tab=cambios`,
               entityType: "clientChangeRequest",
               entityId: req.id,
             });
           } catch {}
 
-          // Actualizar los datos básicos (Grupo B) inmediatamente
+          // Actualizar los datos básicos (Grupo B) inmediatamente, EXCLUYENDO el RUT
           await prisma.client.update({
             where: { id },
             data: {
-              rut: rut !== undefined ? rut : undefined,
               name: name !== undefined ? name : undefined,
               industry: industry !== undefined ? industry : undefined,
               size: size !== undefined ? size : undefined,
@@ -218,7 +225,7 @@ export async function PATCH(
             },
           });
 
-          return NextResponse.json({ pending: true, requestId: req.id, message: "Datos básicos actualizados. El cambio de correo/celular requiere aprobación de jefatura." }, { status: 202 });
+          return NextResponse.json({ pending: true, requestId: req.id, message: "Datos básicos actualizados. El cambio de RUT o datos de contacto requiere aprobación de jefatura." }, { status: 202 });
         }
       }
     }
