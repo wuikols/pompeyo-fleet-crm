@@ -218,6 +218,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     container.appendChild(clone);
     document.body.appendChild(container);
 
+    let restoreStyleSheets: (() => void) | null = null;
+
     try {
       // Esperar imágenes (logo, QR svg ya inline)
       await new Promise<void>((resolve) => {
@@ -231,8 +233,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         setTimeout(resolve, 2000);
       });
 
-      // Normalizar colores oklch() → rgb() (Tailwind v4 los usa por defecto
-      // y html2canvas no los soporta; sin esto el render falla silenciosamente)
+      // Normalizar colores oklch() / lab() → rgb() en estilos computados inline
       const normalizeOklchColors = (root: HTMLElement) => {
         const probe = document.createElement("canvas").getContext("2d")!;
         const props = [
@@ -256,6 +257,47 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         });
       };
       normalizeOklchColors(container);
+
+      // Limpiar reglas de stylesheets globales que contengan lab/oklch para evitar crash del parser interno de html2canvas
+      const cleanStyleSheets = () => {
+        const originalRules: { sheet: CSSStyleSheet; rules: { cssText: string; index: number }[] }[] = [];
+        for (let i = 0; i < document.styleSheets.length; i++) {
+          const sheet = document.styleSheets[i];
+          try {
+            const rules = sheet.cssRules || sheet.rules;
+            if (!rules) continue;
+            const rulesToRemove: number[] = [];
+            const sheetSaved: { sheet: CSSStyleSheet; rules: { cssText: string; index: number }[] } = { sheet, rules: [] };
+            for (let j = rules.length - 1; j >= 0; j--) {
+              const ruleText = rules[j].cssText;
+              if (ruleText.includes("lab(") || ruleText.includes("oklab(") || ruleText.includes("oklch(")) {
+                sheetSaved.rules.push({ cssText: ruleText, index: j });
+                rulesToRemove.push(j);
+              }
+            }
+            for (const idx of rulesToRemove) {
+              sheet.deleteRule(idx);
+            }
+            if (sheetSaved.rules.length > 0) {
+              originalRules.push(sheetSaved);
+            }
+          } catch (e) {
+            // Ignorar errores CORS de estilos externos
+          }
+        }
+        return () => {
+          for (const saved of originalRules) {
+            const sorted = [...saved.rules].sort((a, b) => a.index - b.index);
+            for (const rule of sorted) {
+              try {
+                saved.sheet.insertRule(rule.cssText, rule.index);
+              } catch (e) {}
+            }
+          }
+        };
+      };
+
+      restoreStyleSheets = cleanStyleSheets();
 
       const html2canvas = (await import("html2canvas")).default;
       const { jsPDF }   = await import("jspdf");
@@ -333,6 +375,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       if (document.body.contains(container)) document.body.removeChild(container);
+      if (restoreStyleSheets) {
+        try {
+          restoreStyleSheets();
+        } catch {}
+      }
       setExportingPDF(false);
     }
   };
@@ -517,15 +564,15 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               <table className="w-full text-left text-[10px] border-collapse" style={{ tableLayout: "fixed" }}>
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[9px]">
-                    <th className="px-1 py-1.5" style={{ width: "15%" }}>Descripción</th>
-                    <th className="px-0.5 py-1.5 text-center" style={{ width: "4%" }}>Cant</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>P. Lista</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>Desc. Total</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10.5%" }}>Bono F&amp;I</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.5%" }}>Unit. Neto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11.5%" }}>Unit. Bruto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "13%" }}>Total Neto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "13%" }}>Total Bruto</th>
+                    <th className="px-1 py-1.5 text-left" style={{ width: "24%" }}>Descripción</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "5%" }}>Cant</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>P. Lista</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9.5%" }}>Desc. Total</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9.5%" }}>Bono F&amp;I</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "10.5%" }}>Unit. Neto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "10.5%" }}>Unit. Bruto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Total Neto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -543,39 +590,39 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                       ].filter(Boolean).join(" · ");
                       return (
                         <tr key={v.id} className="break-inside-avoid">
-                          <td className="px-1 py-1.5 print:py-0.5 truncate-text">
+                          <td className="px-1 py-1.5 print:py-0.5 truncate-text text-left">
                             <div className="font-semibold text-slate-800 text-[9px] truncate">{description}</div>
                             {detail && <div className="text-slate-500 mt-0.5 text-[8px] truncate" title={detail}>{detail}</div>}
                           </td>
-                          <td className="px-0.5 py-1.5 text-center font-bold text-slate-800">{v.cantidad}</td>
-                          <td className="px-0.5 py-1.5 text-right">{formatCurrency(listaNeto)}</td>
-                          <td className="px-0.5 py-1.5 text-right text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
-                          <td className="px-0.5 py-1.5 text-right text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(Math.round((v.valorUniNeto || 0) * 1.19))}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(Math.round((v.totalLineaNeto || 0) * 1.19))}</td>
+                          <td className="px-0.5 py-1.5 text-left font-bold text-slate-800">{v.cantidad}</td>
+                          <td className="px-0.5 py-1.5 text-left">{formatCurrency(listaNeto)}</td>
+                          <td className="px-0.5 py-1.5 text-left text-red-600">{descNeto > 0 ? `-${formatCurrency(descNeto)}` : "—"}</td>
+                          <td className="px-0.5 py-1.5 text-left text-red-600">{bonoNeto > 0 ? `-${formatCurrency(bonoNeto)}` : "—"}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(v.valorUniNeto || 0)}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(Math.round((v.valorUniNeto || 0) * 1.19))}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-900">{formatCurrency(v.totalLineaNeto || 0)}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-900">{formatCurrency(Math.round((v.totalLineaNeto || 0) * 1.19))}</td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr className="break-inside-avoid">
-                      <td className="px-0.5 py-1.5 text-slate-400 italic" colSpan={9}>Sin vehículos cotizados</td>
+                      <td className="px-0.5 py-1.5 text-slate-400 italic text-left" colSpan={9}>Sin vehículos cotizados</td>
                     </tr>
                   )}
                   {calculatedAccessories && calculatedAccessories.length > 0 && calculatedAccessories.map((a: any) => (
                     <tr key={a.id} className="break-inside-avoid bg-slate-50/50">
-                      <td className="px-1 py-1 text-slate-600 pl-2 truncate-text">
+                      <td className="px-1 py-1 text-slate-600 pl-2 truncate-text text-left">
                         <div className="truncate text-[9px]">{a.descripcion || "Accesorio"}</div>
                       </td>
-                      <td className="px-0.5 py-1 text-center text-slate-600">{a.cantidad}</td>
-                      <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
-                      <td className="px-0.5 py-1 text-right">—</td>
-                      <td className="px-0.5 py-1 text-right">—</td>
-                      <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
-                      <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(Math.round((a.precioUniNeto || 0) * 1.19))}</td>
-                      <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
-                      <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(Math.round((a.totalNeto || 0) * 1.19))}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{a.cantidad}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">—</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">—</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(a.precioUniNeto || 0)}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(Math.round((a.precioUniNeto || 0) * 1.19))}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(a.totalNeto || 0)}</td>
+                      <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(Math.round((a.totalNeto || 0) * 1.19))}</td>
                     </tr>
                   ))}
                 </tbody>

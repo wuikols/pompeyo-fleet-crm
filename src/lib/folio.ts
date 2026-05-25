@@ -38,8 +38,9 @@ export async function generateFolio(
     create: { year, lastNumber: 1 },
   });
 
-  const padded = String(counter.lastNumber).padStart(4, "0");
-  return `COT-${year}-${padded}`;
+  const month = String(new Date().getMonth() + 1).padStart(2, "0");
+  const padded = String(counter.lastNumber).padStart(3, "0");
+  return `COT${year}${month}${padded}`;
 }
 
 /** Devuelve true si el folio corresponde a una cotización final. */
