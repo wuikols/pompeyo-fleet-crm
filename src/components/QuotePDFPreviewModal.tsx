@@ -11,6 +11,8 @@ interface QuotePDFPreviewModalProps {
   onClose: () => void;
   quote: {
     id: string;
+    folio?: string;
+    folioFinal?: string;
     client: string;
     date: string;
     amount: string;
@@ -39,8 +41,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
   const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
   const sellerEmail    = seller?.email    || user?.email    || "flotas@pompeyo.cl";
+  const quoteFolio      = quote.folio || quote.folioFinal || quote.id;
+  const sanitizedQuoteFolio = quoteFolio.replace(/[^a-zA-Z0-9_-]/g, "_");
   // El QR apunta a un mailto dinámico del ejecutivo conectado
-  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quote.id)}`;
+  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quoteFolio)}`;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -450,7 +454,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     try {
       const pdf = await generatePDFInstance();
       if (pdf) {
-        const sanitizedFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+        const sanitizedFilename = `Cotizacion_${sanitizedQuoteFolio}.pdf`;
         pdf.save(sanitizedFilename);
       }
     } catch (err) {
@@ -476,8 +480,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const pdfBase64 = pdfDataUri.substring(base64Index + 7);
 
       const toEmail = client?.contacts?.[0]?.email || client?.email || "";
-      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quote.id}`;
-      const pdfFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quoteFolio}`;
+      const pdfFilename = `Cotizacion_${sanitizedQuoteFolio}.pdf`;
 
       // Armar el diseño HTML corporativo para el cuerpo
       const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(v);
@@ -510,7 +514,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 Estimado/a <strong>${client?.name || quote.client}</strong>,
               </p>
               <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
-                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quote.id}</strong> para su proyecto de flota.
+                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quoteFolio}</strong> para su proyecto de flota.
               </p>
               
               <!-- Resumen -->
@@ -518,7 +522,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 <table width="100%" style="font-size: 14px; color: #1e293b; border-collapse: collapse;">
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Folio de Cotización</td>
-                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quote.id}</td>
+                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quoteFolio}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Vehículos Cotizados</td>
@@ -600,7 +604,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       // Crear un elemento de descarga temporal
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.eml`;
+      link.download = `Cotizacion_${sanitizedQuoteFolio}.eml`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -637,8 +641,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             Vista Previa · Cotización PDF
           </h3>
           <p className="text-xs text-slate-400 mt-0.5 truncate">
-            Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
-          </p>
+                Folio: <span className="text-slate-200 font-bold">{quoteFolio}</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -727,7 +730,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             <div className="text-right sm:self-center">
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 print:p-2 inline-block text-left min-w-[220px]">
                 <h4 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Cotización Corporativa</h4>
-                <div className="text-lg font-semibold text-slate-800 tracking-tight mb-2">FOLIO: {quote.id}</div>
+                <div className="text-lg font-semibold text-slate-800 tracking-tight mb-2">FOLIO: {quoteFolio}</div>
                 <div className="space-y-1 text-xs text-slate-600">
                   <div className="flex justify-between">
                     <span>Fecha Emisión:</span>
