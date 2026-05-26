@@ -578,7 +578,7 @@ export default function CotizacionesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedPDFQuote(quote);
+                        setSelectedPDFQuote({ ...quote, id: quote.folio });
                         setIsPDFPreviewOpen(true);
                       }}
                       className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer text-left"

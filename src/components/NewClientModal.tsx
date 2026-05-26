@@ -219,7 +219,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (validateForm()) {
       const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
@@ -233,9 +233,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         portfolio: selectedPortfolio || undefined,
       };
       if (onSave) {
-        onSave(clientData);
+        await onSave(clientData);
       }
-      onClose();
     }
   };
 

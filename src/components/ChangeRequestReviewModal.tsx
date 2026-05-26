@@ -125,9 +125,41 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
     } finally { setBusy(false); }
   };
 
+  const FIELD_LABELS: Record<string, string> = {
+    rut: "RUT",
+    name: "Razón Social",
+    email: "Correo electrónico",
+    phone: "Teléfono / Celular",
+    address: "Dirección",
+    industry: "Rubro / Industria",
+    size: "Tamaño Empresa",
+    region: "Región",
+    provincia: "Provincia",
+    comuna: "Comuna",
+    website: "Sitio Web",
+    contacts: "Contactos",
+    fleetSize: "Tramo de Flota",
+    vehicles: "N° Vehículos",
+    portfolio: "Cartera",
+    fleetRenewalMonths: "Renovación de Flota (meses)",
+  };
+  const translateField = (f: string) => FIELD_LABELS[f] || f;
+
   const fmt = (v: any) => {
     if (v === null || v === undefined || v === "") return "—";
-    if (typeof v === "object") return JSON.stringify(v);
+    if (Array.isArray(v)) {
+      return v.map((c: any) => {
+        if (typeof c === "object" && c !== null) {
+          const parts = [c.name, c.role, c.email, c.phone].filter(Boolean);
+          return parts.join(" · ");
+        }
+        return String(c);
+      }).join(" | ");
+    }
+    if (typeof v === "object") {
+      const parts = [(v as any).name, (v as any).role, (v as any).email, (v as any).phone].filter(Boolean);
+      return parts.length > 0 ? parts.join(" · ") : JSON.stringify(v);
+    }
     return String(v);
   };
 
@@ -188,7 +220,7 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
                 <tbody>
                   {fields.map((f) => (
                     <tr key={f} style={{ borderTop: "1px solid var(--card-border)" }}>
-                      <td className="py-2 px-3 font-medium" style={{ color: "var(--heading-text)" }}>{f}</td>
+                      <td className="py-2 px-3 font-medium" style={{ color: "var(--heading-text)" }}>{translateField(f)}</td>
                       <td className="py-2 px-3 line-through" style={{ color: "var(--muted-text)" }}>{fmt(parsed[f].before)}</td>
                       <td className="py-2 px-3">
                         {editMode ? (

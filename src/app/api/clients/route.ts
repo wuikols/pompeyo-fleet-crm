@@ -129,7 +129,7 @@ export async function POST(request: Request) {
     const contactsToCreate = [];
     if (primaryContact && primaryContact.name) {
       contactsToCreate.push({
-        name: primaryContact.name,
+        name: primaryContact.name.trim().toUpperCase(),
         email: primaryContact.email || "",
         phone: primaryContact.phone || null,
         role: primaryContact.role || null,
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
       for (const contact of additionalContacts) {
         if (contact && contact.name) {
           contactsToCreate.push({
-            name: contact.name,
+            name: contact.name.trim().toUpperCase(),
             email: contact.email || "",
             phone: contact.phone || null,
             role: contact.role || null,
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
     const newClient = await prisma.client.create({
       data: {
         rut: rut || null,
-        name,
+        name: name.trim().toUpperCase(),
         industry: industry || "Sin especificar",
         size: size || "Mediana",
         fleetSize: fleetSize || "Tramo 1",

@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { X, Printer, Download, Save, Mail, Loader2 } from "lucide-react";
+import { X, Printer, Download, Mail, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -11,8 +11,6 @@ interface QuotePDFPreviewModalProps {
   onClose: () => void;
   quote: {
     id: string;
-    folio?: string;
-    folioFinal?: string;
     client: string;
     date: string;
     amount: string;
@@ -41,10 +39,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
   const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
   const sellerEmail    = seller?.email    || user?.email    || "flotas@pompeyo.cl";
-  const quoteFolio      = quote.folio || quote.folioFinal || quote.id;
-  const sanitizedQuoteFolio = quoteFolio.replace(/[^a-zA-Z0-9_-]/g, "_");
   // El QR apunta a un mailto dinámico del ejecutivo conectado
-  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quoteFolio)}`;
+  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quote.id)}`;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -79,10 +75,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     const clone = printArea.cloneNode(true) as HTMLElement;
 
-    // Contenedor raíz: flujo natural sin min-height (evita huecos en blanco)
+    // Contenedor raíz: flexbox vertical para que el bloque inferior quede al fondo
     clone.style.cssText =
-      "display:block;min-height:auto;height:auto;" +
-      "width:100%;max-width:100%;padding:0;margin:0;" +
+      "display:flex;flex-direction:column;min-height:100vh;height:auto;" +
+      "width:100%;max-width:100%;padding:24px;margin:0;" +
       "border:none;box-shadow:none;border-radius:0;background:white;" +
       "font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;color:#0f172a;box-sizing:border-box;";
 
@@ -99,11 +95,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
     };
 
-    // Sección superior: flujo natural (sin flex-grow). Esto evita el hueco
-    // en blanco que aparecía cuando el contenido era corto.
+    // Sección superior: ocupa el espacio disponible empujando el bloque inferior al fondo
     const topSection = clone.querySelector<HTMLElement>(".space-y-8");
     if (topSection) {
-      topSection.style.setProperty("flex", "none");
+      topSection.style.setProperty("flex", "1");
       topSection.style.setProperty("display", "block");
       topSection.style.setProperty("row-gap", "8px");
       topSection.style.setProperty("gap", "8px");
@@ -112,7 +107,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
     }
 
-    // Bloque inferior: pegado al final del contenido (no al fondo de la página)
+    // Bloque inferior: siempre al fondo gracias al flex-grow de la sección superior
     const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
     if (bottomSection) {
       bottomSection.style.setProperty("margin-top", "16px");
@@ -431,35 +426,18 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     }
   };
 
-  // Exportar PDF para abrir en otra pestaña
+  // Exportar PDF — descarga directa
   const handleExportPDF = async () => {
     setExportingPDF(true);
     try {
       const pdf = await generatePDFInstance();
       if (pdf) {
-        const blobUrl = pdf.output("bloburl");
-        window.open(blobUrl, "_blank");
+        const sanitizedFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+        pdf.save(sanitizedFilename);
       }
     } catch (err) {
       console.error("Error generando PDF:", err);
       alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
-    } finally {
-      setExportingPDF(false);
-    }
-  };
-
-  // Guardar PDF (Descarga Directa)
-  const handleSavePDF = async () => {
-    setExportingPDF(true);
-    try {
-      const pdf = await generatePDFInstance();
-      if (pdf) {
-        const sanitizedFilename = `Cotizacion_${sanitizedQuoteFolio}.pdf`;
-        pdf.save(sanitizedFilename);
-      }
-    } catch (err) {
-      console.error("Error al descargar PDF:", err);
-      alert("Error al descargar PDF: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       setExportingPDF(false);
     }
@@ -480,8 +458,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const pdfBase64 = pdfDataUri.substring(base64Index + 7);
 
       const toEmail = client?.contacts?.[0]?.email || client?.email || "";
-      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quoteFolio}`;
-      const pdfFilename = `Cotizacion_${sanitizedQuoteFolio}.pdf`;
+      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quote.id}`;
+      const pdfFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
 
       // Armar el diseño HTML corporativo para el cuerpo
       const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(v);
@@ -514,7 +492,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 Estimado/a <strong>${client?.name || quote.client}</strong>,
               </p>
               <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
-                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quoteFolio}</strong> para su proyecto de flota.
+                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quote.id}</strong> para su proyecto de flota.
               </p>
               
               <!-- Resumen -->
@@ -522,7 +500,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 <table width="100%" style="font-size: 14px; color: #1e293b; border-collapse: collapse;">
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Folio de Cotización</td>
-                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quoteFolio}</td>
+                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quote.id}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Vehículos Cotizados</td>
@@ -604,7 +582,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       // Crear un elemento de descarga temporal
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = `Cotizacion_${sanitizedQuoteFolio}.eml`;
+      link.download = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.eml`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -641,7 +619,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             Vista Previa · Cotización PDF
           </h3>
           <p className="text-xs text-slate-400 mt-0.5 truncate">
-                Folio: <span className="text-slate-200 font-bold">{quoteFolio}</span>
+            Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -662,16 +641,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           >
             {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
             {exportingPDF ? "Generando..." : "Exportar PDF"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSavePDF}
-            disabled={exportingPDF}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-green-600 text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-green-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            {exportingPDF ? "Guardando..." : "Guardar PDF"}
           </button>
 
           <button
@@ -730,7 +699,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             <div className="text-right sm:self-center">
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 print:p-2 inline-block text-left min-w-[220px]">
                 <h4 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Cotización Corporativa</h4>
-                <div className="text-lg font-semibold text-slate-800 tracking-tight mb-2">FOLIO: {quoteFolio}</div>
+                <div className="text-lg font-semibold text-slate-800 tracking-tight mb-2">FOLIO: {quote.id}</div>
                 <div className="space-y-1 text-xs text-slate-600">
                   <div className="flex justify-between">
                     <span>Fecha Emisión:</span>

@@ -396,8 +396,9 @@ export default function ClientesPage() {
               body: JSON.stringify(payload),
             });
             if (response.ok) {
-              // El creator (vendedor asignado) se persiste en BD vía /api/clients (campo creatorId).
               await fetchClients();
+              setIsModalOpen(false);
+              setEditingClient(null);
             } else {
               const err = await response.json();
               alert(err.error || "Error al guardar el cliente");

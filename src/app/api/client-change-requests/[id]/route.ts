@@ -36,31 +36,49 @@ export async function PATCH(
       let parsed: any = {};
       try { parsed = JSON.parse(req.changes); } catch {}
       const updateData: any = {};
+      let contactsAfter: any[] | null = null;
       for (const [field, val] of Object.entries(parsed as Record<string, any>)) {
         if (val && typeof val === "object" && "after" in val) {
-          updateData[field] = val.after;
+          if (field === "contacts") {
+            contactsAfter = Array.isArray(val.after) ? val.after : null;
+          } else {
+            updateData[field] = val.after;
+          }
         }
       }
 
-      await prisma.$transaction([
+      // Construir operaciones de transacción
+      const txOps: any[] = [
         prisma.client.update({ where: { id: req.clientId }, data: updateData }),
         prisma.clientChangeRequest.update({
           where: { id },
-          data: {
-            status: "approved",
-            reviewedById: reviewerId,
-            reviewedAt: new Date(),
-            rejectionReason: null,
-          },
+          data: { status: "approved", reviewedById: reviewerId, reviewedAt: new Date(), rejectionReason: null },
         }),
         prisma.changeLog.create({
-          data: {
-            clientId: req.clientId,
-            action: `Se aprobaron los cambios solicitados en los datos generales`,
-            userName: reviewer.name,
-          },
+          data: { clientId: req.clientId, action: `Se aprobaron los cambios solicitados en los datos generales`, userName: reviewer.name },
         }),
-      ]);
+      ];
+
+      // Si hay cambios en contacts, reemplazar todos los contactos existentes
+      if (contactsAfter !== null) {
+        txOps.push(prisma.contact.deleteMany({ where: { clientId: req.clientId } }));
+        for (const c of contactsAfter) {
+          if (c && c.name) {
+            txOps.push(prisma.contact.create({
+              data: {
+                clientId: req.clientId,
+                name: c.name || "",
+                email: c.email || "",
+                phone: c.phone || null,
+                role: c.role || null,
+                isPrimary: c.isPrimary ?? false,
+              },
+            }));
+          }
+        }
+      }
+
+      await prisma.$transaction(txOps);
 
       // Notificar al vendedor
       await createNotification({
