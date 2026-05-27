@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const SYSTEM_PROMPT = `Eres el asistente de ayuda del CRM Pompeyo Carrasco Empresas y Flotas. Tu función es guiar a los usuarios del sistema en el uso de la plataforma.
 
@@ -22,10 +21,10 @@ Responde siempre en español, de forma clara y concisa. Si el usuario tiene una 
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GEMINI_API_KEY no configurada. Contacta al administrador del sistema." },
+        { error: "OPENROUTER_API_KEY no configurada. Contacta al administrador del sistema." },
         { status: 503 }
       );
     }
@@ -37,41 +36,51 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash-lite",
-      systemInstruction: SYSTEM_PROMPT,
-    });
+    const contextNote = `[Contexto: Usuario "${userName || "Desconocido"}" con rol "${userRole || "Vendedor"}", en la página "${currentPage || "/"}"]`;
 
-    // Construir historial para contexto multi-turno
-    // Gemini requiere que el historial empiece con role "user" (no "model")
-    const rawHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+    // Construir historial multi-turno (OpenRouter usa formato OpenAI)
+    const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
+      { role: "system", content: SYSTEM_PROMPT + "\n\n" + contextNote },
+    ];
+
     if (Array.isArray(history)) {
       for (const h of history) {
         if (h.role === "user" || h.role === "assistant") {
-          rawHistory.push({
-            role: h.role === "assistant" ? "model" : "user",
-            parts: [{ text: h.content }],
-          });
+          messages.push({ role: h.role, content: h.content });
         }
       }
     }
-    // Descartar mensajes iniciales de "model" hasta encontrar el primer "user"
-    const firstUserIdx = rawHistory.findIndex((m) => m.role === "user");
-    const chatHistory = firstUserIdx >= 0 ? rawHistory.slice(firstUserIdx) : [];
 
-    const contextNote = `[Contexto: Usuario "${userName || "Desconocido"}" con rol "${userRole || "Vendedor"}", en la página "${currentPage || "/"}"]`;
+    messages.push({ role: "user", content: message.trim() });
 
-    const chat = model.startChat({ history: chatHistory });
-    const result = await chat.sendMessage(`${contextNote}\n\n${message.trim()}`);
-    const reply = result.response.text();
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://pompeyo-fleet-crm.vercel.app",
+        "X-Title": "CRM Pompeyo Flotas",
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-3.3-8b-instruct:free",
+        messages,
+        max_tokens: 1024,
+      }),
+    });
 
+    const data = await res.json();
+
+    if (!res.ok) {
+      const errMsg = data?.error?.message ?? "Error al conectar con el modelo.";
+      return NextResponse.json({ error: errMsg }, { status: 500 });
+    }
+
+    const reply = data.choices?.[0]?.message?.content ?? "No pude generar una respuesta.";
     return NextResponse.json({ reply });
   } catch (error: any) {
     console.error("Error en /api/chat:", error?.message ?? error);
-    const detail = error?.message ?? "Error desconocido";
     return NextResponse.json(
-      { error: `Error al procesar el mensaje: ${detail}` },
+      { error: `Error al procesar el mensaje: ${error?.message ?? "desconocido"}` },
       { status: 500 }
     );
   }
