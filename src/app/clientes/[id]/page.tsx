@@ -7,7 +7,7 @@ import {
   CheckSquare, Printer,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, use } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
@@ -30,7 +30,6 @@ function getTramo(vehicles: number): string {
 export default function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   // Estado inicial vacío — los datos reales se cargan desde la BD vía useEffect.
   // Las arrays vacías evitan mostrar datos ficticios mientras se carga.
@@ -284,7 +283,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   // Auto-scroll a ítem específico desde notificación (?scrollTo=ACTIVITY_ID)
   useEffect(() => {
-    const scrollTo = searchParams.get("scrollTo");
+    const scrollTo = new URLSearchParams(window.location.search).get("scrollTo");
     if (!scrollTo || interactions.length === 0) return;
     setHistorialTab("interacciones");
     const timer = setTimeout(() => {
@@ -296,7 +295,7 @@ const [projectSearch, setProjectSearch] = useState("");
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchParams, interactions]);
+  }, [interactions]);
 
   const [filterHistorialType, setFilterHistorialType] = useState("todos");
   const [filterHistorialDate, setFilterHistorialDate] = useState("");
