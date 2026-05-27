@@ -209,40 +209,29 @@ function QuoteColumn({
     return () => document.removeEventListener("mousedown", handler);
   }, [showStatusMenu]);
 
-  if (!quote) {
-    return (
-      <div className="flex-1 bg-dark-surface/30 border-2 border-dashed border-dark-border rounded-2xl flex items-center justify-center min-h-[400px]">
-        {placeholder}
-      </div>
-    );
-  }
-
-  const totals = computeTotals(quote.vehicles);
-
-  // Autocomplete de versión desde lista de precios
+  // ── Hooks SIEMPRE antes de cualquier return condicional ─────────────────
   const [suggestions, setSuggestions] = useState<{ vehicleId: string; items: any[] }>({ vehicleId: "", items: [] });
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   const fetchSuggestions = useCallback(async (vehicleId: string, query: string) => {
     if (query.length < 3) { setSuggestions({ vehicleId: "", items: [] }); return; }
     try {
-      const res = await fetch(`/api/price-lists?q=${encodeURIComponent(query)}&limit=8`);
+      const res = await fetch(`/api/price-lists?q=${encodeURIComponent(query)}`);
       if (!res.ok) return;
       const data = await res.json();
       setSuggestions({ vehicleId, items: data.entries ?? [] });
     } catch {}
   }, []);
 
-  const selectSuggestion = (vehicleId: string, entry: any) => {
-    onChange(quote.vehicles.map((v) =>
+  const selectSuggestion = useCallback((vehicleId: string, entry: any) => {
+    onChange(quote?.vehicles.map((v) =>
       v.id === vehicleId
         ? { ...v, version: entry.version, marca: entry.marca, precioUnitarioNet: entry.precioSinIva }
         : v
-    ));
+    ) ?? []);
     setSuggestions({ vehicleId: "", items: [] });
-  };
+  }, [onChange, quote]);
 
-  // Cerrar sugerencias al click fuera
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (suggestionsRef.current && !suggestionsRef.current.contains(e.target as Node)) {
@@ -253,11 +242,10 @@ function QuoteColumn({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Auto-fill precio desde lista cuando el usuario sale del campo Versión
-  const lookupPrice = async (vehicleId: string, version: string, marca: string) => {
-    if (!version.trim()) return;
+  const lookupPrice = useCallback(async (vehicleId: string, version: string, marca: string) => {
+    if (!version.trim() || !quote) return;
     const vehicle = quote.vehicles.find((v) => v.id === vehicleId);
-    if (!vehicle || vehicle.precioUnitarioNet > 0) return; // no sobreescribir precio ya ingresado
+    if (!vehicle || vehicle.precioUnitarioNet > 0) return;
     try {
       const params = new URLSearchParams({ version: version.trim() });
       if (marca.trim()) params.set("marca", marca.trim());
@@ -269,8 +257,19 @@ function QuoteColumn({
           v.id === vehicleId ? { ...v, precioUnitarioNet: data.precioSinIva } : v
         ));
       }
-    } catch { /* silencioso */ }
-  };
+    } catch {}
+  }, [onChange, quote]);
+  // ────────────────────────────────────────────────────────────────────────
+
+  if (!quote) {
+    return (
+      <div className="flex-1 bg-dark-surface/30 border-2 border-dashed border-dark-border rounded-2xl flex items-center justify-center min-h-[400px]">
+        {placeholder}
+      </div>
+    );
+  }
+
+  const totals = computeTotals(quote.vehicles);
   const statusDef = QUOTE_STATUSES.find((s) => s.key === quote.status) ?? QUOTE_STATUSES[0];
   const allowAdd = canEditStructure && !isLocked;
   const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-90 disabled:text-slate-200 disabled:cursor-not-allowed";
