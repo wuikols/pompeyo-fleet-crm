@@ -44,17 +44,21 @@ export async function POST(request: NextRequest) {
     });
 
     // Construir historial para contexto multi-turno
-    const chatHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+    // Gemini requiere que el historial empiece con role "user" (no "model")
+    const rawHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [];
     if (Array.isArray(history)) {
       for (const h of history) {
         if (h.role === "user" || h.role === "assistant") {
-          chatHistory.push({
+          rawHistory.push({
             role: h.role === "assistant" ? "model" : "user",
             parts: [{ text: h.content }],
           });
         }
       }
     }
+    // Descartar mensajes iniciales de "model" hasta encontrar el primer "user"
+    const firstUserIdx = rawHistory.findIndex((m) => m.role === "user");
+    const chatHistory = firstUserIdx >= 0 ? rawHistory.slice(firstUserIdx) : [];
 
     const contextNote = `[Contexto: Usuario "${userName || "Desconocido"}" con rol "${userRole || "Vendedor"}", en la página "${currentPage || "/"}"]`;
 

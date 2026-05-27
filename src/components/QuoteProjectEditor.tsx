@@ -108,23 +108,15 @@ const formatMonto = (monto: number | null | undefined) => {
 
 const parseMonto = (val: string) => {
   if (!val) return 0;
-  // Limpiar espacios, símbolos de moneda y letras
-  let clean = val.replace(/[^0-9.,-]/g, "");
-  
-  // Detectar y quitar decimales en formato de centavos (.00 o ,00) al final
-  const lastDotIdx = clean.lastIndexOf(".");
-  const lastCommaIdx = clean.lastIndexOf(",");
-  const lastSepIdx = Math.max(lastDotIdx, lastCommaIdx);
-  
-  if (lastSepIdx !== -1 && lastSepIdx === clean.length - 3) {
-    clean = clean.substring(0, lastSepIdx);
-  } else if (lastSepIdx !== -1 && lastSepIdx === clean.length - 2) {
-    clean = clean.substring(0, lastSepIdx);
-  }
-  
-  // Quedarse únicamente con los dígitos
-  const digitsOnly = clean.replace(/\D/g, "");
-  return parseInt(digitsOnly, 10) || 0;
+  // Formato chileno: puntos como separadores de miles, coma como decimal
+  // 1. Quitar símbolo de moneda y espacios
+  let clean = val.replace(/[^0-9,.]/g, "");
+  // 2. Eliminar puntos (son separadores de miles, no decimales)
+  clean = clean.replace(/\./g, "");
+  // 3. Eliminar parte decimal (no manejamos centavos)
+  const commaIdx = clean.indexOf(",");
+  if (commaIdx !== -1) clean = clean.substring(0, commaIdx);
+  return parseInt(clean, 10) || 0;
 };
 
 function quoteFromApi(q: any): QuoteState {
