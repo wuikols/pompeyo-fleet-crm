@@ -201,39 +201,42 @@ export default function PrintableQuote({
               <table className="w-full text-left text-[10px] border-collapse" style={{ tableLayout: "fixed" }}>
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[9px]">
-                    <th className="px-1 py-1.5 text-left" style={{ width: "24%" }}>Descripción</th>
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "5%" }}>Cant</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>P. Lista</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9.5%" }}>Desc. Total</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9.5%" }}>Bono F&amp;I</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "10.5%" }}>Unit. Neto</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "10.5%" }}>Unit. Bruto</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Total Neto</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Total Bruto</th>
+                    <th className="px-1 py-1.5 text-left" style={{ width: "22%" }}>Descripción</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10%" }}>P. Lista</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9%" }}>Descuento</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9%" }}>Bono F&amp;I</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Neto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Bruto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Total Neto</th>
+                    <th className="px-0.5 py-1.5 text-right" style={{ width: "12%" }}>Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {vehicles.map((v, idx) => {
-                    const priceListNet = Math.round((v.precioLista || 0) / 1.19);
-                    const bonusBrandNet = Math.round((v.descuentoTotal$ || 0) / 1.19);
-                    const bonusFiNet = Math.round((v.bonoFinanciamiento || 0) / 1.19);
-                    const unitNet = v.valorUniNeto || (priceListNet - bonusBrandNet - bonusFiNet);
-                    const lineNet = unitNet * (v.cantidad || 1);
+                    // precioLista ya es neto (precioSinIva del Excel) — NO dividir por 1.19
+                    const listaNet   = v.precioLista || 0;
+                    const descNet    = v.descuentoTotal$ || 0;
+                    const bonoNet    = v.bonoFinanciamiento || 0;
+                    const unitNet    = v.valorUniNeto || Math.max(0, listaNet - descNet - bonoNet);
+                    const unitBruto  = Math.round(unitNet * 1.19);
+                    const lineNet    = v.totalLineaNeto || unitNet * (v.cantidad || 1);
+                    const lineBruto  = v.totalLineaBruto || Math.round(lineNet * 1.19);
 
                     return (
                       <tr key={v.id || idx}>
+                        <td className="px-0.5 py-1.5 text-left font-bold text-slate-800">{v.cantidad}</td>
                         <td className="px-1 py-1.5 print:py-0.5 truncate-text text-left">
                           <div className="font-semibold text-slate-800 text-[9px] truncate">{v.marca} {v.modelo}</div>
-                          <div className="text-slate-500 mt-0.5 text-[8px] truncate" title={v.version || ""}>{v.version || "Cabina Simple | Mecánico 6V"} (Año {v.anio || 2026})</div>
+                          {v.anio && <div className="text-slate-500 mt-0.5 text-[8px]">Año {v.anio}</div>}
                         </td>
-                        <td className="px-0.5 py-1.5 text-left font-bold text-slate-800">{v.cantidad}</td>
-                        <td className="px-0.5 py-1.5 text-left">{formatCurrency(priceListNet)}</td>
-                        <td className="px-0.5 py-1.5 text-left text-red-600">-{formatCurrency(bonusBrandNet)}</td>
-                        <td className="px-0.5 py-1.5 text-left text-red-600">-{formatCurrency(bonusFiNet)}</td>
-                        <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
-                        <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(Math.round(unitNet * 1.19))}</td>
-                        <td className="px-0.5 py-1.5 text-left font-semibold text-slate-900">{formatCurrency(lineNet)}</td>
-                        <td className="px-0.5 py-1.5 text-left font-semibold text-slate-900">{formatCurrency(Math.round(lineNet * 1.19))}</td>
+                        <td className="px-0.5 py-1.5 text-right">{formatCurrency(listaNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right text-red-600">{descNet > 0 ? `-${formatCurrency(descNet)}` : "—"}</td>
+                        <td className="px-0.5 py-1.5 text-right text-red-600">{bonoNet > 0 ? `-${formatCurrency(bonoNet)}` : "—"}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(unitBruto)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(lineNet)}</td>
+                        <td className="px-0.5 py-1.5 text-right font-bold text-slate-900">{formatCurrency(lineBruto)}</td>
                       </tr>
                     );
                   })}
