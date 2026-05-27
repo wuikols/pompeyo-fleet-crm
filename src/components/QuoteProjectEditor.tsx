@@ -218,6 +218,25 @@ function QuoteColumn({
   }
 
   const totals = computeTotals(quote.vehicles);
+
+  // Auto-fill precio desde lista cuando el usuario sale del campo Versión
+  const lookupPrice = async (vehicleId: string, version: string, marca: string) => {
+    if (!version.trim()) return;
+    const vehicle = quote.vehicles.find((v) => v.id === vehicleId);
+    if (!vehicle || vehicle.precioUnitarioNet > 0) return; // no sobreescribir precio ya ingresado
+    try {
+      const params = new URLSearchParams({ version: version.trim() });
+      if (marca.trim()) params.set("marca", marca.trim());
+      const res = await fetch(`/api/price-lists/lookup?${params}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.precioSinIva && data.precioSinIva > 0) {
+        onChange(quote.vehicles.map((v) =>
+          v.id === vehicleId ? { ...v, precioUnitarioNet: data.precioSinIva } : v
+        ));
+      }
+    } catch { /* silencioso */ }
+  };
   const statusDef = QUOTE_STATUSES.find((s) => s.key === quote.status) ?? QUOTE_STATUSES[0];
   const allowAdd = canEditStructure && !isLocked;
   const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-90 disabled:text-slate-200 disabled:cursor-not-allowed";
@@ -358,6 +377,7 @@ function QuoteColumn({
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Versión</label>
                     <input type="text" value={v.version ?? ""} disabled={!canEditStructure || isLocked}
                       onChange={(e) => updateLine(v.id, { version: e.target.value })}
+                      onBlur={(e) => lookupPrice(v.id, e.target.value, v.marca)}
                       className={inputCls} placeholder="sDrive20i Automática 4x2" />
                   </div>
                 </div>

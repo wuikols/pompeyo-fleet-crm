@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, Car, ShieldAlert } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, Car, ShieldAlert, Tag } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
@@ -10,6 +10,7 @@ import UsuariosTab from "@/components/UsuariosTab";
 import CarterasTab from "@/components/CarterasTab";
 import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import { VehiculosTab } from "@/components/VehiculosTab";
+import PreciosListaTab from "@/components/PreciosListaTab";
 
 interface ToggleProps {
   enabled: boolean;
@@ -396,6 +397,7 @@ function ConfiguracionContent() {
           { id: "usuarios", label: "Usuarios", icon: Users },
           { id: "carteras", label: "Carteras", icon: FolderKanban },
           { id: "vehiculos", label: "Vehículos SII", icon: Car },
+          { id: "precios", label: "Precios de Lista", icon: Tag },
         ]
       : []),
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
@@ -853,6 +855,12 @@ function ConfiguracionContent() {
           {activeTab === "vehiculos" && isPowerUser && (
             <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
               <VehiculosTab />
+            </div>
+          )}
+
+          {activeTab === "precios" && isPowerUser && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <PreciosListaTab />
             </div>
           )}
 

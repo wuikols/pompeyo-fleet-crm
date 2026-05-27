@@ -434,3 +434,22 @@ model SalesNote {
   @@index([clientId])
   @@index([status])
 }
+
+model VehiclePriceList {
+  id           String   @id @default(cuid())
+  marca        String
+  version      String
+  codigoRef    String?
+  precioConIva Float
+  precioSinIva Float
+  mes          Int
+  anio         Int
+  tramo1Pct    Float    @default(0)
+  tramo2Pct    Float    @default(0)
+  gcPct        Float    @default(0)
+  fileName     String?
+  createdAt    DateTime @default(now())
+
+  @@unique([marca, version, mes, anio])
+  @@index([marca])
+}
