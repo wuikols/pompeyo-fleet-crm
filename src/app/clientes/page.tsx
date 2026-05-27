@@ -24,6 +24,7 @@ export default function ClientesPage() {
   const [clients, setClients] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<any>(null);
+  const [successClient, setSuccessClient] = useState<{ name: string; rut: string } | null>(null);
   const [clientToDelete, setClientToDelete] = useState<any>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -398,6 +399,9 @@ export default function ClientesPage() {
             if (response.ok) {
               await fetchClients();
               setIsModalOpen(false);
+              if (!editingClient) {
+                setSuccessClient({ name: clientData.name, rut: clientData.rut });
+              }
               setEditingClient(null);
             } else {
               const err = await response.json();
@@ -408,6 +412,29 @@ export default function ClientesPage() {
           }
         }} 
       />
+
+      {/* Modal éxito empresa guardada */}
+      {successClient && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.6)" }}>
+          <div className="rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl animate-in zoom-in-95 duration-200"
+            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="w-16 h-16 rounded-full bg-green-500/15 flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-bold mb-1" style={{ color: "var(--card-text)" }}>¡Empresa guardada exitosamente!</h3>
+            <p className="text-sm mb-1" style={{ color: "var(--muted-text)" }}>{successClient.name}</p>
+            <p className="text-xs mb-6" style={{ color: "var(--muted-text)" }}>RUT: {successClient.rut}</p>
+            <button
+              onClick={() => setSuccessClient(null)}
+              className="px-6 py-2.5 rounded-xl bg-corporate-blue hover:bg-corporate-blueDark text-white text-sm font-semibold transition-all cursor-pointer"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Solicitud de eliminación individual */}
       <DeletionRequestModal

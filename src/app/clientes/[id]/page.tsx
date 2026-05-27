@@ -12,7 +12,6 @@ import { useState, useRef, useEffect, use } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
 import QuoteProjectEditor from "@/components/QuoteProjectEditor";
-import { VehicleSelector, type VehicleSelection } from "@/components/VehicleSelector";
 import { useAuth } from "@/context/AuthContext";
 import OrdenCompraTab from "@/components/OrdenCompraTab";
 import NotaVentaTab from "@/components/NotaVentaTab";
