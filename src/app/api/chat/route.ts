@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash",
+      model: "gemini-1.5-flash",
       systemInstruction: SYSTEM_PROMPT,
     });
 
@@ -64,9 +64,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ reply });
   } catch (error: any) {
-    console.error("Error en /api/chat:", error);
+    console.error("Error en /api/chat:", error?.message ?? error);
+    const detail = error?.message ?? "Error desconocido";
     return NextResponse.json(
-      { error: "Error al procesar el mensaje. Intenta de nuevo." },
+      { error: `Error al procesar el mensaje: ${detail}` },
       { status: 500 }
     );
   }

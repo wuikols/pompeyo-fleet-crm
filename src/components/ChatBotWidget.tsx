@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircle, X, Send, Loader2, Bot } from "lucide-react";
+import { MessageCircle, X, Send, Loader2 } from "lucide-react";
+import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 
 interface Message {
@@ -101,8 +102,8 @@ export default function ChatBotWidget() {
             }}
           >
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-white" />
-              <span className="text-sm font-semibold text-white">Asistente CRM</span>
+              <Image src="/favicon-blanco.png" alt="logo" width={20} height={20} className="object-contain" />
+              <span className="text-sm font-semibold" style={{ color: "#ffffff" }}>Asistente CRM</span>
               <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
             </div>
             <button
