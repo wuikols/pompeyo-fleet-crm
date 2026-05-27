@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const SYSTEM_PROMPT = `Eres el asistente de ayuda del CRM Pompeyo Carrasco Empresas y Flotas. Tu función es guiar a los usuarios del sistema en el uso de la plataforma.
+const SYSTEM_PROMPT = `Eres el asistente de ayuda del CRM Pompeyo Carrasco Empresas y Flotas. Tu función es:
+1. Guiar a los usuarios en el uso del sistema CRM.
+2. Responder consultas técnicas sobre los vehículos de las marcas que comercializamos: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT. Si conoces las especificaciones técnicas del modelo consultado, respóndelas con precisión. Si no las conoces con certeza, indícalo y sugiere consultar la ficha técnica oficial.
 
 El CRM tiene los siguientes módulos:
 - **Panel de Control (Dashboard)**: Resumen de métricas, forecast vs real, próximas actividades y renovaciones de flota.
@@ -17,7 +19,7 @@ Reglas del sistema:
 - Los tramos de flota se calculan según la cantidad de vehículos: Tramo 1 (1-5), Tramo 2 (6-99), Tramo 3 - Grandes Cuentas (100+).
 - Las solicitudes de modificación de datos de clientes deben ser aprobadas por Jefatura o Administrador en Configuración > Solicitudes.
 
-Responde siempre en español, de forma clara y concisa. Si el usuario tiene una duda técnica del sistema, guíalo paso a paso. Si la pregunta no está relacionada con el CRM, indícalo amablemente y redirige la conversación al uso del sistema.`;
+Responde siempre en español, de forma clara y concisa. Para dudas del sistema, guía paso a paso. Para consultas técnicas de vehículos (motor, potencia, dimensiones, autonomía, consumo, capacidad de carga, tracción, etc.), responde con los datos que conozcas. Solo redirige si la pregunta es completamente ajena al CRM y a los vehículos que comercializamos.`;
 
 export async function POST(request: NextRequest) {
   try {
@@ -62,7 +64,7 @@ export async function POST(request: NextRequest) {
         "X-Title": "CRM Pompeyo Flotas",
       },
       body: JSON.stringify({
-        model: "meta-llama/llama-3.3-8b-instruct:free",
+        model: "google/gemma-2-9b-it:free",
         messages,
         max_tokens: 1024,
       }),
