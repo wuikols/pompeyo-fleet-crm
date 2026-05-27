@@ -209,55 +209,49 @@ function QuoteColumn({
     return () => document.removeEventListener("mousedown", handler);
   }, [showStatusMenu]);
 
-  // ── Hooks SIEMPRE antes de cualquier return condicional ─────────────────
-  const [suggestions, setSuggestions] = useState<{ vehicleId: string; items: any[] }>({ vehicleId: "", items: [] });
-  const suggestionsRef = useRef<HTMLDivElement>(null);
-
-  const fetchSuggestions = useCallback(async (vehicleId: string, query: string) => {
-    if (query.length < 3) { setSuggestions({ vehicleId: "", items: [] }); return; }
-    try {
-      const res = await fetch(`/api/price-lists?q=${encodeURIComponent(query)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setSuggestions({ vehicleId, items: data.entries ?? [] });
-    } catch {}
-  }, []);
-
-  const selectSuggestion = useCallback((vehicleId: string, entry: any) => {
-    onChange(quote?.vehicles.map((v) =>
-      v.id === vehicleId
-        ? { ...v, version: entry.version, marca: entry.marca, precioUnitarioNet: entry.precioSinIva }
-        : v
-    ) ?? []);
-    setSuggestions({ vehicleId: "", items: [] });
-  }, [onChange, quote]);
+  // ── Price list data — cargado una vez al montar ─────────────────────────
+  const [allPriceEntries, setAllPriceEntries] = useState<any[]>([]);
+  const [priceBrands, setPriceBrands] = useState<string[]>([]);
 
   useEffect(() => {
+    fetch("/api/price-lists?limit=500")
+      .then((r) => r.ok ? r.json() : { entries: [], marcas: [] })
+      .then((d) => { setAllPriceEntries(d.entries ?? []); setPriceBrands(d.marcas ?? []); })
+      .catch(() => {});
+  }, []);
+
+  // Dropdown open state keyed by vehicleId
+  const [openDropdown, setOpenDropdown] = useState<{ vehicleId: string; field: "marca" | "modelo" } | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openDropdown) return;
     const handler = (e: MouseEvent) => {
-      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target as Node)) {
-        setSuggestions({ vehicleId: "", items: [] });
-      }
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node))
+        setOpenDropdown(null);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  }, [openDropdown]);
 
-  const lookupPrice = useCallback(async (vehicleId: string, version: string, marca: string) => {
-    if (!version.trim() || !quote) return;
-    const vehicle = quote.vehicles.find((v) => v.id === vehicleId);
-    if (!vehicle || vehicle.precioUnitarioNet > 0) return;
-    try {
-      const params = new URLSearchParams({ version: version.trim() });
-      if (marca.trim()) params.set("marca", marca.trim());
-      const res = await fetch(`/api/price-lists/lookup?${params}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data?.precioSinIva && data.precioSinIva > 0) {
-        onChange(quote.vehicles.map((v) =>
-          v.id === vehicleId ? { ...v, precioUnitarioNet: data.precioSinIva } : v
-        ));
-      }
-    } catch {}
+  const modelsForMarca = useCallback((marca: string) =>
+    allPriceEntries.filter((e) => e.marca.toLowerCase() === marca.toLowerCase()),
+  [allPriceEntries]);
+
+  const selectMarca = useCallback((vehicleId: string, marca: string) => {
+    onChange(quote?.vehicles.map((v) =>
+      v.id === vehicleId ? { ...v, marca, modelo: "", version: "", precioUnitarioNet: 0, descuentoPct: 0 } : v
+    ) ?? []);
+    setOpenDropdown(null);
+  }, [onChange, quote]);
+
+  const selectModelo = useCallback((vehicleId: string, entry: any) => {
+    onChange(quote?.vehicles.map((v) =>
+      v.id === vehicleId
+        ? { ...v, marca: entry.marca, modelo: entry.version, version: entry.version, precioUnitarioNet: entry.precioSinIva }
+        : v
+    ) ?? []);
+    setOpenDropdown(null);
   }, [onChange, quote]);
   // ────────────────────────────────────────────────────────────────────────
 
@@ -388,59 +382,79 @@ function QuoteColumn({
                 </div>
 
                 <div className="grid grid-cols-12 gap-2">
-                  <div className="col-span-5">
+                  {/* ── MARCA ── */}
+                  <div className="col-span-5 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
-                    <input type="text" value={v.marca} disabled={!canEditStructure || isLocked}
-                      onChange={(e) => updateLine(v.id, { marca: e.target.value })}
-                      className={inputCls} placeholder="BMW" />
+                    <button
+                      type="button"
+                      disabled={!canEditStructure || isLocked}
+                      onClick={() => setOpenDropdown(openDropdown?.vehicleId === v.id && openDropdown.field === "marca" ? null : { vehicleId: v.id, field: "marca" })}
+                      className={`${inputCls} text-left flex items-center justify-between gap-1`}
+                    >
+                      <span className={v.marca ? "text-white" : "text-slate-500"}>{v.marca || "Seleccionar..."}</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    </button>
+                    {openDropdown?.vehicleId === v.id && openDropdown.field === "marca" && (
+                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl max-h-52 overflow-y-auto"
+                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+                        {/* Opción libre */}
+                        <div className="px-3 py-1.5 sticky top-0" style={{ background: "var(--dropdown-bg)", borderBottom: "1px solid var(--card-border)" }}>
+                          <input autoFocus type="text" placeholder="Otra marca..."
+                            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
+                            onKeyDown={(e) => { if (e.key === "Enter") { selectMarca(v.id, (e.target as HTMLInputElement).value); }}}
+                          />
+                        </div>
+                        {priceBrands.map((b) => (
+                          <button key={b} type="button" onMouseDown={() => selectMarca(v.id, b)}
+                            className="w-full text-left px-3 py-2 text-xs text-white hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center gap-2"
+                            style={{ borderBottom: "1px solid var(--card-border)" }}>
+                            <span className="w-2 h-2 rounded-full bg-corporate-blue shrink-0" />
+                            {b}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="col-span-5">
+
+                  {/* ── MODELO ── */}
+                  <div className="col-span-5 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
-                    <input type="text" value={v.modelo} disabled={!canEditStructure || isLocked}
-                      onChange={(e) => updateLine(v.id, { modelo: e.target.value })}
-                      className={inputCls} placeholder="X1" />
+                    <button
+                      type="button"
+                      disabled={!canEditStructure || isLocked}
+                      onClick={() => setOpenDropdown(openDropdown?.vehicleId === v.id && openDropdown.field === "modelo" ? null : { vehicleId: v.id, field: "modelo" })}
+                      className={`${inputCls} text-left flex items-center justify-between gap-1`}
+                    >
+                      <span className={v.modelo ? "text-white truncate text-xs" : "text-slate-500"}>{v.modelo || "Seleccionar..."}</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    </button>
+                    {openDropdown?.vehicleId === v.id && openDropdown.field === "modelo" && (
+                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl max-h-64 overflow-y-auto"
+                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", minWidth: "260px" }}>
+                        {modelsForMarca(v.marca).length === 0 ? (
+                          <p className="px-3 py-3 text-xs text-slate-500">
+                            {v.marca ? "Sin modelos en lista de precios para esta marca." : "Selecciona primero una marca."}
+                          </p>
+                        ) : (
+                          modelsForMarca(v.marca).map((entry: any) => (
+                            <button key={entry.id} type="button" onMouseDown={() => selectModelo(v.id, entry)}
+                              className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                              style={{ borderBottom: "1px solid var(--card-border)" }}>
+                              <span className="text-white">{entry.version}</span>
+                              <span className="font-mono text-green-400 shrink-0 text-[11px]">${entry.precioSinIva.toLocaleString("es-CL")}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
+
+                  {/* ── AÑO ── */}
                   <div className="col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Año</label>
                     <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
                       onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
                       className={inputCls} placeholder="2026" />
-                  </div>
-                  <div className="col-span-12 relative">
-                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Versión</label>
-                    <input type="text" value={v.version ?? ""} disabled={!canEditStructure || isLocked}
-                      onChange={(e) => {
-                        updateLine(v.id, { version: e.target.value });
-                        fetchSuggestions(v.id, e.target.value);
-                      }}
-                      onBlur={(e) => lookupPrice(v.id, e.target.value, v.marca)}
-                      className={inputCls} placeholder="Escribe para buscar en lista de precios..." />
-                    {/* Dropdown de sugerencias */}
-                    {suggestions.vehicleId === v.id && suggestions.items.length > 0 && (
-                      <div
-                        ref={suggestionsRef}
-                        className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl"
-                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
-                      >
-                        {suggestions.items.map((s: any) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onMouseDown={() => selectSuggestion(v.id, s)}
-                            className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/10 transition-colors flex items-center justify-between gap-3 cursor-pointer"
-                            style={{ borderBottom: "1px solid var(--card-border)", color: "var(--card-text)" }}
-                          >
-                            <div>
-                              <span className="font-medium">{s.version}</span>
-                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-corporate-blue/10 text-corporate-blue">{s.marca}</span>
-                            </div>
-                            <span className="font-mono text-green-400 shrink-0">
-                              ${s.precioSinIva.toLocaleString("es-CL")}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </div>
 
