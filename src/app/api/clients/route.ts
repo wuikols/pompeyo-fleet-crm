@@ -83,7 +83,7 @@ export async function POST(request: Request) {
 
     if (existingClient) {
       return NextResponse.json(
-        { error: "Una empresa con este RUT ya está registrada" },
+        { error: `El RUT ya está registrado — ${existingClient.name} (Cartera: ${existingClient.portfolio || "Sin asignar"}). Si necesitas trabajar con esta empresa, contacta a tu jefatura para reasignación.` },
         { status: 400 }
       );
     }

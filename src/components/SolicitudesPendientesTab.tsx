@@ -3,16 +3,39 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   ShieldAlert, Clock, CheckCircle2, XCircle, Download, AlertTriangle,
-  User as UserIcon, Building2, FolderKanban, RefreshCw,
+  User as UserIcon, Building2, FolderKanban, RefreshCw, Edit3, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const APPROVER_ROLES = new Set(["Administrador", "Jefatura", "Gerencia"]);
 
+// ── Traducciones de campos de cliente ──
+const FIELD_LABELS: Record<string, string> = {
+  rut: "RUT",
+  name: "Razón Social",
+  email: "Correo electrónico",
+  phone: "Teléfono / Celular",
+  address: "Dirección",
+  industry: "Rubro / Industria",
+  size: "Tamaño Empresa",
+  region: "Región",
+  provincia: "Provincia",
+  comuna: "Comuna",
+  website: "Sitio Web",
+  contacts: "Contactos",
+  "contacts[0].email": "Email del Contacto Principal",
+  "contacts[0].phone": "Celular del Contacto Principal",
+  "contacts[0].name": "Nombre del Contacto Principal",
+  "contacts[0].position": "Cargo del Contacto Principal",
+};
+const translateField = (f: string) => FIELD_LABELS[f] || f;
+
+// ── Tipos ──
+
 type DeletionRequest = {
   id: string;
   targetType: string;
-  targetIds: string[]; // ya parsed por el endpoint
+  targetIds: string[];
   reason: string;
   status: "pending" | "approved" | "rejected";
   requestedById: string;
@@ -23,6 +46,22 @@ type DeletionRequest = {
   backupSnapshot: string | null;
   requestedBy: { id: string; name: string; email: string; role: string } | null;
   reviewedBy: { id: string; name: string; email: string; role: string } | null;
+};
+
+type ChangeRequest = {
+  id: string;
+  clientId: string;
+  requestedById: string;
+  changes: string; // JSON
+  reason: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  client?: { id: string; name: string; rut: string } | null;
+  requestedBy?: { id: string; name: string; email: string } | null;
+  reviewedBy?: { id: string; name: string; email: string } | null;
 };
 
 const typeLabel: Record<string, string> = {
@@ -41,34 +80,66 @@ export default function SolicitudesPendientesTab() {
   const { user } = useAuth();
   const isApprover = !!user && (APPROVER_ROLES.has(user.role) || user.canApproveDeletions === true);
 
-  const [requests, setRequests] = useState<DeletionRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [processing, setProcessing] = useState<string | null>(null);
+  // ── Sección activa: eliminaciones o cambios ──
+  const [section, setSection] = useState<"eliminaciones" | "cambios">("cambios");
 
-  const fetchRequests = useCallback(async () => {
+  // ── DELETION REQUESTS ──
+  const [delRequests, setDelRequests] = useState<DeletionRequest[]>([]);
+  const [delLoading, setDelLoading] = useState(true);
+  const [delTab, setDelTab] = useState<"pending" | "approved" | "rejected">("pending");
+  const [delRejectingId, setDelRejectingId] = useState<string | null>(null);
+  const [delRejectReason, setDelRejectReason] = useState("");
+  const [delProcessing, setDelProcessing] = useState<string | null>(null);
+
+  // ── CHANGE REQUESTS ──
+  const [chgRequests, setChgRequests] = useState<ChangeRequest[]>([]);
+  const [chgLoading, setChgLoading] = useState(true);
+  const [chgTab, setChgTab] = useState<"pending" | "approved" | "rejected">("pending");
+  const [chgRejectingId, setChgRejectingId] = useState<string | null>(null);
+  const [chgRejectReason, setChgRejectReason] = useState("");
+  const [chgProcessing, setChgProcessing] = useState<string | null>(null);
+
+  // ── Fetch Deletion Requests ──
+  const fetchDel = useCallback(async () => {
     if (!user || !isApprover) return;
-    setLoading(true);
+    setDelLoading(true);
     try {
-      const res = await fetch(`/api/deletion-requests?status=${tab}`, {
+      const res = await fetch(`/api/deletion-requests?status=${delTab}`, {
         headers: { "x-user-role": user.role || "", "x-user-id": user.id || "" },
       });
       if (res.ok) {
         const data = await res.json();
-        setRequests(Array.isArray(data) ? data : []);
+        setDelRequests(Array.isArray(data) ? data : []);
       }
     } catch (err) {
-      console.error("Error al cargar solicitudes:", err);
+      console.error("Error al cargar solicitudes de eliminación:", err);
     } finally {
-      setLoading(false);
+      setDelLoading(false);
     }
-  }, [user, isApprover, tab]);
+  }, [user, isApprover, delTab]);
 
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+  // ── Fetch Change Requests ──
+  const fetchChg = useCallback(async () => {
+    if (!user || !isApprover) return;
+    setChgLoading(true);
+    try {
+      const url = chgTab === "pending"
+        ? `/api/client-change-requests?pendingForManager=true`
+        : `/api/client-change-requests?status=${chgTab}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        setChgRequests(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error("Error al cargar solicitudes de cambio:", err);
+    } finally {
+      setChgLoading(false);
+    }
+  }, [user, isApprover, chgTab]);
+
+  useEffect(() => { if (section === "eliminaciones") fetchDel(); }, [fetchDel, section]);
+  useEffect(() => { if (section === "cambios") fetchChg(); }, [fetchChg, section]);
 
   if (!user) return null;
   if (!isApprover) {
@@ -77,14 +148,15 @@ export default function SolicitudesPendientesTab() {
         <ShieldAlert className="w-16 h-16 text-red-500" />
         <h2 className="text-2xl font-bold text-white">Acceso Denegado</h2>
         <p className="text-slate-400">
-          Solo los roles Administrador / Jefatura / Gerencia o usuarios con permiso explícito pueden revisar solicitudes de eliminación.
+          Solo los roles Administrador / Jefatura / Gerencia o usuarios con permiso explícito pueden revisar solicitudes.
         </p>
       </div>
     );
   }
 
-  const approve = async (id: string) => {
-    setProcessing(id);
+  // ── Acciones Deletion ──
+  const approveDel = async (id: string) => {
+    setDelProcessing(id);
     try {
       const res = await fetch(`/api/deletion-requests/${id}/approve`, {
         method: "POST",
@@ -94,35 +166,35 @@ export default function SolicitudesPendientesTab() {
         const data = await res.json().catch(() => ({}));
         alert(data.error || "Error al aprobar");
       } else {
-        await fetchRequests();
+        await fetchDel();
       }
     } catch {
       alert("Error de conexión");
     } finally {
-      setProcessing(null);
+      setDelProcessing(null);
     }
   };
 
-  const reject = async (id: string) => {
-    setProcessing(id);
+  const rejectDel = async (id: string) => {
+    setDelProcessing(id);
     try {
       const res = await fetch(`/api/deletion-requests/${id}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-role": user.role || "", "x-user-id": user.id || "" },
-        body: JSON.stringify({ rejectionReason: rejectReason || null }),
+        body: JSON.stringify({ rejectionReason: delRejectReason || null }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         alert(data.error || "Error al rechazar");
       } else {
-        setRejectingId(null);
-        setRejectReason("");
-        await fetchRequests();
+        setDelRejectingId(null);
+        setDelRejectReason("");
+        await fetchDel();
       }
     } catch {
       alert("Error de conexión");
     } finally {
-      setProcessing(null);
+      setDelProcessing(null);
     }
   };
 
@@ -131,40 +203,86 @@ export default function SolicitudesPendientesTab() {
       const res = await fetch(`/api/deletion-requests/${id}/backup`, {
         headers: { "x-user-role": user.role || "", "x-user-id": user.id || "" },
       });
-      if (!res.ok) {
-        alert("Error al descargar respaldo");
-        return;
-      }
+      if (!res.ok) { alert("Error al descargar respaldo"); return; }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `backup-${id}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = url; a.download = `backup-${id}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
+    } catch { alert("Error al descargar respaldo"); }
+  };
+
+  // ── Acciones Change Requests ──
+  const approveChg = async (id: string) => {
+    setChgProcessing(id);
+    try {
+      const res = await fetch(`/api/client-change-requests/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve", reviewerId: user.id }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Error al aprobar");
+      } else {
+        await fetchChg();
+      }
     } catch {
-      alert("Error al descargar respaldo");
+      alert("Error de conexión");
+    } finally {
+      setChgProcessing(null);
+    }
+  };
+
+  const rejectChg = async (id: string) => {
+    if (!chgRejectReason.trim()) {
+      alert("Debes indicar el motivo del rechazo.");
+      return;
+    }
+    setChgProcessing(id);
+    try {
+      const res = await fetch(`/api/client-change-requests/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reject",
+          reviewerId: user.id,
+          rejectionReason: chgRejectReason.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Error al rechazar");
+      } else {
+        setChgRejectingId(null);
+        setChgRejectReason("");
+        await fetchChg();
+      }
+    } catch {
+      alert("Error de conexión");
+    } finally {
+      setChgProcessing(null);
     }
   };
 
   const fmtDate = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
+  // ── RENDER ──
   return (
     <div className="space-y-6 animate-in fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-3">
             <ShieldAlert className="text-corporate-orange w-7 h-7" />
-            Solicitudes de Eliminación
+            Solicitudes
           </h2>
-          <p className="text-slate-400 mt-1">Revisa y aprueba las solicitudes pendientes. Cada aprobación genera un respaldo descargable.</p>
+          <p className="text-slate-400 mt-1">Revisa y aprueba las solicitudes pendientes de eliminación y de modificación de datos.</p>
         </div>
         <button
           type="button"
-          onClick={fetchRequests}
+          onClick={() => section === "eliminaciones" ? fetchDel() : fetchChg()}
           className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg text-sm font-medium transition-all flex items-center gap-2 self-start md:self-auto cursor-pointer"
         >
           <RefreshCw className="w-4 h-4" />
@@ -172,152 +290,374 @@ export default function SolicitudesPendientesTab() {
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-dark-border">
-        {(["pending", "approved", "rejected"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium transition-all border-b-2 -mb-px ${
-              tab === t ? "border-corporate-blue text-white" : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            {t === "pending" && "Pendientes"}
-            {t === "approved" && "Aprobadas"}
-            {t === "rejected" && "Rechazadas"}
-          </button>
-        ))}
+      {/* ── Selector de sección: Cambios de Datos / Eliminaciones ── */}
+      <div className="flex gap-3 border-b border-dark-border">
+        <button
+          type="button"
+          onClick={() => setSection("cambios")}
+          className={`px-4 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px flex items-center gap-2 ${
+            section === "cambios"
+              ? "border-corporate-blue text-white"
+              : "border-transparent text-slate-400 hover:text-white"
+          }`}
+        >
+          <Edit3 className="w-4 h-4" />
+          Modificación de Datos
+        </button>
+        <button
+          type="button"
+          onClick={() => setSection("eliminaciones")}
+          className={`px-4 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px flex items-center gap-2 ${
+            section === "eliminaciones"
+              ? "border-corporate-blue text-white"
+              : "border-transparent text-slate-400 hover:text-white"
+          }`}
+        >
+          <ShieldAlert className="w-4 h-4" />
+          Solicitudes de Eliminación
+        </button>
       </div>
 
-      {/* Lista */}
-      {loading ? (
-        <div className="py-12 text-center text-slate-500">Cargando solicitudes...</div>
-      ) : requests.length === 0 ? (
-        <div className="py-16 text-center text-slate-500 border border-dashed border-dark-border rounded-2xl">
-          <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">
-            {tab === "pending" && "No hay solicitudes pendientes."}
-            {tab === "approved" && "No hay solicitudes aprobadas."}
-            {tab === "rejected" && "No hay solicitudes rechazadas."}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {requests.map((r) => {
-            const Icon = typeIcon[r.targetType] ?? AlertTriangle;
-            const isPending = r.status === "pending";
-            return (
-              <div key={r.id} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
-                <div className="flex items-start gap-4">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                    isPending
-                      ? "bg-corporate-orange/10 border-corporate-orange/30 text-corporate-orange"
-                      : r.status === "approved"
-                      ? "bg-green-500/10 border-green-500/30 text-green-400"
-                      : "bg-red-500/10 border-red-500/30 text-red-400"
-                  }`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-white">
-                        {typeLabel[r.targetType] ?? r.targetType}
-                        {r.targetIds.length > 1 ? ` × ${r.targetIds.length}` : ""}
-                      </h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+      {/* ══════════════ SECCIÓN: CAMBIOS DE DATOS ══════════════ */}
+      {section === "cambios" && (
+        <div className="space-y-4">
+          {/* Sub-tabs de estado */}
+          <div className="flex gap-2">
+            {(["pending", "approved", "rejected"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setChgTab(t)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all border ${
+                  chgTab === t
+                    ? "bg-corporate-blue/10 text-corporate-blue border-corporate-blue/30"
+                    : "bg-dark-surface/50 border-dark-border text-slate-400 hover:text-white"
+                }`}
+              >
+                {t === "pending" && "Pendientes"}
+                {t === "approved" && "Aprobadas"}
+                {t === "rejected" && "Rechazadas"}
+              </button>
+            ))}
+          </div>
+
+          {chgLoading ? (
+            <div className="py-12 text-center text-slate-500">Cargando solicitudes de cambio...</div>
+          ) : chgRequests.length === 0 ? (
+            <div className="py-16 text-center text-slate-500 border border-dashed border-dark-border rounded-2xl">
+              <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="font-medium">
+                {chgTab === "pending" && "No hay solicitudes de cambio pendientes."}
+                {chgTab === "approved" && "No hay solicitudes de cambio aprobadas."}
+                {chgTab === "rejected" && "No hay solicitudes de cambio rechazadas."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {chgRequests.map((r) => {
+                const isPending = r.status === "pending";
+                let parsed: Record<string, { before: unknown; after: unknown }> = {};
+                try { parsed = JSON.parse(r.changes || "{}"); } catch { /* empty */ }
+                const fields = Object.keys(parsed);
+
+                return (
+                  <div key={r.id} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
+                    <div className="flex items-start gap-4">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                         isPending
-                          ? "bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/30"
+                          ? "bg-corporate-orange/10 border-corporate-orange/30 text-corporate-orange"
                           : r.status === "approved"
-                          ? "bg-green-500/10 text-green-400 border border-green-500/30"
-                          : "bg-red-500/10 text-red-400 border border-red-500/30"
+                          ? "bg-green-500/10 border-green-500/30 text-green-400"
+                          : "bg-red-500/10 border-red-500/30 text-red-400"
                       }`}>
-                        {isPending ? "Pendiente" : r.status === "approved" ? "Aprobada" : "Rechazada"}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-300 mb-2">{r.reason}</p>
-                    <div className="text-xs text-slate-500 space-y-1">
-                      <p><span className="opacity-70">Solicitado por:</span> <strong className="text-slate-300">{r.requestedBy?.name ?? "Usuario eliminado"}</strong> ({r.requestedBy?.role ?? "—"}) · {fmtDate(r.requestedAt)}</p>
-                      {r.reviewedBy && (
-                        <p><span className="opacity-70">Revisado por:</span> <strong className="text-slate-300">{r.reviewedBy.name}</strong> · {fmtDate(r.reviewedAt)}</p>
-                      )}
-                      {r.rejectionReason && (
-                        <p className="text-red-400"><span className="opacity-70">Motivo de rechazo:</span> {r.rejectionReason}</p>
-                      )}
-                      <p className="opacity-60">IDs: <code className="font-mono text-[10px]">{r.targetIds.slice(0, 3).join(", ")}{r.targetIds.length > 3 ? `, +${r.targetIds.length - 3} más` : ""}</code></p>
-                    </div>
-
-                    {/* Reject inline form */}
-                    {rejectingId === r.id && (
-                      <div className="mt-3 p-3 rounded-lg border border-red-500/30 bg-red-500/5">
-                        <label htmlFor={`reject-${r.id}`} className="text-xs font-medium text-red-400 mb-1.5 block">Motivo de rechazo (opcional)</label>
-                        <textarea
-                          id={`reject-${r.id}`}
-                          rows={2}
-                          value={rejectReason}
-                          onChange={(e) => setRejectReason(e.target.value)}
-                          placeholder="Por qué se rechaza la solicitud..."
-                          className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500 resize-none mb-2"
-                        />
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => { setRejectingId(null); setRejectReason(""); }}
-                            className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
-                          >
-                            Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => reject(r.id)}
-                            disabled={processing === r.id}
-                            className="btn-danger-solid px-3 py-1.5 text-xs font-medium rounded-lg disabled:opacity-50"
-                          >
-                            {processing === r.id ? "Rechazando..." : "Confirmar rechazo"}
-                          </button>
-                        </div>
+                        <ShieldCheck className="w-5 h-5" />
                       </div>
-                    )}
-                  </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <h3 className="font-semibold text-white">
+                            Modificación de Datos · {r.client?.name || "Cliente"}
+                          </h3>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            isPending
+                              ? "bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/30"
+                              : r.status === "approved"
+                              ? "bg-green-500/10 text-green-400 border border-green-500/30"
+                              : "bg-red-500/10 text-red-400 border border-red-500/30"
+                          }`}>
+                            {isPending ? "Pendiente" : r.status === "approved" ? "Aprobada" : "Rechazada"}
+                          </span>
+                        </div>
 
-                  {/* Acciones */}
-                  <div className="flex flex-col gap-2 shrink-0">
-                    {isPending && rejectingId !== r.id && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => approve(r.id)}
-                          disabled={processing === r.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600/10 hover:bg-green-600 border border-green-600/30 hover:border-green-600 text-green-400 hover:text-white rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          {processing === r.id ? "Aprobando..." : "Aprobar"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRejectingId(r.id)}
-                          className="btn-danger"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          Rechazar
-                        </button>
-                      </>
-                    )}
-                    {r.status === "approved" && r.backupSnapshot && (
-                      <button
-                        type="button"
-                        onClick={() => downloadBackup(r.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg text-xs font-medium transition-all cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5 text-corporate-blue" />
-                        Descargar respaldo
-                      </button>
-                    )}
+                        {/* Tabla de cambios */}
+                        <div className="rounded-lg overflow-hidden border border-dark-border mt-2 mb-2">
+                          <table className="w-full text-xs">
+                            <thead>
+                              <tr className="bg-dark-surface/60">
+                                <th className="py-1.5 px-3 text-left font-semibold text-slate-400 uppercase tracking-wider">Campo</th>
+                                <th className="py-1.5 px-3 text-left font-semibold text-slate-400 uppercase tracking-wider">Antes</th>
+                                <th className="py-1.5 px-3 text-left font-semibold text-slate-400 uppercase tracking-wider">Propuesto</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {fields.map((f) => (
+                                <tr key={f} className="border-t border-dark-border">
+                                  <td className="py-1.5 px-3 font-medium text-white">{translateField(f)}</td>
+                                  <td className="py-1.5 px-3 text-slate-400 line-through">
+                                    {parsed[f]?.before != null && parsed[f]?.before !== "" ? String(parsed[f].before) : "—"}
+                                  </td>
+                                  <td className="py-1.5 px-3 text-corporate-blue font-semibold">
+                                    {parsed[f]?.after != null && parsed[f]?.after !== "" ? String(parsed[f].after) : "—"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {r.reason && (
+                          <p className="text-xs text-slate-400 mb-1">
+                            <span className="font-semibold text-slate-300">Motivo:</span> {r.reason}
+                          </p>
+                        )}
+
+                        <div className="text-xs text-slate-500 space-y-1">
+                          <p>
+                            <span className="opacity-70">Solicitado por:</span>{" "}
+                            <strong className="text-slate-300">{r.requestedBy?.name ?? "Usuario"}</strong> · {fmtDate(r.createdAt)}
+                          </p>
+                          {r.reviewedBy && (
+                            <p>
+                              <span className="opacity-70">Revisado por:</span>{" "}
+                              <strong className="text-slate-300">{r.reviewedBy.name}</strong> · {fmtDate(r.reviewedAt)}
+                            </p>
+                          )}
+                          {r.rejectionReason && (
+                            <p className="text-red-400">
+                              <span className="opacity-70">Motivo de rechazo:</span> {r.rejectionReason}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Formulario de rechazo inline */}
+                        {chgRejectingId === r.id && (
+                          <div className="mt-3 p-3 rounded-lg border border-red-500/30 bg-red-500/5">
+                            <label htmlFor={`chg-reject-${r.id}`} className="text-xs font-medium text-red-400 mb-1.5 block">
+                              Motivo de rechazo (obligatorio)
+                            </label>
+                            <textarea
+                              id={`chg-reject-${r.id}`}
+                              rows={2}
+                              value={chgRejectReason}
+                              onChange={(e) => setChgRejectReason(e.target.value)}
+                              placeholder="Indica el motivo del rechazo..."
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500 resize-none mb-2"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => { setChgRejectingId(null); setChgRejectReason(""); }}
+                                className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rejectChg(r.id)}
+                                disabled={chgProcessing === r.id}
+                                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 cursor-pointer"
+                              >
+                                {chgProcessing === r.id ? "Rechazando..." : "Confirmar rechazo"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Botones de acción */}
+                      <div className="flex flex-col gap-2 shrink-0">
+                        {isPending && chgRejectingId !== r.id && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => approveChg(r.id)}
+                              disabled={chgProcessing === r.id}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600/10 hover:bg-green-600 border border-green-600/30 hover:border-green-600 text-green-400 hover:text-white rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {chgProcessing === r.id ? "Aprobando..." : "Aprobar"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setChgRejectingId(r.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600/10 hover:bg-red-600 border border-red-600/30 hover:border-red-600 text-red-400 hover:text-white rounded-lg text-xs font-medium transition-all cursor-pointer"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Rechazar
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ══════════════ SECCIÓN: ELIMINACIONES ══════════════ */}
+      {section === "eliminaciones" && (
+        <div className="space-y-4">
+          {/* Sub-tabs de estado */}
+          <div className="flex gap-2">
+            {(["pending", "approved", "rejected"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setDelTab(t)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all border ${
+                  delTab === t
+                    ? "bg-corporate-blue/10 text-corporate-blue border-corporate-blue/30"
+                    : "bg-dark-surface/50 border-dark-border text-slate-400 hover:text-white"
+                }`}
+              >
+                {t === "pending" && "Pendientes"}
+                {t === "approved" && "Aprobadas"}
+                {t === "rejected" && "Rechazadas"}
+              </button>
+            ))}
+          </div>
+
+          {delLoading ? (
+            <div className="py-12 text-center text-slate-500">Cargando solicitudes de eliminación...</div>
+          ) : delRequests.length === 0 ? (
+            <div className="py-16 text-center text-slate-500 border border-dashed border-dark-border rounded-2xl">
+              <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="font-medium">
+                {delTab === "pending" && "No hay solicitudes de eliminación pendientes."}
+                {delTab === "approved" && "No hay solicitudes de eliminación aprobadas."}
+                {delTab === "rejected" && "No hay solicitudes de eliminación rechazadas."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {delRequests.map((r) => {
+                const Icon = typeIcon[r.targetType] ?? AlertTriangle;
+                const isPending = r.status === "pending";
+                return (
+                  <div key={r.id} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
+                    <div className="flex items-start gap-4">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                        isPending
+                          ? "bg-corporate-orange/10 border-corporate-orange/30 text-corporate-orange"
+                          : r.status === "approved"
+                          ? "bg-green-500/10 border-green-500/30 text-green-400"
+                          : "bg-red-500/10 border-red-500/30 text-red-400"
+                      }`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <h3 className="font-semibold text-white">
+                            {typeLabel[r.targetType] ?? r.targetType}
+                            {r.targetIds.length > 1 ? ` × ${r.targetIds.length}` : ""}
+                          </h3>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            isPending
+                              ? "bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/30"
+                              : r.status === "approved"
+                              ? "bg-green-500/10 text-green-400 border border-green-500/30"
+                              : "bg-red-500/10 text-red-400 border border-red-500/30"
+                          }`}>
+                            {isPending ? "Pendiente" : r.status === "approved" ? "Aprobada" : "Rechazada"}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-300 mb-2">{r.reason}</p>
+                        <div className="text-xs text-slate-500 space-y-1">
+                          <p><span className="opacity-70">Solicitado por:</span> <strong className="text-slate-300">{r.requestedBy?.name ?? "Usuario eliminado"}</strong> ({r.requestedBy?.role ?? "—"}) · {fmtDate(r.requestedAt)}</p>
+                          {r.reviewedBy && (
+                            <p><span className="opacity-70">Revisado por:</span> <strong className="text-slate-300">{r.reviewedBy.name}</strong> · {fmtDate(r.reviewedAt)}</p>
+                          )}
+                          {r.rejectionReason && (
+                            <p className="text-red-400"><span className="opacity-70">Motivo de rechazo:</span> {r.rejectionReason}</p>
+                          )}
+                          <p className="opacity-60">IDs: <code className="font-mono text-[10px]">{r.targetIds.slice(0, 3).join(", ")}{r.targetIds.length > 3 ? `, +${r.targetIds.length - 3} más` : ""}</code></p>
+                        </div>
+
+                        {/* Reject inline form */}
+                        {delRejectingId === r.id && (
+                          <div className="mt-3 p-3 rounded-lg border border-red-500/30 bg-red-500/5">
+                            <label htmlFor={`del-reject-${r.id}`} className="text-xs font-medium text-red-400 mb-1.5 block">Motivo de rechazo (opcional)</label>
+                            <textarea
+                              id={`del-reject-${r.id}`}
+                              rows={2}
+                              value={delRejectReason}
+                              onChange={(e) => setDelRejectReason(e.target.value)}
+                              placeholder="Por qué se rechaza la solicitud..."
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500 resize-none mb-2"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => { setDelRejectingId(null); setDelRejectReason(""); }}
+                                className="px-3 py-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rejectDel(r.id)}
+                                disabled={delProcessing === r.id}
+                                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 cursor-pointer"
+                              >
+                                {delProcessing === r.id ? "Rechazando..." : "Confirmar rechazo"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Acciones */}
+                      <div className="flex flex-col gap-2 shrink-0">
+                        {isPending && delRejectingId !== r.id && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => approveDel(r.id)}
+                              disabled={delProcessing === r.id}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600/10 hover:bg-green-600 border border-green-600/30 hover:border-green-600 text-green-400 hover:text-white rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {delProcessing === r.id ? "Aprobando..." : "Aprobar"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDelRejectingId(r.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600/10 hover:bg-red-600 border border-red-600/30 hover:border-red-600 text-red-400 hover:text-white rounded-lg text-xs font-medium transition-all cursor-pointer"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Rechazar
+                            </button>
+                          </>
+                        )}
+                        {r.status === "approved" && r.backupSnapshot && (
+                          <button
+                            type="button"
+                            onClick={() => downloadBackup(r.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg text-xs font-medium transition-all cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 text-corporate-blue" />
+                            Descargar respaldo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

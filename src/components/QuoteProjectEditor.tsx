@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
   Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2,
@@ -219,6 +219,40 @@ function QuoteColumn({
 
   const totals = computeTotals(quote.vehicles);
 
+  // Autocomplete de versión desde lista de precios
+  const [suggestions, setSuggestions] = useState<{ vehicleId: string; items: any[] }>({ vehicleId: "", items: [] });
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  const fetchSuggestions = useCallback(async (vehicleId: string, query: string) => {
+    if (query.length < 3) { setSuggestions({ vehicleId: "", items: [] }); return; }
+    try {
+      const res = await fetch(`/api/price-lists?q=${encodeURIComponent(query)}&limit=8`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setSuggestions({ vehicleId, items: data.entries ?? [] });
+    } catch {}
+  }, []);
+
+  const selectSuggestion = (vehicleId: string, entry: any) => {
+    onChange(quote.vehicles.map((v) =>
+      v.id === vehicleId
+        ? { ...v, version: entry.version, marca: entry.marca, precioUnitarioNet: entry.precioSinIva }
+        : v
+    ));
+    setSuggestions({ vehicleId: "", items: [] });
+  };
+
+  // Cerrar sugerencias al click fuera
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target as Node)) {
+        setSuggestions({ vehicleId: "", items: [] });
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   // Auto-fill precio desde lista cuando el usuario sale del campo Versión
   const lookupPrice = async (vehicleId: string, version: string, marca: string) => {
     if (!version.trim()) return;
@@ -373,12 +407,41 @@ function QuoteColumn({
                       onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
                       className={inputCls} placeholder="2026" />
                   </div>
-                  <div className="col-span-12">
+                  <div className="col-span-12 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Versión</label>
                     <input type="text" value={v.version ?? ""} disabled={!canEditStructure || isLocked}
-                      onChange={(e) => updateLine(v.id, { version: e.target.value })}
+                      onChange={(e) => {
+                        updateLine(v.id, { version: e.target.value });
+                        fetchSuggestions(v.id, e.target.value);
+                      }}
                       onBlur={(e) => lookupPrice(v.id, e.target.value, v.marca)}
-                      className={inputCls} placeholder="sDrive20i Automática 4x2" />
+                      className={inputCls} placeholder="Escribe para buscar en lista de precios..." />
+                    {/* Dropdown de sugerencias */}
+                    {suggestions.vehicleId === v.id && suggestions.items.length > 0 && (
+                      <div
+                        ref={suggestionsRef}
+                        className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl"
+                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
+                      >
+                        {suggestions.items.map((s: any) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onMouseDown={() => selectSuggestion(v.id, s)}
+                            className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/10 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                            style={{ borderBottom: "1px solid var(--card-border)", color: "var(--card-text)" }}
+                          >
+                            <div>
+                              <span className="font-medium">{s.version}</span>
+                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-corporate-blue/10 text-corporate-blue">{s.marca}</span>
+                            </div>
+                            <span className="font-mono text-green-400 shrink-0">
+                              ${s.precioSinIva.toLocaleString("es-CL")}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

@@ -118,7 +118,7 @@ export async function POST(request: Request) {
           select: { id: true, name: true, creatorId: true },
         });
         const clientName = client?.name || "Cliente";
-        const link = `/clientes/${resolvedClientId}`;
+        const link = `/clientes/${resolvedClientId}?scrollTo=${activity.id}`;
         const desc = `${activity.type}: ${activity.description.slice(0, 100)}`;
         // Vendedor asignado
         if (client?.creatorId) {

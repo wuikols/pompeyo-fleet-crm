@@ -678,7 +678,7 @@ export default function CotizacionesPage() {
                         style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
                         onMouseEnter={e => { e.currentTarget.style.color = '#a78bfa'; e.currentTarget.style.background = 'rgba(167,139,250,0.1)'; e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)'; }}
                         onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Reasignar a otro cliente"
+                        title="Reasignar a otro vendedor"
                       >
                         <ArrowRightLeft className="w-4 h-4" />
                       </button>
@@ -820,7 +820,7 @@ export default function CotizacionesPage() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-dark-surface border border-dark-border rounded-2xl shadow-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-semibold text-white">Reasignar Cotización</h3>
+              <h3 className="text-xl font-semibold text-white">Reasignar a otro Vendedor</h3>
               <button
                 onClick={() => setIsReassignModalOpen(false)}
                 className="text-slate-400 hover:text-white transition-colors"
@@ -836,10 +836,10 @@ export default function CotizacionesPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Buscar nuevo cliente</label>
+                <label className="block text-sm font-medium text-slate-300 mb-2">Buscar empresa para reasignar vendedor</label>
                 <input
                   type="text"
-                  placeholder="Buscar por nombre o RUT..."
+                  placeholder="Buscar por nombre de empresa..."
                   value={reassignClientSearch}
                   onChange={(e) => setReassignClientSearch(e.target.value)}
                   className="w-full px-4 py-2 bg-slate-900/50 border border-dark-border text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"

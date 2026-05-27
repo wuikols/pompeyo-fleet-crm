@@ -747,3 +747,14 @@ tr.bulk-row-selected > td:first-child,
     break-inside: avoid !important;
   }
 }
+
+/* Highlight animado para scroll-to desde notificaciones */
+@keyframes highlightFade {
+  0%   { box-shadow: 0 0 0 3px rgba(0, 77, 230, 0.7); background: rgba(0, 77, 230, 0.12); }
+  70%  { box-shadow: 0 0 0 3px rgba(0, 77, 230, 0.3); background: rgba(0, 77, 230, 0.06); }
+  100% { box-shadow: none; background: transparent; }
+}
+.highlight-pulse {
+  animation: highlightFade 2.5s ease-out forwards;
+  border-radius: 0.75rem;
+}

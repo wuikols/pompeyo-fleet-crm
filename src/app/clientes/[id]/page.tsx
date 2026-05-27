@@ -7,7 +7,7 @@ import {
   CheckSquare, Printer,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useRef, useEffect, use } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
@@ -30,6 +30,7 @@ function getTramo(vehicles: number): string {
 export default function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   // Estado inicial vacío — los datos reales se cargan desde la BD vía useEffect.
   // Las arrays vacías evitan mostrar datos ficticios mientras se carga.
@@ -271,6 +272,7 @@ const [projectSearch, setProjectSearch] = useState("");
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
   const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "cambios">("interacciones");
+
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
   const [editingInteractionId, setEditingInteractionId] = useState<string | null>(null);
@@ -279,6 +281,22 @@ const [projectSearch, setProjectSearch] = useState("");
   // Interacciones, changelog y agendamiento se cargan desde la BD en el useEffect
   // de "Cargar interacciones / changelog / agenda desde la BD" (más arriba).
   const [interactions, setInteractions] = useState<any[]>([]);
+
+  // Auto-scroll a ítem específico desde notificación (?scrollTo=ACTIVITY_ID)
+  useEffect(() => {
+    const scrollTo = searchParams.get("scrollTo");
+    if (!scrollTo || interactions.length === 0) return;
+    setHistorialTab("interacciones");
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`activity-${scrollTo}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("highlight-pulse");
+        setTimeout(() => el.classList.remove("highlight-pulse"), 2500);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchParams, interactions]);
 
   const [filterHistorialType, setFilterHistorialType] = useState("todos");
   const [filterHistorialDate, setFilterHistorialDate] = useState("");
@@ -1375,7 +1393,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     {filteredInteractions.map((h: any) => {
                       const isEditing = editingInteractionId === h.id;
                       return (
-                      <div key={h.id} className="pl-6 relative group">
+                      <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
                         <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
