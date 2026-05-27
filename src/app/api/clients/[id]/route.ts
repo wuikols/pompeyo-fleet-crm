@@ -206,7 +206,7 @@ export async function PATCH(
           await prisma.client.update({
             where: { id },
             data: {
-              name: name !== undefined ? name : undefined,
+              name: name !== undefined ? name.trim().toUpperCase() : undefined,
               industry: industry !== undefined ? industry : undefined,
               size: size !== undefined ? size : undefined,
               fleetSize: fleetSize !== undefined ? fleetSize : undefined,
@@ -249,7 +249,7 @@ export async function PATCH(
         where: { id },
         data: {
           rut: rut !== undefined ? rut : undefined,
-          name: name !== undefined ? name : undefined,
+          name: name !== undefined ? name.trim().toUpperCase() : undefined,
           industry: industry !== undefined ? industry : undefined,
           size: size !== undefined ? size : undefined,
           fleetSize: fleetSize !== undefined ? fleetSize : undefined,

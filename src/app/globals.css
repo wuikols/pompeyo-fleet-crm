@@ -746,6 +746,52 @@ tr.bulk-row-selected > td:first-child,
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+
+  /* ── Firma: siempre al final del documento, sin quiebre interno ── */
+  .quote-bottom-section,
+  .quote-container-print .quote-bottom-section {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    margin-top: 16px !important;
+  }
+
+  /* ── Grid 3 columnas (cliente / ejecutivo / QR): forzar fila en impresión ── */
+  .quote-grid-3,
+  .quote-container-print .quote-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    align-items: center !important;
+  }
+
+  /* ── Celda QR centrada ── */
+  .quote-grid-3 > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  /* ── Botón "Contacta a tu Vendedor": no truncar ── */
+  .quote-grid-3 .bg-corporate-blue,
+  .quote-grid-3 .bg-blue-600 {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: #004de6 !important;
+    color: #ffffff !important;
+  }
+
+  /* ── Descripción vehículo: permitir wrap ── */
+  .quote-container-print td.truncate-text div,
+  #quote-print-area td.truncate-text div {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word !important;
+  }
 }
 
 /* Highlight animado para scroll-to desde notificaciones */

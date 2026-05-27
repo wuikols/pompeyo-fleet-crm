@@ -208,8 +208,60 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     }
 
     fix(".quote-header-row", "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:16px;border-bottom:2px solid #f1f5f9;");
-    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;margin-bottom:16px;");
+    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;margin-bottom:16px;align-items:center;");
     fix(".quote-grid-2", "display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding-top:12px;");
+
+    // Fix folio box min-width
+    const folioInner = clone.querySelector<HTMLElement>(".quote-header-row .bg-slate-50");
+    if (folioInner) {
+      folioInner.style.minWidth = "220px";
+      folioInner.style.display = "inline-block";
+    }
+
+    // Allow description cells to wrap instead of truncating
+    clone.querySelectorAll<HTMLElement>("td.truncate-text").forEach((td) => {
+      td.style.overflow = "visible";
+      td.style.whiteSpace = "normal";
+      td.style.wordBreak = "break-word";
+      td.querySelectorAll<HTMLElement>("div").forEach((d) => {
+        d.style.overflow = "visible";
+        d.style.whiteSpace = "normal";
+        d.style.textOverflow = "clip";
+        d.style.wordBreak = "break-word";
+      });
+    });
+
+    // Fix QR / "Contacta a tu Vendedor" section
+    const qrCol = clone.querySelector<HTMLElement>(".quote-grid-3 > div:nth-child(3)") ||
+                  clone.querySelector<HTMLElement>(".quote-grid-3 > div:last-child");
+    if (qrCol) {
+      qrCol.style.display = "flex";
+      qrCol.style.flexDirection = "column";
+      qrCol.style.alignItems = "center";
+      qrCol.style.justifyContent = "center";
+      qrCol.style.textAlign = "center";
+      qrCol.style.borderLeft = "1px solid #f1f5f9";
+      qrCol.style.paddingLeft = "10px";
+    }
+    const contactBtn = clone.querySelector<HTMLElement>(".quote-grid-3 .bg-corporate-blue, .quote-grid-3 .bg-blue-600");
+    if (contactBtn) {
+      contactBtn.style.backgroundColor = "#004de6";
+      contactBtn.style.color = "#ffffff";
+      contactBtn.style.whiteSpace = "nowrap";
+      contactBtn.style.overflow = "visible";
+      contactBtn.style.display = "inline-flex";
+      contactBtn.style.alignItems = "center";
+      contactBtn.style.justifyContent = "center";
+      contactBtn.style.padding = "3px 8px";
+      contactBtn.style.borderRadius = "4px";
+      contactBtn.style.fontSize = "8px";
+      contactBtn.style.fontWeight = "bold";
+      contactBtn.style.marginTop = "6px";
+      contactBtn.style.letterSpacing = "0.05em";
+    }
+    // Remove the animate-ping dot that may misrender
+    const pingDot = contactBtn?.querySelector<HTMLElement>(".animate-ping");
+    if (pingDot) pingDot.remove();
 
     container.appendChild(clone);
     document.body.appendChild(container);

@@ -24,7 +24,7 @@ export default function ClientesPage() {
   const [clients, setClients] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<any>(null);
-  const [successClient, setSuccessClient] = useState<{ name: string; rut: string } | null>(null);
+  const [successClient, setSuccessClient] = useState<{ name: string; rut: string; isEdit?: boolean } | null>(null);
   const [clientToDelete, setClientToDelete] = useState<any>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -399,9 +399,7 @@ export default function ClientesPage() {
             if (response.ok) {
               await fetchClients();
               setIsModalOpen(false);
-              if (!editingClient) {
-                setSuccessClient({ name: clientData.name, rut: clientData.rut });
-              }
+              setSuccessClient({ name: clientData.name, rut: clientData.rut, isEdit: !!editingClient });
               setEditingClient(null);
             } else {
               const err = await response.json();
@@ -423,7 +421,9 @@ export default function ClientesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 className="text-lg font-bold mb-1" style={{ color: "var(--card-text)" }}>¡Empresa guardada exitosamente!</h3>
+            <h3 className="text-lg font-bold mb-1" style={{ color: "var(--card-text)" }}>
+              {successClient.isEdit ? "¡Datos actualizados exitosamente!" : "¡Empresa guardada exitosamente!"}
+            </h3>
             <p className="text-sm mb-1" style={{ color: "var(--muted-text)" }}>{successClient.name}</p>
             <p className="text-xs mb-6" style={{ color: "var(--muted-text)" }}>RUT: {successClient.rut}</p>
             <button

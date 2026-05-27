@@ -345,7 +345,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       placeholder="Ej: Constructora Andes S.A."
                       className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
                       value={formData.name}
-                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      onChange={(e) => setFormData({...formData, name: e.target.value.toUpperCase()})}
                     />
                   </div>
                 </div>

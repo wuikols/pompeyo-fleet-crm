@@ -83,6 +83,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // Modal de éxito al guardar datos del cliente
+  const [showClientSavedModal, setShowClientSavedModal] = useState(false);
+
   // Solicitudes de cambio de datos
   const [changeRequests, setChangeRequests] = useState<any[]>([]);
   const [reviewingRequest, setReviewingRequest] = useState<any | null>(null);
@@ -1734,15 +1737,38 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const data = await res.json();
               setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
               if (data.contacts?.length) setContacts(data.contacts);
+              setShowClientSavedModal(true);
             }
           } catch { /* sin DB – cambio local ya aplicado */ }
         }}
       />
+      {/* Modal éxito datos guardados */}
+      {showClientSavedModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.6)" }}>
+          <div className="rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl animate-in zoom-in-95 duration-200"
+            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="w-16 h-16 rounded-full bg-green-500/15 flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-bold mb-1" style={{ color: "var(--card-text)" }}>¡Datos guardados exitosamente!</h3>
+            <p className="text-sm mb-6" style={{ color: "var(--muted-text)" }}>Los datos del cliente han sido actualizados.</p>
+            <button
+              onClick={() => setShowClientSavedModal(false)}
+              className="px-6 py-2.5 rounded-xl bg-corporate-blue hover:bg-corporate-blueDark text-white text-sm font-semibold transition-all cursor-pointer"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      )}
+
       <QuoteProjectEditor
         isOpen={isQuoteEditorOpen}
-        onClose={() => { 
-          setIsQuoteEditorOpen(false); 
-          setEditingProjectId(null); 
+        onClose={() => {
+          setIsQuoteEditorOpen(false);
+          setEditingProjectId(null);
           setSelectedProjectData(null);
           setProjectNameForNewQuote("");
         }}
