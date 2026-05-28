@@ -17,6 +17,14 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [previewMinuta, setPreviewMinuta] = useState<any>(null);
+  const [sendingMinutaEmail, setSendingMinutaEmail] = useState(false);
+  const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+  const [sendEmailMinutaId, setSendEmailMinutaId] = useState<string | null>(null);
+  const [sendEmailMinutaObj, setSendEmailMinutaObj] = useState<any>(null);
+  const [sendEmailTo, setSendEmailTo] = useState("");
+  const [sendEmailResult, setSendEmailResult] = useState<{ ok?: boolean; error?: string } | null>(null);
+  const [preparingMinutaEmail, setPreparingMinutaEmail] = useState(false);
+  const [preparedMinutaPdfBase64, setPreparedMinutaPdfBase64] = useState<string | undefined>(undefined);
   const [newMinuta, setNewMinuta] = useState<any>({
     motivo: "",
     fecha: new Date().toISOString().split('T')[0],
@@ -190,12 +198,99 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
         body: JSON.stringify({ status: "enviada" }),
       });
       if (res.ok) {
-        alert("Minuta enviada. Se ha registrado en el historial.");
         setPreviewMinuta(null);
         fetchMinutas();
       }
     } catch (error) {
       console.error("Error sending minuta:", error);
+    }
+  };
+
+  const handleOpenMinutaSendModal = async (minuta: any) => {
+    setSendEmailMinutaId(minuta.id || null);
+    setSendEmailMinutaObj(minuta);
+    setSendEmailResult(null);
+    // Pre-fill with first contact email if available
+    const firstContactEmail = (contacts || []).find((c: any) => c.email)?.email || "";
+    setSendEmailTo(firstContactEmail);
+    setShowSendEmailModal(true);
+    // Fetch PDF in background
+    if (minuta.id) {
+      setPreparingMinutaEmail(true);
+      setPreparedMinutaPdfBase64(undefined);
+      try {
+        const res = await fetch(`/api/minutas/${minuta.id}/pdf`, { method: "POST" });
+        if (res.ok) {
+          const blob = await res.blob();
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const dataUrl = reader.result as string;
+            // Strip the data:application/pdf;base64, prefix
+            const base64 = dataUrl.split(",")[1];
+            setPreparedMinutaPdfBase64(base64);
+          };
+          reader.readAsDataURL(blob);
+        }
+      } catch (e) {
+        console.warn("No se pudo preparar el PDF para el email:", e);
+      } finally {
+        setPreparingMinutaEmail(false);
+      }
+    }
+  };
+
+  const handleSendMinutaEmail = async () => {
+    if (!sendEmailMinutaObj) return;
+    setSendingMinutaEmail(true);
+    setSendEmailResult(null);
+    try {
+      // Get quote project folio if a project is selected
+      const selectedProject = projects.find((p: any) => p.id === (sendEmailMinutaObj.quoteProjectId || selectedProjectId));
+      const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
+
+      const res = await fetch("/api/minutas/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: sendEmailTo,
+          toName: (contacts || []).find((c: any) => c.email === sendEmailTo)?.name || "",
+          clientName,
+          minutaFolio: sendEmailMinutaObj.folio,
+          quoteProjectFolio: quoteProjectFolioStr,
+          fecha: sendEmailMinutaObj.fecha,
+          motivo: sendEmailMinutaObj.motivo,
+          resumen: sendEmailMinutaObj.resumen,
+          proximosPasos: sendEmailMinutaObj.proximosPasos,
+          acuerdos: sendEmailMinutaObj.acuerdos || [],
+          participantesPompeyo: sendEmailMinutaObj.participantesPompeyo || [],
+          participantesCliente: sendEmailMinutaObj.participantesCliente || [],
+          sellerName: authUser?.name,
+          sellerEmail: authUser?.email,
+          sellerPhone: authUser?.phone,
+          sellerPosition: authUser?.position,
+          sellerBranchAddress: authUser?.branch,
+          pdfBase64: preparedMinutaPdfBase64,
+          pdfFilename: `Minuta-${sendEmailMinutaObj.folio || "Reunion"}.pdf`,
+          clientId,
+          minutaId: sendEmailMinutaObj.id,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        // Mark as enviada
+        if (sendEmailMinutaId) {
+          await handleSendMinuta(sendEmailMinutaId);
+        }
+        setSendEmailResult({ ok: true });
+        onAddChangeLog?.(`Minuta ${sendEmailMinutaObj.folio || ""} enviada por correo a ${sendEmailTo}`);
+      } else {
+        setSendEmailResult({ error: data.error || "Error al enviar." });
+      }
+    } catch (e) {
+      console.error("Error sending minuta email:", e);
+      setSendEmailResult({ error: "Error de conexión." });
+    } finally {
+      setSendingMinutaEmail(false);
     }
   };
 
@@ -720,7 +815,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
                 </button>
                 {minuta.status === "borrador" && (
                   <button
-                    onClick={() => setPreviewMinuta(minuta)}
+                    onClick={() => handleOpenMinutaSendModal(minuta)}
                     className="ml-auto flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors shadow-sm"
                   >
                     <Send size={14} /> Enviar al Cliente
@@ -747,6 +842,90 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
       {/* Modal de Vista Previa — renderizado en document.body vía portal
           para escapar del contenedor con backdrop-filter (que rompe `position:
           fixed` y haría que el modal quede confinado a la pestaña). */}
+      {/* Modal Enviar Minuta por Email */}
+      {showSendEmailModal && typeof window !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6 animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Send size={18} className="text-green-400" />
+                Enviar Minuta por Email
+              </h2>
+              <button
+                type="button"
+                onClick={() => { setShowSendEmailModal(false); setSendEmailResult(null); }}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {sendEmailResult?.ok ? (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Check size={24} className="text-green-400" />
+                </div>
+                <p className="text-green-400 font-bold text-lg mb-1">Minuta enviada</p>
+                <p className="text-slate-400 text-sm">Se envió correctamente a <strong className="text-white">{sendEmailTo}</strong></p>
+                <button
+                  onClick={() => { setShowSendEmailModal(false); setSendEmailResult(null); }}
+                  className="mt-4 px-5 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium transition-colors"
+                >
+                  Cerrar
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-slate-400 text-sm mb-4">
+                  Se enviará la minuta <strong className="text-white">{sendEmailMinutaObj?.folio || ""}</strong> por correo con el PDF adjunto.
+                  {preparingMinutaEmail && <span className="ml-2 text-blue-400 animate-pulse">Preparando PDF...</span>}
+                </p>
+
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-slate-300 mb-1">Correo del destinatario</label>
+                  <input
+                    type="email"
+                    className="w-full bg-slate-800 border border-slate-600 rounded-lg text-white px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500 placeholder-slate-500"
+                    placeholder="cliente@empresa.com"
+                    value={sendEmailTo}
+                    onChange={(e) => setSendEmailTo(e.target.value)}
+                  />
+                </div>
+
+                {sendEmailResult?.error && (
+                  <div className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm">
+                    {sendEmailResult.error}
+                  </div>
+                )}
+
+                <div className="flex gap-3 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => { setShowSendEmailModal(false); setSendEmailResult(null); }}
+                    className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white border border-slate-600 hover:border-slate-500 rounded-lg transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSendMinutaEmail}
+                    disabled={sendingMinutaEmail || !sendEmailTo || preparingMinutaEmail}
+                    className="px-5 py-2 text-sm font-bold text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2 shadow-md"
+                  >
+                    {sendingMinutaEmail ? (
+                      <>Enviando...</>
+                    ) : (
+                      <><Send size={16} /> Enviar</>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+
       {previewMinuta && typeof window !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl my-auto flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200" style={{ maxHeight: "calc(100vh - 2rem)" }}>
@@ -791,10 +970,10 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
               </button>
               <button
                 type="button"
-                onClick={() => handleSendMinuta(previewMinuta.id || previewMinuta.folio)}
+                onClick={() => { setPreviewMinuta(null); handleOpenMinutaSendModal(previewMinuta); }}
                 className="px-6 py-2.5 text-sm font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors shadow-md flex items-center gap-2"
               >
-                <Send size={18} /> Confirmar Envío al Cliente
+                <Send size={18} /> Enviar al Cliente
               </button>
             </div>
           </div>

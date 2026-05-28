@@ -20,6 +20,7 @@ export type MinutaForRender = {
   participantesCliente?: string[] | null;
   vehiculosDiscutidos?: Array<{ marca?: string; modelo?: string; version?: string; cantidad?: number }> | null;
   acuerdos?: Array<{ acuerdo?: string; responsable?: string; fechaLimite?: string | null }> | null;
+  quoteProjectFolio?: string | null;
 };
 
 export type BuildMinutaOpts = {
@@ -76,6 +77,7 @@ export function buildMinutaInlineHtml(opts: BuildMinutaOpts): string {
             <tr><td style="padding:1px 0;vertical-align:middle;">Fecha Emisión:</td><td style="padding:1px 0;text-align:right;font-weight:700;color:#1e293b;vertical-align:middle;">${minuta.fecha || '-'}</td></tr>
             <tr><td style="padding:1px 0;vertical-align:middle;">Horario:</td><td style="padding:1px 0;text-align:right;font-weight:700;color:#1e293b;vertical-align:middle;">${minuta.horaInicio || '-'} - ${minuta.horaFin || '-'}</td></tr>
             <tr><td style="padding:1px 0;vertical-align:middle;">Modalidad:</td><td style="padding:1px 0;text-align:right;font-weight:700;color:#2563eb;vertical-align:middle;text-transform:capitalize;">${minuta.modalidad || '-'}</td></tr>
+            ${minuta.quoteProjectFolio ? `<tr><td style="padding:1px 0;vertical-align:middle;">Ref. Cotización:</td><td style="padding:1px 0;text-align:right;font-weight:700;color:#2563eb;vertical-align:middle;">${minuta.quoteProjectFolio}</td></tr>` : ''}
           </table>
         </div>
       </div>

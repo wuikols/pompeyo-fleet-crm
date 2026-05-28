@@ -323,7 +323,7 @@ export async function POST(req: Request) {
       subject,
       html,
     };
-    if (sellerEmail) sendOpts.replyTo = sellerEmail;
+    if (sellerEmail) { sendOpts.replyTo = sellerEmail; sendOpts.cc = [sellerEmail]; }
     if (pdfBase64) {
       sendOpts.attachments = [{
         filename: pdfFilename || "Cotizacion.pdf",
@@ -335,6 +335,25 @@ export async function POST(req: Request) {
     if (sendError) {
       console.error("Resend error:", sendError);
       return NextResponse.json({ error: "No se pudo enviar el correo." }, { status: 500 });
+    }
+
+    // Log activity
+    if (clientId) {
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+        await fetch(`${baseUrl}/api/activities`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "Email",
+            description: `Cotización ${projectName || ""} enviada por correo a ${to}`,
+            clientId,
+            userId: null,
+          }),
+        });
+      } catch (logErr) {
+        console.warn("No se pudo registrar actividad de email:", logErr);
+      }
     }
 
     return NextResponse.json({ ok: true });
