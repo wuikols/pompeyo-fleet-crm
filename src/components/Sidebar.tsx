@@ -17,6 +17,7 @@ import {
   BarChart3,
   Settings,
   LogOut,
+  X,
 } from "lucide-react";
 
 type NavItem = {
@@ -85,25 +86,52 @@ const mockUserAttributions = [
 export function Sidebar() {
   const pathname = usePathname();
   const router   = useRouter();
-  const { theme, isSidebarCollapsed } = useTheme();
+  const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar } = useTheme();
   const { logout } = useAuth();
 
   const isItemActive = (item: NavItem) =>
     pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
 
+  // On mobile, always show full labels (never collapsed)
+  const isCollapsed = isMobileSidebarOpen ? false : isSidebarCollapsed;
+
+  const handleNavClick = () => {
+    closeMobileSidebar();
+  };
+
   return (
+    <>
+      {/* Mobile backdrop */}
+      {isMobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          onClick={closeMobileSidebar}
+        />
+      )}
     <aside
-      className={`${
-        isSidebarCollapsed ? "w-20" : "w-64"
-      } backdrop-blur-xl flex flex-col h-screen fixed left-0 top-0 z-50 print:hidden transition-all duration-300`}
+      className={`
+        backdrop-blur-xl flex flex-col h-screen fixed left-0 top-0 z-50 print:hidden transition-all duration-300
+        ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+        ${isCollapsed ? "w-64 lg:w-20" : "w-64"}
+      `}
       style={{ background: "var(--sidebar-bg)", borderRight: "1px solid var(--sidebar-border)" }}
     >
       {/* ── Logo ── */}
       <div
-        className="h-20 flex items-center justify-center px-4 shrink-0 transition-all duration-300"
+        className="h-20 flex items-center justify-between px-4 shrink-0 transition-all duration-300"
         style={{ borderBottom: "1px solid var(--sidebar-border)" }}
       >
-        {isSidebarCollapsed ? (
+        {/* Close button — mobile only */}
+        <button
+          type="button"
+          onClick={closeMobileSidebar}
+          className="lg:hidden p-1.5 rounded-lg transition-colors"
+          style={{ color: "var(--muted-text)" }}
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {isCollapsed ? (
           <div className="relative w-8 h-8 animate-in fade-in zoom-in-75 duration-300">
             {theme === "dark" ? (
               <Image src="/favicon-blanco.png" alt="Pompeyo Carrasco" fill className="object-contain object-center" priority />
@@ -133,7 +161,7 @@ export function Sidebar() {
               <div key={group.label} className={gi > 0 ? "mt-5" : ""}>
 
                 {/* Group label — full sidebar */}
-                {!isSidebarCollapsed && (
+                {!isCollapsed && (
                   <p
                     className="px-3 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-widest select-none"
                     style={{ color: "var(--muted-text)", opacity: 0.55 }}
@@ -143,7 +171,7 @@ export function Sidebar() {
                 )}
 
                 {/* Divider between groups — collapsed sidebar */}
-                {isSidebarCollapsed && gi > 0 && (
+                {isCollapsed && gi > 0 && (
                   <div className="mx-3 mb-3 h-px" style={{ background: "var(--sidebar-border)" }} />
                 )}
 
@@ -154,10 +182,11 @@ export function Sidebar() {
                       <Link
                         key={item.name}
                         href={item.href}
+                        onClick={handleNavClick}
                         className={`flex items-center gap-3 py-2.5 rounded-xl transition-all duration-200 group ${
-                          isSidebarCollapsed ? "justify-center px-0" : "px-3"
+                          isCollapsed ? "justify-center px-0" : "px-3"
                         }`}
-                        title={isSidebarCollapsed ? item.name : undefined}
+                        title={isCollapsed ? item.name : undefined}
                         style={{
                           color:      isActive ? "var(--sidebar-text-active)" : "var(--sidebar-text)",
                           background: isActive ? "rgba(0, 77, 230, 0.12)"     : "transparent",
@@ -181,10 +210,10 @@ export function Sidebar() {
                           className="w-5 h-5 shrink-0 transition-colors"
                           style={{ color: isActive ? "var(--color-corporate-blue)" : "inherit" }}
                         />
-                        {!isSidebarCollapsed && (
+                        {!isCollapsed && (
                           <span className="text-sm truncate transition-opacity duration-300">{item.name}</span>
                         )}
-                        {isActive && !isSidebarCollapsed && (
+                        {isActive && !isCollapsed && (
                           <div className="ml-auto w-1.5 h-1.5 rounded-full bg-corporate-orange shadow-[0_0_8px_rgba(255,92,0,0.8)] shrink-0" />
                         )}
                       </Link>
@@ -203,17 +232,18 @@ export function Sidebar() {
           type="button"
           onClick={() => { logout(); router.replace("/login"); }}
           className={`flex items-center gap-3 py-3 rounded-xl w-full text-left transition-colors ${
-            isSidebarCollapsed ? "justify-center px-0" : "px-3"
+            isCollapsed ? "justify-center px-0" : "px-3"
           }`}
-          title={isSidebarCollapsed ? "Cerrar Sesión" : undefined}
+          title={isCollapsed ? "Cerrar Sesión" : undefined}
           style={{ color: "var(--muted-text)" }}
           onMouseEnter={e => { e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)"; e.currentTarget.style.color = "#ef4444"; }}
           onMouseLeave={e => { e.currentTarget.style.background = "transparent";             e.currentTarget.style.color = "var(--muted-text)"; }}
         >
           <LogOut className="w-5 h-5 shrink-0" />
-          {!isSidebarCollapsed && <span className="text-sm font-medium">Cerrar Sesión</span>}
+          {!isCollapsed && <span className="text-sm font-medium">Cerrar Sesión</span>}
         </button>
       </div>
     </aside>
+    </>
   );
 }

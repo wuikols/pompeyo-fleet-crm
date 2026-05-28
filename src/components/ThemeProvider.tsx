@@ -9,6 +9,9 @@ interface ThemeContextType {
   toggleTheme: () => void;
   isSidebarCollapsed: boolean;
   toggleSidebar: () => void;
+  isMobileSidebarOpen: boolean;
+  toggleMobileSidebar: () => void;
+  closeMobileSidebar: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -16,6 +19,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     // Check localStorage on mount
@@ -43,8 +47,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setIsSidebarCollapsed((prev) => !prev);
   };
 
+  const toggleMobileSidebar = () => {
+    setIsMobileSidebarOpen((prev) => !prev);
+  };
+
+  const closeMobileSidebar = () => {
+    setIsMobileSidebarOpen(false);
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isSidebarCollapsed, toggleSidebar }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar, closeMobileSidebar }}>
       {children}
     </ThemeContext.Provider>
   );

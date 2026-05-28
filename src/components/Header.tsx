@@ -31,7 +31,7 @@ function formatRelative(iso: string) {
 export function Header() {
   const pathname  = usePathname();
   const router    = useRouter();
-  const { theme, toggleTheme, toggleSidebar } = useTheme();
+  const { theme, toggleTheme, toggleSidebar, toggleMobileSidebar } = useTheme();
   const { user, logout } = useAuth();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -136,15 +136,25 @@ export function Header() {
 
   return (
     <header
-      className="h-20 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between px-8 print:hidden transition-colors duration-300"
+      className="h-16 md:h-20 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between px-4 md:px-8 print:hidden transition-colors duration-300"
       style={{ background: "var(--sidebar-bg)", borderBottom: "1px solid var(--sidebar-border)" }}
     >
       {/* Left — menu toggle + page title */}
       <div className="flex items-center gap-3">
+        {/* Mobile: open drawer */}
+        <button
+          type="button"
+          onClick={toggleMobileSidebar}
+          className="lg:hidden p-2 -ml-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer hover:bg-slate-800/50 outline-none"
+          title="Abrir menú"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        {/* Desktop: collapse sidebar */}
         <button
           type="button"
           onClick={toggleSidebar}
-          className="p-2 -ml-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer hover:bg-slate-800/50 outline-none"
+          className="hidden lg:flex p-2 -ml-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer hover:bg-slate-800/50 outline-none"
           title="Mostrar / ocultar etiquetas del menú"
         >
           <Menu className="w-5 h-5" />
@@ -158,7 +168,7 @@ export function Header() {
       </div>
 
       {/* Right — notifications + theme + profile */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-3 md:gap-6">
 
         {/* ── Notificaciones ── */}
         <div className="relative" ref={notifRef}>
@@ -184,7 +194,7 @@ export function Header() {
 
           {isNotificationsOpen && (
             <div
-              className="absolute right-0 mt-3 w-96 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
+              className="absolute right-0 mt-3 w-[calc(100vw-2rem)] sm:w-96 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
               style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
             >
               {/* Header */}

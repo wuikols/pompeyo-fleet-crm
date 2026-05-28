@@ -43,13 +43,13 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
       <LocalStorageCleanup />
       <Sidebar />
       <main
-        className={`flex-1 min-h-screen overflow-x-hidden flex flex-col transition-all duration-300 print:ml-0 print:bg-white ${
-          isSidebarCollapsed ? "ml-20" : "ml-64"
+        className={`flex-1 min-h-screen overflow-x-hidden flex flex-col transition-all duration-300 print:ml-0 print:bg-white ml-0 ${
+          isSidebarCollapsed ? "lg:ml-20" : "lg:ml-64"
         }`}
         style={{ background: 'var(--background)' }}
       >
         <Header />
-        <div className="p-8 flex-1">
+        <div className="p-4 md:p-6 lg:p-8 flex-1">
           {children}
         </div>
       </main>
