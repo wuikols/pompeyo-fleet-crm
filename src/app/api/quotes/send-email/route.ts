@@ -16,6 +16,7 @@ export async function POST(req: Request) {
       clientName,
       clientId,
       quoteId,
+      quoteProjectId,
       sellerName,
       sellerEmail,
       sellerPhone,
@@ -33,7 +34,9 @@ export async function POST(req: Request) {
       year: "numeric",
     });
 
-    const clientUrl = `${process.env.NEXT_PUBLIC_BASE_URL || "https://pompeyo.vercel.app"}/clientes/${clientId}`;
+    const base = process.env.NEXT_PUBLIC_BASE_URL || "https://pompeyo.vercel.app";
+    // URL pública sin login — abre la cotización y activa descarga/impresión PDF
+    const clientUrl = quoteProjectId ? `${base}/q/${quoteProjectId}` : `${base}/clientes/${clientId}`;
 
     const html = `<!DOCTYPE html>
 <html lang="es">
@@ -100,7 +103,7 @@ export async function POST(req: Request) {
               <td align="center">
                 <a href="${clientUrl}"
                    style="display:inline-block;background-color:#ff5c00;color:#ffffff;padding:14px 36px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;">
-                  📄 Ver Cotización Completa
+                  ⬇ Descargar / Ver Cotización PDF
                 </a>
               </td>
             </tr>
@@ -144,12 +147,15 @@ export async function POST(req: Request) {
     const subject = `Cotización ${projectName ? `"${projectName}"` : "de Flota"} — Pompeyo Carrasco Empresas y Flotas`;
 
     const resend = new Resend(process.env.RESEND_API_KEY);
-    const { error: sendError } = await resend.emails.send({
+    const sendOpts: any = {
       from: "Pompeyo Empresas y Flotas <onboarding@resend.dev>",
       to,
       subject,
       html,
-    });
+    };
+    // Reply-To apunta al vendedor para que el cliente pueda responder directamente
+    if (sellerEmail) sendOpts.reply_to = sellerEmail;
+    const { error: sendError } = await resend.emails.send(sendOpts);
 
     if (sendError) {
       console.error("Resend error:", sendError);

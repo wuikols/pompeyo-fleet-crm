@@ -1111,10 +1111,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         onClose={() => setShowEmailPreview(false)}
         client={client}
         seller={user}
-        project={{ name: projectName }}
+        project={{ name: projectName, id: initialData?.id }}
         totalBruto={totalsForHeader.totalBruto}
         vehicleCount={totalsForHeader.vehicleCount}
         clientId={client?.id}
+        quoteProjectId={initialData?.id}
       />
 
       {isPDFModalOpen && (

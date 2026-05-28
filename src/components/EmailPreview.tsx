@@ -13,10 +13,11 @@ interface EmailPreviewProps {
   totalBruto: number;
   vehicleCount: number;
   clientId?: string;
+  quoteProjectId?: string;
 }
 
 export default function EmailPreview({
-  isOpen, onClose, client, seller, project, totalBruto, vehicleCount, clientId,
+  isOpen, onClose, client, seller, project, totalBruto, vehicleCount, clientId, quoteProjectId,
 }: EmailPreviewProps) {
   const [recipientEmail, setRecipientEmail] = useState("");
   const [sending, setSending] = useState(false);
@@ -55,6 +56,7 @@ export default function EmailPreview({
           totalBruto,
           clientName: client?.name,
           clientId: clientId || client?.id,
+          quoteProjectId: quoteProjectId || project?.id,
           sellerName,
           sellerEmail,
           sellerPhone,
@@ -138,7 +140,7 @@ export default function EmailPreview({
               {/* CTA */}
               <div style={{ textAlign: "center" as const, margin: "0 0 28px" }}>
                 <div style={{ display: "inline-block", backgroundColor: "#ff5c00", color: "#ffffff", padding: "14px 36px", borderRadius: "8px", fontWeight: "bold", fontSize: "14px" }}>
-                  📄 Ver Cotización Completa
+                  ⬇ Descargar / Ver Cotización PDF
                 </div>
               </div>
 
