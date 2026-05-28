@@ -75,7 +75,11 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
   const folio = active?.folio || preliminar?.folio || "COT-BORRADOR";
   const totalBruto = vehicles.reduce((s: number, v: any) => s + (v.precioFinal ?? v.precioLista ?? 0) * (v.cantidad ?? 1), 0);
   const today = new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "long", year: "numeric" });
-  const publicUrl = typeof window !== "undefined" ? window.location.href : "";
+
+  // QR apunta a WhatsApp del vendedor con mensaje pre-cargado
+  const sellerPhone = (seller.phone || "").replace(/\D/g, "");
+  const waMessage = encodeURIComponent(`Hola ${seller.name || "ejecutivo"}, tengo dudas con la cotización N° ${folio}`);
+  const qrUrl = sellerPhone ? `https://wa.me/${sellerPhone}?text=${waMessage}` : "";
 
   return (
     <>
@@ -186,10 +190,10 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
               {seller.phone && <p style={{ margin: "0 0 3px" }}>📱 {seller.phone}</p>}
               {seller.email && <p style={{ margin: 0 }}>✉️ {seller.email}</p>}
             </div>
-            {publicUrl && (
+            {qrUrl && (
               <div style={{ textAlign: "center", flexShrink: 0 }}>
-                <QRCodeSVG value={publicUrl} size={90} style={{ display: "block", margin: "0 auto 6px" }} />
-                <p style={{ fontSize: 10, color: "#94a3b8", margin: 0 }}>Escanea para ver en línea</p>
+                <QRCodeSVG value={qrUrl} size={90} style={{ display: "block", margin: "0 auto 6px" }} />
+                <p style={{ fontSize: 10, color: "#94a3b8", margin: 0 }}>Escanea para contactar al ejecutivo</p>
               </div>
             )}
           </div>

@@ -15,14 +15,16 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
+  const isPublicRoute = pathname === "/login" || pathname.startsWith("/q/");
+
   useEffect(() => {
-    if (!isLoading && !user && pathname !== "/login") {
+    if (!isLoading && !user && !isPublicRoute) {
       router.replace("/login");
     }
-  }, [user, isLoading, pathname, router]);
+  }, [user, isLoading, pathname, router, isPublicRoute]);
 
-  // Login page renders without sidebar/header
-  if (pathname === "/login") {
+  // Public pages render without sidebar/header
+  if (isPublicRoute) {
     return <>{children}</>;
   }
 
