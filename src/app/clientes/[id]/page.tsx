@@ -1375,8 +1375,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
 
             {/* ── Sub-tabs Negocios ── */}
             {activeTab === "negocios" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl mb-4 overflow-x-auto custom-scrollbar">
-                <div className="flex border-b border-dark-border px-5">
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl animate-in fade-in duration-300">
+
+                {/* Barra de sub-tabs */}
+                <div className="flex border-b border-dark-border px-5 overflow-x-auto custom-scrollbar">
                   {([
                     { key: "cotizaciones", label: "Cotizaciones" },
                     { key: "orden_compra", label: "Orden de Compra" },
@@ -1398,12 +1400,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
 
             {/* ── Sub-Tab: Cotizaciones ── */}
-            {activeTab === "negocios" && negociosSubTab === "cotizaciones" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+            {negociosSubTab === "cotizaciones" && (
+              <div className="p-5 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Proyectos de Cotización</h3>
                   <button 
@@ -1502,27 +1502,19 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               </div>
             )}
 
-            {/* ── Tab: Minutas (Ahora principal) ── */}
-            {activeTab === "minutas" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
-                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
-              </div>
-            )}
-
             {/* ── Sub-Tab: Orden de Compra ── */}
-            {activeTab === "negocios" && negociosSubTab === "orden_compra" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+            {negociosSubTab === "orden_compra" && (
+              <div className="p-5 animate-in fade-in duration-200">
                 <OrdenCompraTab clientId={id} />
               </div>
             )}
 
             {/* ── Sub-Tab: Nota de Venta ── */}
-            {activeTab === "negocios" && negociosSubTab === "nota_venta" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+            {negociosSubTab === "nota_venta" && (
+              <div className="p-5 animate-in fade-in duration-200">
                 <NotaVentaTab
                   clientId={id}
                   onCompleted={() => {
-                    // Recargar cliente para reflejar historial de compras
                     fetch(`/api/clients/${id}`)
                       .then(r => r.json())
                       .then(data => {
@@ -1537,8 +1529,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             )}
 
             {/* ── Sub-Tab: Ventas ── */}
-            {activeTab === "negocios" && negociosSubTab === "ventas" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+            {negociosSubTab === "ventas" && (
+              <div className="p-5 animate-in fade-in duration-200">
                 <div className="py-12 text-center border border-dashed border-dark-border rounded-xl">
                   <ShoppingBag className="w-8 h-8 text-slate-600 mx-auto mb-2" />
                   <p className="text-sm text-slate-500">Módulo de Ventas en construcción.</p>
@@ -1547,8 +1539,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             )}
 
             {/* ── Sub-Tab: Historial de Ventas ── */}
-            {activeTab === "negocios" && negociosSubTab === "historial_ventas" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+            {negociosSubTab === "historial_ventas" && (
+              <div className="p-5 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Historial de Ventas</h3>
                   <div className="flex gap-4 text-sm">
@@ -1599,6 +1591,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   </table>
                 </div>
                 )}
+              </div>
+            )}
+
+              </div>
+            )}
+
+            {/* ── Tab: Minutas ── */}
+            {activeTab === "minutas" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
               </div>
             )}
 
