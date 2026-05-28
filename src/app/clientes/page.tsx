@@ -125,7 +125,7 @@ function RowPanel({ client, onClose, currentUserId }: { client: any; onClose: ()
     <tr>
       <td colSpan={99} className="p-0" style={{ borderBottom: "2px solid var(--card-border)", borderLeft: "3px solid #ff5c00" }}>
         <div className="animate-in slide-in-from-top-1 duration-200 px-6 py-5 grid grid-cols-1 md:grid-cols-3 gap-6"
-          style={{ background: "var(--table-header-bg)" }}>
+          style={{ background: "rgba(255,92,0,0.05)" }}>
 
           {/* Columna 1: datos cuenta */}
           <div>
@@ -471,7 +471,7 @@ export default function ClientesPage() {
               <col style={{ width: "15%" }} />
               <col style={{ width: 56    }} />{/* Estado — solo switch */}
               <col style={{ width: "13%" }} />
-              <col style={{ width: 44    }} />
+              <col />{/* Acciones — sin width fijo: absorbe el espacio restante */}
             </colgroup>
             <thead style={{ background: "var(--table-header-bg)" }}>
               <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)" }}>
@@ -515,7 +515,7 @@ export default function ClientesPage() {
                     style={{
                       borderBottom: isExpanded ? "none" : "1px solid var(--card-border)",
                       borderLeft: isExpanded ? "3px solid #ff5c00" : "3px solid transparent",
-                      background: isExpanded ? "var(--table-row-hover)" : undefined,
+                      background: isExpanded ? "rgba(255,92,0,0.09)" : undefined,
                     }}
                     onMouseEnter={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = "var(--table-row-hover)"; }}
                     onMouseLeave={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = ""; }}
