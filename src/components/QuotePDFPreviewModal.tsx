@@ -5,6 +5,7 @@ import Image from "next/image";
 import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
+import { QuotePDFDocument } from "./QuotePDF";
 
 interface QuotePDFPreviewModalProps {
   isOpen: boolean;
@@ -182,323 +183,74 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   };
 
   // ─────────────────────────────────────────────────────────────
-  // GENERAR INSTANCIA PDF (html2canvas + jsPDF)
+  // GENERAR PDF con @react-pdf/renderer (PDF vectorial real)
   // ─────────────────────────────────────────────────────────────
-  const generatePDFInstance = async () => {
-    const printArea = printAreaRef.current;
-    if (!printArea) return null;
-
-    const container = document.createElement("div");
-    container.style.cssText =
-      "position:fixed;top:-20000px;left:0;width:800px;background:white;overflow:visible;z-index:-1;";
-
-    const clone = printArea.cloneNode(true) as HTMLElement;
-    // Quitar clases responsivas que limitan el ancho o centran
-    clone.classList.remove("max-w-[800px]", "w-full", "mx-auto");
-    clone.style.cssText =
-      "display:flex;flex-direction:column;width:800px;min-height:1050px;padding:32px;margin:0;" +
-      "border:none;box-shadow:none;border-radius:0;background:white;" +
-      "font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;box-sizing:border-box;";
-
-    const fix = (sel: string, css: string) => {
-      const el = clone.querySelector<HTMLElement>(sel);
-      if (el) el.style.cssText = css;
-    };
-
-    const topSection = clone.querySelector<HTMLElement>(".space-y-8");
-    if (topSection) {
-      topSection.style.setProperty("flex", "1");
-      topSection.style.setProperty("display", "block");
-    }
-    const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
-    if (bottomSection) {
-      bottomSection.style.setProperty("margin-top", "24px");
-      bottomSection.style.setProperty("flex-shrink", "0");
-    }
-
-    fix(".quote-header-row", "display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:16px;border-bottom:2px solid #f1f5f9;");
-    fix(".quote-grid-3", "display:grid;grid-template-columns:repeat(3,1fr);gap:20px;background:#f8fafc;border-radius:12px;padding:20px;border:1px solid #f1f5f9;margin-bottom:16px;align-items:center;");
-    fix(".quote-grid-2", "display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding-top:12px;");
-
-    // Fix folio box min-width
-    const folioInner = clone.querySelector<HTMLElement>(".quote-header-row .bg-slate-50");
-    if (folioInner) {
-      folioInner.style.minWidth = "220px";
-      folioInner.style.display = "inline-block";
-    }
-
-    // Allow description cells to wrap instead of truncating
-    clone.querySelectorAll<HTMLElement>("td.truncate-text").forEach((td) => {
-      td.style.overflow = "visible";
-      td.style.whiteSpace = "normal";
-      td.style.wordBreak = "break-word";
-      td.querySelectorAll<HTMLElement>("div").forEach((d) => {
-        d.style.overflow = "visible";
-        d.style.whiteSpace = "normal";
-        d.style.textOverflow = "clip";
-        d.style.wordBreak = "break-word";
-      });
-    });
-
-    // Fix QR / "Contacta a tu Vendedor" section
-    const qrCol = clone.querySelector<HTMLElement>(".quote-grid-3 > div:nth-child(3)") ||
-                  clone.querySelector<HTMLElement>(".quote-grid-3 > div:last-child");
-    if (qrCol) {
-      qrCol.style.display = "flex";
-      qrCol.style.flexDirection = "column";
-      qrCol.style.alignItems = "center";
-      qrCol.style.justifyContent = "center";
-      qrCol.style.textAlign = "center";
-      qrCol.style.borderLeft = "1px solid #f1f5f9";
-      qrCol.style.paddingLeft = "10px";
-    }
-    const contactBtn = clone.querySelector<HTMLElement>(".quote-grid-3 .bg-corporate-blue, .quote-grid-3 [style*='background-color: rgb(0, 77, 230)'], .quote-grid-3 [class*='bg-corporate-blue']");
-    if (contactBtn) {
-      // Limpiar todos los hijos (punto ping, etc.) y dejar solo el texto
-      contactBtn.innerHTML = "Contacta a tu Vendedor";
-      contactBtn.style.cssText =
-        "background-color:#004de6;color:#ffffff;white-space:nowrap;display:block;" +
-        "text-align:center;padding:4px 10px;border-radius:4px;font-size:8px;" +
-        "font-weight:bold;margin-top:6px;letter-spacing:0.05em;line-height:1.4;"
-    }
-
-    container.appendChild(clone);
-    document.body.appendChild(container);
-
-    let restoreStyleSheets: (() => void) | null = null;
-
+  const generatePDFInstance = async (): Promise<{ save: (name: string) => void; output: (type: string) => string } | null> => {
     try {
-      await new Promise<void>((resolve) => {
-        const imgs = Array.from(container.querySelectorAll("img"));
-        if (imgs.length === 0) { resolve(); return; }
-        if (imgs.every((i) => (i as HTMLImageElement).complete)) { resolve(); return; }
-        let loaded = 0;
-        imgs.forEach((img) => {
-          img.onload = img.onerror = () => { if (++loaded >= imgs.length) resolve(); };
+      const { pdf } = await import("@react-pdf/renderer");
+      const QRCode  = (await import("qrcode")).default;
+
+      // Logo como data URL (fetch desde public/)
+      let logoDataUrl: string | undefined;
+      try {
+        const res  = await fetch("/flotas-logo-1.png");
+        const blob = await res.blob();
+        logoDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload  = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
         });
-        setTimeout(resolve, 2000);
-      });
+      } catch { /* sin logo fallback */ }
 
-      const normalizeOklchColors = (root: HTMLElement) => {
-        const props = [
-          "color", "background-color", "border-color",
-          "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
-          "fill", "stroke", "box-shadow", "background-image", "background", "outline-color"
-        ];
-        const els = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
-        els.forEach((el) => {
-          const cs = getComputedStyle(el);
-          props.forEach((p) => {
-            const v = cs.getPropertyValue(p);
-            if (v && (v.includes("oklch") || v.includes("oklab") || v.includes("lab"))) {
-              let fallbackColor = "#000000";
-              
-              if (p === "box-shadow") {
-                el.style.setProperty(p, "none", "important");
-                return;
-              }
-              if (p === "background-image" || p === "background") {
-                let bgVal = "none";
-                if (el.classList.contains("bg-gradient-to-r") && el.classList.contains("from-corporate-blue/20")) {
-                  bgVal = "rgba(0, 77, 230, 0.05)";
-                }
-                el.style.setProperty(p, bgVal, "important");
-                return;
-              }
+      // QR como PNG data URL
+      let qrDataUrl: string | undefined;
+      try {
+        qrDataUrl = await QRCode.toDataURL(sellerQrUrl, { width: 130, margin: 1 });
+      } catch { /* sin QR fallback */ }
 
-              if (p === "background-color") {
-                fallbackColor = "transparent";
-                if (el.classList.contains("bg-corporate-blue") || el.classList.contains("bg-blue-600")) fallbackColor = "#004de6";
-                else if (el.classList.contains("bg-corporate-orange")) fallbackColor = "#ff5c00";
-                else if (el.classList.contains("bg-slate-50")) fallbackColor = "#f8fafc";
-                else if (el.classList.contains("bg-slate-100")) fallbackColor = "#f1f5f9";
-                else if (el.classList.contains("bg-slate-800")) fallbackColor = "#1e293b";
-                else if (el.classList.contains("bg-blue-500/10")) fallbackColor = "#e6f0ff";
-                else if (el.classList.contains("bg-red-500/10")) fallbackColor = "#ffebee";
-                else if (v.includes("0.04") || v.includes("0.05") || v.includes("0.1")) fallbackColor = "#f8fafc";
-              } else if (p.includes("border-color") || p.startsWith("border-")) {
-                fallbackColor = "#e2e8f0";
-                if (el.classList.contains("border-corporate-blue")) fallbackColor = "#004de6";
-                else if (el.classList.contains("border-corporate-orange")) fallbackColor = "#ff5c00";
-              } else if (p === "color") {
-                fallbackColor = "#0f172a";
-                if (el.classList.contains("text-corporate-blue") || el.classList.contains("text-blue-700") || el.classList.contains("text-blue-600")) fallbackColor = "#004de6";
-                else if (el.classList.contains("text-corporate-orange") || el.classList.contains("text-red-600")) fallbackColor = "#ff5c00";
-                else if (el.classList.contains("text-slate-400")) fallbackColor = "#94a3b8";
-                else if (el.classList.contains("text-slate-500")) fallbackColor = "#64748b";
-                else if (el.classList.contains("text-slate-600")) fallbackColor = "#475569";
-                else if (el.classList.contains("text-slate-700")) fallbackColor = "#334155";
-                else if (el.classList.contains("text-slate-800")) fallbackColor = "#1e293b";
-                else if (el.classList.contains("text-white")) fallbackColor = "#ffffff";
-              } else if (p === "fill") {
-                fallbackColor = "#004de6";
-              }
+      const doc = (
+        <QuotePDFDocument
+          quote={quote}
+          calculatedVehicles={calculatedVehicles}
+          calculatedAccessories={calculatedAccessories}
+          conditions={conditions}
+          sellerName={sellerName}
+          sellerPosition={sellerPosition}
+          sellerEmail={sellerEmail}
+          client={client}
+          logoDataUrl={logoDataUrl}
+          qrDataUrl={qrDataUrl}
+        />
+      );
 
-              el.style.setProperty(p, fallbackColor, "important");
-            }
-          });
-        });
+      const blob     = await pdf(doc).toBlob();
+      const url      = URL.createObjectURL(blob);
+      const b64      = await blobToBase64(blob);
+
+      return {
+        save: (filename: string) => {
+          const a = document.createElement("a");
+          a.href     = url;
+          a.download = filename;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        },
+        output: (_type: string) => b64,
       };
-      normalizeOklchColors(container);
-
-      const cleanStyleSheets = () => {
-        const disabledSheets: CSSStyleSheet[] = [];
-
-        for (let i = 0; i < document.styleSheets.length; i++) {
-          const sheet = document.styleSheets[i];
-          try {
-            const rules = sheet.cssRules || sheet.rules;
-            if (!rules) {
-              sheet.disabled = true;
-              disabledSheets.push(sheet);
-              continue;
-            }
-
-            const processRules = (ruleList: CSSRuleList, parent: any) => {
-              const toRemove: number[] = [];
-              for (let j = ruleList.length - 1; j >= 0; j--) {
-                const rule = ruleList[j];
-                try {
-                  if (rule instanceof CSSGroupingRule) {
-                    processRules(rule.cssRules, rule);
-                  } else {
-                    const text = rule.cssText;
-                    if (
-                      text.includes("lab(") ||
-                      text.includes("oklab(") ||
-                      text.includes("oklch(")
-                    ) {
-                      toRemove.push(j);
-                    }
-                  }
-                } catch {
-                  toRemove.push(j);
-                }
-              }
-              for (const idx of toRemove) {
-                try {
-                  parent.deleteRule(idx);
-                } catch {}
-              }
-            };
-
-            processRules(rules, sheet);
-          } catch (e) {
-            try {
-              sheet.disabled = true;
-              disabledSheets.push(sheet);
-            } catch {}
-          }
-        }
-        return () => {
-          for (const sheet of disabledSheets) {
-            try {
-              sheet.disabled = false;
-            } catch {}
-          }
-        };
-      };
-
-      restoreStyleSheets = cleanStyleSheets();
-
-      const html2canvas = (await import("html2canvas")).default;
-      const { jsPDF }   = await import("jspdf");
-
-      const scale = 2;
-      const canvas = await html2canvas(container, {
-        scale,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: 800,
-        windowWidth: 800,
-      });
-
-      const containerRect = container.getBoundingClientRect();
-
-      // Detectar el inicio del bloque inferior (condiciones + firmas) — nunca debe partirse
-      const bottomEl = container.querySelector<HTMLElement>(".quote-bottom-section");
-      const bottomStartPx = bottomEl
-        ? Math.round((bottomEl.getBoundingClientRect().top - containerRect.top) * scale)
-        : Infinity;
-
-      const breakSet = new Set<number>([0]);
-      container.querySelectorAll<HTMLElement>("tr").forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const y = Math.round((r.top - containerRect.top) * scale);
-        // No añadir puntos de corte dentro del bloque inferior
-        if (y < bottomStartPx) breakSet.add(y);
-      });
-      // El bloque inferior completo entra como un único punto de corte potencial
-      if (bottomStartPx < Infinity) breakSet.add(bottomStartPx);
-      breakSet.add(canvas.height);
-      const breakYs = Array.from(breakSet).sort((a, b) => a - b);
-
-      const pdf       = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const margin    = 8;
-      const pageW     = pdf.internal.pageSize.getWidth();
-      const pageH     = pdf.internal.pageSize.getHeight();
-      const contentW  = pageW - margin * 2;
-      const contentH  = pageH - margin * 2;
-      const pxPerMm   = canvas.width / contentW;
-      const pageHpx   = contentH * pxPerMm;
-
-      let pageStart = 0;
-      let pageIdx   = 0;
-      const safety  = 50;
-      while (pageStart < canvas.height - 1) {
-        const target = pageStart + pageHpx - safety;
-        let pageEnd  = canvas.height;
-
-        // Si el bloque inferior empieza antes del final de la página actual pero no cabe íntegro,
-        // forzar el salto ANTES del bloque inferior
-        const bottomHeight = canvas.height - bottomStartPx;
-        if (
-          bottomStartPx > pageStart &&
-          bottomStartPx < pageStart + pageHpx &&
-          bottomHeight > pageHpx - (bottomStartPx - pageStart)
-        ) {
-          pageEnd = bottomStartPx;
-        } else {
-          for (let i = breakYs.length - 1; i >= 0; i--) {
-            if (breakYs[i] > pageStart + 100 && breakYs[i] <= target) {
-              pageEnd = breakYs[i];
-              break;
-            }
-          }
-          if (pageEnd === canvas.height && canvas.height - pageStart > pageHpx) {
-            pageEnd = pageStart + Math.floor(pageHpx);
-          }
-        }
-
-        const sliceH = pageEnd - pageStart;
-        const slice  = document.createElement("canvas");
-        slice.width  = canvas.width;
-        slice.height = sliceH;
-        const ctx    = slice.getContext("2d")!;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, slice.width, slice.height);
-        ctx.drawImage(canvas, 0, -pageStart);
-        const imgData = slice.toDataURL("image/png");
-        const imgHmm  = sliceH / pxPerMm;
-
-        if (pageIdx > 0) pdf.addPage();
-        pdf.addImage(imgData, "PNG", margin, margin, contentW, imgHmm);
-        pageIdx++;
-        pageStart = pageEnd;
-      }
-
-      return pdf;
-    } finally {
-      if (document.body.contains(container)) document.body.removeChild(container);
-      if (restoreStyleSheets) {
-        try {
-          restoreStyleSheets();
-        } catch {}
-      }
+    } catch (err) {
+      console.error("react-pdf error:", err);
+      return null;
     }
   };
+
+  const blobToBase64 = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload  = () => resolve((reader.result as string).split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
 
   // Exportar PDF — descarga directa
   const handleExportPDF = async () => {
