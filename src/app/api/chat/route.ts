@@ -60,11 +60,11 @@ export async function POST(request: NextRequest) {
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://pompeyo-fleet-crm.vercel.app",
+        "HTTP-Referer": "https://pompeyo.vercel.app",
         "X-Title": "CRM Pompeyo Flotas",
       },
       body: JSON.stringify({
-        model: "google/gemma-2-9b-it:free",
+        model: "deepseek/deepseek-v4-flash:free",
         messages,
         max_tokens: 1024,
       }),
