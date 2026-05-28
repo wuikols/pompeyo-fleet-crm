@@ -266,164 +266,171 @@ export default function ClientesPage() {
           </div>
         </div>
 
-        {/* Tabla */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        {/* Tabla — layout fijo, celdas compactas, sin scroll horizontal */}
+        <div className="w-full overflow-hidden">
+          <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse" }}>
+            {/* colgroup: anchos fijos para columnas cortas, auto para las largas */}
+            <colgroup>
+              {canBulkActions && <col style={{ width: 36 }} />}
+              <col style={{ width: "22%" }} />{/* Razón Social */}
+              <col style={{ width: "11%" }} />{/* Vendedor */}
+              <col style={{ width: "10%" }} />{/* Cartera */}
+              <col style={{ width: "9%"  }} />{/* Industria */}
+              <col style={{ width: 96    }} />{/* Tramo */}
+              <col style={{ width: 64    }} />{/* Flota */}
+              <col style={{ width: "14%" }} />{/* Última Adquisición */}
+              <col style={{ width: 90    }} />{/* Estado */}
+              <col style={{ width: "13%" }} />{/* Último Contacto */}
+              <col style={{ width: 44    }} />{/* Acciones */}
+            </colgroup>
             <thead>
-              <tr className="text-xs font-medium uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+              <tr className="text-[11px] font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
                 {canBulkActions && (
-                  <th className="px-4 py-4 w-12">
-                    <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-4 h-4 cursor-pointer accent-corporate-blue" />
+                  <th className="px-2 py-2.5">
+                    <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                   </th>
                 )}
-                <th className="px-6 py-4">Razón Social / RUT</th>
-                <th className="px-6 py-4">Vendedor</th>
-                <th className="px-6 py-4">Cartera</th>
-                <th className="px-6 py-4">Industria</th>
-                <th className="px-6 py-4">Tramo</th>
-                <th className="px-6 py-4 text-center">Flota</th>
-                <th className="px-6 py-4">Última Adquisición</th>
-                <th className="px-6 py-4">Estado</th>
-                <th className="px-6 py-4">Último Contacto</th>
-                <th className="px-6 py-4 text-right">Acciones</th>
+                <th className="px-3 py-2.5">Razón Social / RUT</th>
+                <th className="px-3 py-2.5">Vendedor</th>
+                <th className="px-3 py-2.5">Cartera</th>
+                <th className="px-3 py-2.5">Industria</th>
+                <th className="px-3 py-2.5">Tramo</th>
+                <th className="px-3 py-2.5 text-center">Flota</th>
+                <th className="px-3 py-2.5">Última Adquisición</th>
+                <th className="px-3 py-2.5">Estado</th>
+                <th className="px-3 py-2.5">Último Contacto</th>
+                <th className="px-3 py-2.5" />
               </tr>
             </thead>
             <tbody style={{ color: "var(--table-text)" }}>
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={canBulkActions ? 11 : 10} className="px-6 py-16 text-center" style={{ color: "var(--muted-text)" }}>
-                    <Search className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                    <p className="font-medium">Sin resultados</p>
+                  <td colSpan={canBulkActions ? 11 : 10} className="px-6 py-12 text-center" style={{ color: "var(--muted-text)" }}>
+                    <Search className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm font-medium">Sin resultados</p>
                   </td>
                 </tr>
               ) : paginated.map((client) => {
                 const sc = statusConfig[client.status] ?? statusConfig["Activo"];
                 const isSelected = selectedIds.has(client.id);
+                const lastAdq = client.lastPurchasedModel
+                  ? [client.lastPurchasedModel, client.lastPurchaseDate ? new Date(client.lastPurchaseDate).toLocaleDateString("es-CL") : null].filter(Boolean).join(" · ")
+                  : null;
                 return (
-                  <tr key={client.id} className={`transition-colors group ${isSelected ? "bulk-row-selected" : ""}`} style={{ borderBottom: "1px solid var(--card-border)" }}
+                  <tr key={client.id} className={`transition-colors ${isSelected ? "bulk-row-selected" : ""}`}
+                    style={{ borderBottom: "1px solid var(--card-border)", height: 38 }}
                     onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = "var(--table-row-hover)"; }}
                     onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "transparent"; }}>
 
                     {canBulkActions && (
-                      <td className="px-4 py-4 w-12">
-                        <input type="checkbox" title={`Seleccionar ${client.name}`} checked={isSelected} onChange={() => toggleSelect(client.id)} className="w-4 h-4 cursor-pointer accent-corporate-blue" />
+                      <td className="px-2 py-0">
+                        <input type="checkbox" title={`Seleccionar ${client.name}`} checked={isSelected} onChange={() => toggleSelect(client.id)} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                       </td>
                     )}
 
-                    {/* Razón Social */}
-                    <td className="px-6 py-4 max-w-[200px]">
-                      <Link href={`/clientes/${client.id}`} className="block">
-                        <p className="font-bold text-sm leading-tight transition-colors cursor-pointer" style={{ color: "var(--heading-text)" }} onMouseEnter={(e) => { e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={(e) => { e.currentTarget.style.color = "var(--heading-text)"; }}>
+                    {/* Razón Social — truncado con tooltip */}
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }}>
+                      <Link href={`/clientes/${client.id}`} className="block" title={`${client.name}${client.rut ? ` · ${client.rut}` : ""}`}>
+                        <p className="text-xs font-semibold truncate transition-colors" style={{ color: "var(--heading-text)" }}
+                          onMouseEnter={(e) => { e.currentTarget.style.color = "#ff5c00"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.color = "var(--heading-text)"; }}>
                           {client.name}
                         </p>
-                        <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
+                        <p className="text-[10px] truncate" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
                       </Link>
                     </td>
 
                     {/* Vendedor */}
-                    <td className="px-6 py-4">
-                      {client.creator ? (
-                        <span className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-                          <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span style={{ color: "var(--heading-text)" }}>{client.creator.name}</span>
-                        </span>
-                      ) : (
-                        <span className="text-xs" style={{ color: "var(--muted-text)" }}>Sin asignar</span>
-                      )}
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }}>
+                      <span className="flex items-center gap-1 text-[11px] truncate" title={client.creator?.name || "Sin asignar"}>
+                        <User className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate" style={{ color: "var(--heading-text)" }}>{client.creator?.name || <span style={{ color: "var(--muted-text)" }}>—</span>}</span>
+                      </span>
                     </td>
 
                     {/* Cartera */}
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20 whitespace-nowrap">
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }}>
+                      <span className="block truncate px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20" title={client.portfolio}>
                         {client.portfolio}
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm">{client.industry}</td>
+                    {/* Industria */}
+                    <td className="px-3 py-0 text-[11px] truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }} title={client.industry}>
+                      {client.industry}
+                    </td>
 
                     {/* Tramo */}
-                    <td className="px-6 py-4">
-                      <span className="px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }}>
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }}>
+                      <span className="block truncate px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }} title={getTramo(client.vehicles)}>
                         {getTramo(client.vehicles)}
                       </span>
                     </td>
 
-                    {/* Flota actual + compras */}
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <span className="font-bold text-base" style={{ color: "var(--heading-text)" }}>{client.vehicles.toLocaleString()}</span>
-                        {client.totalPurchasedVehicles > 0 && (
-                          <span className="flex items-center gap-0.5 text-[10px] text-green-400 whitespace-nowrap">
-                            <ShoppingCart className="w-3 h-3" />
-                            +{client.totalPurchasedVehicles} comprados
-                          </span>
-                        )}
-                      </div>
+                    {/* Flota */}
+                    <td className="px-3 py-0 text-center" style={{ overflow: "hidden" }}>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{client.vehicles.toLocaleString()}</span>
+                      {client.totalPurchasedVehicles > 0 && (
+                        <span className="block text-[9px] text-green-400 whitespace-nowrap">+{client.totalPurchasedVehicles}</span>
+                      )}
                     </td>
 
                     {/* Última Adquisición */}
-                    <td className="px-6 py-4 max-w-[180px]">
-                      {client.lastPurchasedModel ? (
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }} title={lastAdq || ""}>
+                      {lastAdq ? (
                         <div>
-                          <div className="flex items-center gap-1 text-xs font-medium mb-0.5" style={{ color: "var(--heading-text)" }}>
+                          <span className="flex items-center gap-0.5 text-[11px] truncate" style={{ color: "var(--heading-text)" }}>
                             <Car className="w-3 h-3 text-corporate-blue shrink-0" />
                             <span className="truncate">{client.lastPurchasedModel}</span>
-                          </div>
-                          {client.lastPurchaseDate && (
-                            <p className="text-[10px]" style={{ color: "var(--muted-text)" }}>
-                              {new Date(client.lastPurchaseDate).toLocaleDateString("es-CL")}
-                            </p>
-                          )}
-                          {client.totalPurchaseAmount > 0 && (
-                            <p className="text-[10px] text-green-400">{formatCLP(client.totalPurchaseAmount)}</p>
-                          )}
+                          </span>
+                          <span className="text-[10px] truncate block" style={{ color: "var(--muted-text)" }}>
+                            {client.lastPurchaseDate ? new Date(client.lastPurchaseDate).toLocaleDateString("es-CL") : ""}
+                            {client.totalPurchaseAmount > 0 ? ` · ${formatCLP(client.totalPurchaseAmount)}` : ""}
+                          </span>
                         </div>
                       ) : (
-                        <span className="text-xs" style={{ color: "var(--muted-text)" }}>Sin compras</span>
+                        <span className="text-[11px]" style={{ color: "var(--muted-text)" }}>Sin compras</span>
                       )}
                     </td>
 
                     {/* Estado */}
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-0" style={{ overflow: "hidden" }}>
                       {canBulkActions ? (
-                        <button onClick={() => handleToggleStatus(client)} title={`Cambiar a ${client.status === "Activo" ? "Inactivo" : "Activo"}`} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-medium uppercase tracking-wider border transition-opacity hover:opacity-70 ${sc.bg} ${sc.text} ${sc.border}`}>
-                          {client.status === "Activo" ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5" />}
+                        <button onClick={() => handleToggleStatus(client)} title={`Cambiar a ${client.status === "Activo" ? "Inactivo" : "Activo"}`}
+                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider border transition-opacity hover:opacity-70 ${sc.bg} ${sc.text} ${sc.border}`}>
+                          {client.status === "Activo" ? <ToggleRight className="w-3 h-3" /> : <ToggleLeft className="w-3 h-3" />}
                           {client.status}
                         </button>
                       ) : (
-                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-medium uppercase tracking-wider border ${sc.bg} ${sc.text} ${sc.border}`}>
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider border ${sc.bg} ${sc.text} ${sc.border}`}>
                           {client.status}
                         </span>
                       )}
                     </td>
 
                     {/* Último Contacto */}
-                    <td className="px-6 py-4 text-xs whitespace-nowrap" style={{ color: "var(--muted-text)" }}>
+                    <td className="px-3 py-0 text-[11px] truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }}
+                      title={formatLastContact(client.lastActivityDate, client.lastActivityRegisteredAt)}>
                       {formatLastContact(client.lastActivityDate, client.lastActivityRegisteredAt)}
                     </td>
 
                     {/* Acciones */}
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-1 py-0 text-right" style={{ overflow: "visible" }}>
                       <div className="relative inline-block" ref={activeMenu === client.id ? menuRef : null}>
-                        <button
-                          onClick={() => setActiveMenu(activeMenu === client.id ? null : client.id)}
-                          className="p-2 rounded-lg transition-all"
-                          style={{ color: "var(--muted-text)", border: "1px solid transparent" }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; e.currentTarget.style.borderColor = "var(--card-border)"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.borderColor = "transparent"; }}
-                        >
-                          <MoreVertical className="w-5 h-5" />
+                        <button onClick={() => setActiveMenu(activeMenu === client.id ? null : client.id)}
+                          className="p-1 rounded transition-all" style={{ color: "var(--muted-text)" }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; }}>
+                          <MoreVertical className="w-4 h-4" />
                         </button>
                         {activeMenu === client.id && (
-                          <div className="absolute right-0 mt-2 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+                          <div className="absolute right-0 mt-1 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
                             <div className="p-1">
                               <Link href={`/clientes/${client.id}`} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#004de6"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
-                                <ChevronRight className="w-4 h-4 text-corporate-blue" />
-                                Ver Ficha Completa
+                                <ChevronRight className="w-4 h-4 text-corporate-blue" /> Ver Ficha Completa
                               </Link>
                               <button onClick={() => { setEditingClient(client); setIsModalOpen(true); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
-                                <Edit2 className="w-4 h-4 text-corporate-orange" />
-                                Editar Rápido
+                                <Edit2 className="w-4 h-4 text-corporate-orange" /> Editar Rápido
                               </button>
                               {canBulkActions && (
                                 <button onClick={() => handleToggleStatus(client)} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
@@ -433,8 +440,7 @@ export default function ClientesPage() {
                               )}
                               <div style={{ height: "1px", background: "var(--card-border)", margin: "4px 0" }} />
                               <button onClick={() => { setClientToDelete(client); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left text-red-500" onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                                <Trash2 className="w-4 h-4" />
-                                Eliminar Cliente
+                                <Trash2 className="w-4 h-4" /> Eliminar Cliente
                               </button>
                             </div>
                           </div>
