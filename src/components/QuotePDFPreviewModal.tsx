@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { X, Printer, Download, Mail, Loader2 } from "lucide-react";
+import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -495,158 +495,57 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     }
   };
 
-  // Enviar Correo (Generar .eml y descargar para abrir en Outlook)
+  // ── Enviar Correo directamente via Resend ──
   const [sendingEmail, setSendingEmail] = useState(false);
-  const handleSendEmailEML = async () => {
-    setSendingEmail(true);
-    try {
-      const pdf = await generatePDFInstance();
-      if (!pdf) throw new Error("No se pudo generar el PDF");
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [sendToEmail, setSendToEmail] = useState("");
+  const [sendResult, setSendResult] = useState<{ ok?: boolean; error?: string } | null>(null);
 
-      // Obtener el PDF como string Base64 sin prefijo URI
-      const pdfDataUri = pdf.output("datauristring");
-      const base64Index = pdfDataUri.indexOf("base64,");
-      if (base64Index === -1) throw new Error("Error al convertir PDF a base64");
-      const pdfBase64 = pdfDataUri.substring(base64Index + 7);
+  const defaultClientEmail = client?.contacts?.find((c: any) => c.isPrimary)?.email
+    || client?.contacts?.[0]?.email
+    || client?.email || "";
 
-      const toEmail = client?.contacts?.[0]?.email || client?.email || "";
-      const emailSubject = `Cotización de tu vehículo Pompeyo Carrasco - Cotización N° ${quote.id}`;
-      const pdfFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
-
-      // Armar el diseño HTML corporativo para el cuerpo
-      const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(v);
-      const amountVal = typeof quote.amount === "string" 
-        ? parseFloat(quote.amount.replace(/[^0-9]/g, "")) 
-        : parseFloat(String(quote.amount));
-      const todayStr = new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "long", year: "numeric" });
-
-      const htmlBody = `
-<html>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f7fc;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f7fc; padding: 20px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
-          <!-- Header -->
-          <tr>
-            <td style="background-color: #004de6; padding: 24px; text-align: center;">
-              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: 0.5px;">POMPEYO CARRASCO</h1>
-              <p style="color: #93c5fd; margin: 4px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Empresas y Flotas</p>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="padding: 32px;">
-              <h2 style="color: #004de6; font-size: 20px; font-weight: bold; margin: 0 0 8px;">Cotización de tu vehículo</h2>
-              <p style="color: #64748b; font-size: 13px; margin: 0 0 24px;">Fecha: ${todayStr}</p>
-              
-              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
-                Estimado/a <strong>${client?.name || quote.client}</strong>,
-              </p>
-              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 20px;">
-                Junto con saludar, le hacemos llegar la cotización formal correspondiente al folio <strong>${quote.id}</strong> para su proyecto de flota.
-              </p>
-              
-              <!-- Resumen -->
-              <div style="background-color: #f0f4ff; border: 1px solid #dbeafe; border-radius: 10px; padding: 20px; margin: 0 0 24px;">
-                <table width="100%" style="font-size: 14px; color: #1e293b; border-collapse: collapse;">
-                  <tr>
-                    <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Folio de Cotización</td>
-                    <td style="padding: 6px 0; text-align: right; font-weight: bold;">${quote.id}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 6px 0; font-weight: bold; color: #64748b;">Vehículos Cotizados</td>
-                    <td style="padding: 6px 0; text-align: right;">${quote.vehicles} unidades</td>
-                  </tr>
-                  <tr style="border-top: 1px solid #dbeafe;">
-                    <td style="padding: 10px 0 0; font-weight: bold; color: #004de6; font-size: 16px;">Total Bruto</td>
-                    <td style="padding: 10px 0 0; text-align: right; font-weight: bold; color: #004de6; font-size: 16px;">${fmt(amountVal)}</td>
-                  </tr>
-                </table>
-              </div>
-              
-              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 24px;">
-                Adjunto a este correo encontrará el documento PDF oficial con el detalle completo de equipamiento, precios unitarios, bonificaciones y condiciones comerciales generales.
-              </p>
-              
-              <p style="color: #1e293b; font-size: 14px; line-height: 1.7; margin: 0 0 24px;">
-                Quedamos atentos a sus comentarios y consultas para avanzar con su solicitud.
-              </p>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #0f172a; padding: 24px 32px; color: #94a3b8; font-size: 12px;">
-              <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td>
-                    <p style="margin: 0 0 4px; color: #ffffff; font-weight: bold; font-size: 13px;">${sellerName}</p>
-                    <p style="margin: 0 0 2px; color: #94a3b8;">${sellerPosition}</p>
-                    <p style="margin: 0 0 2px; color: #94a3b8;">Email: ${sellerEmail}</p>
-                  </td>
-                  <td align="right" style="vertical-align: bottom;">
-                    <p style="margin: 0 0 4px; color: #ffffff; font-weight: bold; font-size: 13px;">Pompeyo Carrasco SpA</p>
-                    <p style="margin: 0; color: #64748b;">Departamento de Flotas B2B</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-      `.trim();
-
-      // Construcción del contenido del archivo EML
-      const boundary = "----=_NextPart_" + Math.random().toString(36).substring(2);
-      const encodedSubject = "=?utf-8?B?" + btoa(unescape(encodeURIComponent(emailSubject))) + "?=";
-
-      const emlLines = [
-        "X-Unsent: 1",
-        `To: ${toEmail}`,
-        `Subject: ${encodedSubject}`,
-        "MIME-Version: 1.0",
-        `Content-Type: multipart/mixed; boundary="${boundary}"`,
-        "",
-        `--${boundary}`,
-        'Content-Type: text/html; charset="utf-8"',
-        "Content-Transfer-Encoding: base64",
-        "",
-        btoa(unescape(encodeURIComponent(htmlBody))),
-        "",
-        `--${boundary}`,
-        `Content-Type: application/pdf; name="${pdfFilename}"`,
-        `Content-Disposition: attachment; filename="${pdfFilename}"`,
-        "Content-Transfer-Encoding: base64",
-        "",
-        pdfBase64,
-        "",
-        `--${boundary}--`
-      ];
-
-      const emlContent = emlLines.join("\r\n");
-      const blob = new Blob([emlContent], { type: "message/rfc822" });
-      const blobUrl = URL.createObjectURL(blob);
-
-      // Crear un elemento de descarga temporal
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.eml`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
-
-    } catch (err) {
-      console.error("Error al generar correo EML:", err);
-      alert("Error al generar correo: " + (err instanceof Error ? err.message : String(err)));
-    } finally {
-      setSendingEmail(false);
-    }
+  const handleOpenSendModal = () => {
+    setSendToEmail(defaultClientEmail);
+    setSendResult(null);
+    setShowSendModal(true);
   };
+
+  const handleSendViaResend = async () => {
+    const email = sendToEmail.trim();
+    if (!email) return;
+    setSendingEmail(true);
+    setSendResult(null);
+    try {
+      const res = await fetch("/api/quotes/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: email,
+          toName: client?.contacts?.find((c: any) => c.isPrimary)?.name || client?.name || "",
+          projectName: quote.id,
+          vehicleCount: quote.vehicles,
+          totalBruto: typeof quote.amount === "string"
+            ? parseFloat(quote.amount.replace(/[^0-9]/g, ""))
+            : parseFloat(String(quote.amount)),
+          clientName: client?.name || quote.client,
+          clientId: client?.id,
+          quoteProjectId: (quote as any).projectId,
+          sellerName: sellerName,
+          sellerEmail: sellerEmail,
+          sellerPhone: seller?.phone || user?.phone || "",
+          sellerPosition: sellerPosition,
+          sellerBranchAddress: (seller as any)?.branchAddress || (user as any)?.branchAddress || "",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) setSendResult({ ok: true });
+      else setSendResult({ error: data.error || "Error al enviar." });
+    } catch { setSendResult({ error: "Error de red." }); }
+    setSendingEmail(false);
+  };
+
+  const handleSendEmailEML = handleOpenSendModal;
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) onClose();
@@ -986,6 +885,71 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         {/* ── fin BLOQUE INFERIOR ── */}
 
       </div>
+
+      {/* ── Modal: Enviar correo al cliente ── */}
+      {showSendModal && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.75)" }} onClick={() => { if (!sendingEmail) setShowSendModal(false); }}>
+          <div className="w-full max-w-md rounded-2xl shadow-2xl bg-slate-900 border border-slate-700" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-5 border-b border-slate-700">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-corporate-blue/20 flex items-center justify-center">
+                  <Mail className="w-4 h-4 text-corporate-blueLight" />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm">Enviar Cotización por Correo</p>
+                  <p className="text-xs text-slate-400">Folio: {quote.id}</p>
+                </div>
+              </div>
+              {!sendingEmail && <button onClick={() => setShowSendModal(false)} className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"><X className="w-4 h-4" /></button>}
+            </div>
+            <div className="p-5 space-y-4">
+              {sendResult?.ok ? (
+                <div className="flex flex-col items-center py-6 gap-3 text-center">
+                  <CheckCircle2 className="w-12 h-12 text-green-400" />
+                  <p className="font-bold text-white">¡Correo enviado!</p>
+                  <p className="text-sm text-slate-400">La cotización fue enviada a <strong className="text-white">{sendToEmail}</strong></p>
+                  <button onClick={() => { setShowSendModal(false); setSendResult(null); }} className="mt-2 px-6 py-2 rounded-lg bg-corporate-blue text-white font-bold text-sm">Cerrar</button>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Correo del cliente *</label>
+                    <input
+                      type="email"
+                      placeholder="correo@empresa.cl"
+                      value={sendToEmail}
+                      onChange={e => setSendToEmail(e.target.value)}
+                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+                      disabled={sendingEmail}
+                    />
+                    {defaultClientEmail && sendToEmail === defaultClientEmail && (
+                      <p className="mt-1 text-[11px] text-slate-500">Contacto principal del cliente</p>
+                    )}
+                  </div>
+                  {sendResult?.error && (
+                    <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />{sendResult.error}
+                    </div>
+                  )}
+                  <div className="flex gap-3 pt-1">
+                    <button
+                      onClick={handleSendViaResend}
+                      disabled={sendingEmail || !sendToEmail.trim()}
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {sendingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                      {sendingEmail ? "Enviando..." : "Enviar Correo"}
+                    </button>
+                    <button onClick={() => setShowSendModal(false)} disabled={sendingEmail} className="px-4 py-2.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 hover:text-white transition-colors disabled:opacity-50">
+                      Cancelar
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
