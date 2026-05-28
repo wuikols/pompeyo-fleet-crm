@@ -214,23 +214,57 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
     const firstContactEmail = (contacts || []).find((c: any) => c.email)?.email || "";
     setSendEmailTo(firstContactEmail);
     setShowSendEmailModal(true);
-    // Fetch PDF in background
+    // Generar PDF client-side con jsPDF + html2canvas (Playwright no disponible en Vercel)
     if (minuta.id) {
       setPreparingMinutaEmail(true);
       setPreparedMinutaPdfBase64(undefined);
       try {
-        const res = await fetch(`/api/minutas/${minuta.id}/pdf`, { method: "POST" });
-        if (res.ok) {
-          const blob = await res.blob();
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const dataUrl = reader.result as string;
-            // Strip the data:application/pdf;base64, prefix
-            const base64 = dataUrl.split(",")[1];
-            setPreparedMinutaPdfBase64(base64);
-          };
-          reader.readAsDataURL(blob);
+        const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+          import("jspdf"),
+          import("html2canvas"),
+        ]);
+        const logoSrc = `${window.location.origin}/flotas-logo-1.png`;
+        const htmlContent = buildMinutaInlineHtml({
+          minuta: {
+            folio: minuta.folio,
+            fecha: minuta.fecha,
+            horaInicio: minuta.horaInicio,
+            horaFin: minuta.horaFin,
+            modalidad: minuta.modalidad,
+            motivo: minuta.motivo,
+            resumen: minuta.resumen,
+            proximosPasos: minuta.proximosPasos,
+            participantesPompeyo: minuta.participantesPompeyo ? JSON.parse(minuta.participantesPompeyo) : [],
+            participantesCliente: minuta.participantesCliente ? JSON.parse(minuta.participantesCliente) : [],
+            vehiculosDiscutidos: minuta.vehiculosDiscutidos ? JSON.parse(minuta.vehiculosDiscutidos) : [],
+            acuerdos: minuta.acuerdos ? JSON.parse(minuta.acuerdos) : [],
+          },
+          clientName,
+          widthPx: 794,
+          outerPaddingPx: 32,
+          logoSrc,
+        });
+        // Render en div oculto
+        const container = document.createElement("div");
+        container.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:794px;background:white;";
+        container.innerHTML = htmlContent;
+        document.body.appendChild(container);
+        const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+        document.body.removeChild(container);
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: "a4" });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const ratio = pageW / canvas.width;
+        const imgH = canvas.height * ratio;
+        let y = 0;
+        while (y < imgH) {
+          if (y > 0) pdf.addPage();
+          pdf.addImage(imgData, "JPEG", 0, -y, pageW, imgH);
+          y += pageH;
         }
+        const base64 = pdf.output("datauristring").split(",")[1];
+        setPreparedMinutaPdfBase64(base64);
       } catch (e) {
         console.warn("No se pudo preparar el PDF para el email:", e);
       } finally {

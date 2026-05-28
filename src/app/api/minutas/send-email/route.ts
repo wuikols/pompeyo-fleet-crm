@@ -262,7 +262,8 @@ export async function POST(req: Request) {
     };
     if (sellerEmail) {
       sendOpts.replyTo = sellerEmail;
-      sendOpts.cc = [sellerEmail];
+      // CC solo cuando hay dominio verificado (sandbox no permite CC a terceros)
+      if (process.env.RESEND_FROM_EMAIL) sendOpts.cc = [sellerEmail];
     }
     if (pdfBase64) {
       sendOpts.attachments = [{

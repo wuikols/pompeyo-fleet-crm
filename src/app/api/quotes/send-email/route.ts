@@ -323,7 +323,11 @@ export async function POST(req: Request) {
       subject,
       html,
     };
-    if (sellerEmail) { sendOpts.replyTo = sellerEmail; sendOpts.cc = [sellerEmail]; }
+    if (sellerEmail) {
+      sendOpts.replyTo = sellerEmail;
+      // CC solo cuando hay dominio verificado (sandbox no permite CC a terceros)
+      if (process.env.RESEND_FROM_EMAIL) sendOpts.cc = [sellerEmail];
+    }
     if (pdfBase64) {
       sendOpts.attachments = [{
         filename: pdfFilename || "Cotizacion.pdf",
