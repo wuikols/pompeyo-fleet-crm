@@ -4,18 +4,17 @@ import Link from "next/link";
 import {
   Plus, Search, MoreVertical, Building2, Edit2, Trash2,
   ChevronRight, X, ArrowRightLeft, RefreshCw, Download,
-  ToggleLeft, ToggleRight, User, Filter, ShoppingCart, Car,
+  User, Filter, Car,
   ChevronLeft, ChevronRight as ChevronRightIcon,
+  ChevronDown, CalendarDays, Phone, Mail, MessageSquare,
+  Clock, Send, Loader2, Calendar, MapPin,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
 import { useAuth } from "@/context/AuthContext";
 
-const statusConfig: Record<string, { bg: string; text: string; border: string }> = {
-  Activo:   { bg: "bg-green-500/10",  text: "text-green-400",  border: "border-green-500/20"  },
-  Inactivo: { bg: "bg-red-500/10",    text: "text-red-400",    border: "border-red-500/20"    },
-};
+// ── Helpers ──────────────────────────────────────────────────────────────────
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -38,12 +37,199 @@ function formatCLP(n: number): string {
   return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 }
 
-const PAGE_SIZE_OPTIONS = [5, 10, 15, 20, 50];
+/** Genera código de 7 letras: 2 primernombre + 3 primerapellido + 2 segundoapellido */
+function getUserCode(fullName: string): string {
+  if (!fullName) return "-------";
+  const parts = fullName.trim().toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ\s]/gi, "").split(/\s+/);
+  const firstName  = (parts[0] || "").slice(0, 2).padEnd(2, "X");
+  const lastName1  = (parts[1] || "").slice(0, 3).padEnd(3, "X");
+  const lastName2  = (parts[2] || "").slice(0, 2).padEnd(2, "X");
+  return firstName + lastName1 + lastName2;
+}
 
+const PAGE_SIZE_OPTIONS = [5, 10, 15, 20, 50];
+const ACTIVITY_TYPES   = ["Llamada", "Reunión", "WhatsApp", "Correo", "Visita", "Nota"];
+
+const ACTIVITY_ICONS: Record<string, React.ReactNode> = {
+  Llamada:  <Phone className="w-3 h-3" />,
+  Reunión:  <Calendar className="w-3 h-3" />,
+  WhatsApp: <MessageSquare className="w-3 h-3" />,
+  Correo:   <Mail className="w-3 h-3" />,
+  Visita:   <MapPin className="w-3 h-3" />,
+  Nota:     <MoreVertical className="w-3 h-3" />,
+};
+
+// ── StatusToggle ──────────────────────────────────────────────────────────────
+function StatusToggle({ active, onChange, disabled }: { active: boolean; onChange: () => void; disabled?: boolean }) {
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); onChange(); }}
+      disabled={disabled}
+      title={active ? "Activo — clic para desactivar" : "Inactivo — clic para activar"}
+      className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+      style={{
+        backgroundColor: active ? "#16a34a" : "#ef4444",
+        focusRingColor: active ? "#16a34a" : "#ef4444",
+      }}
+    >
+      <span
+        className="pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-200"
+        style={{ transform: active ? "translateX(18px)" : "translateX(2px)" }}
+      />
+    </button>
+  );
+}
+
+// ── RowPanel — panel expandible de fila ───────────────────────────────────────
+function RowPanel({ client, onClose, currentUserId }: { client: any; onClose: () => void; currentUserId?: string }) {
+  const [activities, setActivities]   = useState<any[]>([]);
+  const [loading,    setLoading]      = useState(true);
+  const [actType,    setActType]      = useState("Llamada");
+  const [actDesc,    setActDesc]      = useState("");
+  const [actDate,    setActDate]      = useState(() => new Date().toISOString().slice(0, 10));
+  const [saving,     setSaving]       = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`/api/activities?clientId=${client.id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setActivities(Array.isArray(data) ? data.slice(0, 8) : []))
+      .finally(() => setLoading(false));
+  }, [client.id]);
+
+  const handleSave = async () => {
+    if (!actDesc.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/activities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId: client.id,
+          userId:   currentUserId,
+          type:     actType,
+          description: actDesc.trim(),
+          date:     new Date(actDate).toISOString(),
+        }),
+      });
+      if (res.ok) {
+        const newAct = await res.json();
+        setActivities(prev => [newAct, ...prev].slice(0, 8));
+        setActDesc("");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <tr>
+      <td colSpan={99} className="p-0" style={{ borderBottom: "2px solid #004de6" }}>
+        <div className="animate-in slide-in-from-top-1 duration-200 px-6 py-5 grid grid-cols-1 md:grid-cols-3 gap-6"
+          style={{ background: "var(--table-header-bg)" }}>
+
+          {/* Columna 1: datos cuenta */}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--muted-text)" }}>Datos de la cuenta</p>
+            <div className="space-y-2 text-sm">
+              {[
+                ["RUT",         client.rut || "—"],
+                ["Industria",   client.industry],
+                ["Región",      client.region || "—"],
+                ["Cartera",     client.portfolio],
+                ["Vendedor",    client.creator?.name || "Sin asignar"],
+                ["Flota",       `${client.vehicles} vehículos`],
+                ["Tramo",       getTramo(client.vehicles)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex gap-2">
+                  <span className="font-medium w-20 shrink-0 text-xs" style={{ color: "var(--muted-text)" }}>{k}</span>
+                  <span className="truncate text-xs" style={{ color: "var(--heading-text)" }}>{v}</span>
+                </div>
+              ))}
+            </div>
+            <Link href={`/clientes/${client.id}`}
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-corporate-blue hover:underline">
+              <ChevronRight className="w-3.5 h-3.5" /> Ver ficha completa
+            </Link>
+          </div>
+
+          {/* Columna 2: registrar gestión */}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--muted-text)" }}>Registrar gestión</p>
+            <div className="space-y-2">
+              {/* Tipo */}
+              <div className="flex gap-1.5 flex-wrap">
+                {ACTIVITY_TYPES.map(t => (
+                  <button key={t} onClick={() => setActType(t)}
+                    className="flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all"
+                    style={{
+                      background: actType === t ? "#004de6" : "var(--card-bg)",
+                      color:      actType === t ? "#fff"    : "var(--muted-text)",
+                      border:     "1px solid var(--card-border)",
+                    }}>
+                    {ACTIVITY_ICONS[t]} {t}
+                  </button>
+                ))}
+              </div>
+              {/* Fecha */}
+              <input type="date" value={actDate} onChange={e => setActDate(e.target.value)}
+                className="w-full text-xs px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
+              {/* Descripción */}
+              <textarea
+                value={actDesc}
+                onChange={e => setActDesc(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && e.ctrlKey) handleSave(); }}
+                placeholder="Descripción de la gestión... (Ctrl+Enter para guardar)"
+                rows={3}
+                className="w-full text-xs px-3 py-2 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+              />
+              <button onClick={handleSave} disabled={saving || !actDesc.trim()}
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold py-2 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white transition-all disabled:opacity-40">
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                {saving ? "Guardando..." : "Registrar gestión"}
+              </button>
+            </div>
+          </div>
+
+          {/* Columna 3: historial reciente */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Últimas interacciones</p>
+              {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--muted-text)" }} />}
+            </div>
+            {!loading && activities.length === 0 ? (
+              <p className="text-xs" style={{ color: "var(--muted-text)" }}>Sin interacciones registradas.</p>
+            ) : (
+              <div className="space-y-2">
+                {activities.map((a: any) => (
+                  <div key={a.id} className="flex gap-2 p-2 rounded-lg text-xs" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+                    <span className="mt-0.5 shrink-0" style={{ color: "var(--muted-text)" }}>{ACTIVITY_ICONS[a.type] || <Clock className="w-3 h-3" />}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="font-medium" style={{ color: "var(--heading-text)" }}>{a.type}</span>
+                        <span style={{ color: "var(--muted-text)" }}>·</span>
+                        <span style={{ color: "var(--muted-text)" }}>{new Date(a.date).toLocaleDateString("es-CL")}</span>
+                      </div>
+                      <p className="truncate" style={{ color: "var(--muted-text)" }}>{a.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 export default function ClientesPage() {
   const { user } = useAuth();
   const isAdminOrJefatura = user?.role === "Administrador" || user?.role === "Jefatura";
-  const canBulkActions = isAdminOrJefatura;
+  const canBulkActions    = isAdminOrJefatura;
 
   const [clients,          setClients]          = useState<any[]>([]);
   const [sellers,          setSellers]          = useState<any[]>([]);
@@ -63,25 +249,23 @@ export default function ClientesPage() {
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
   const [bulkReassignPortfolio, setBulkReassignPortfolio] = useState("");
   const [portfolioOptions, setPortfolioOptions] = useState<{ name: string }[]>([]);
+  const [expandedRow,      setExpandedRow]      = useState<string | null>(null);
+  const [togglingId,       setTogglingId]       = useState<string | null>(null);
 
-  // Paginación
   const [pageSize,    setPageSize]    = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // ── Carga de clientes ──────────────────────────────────────────────────────
+  // ── Fetch ─────────────────────────────────────────────────────────────────
   const fetchClients = async () => {
     try {
       let url = "/api/clients";
-      if (isAdminOrJefatura && filterSellerId) {
-        url = `/api/clients?sellerId=${filterSellerId}`;
-      } else if (!isAdminOrJefatura && user?.id) {
-        url = `/api/clients?ownerId=${user.id}`;
-      }
+      if (isAdminOrJefatura && filterSellerId) url = `/api/clients?sellerId=${filterSellerId}`;
+      else if (!isAdminOrJefatura && user?.id)  url = `/api/clients?ownerId=${user.id}`;
       const res = await fetch(url);
       if (res.ok) setClients(await res.json());
-    } catch (e) { console.error("Error al cargar clientes:", e); }
+    } catch (e) { console.error(e); }
   };
 
   const refreshClients = async () => {
@@ -100,20 +284,18 @@ export default function ClientesPage() {
   }, [user, filterSellerId]);
 
   useEffect(() => { setCurrentPage(1); }, [search, filterStatus, filterSellerId]);
+  useEffect(() => { setExpandedRow(null); }, [currentPage]);
 
-  // ── Carga vendedores ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!isAdminOrJefatura) return;
-    fetch("/api/users").then((r) => r.ok ? r.json() : []).then((data: any[]) => setSellers(data.filter((u) => u.status === "Activo"))).catch(() => {});
+    fetch("/api/users").then(r => r.ok ? r.json() : []).then((d: any[]) => setSellers(d.filter(u => u.status === "Activo"))).catch(() => {});
   }, [isAdminOrJefatura]);
 
-  // ── Carteras ───────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!canBulkActions) return;
-    fetch("/api/portfolios").then((r) => r.ok ? r.json() : []).then((data) => setPortfolioOptions(Array.isArray(data) ? data : [])).catch(() => {});
+    fetch("/api/portfolios").then(r => r.ok ? r.json() : []).then(d => setPortfolioOptions(Array.isArray(d) ? d : [])).catch(() => {});
   }, [canBulkActions]);
 
-  // ── Click fuera ────────────────────────────────────────────────────────────
   useEffect(() => {
     const handler = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setActiveMenu(null); };
     document.addEventListener("mousedown", handler);
@@ -121,11 +303,11 @@ export default function ClientesPage() {
   }, []);
 
   // ── Selección ─────────────────────────────────────────────────────────────
-  const toggleSelect   = (id: string) => setSelectedIds((prev) => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
+  const toggleSelect   = (id: string) => setSelectedIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
   const clearSelection = () => setSelectedIds(new Set());
 
   // ── Filtrado + paginación ──────────────────────────────────────────────────
-  const filtered = clients.filter((c) => {
+  const filtered = clients.filter(c => {
     const q = search.toLowerCase();
     const matchSearch = (c.name || "").toLowerCase().includes(q) || (c.rut || "").includes(q) || (c.industry || "").toLowerCase().includes(q) || (c.creator?.name || "").toLowerCase().includes(q);
     const matchStatus = filterStatus === "Todos" || c.status === filterStatus;
@@ -136,23 +318,23 @@ export default function ClientesPage() {
   const safePage    = Math.min(currentPage, totalPages);
   const paginated   = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const visibleIds   = paginated.map((c) => c.id);
-  const allSelected  = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
-  const someSelected = visibleIds.some((id) => selectedIds.has(id));
+  const visibleIds   = paginated.map(c => c.id);
+  const allSelected  = visibleIds.length > 0 && visibleIds.every(id => selectedIds.has(id));
+  const someSelected = visibleIds.some(id => selectedIds.has(id));
   const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(visibleIds));
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
-  const totalActive   = clients.filter((c) => c.status === "Activo").length;
-  const totalInactive = clients.filter((c) => c.status === "Inactivo").length;
+  const totalActive   = clients.filter(c => c.status === "Activo").length;
+  const totalInactive = clients.filter(c => c.status === "Inactivo").length;
   const totalVehicles = clients.reduce((acc, c) => acc + (c.vehicles || 0), 0);
-  const bigCompanies  = clients.filter((c) => c.size === "Gran Empresa").length;
+  const bigCompanies  = clients.filter(c => c.size === "Gran Empresa").length;
 
   // ── Acciones ──────────────────────────────────────────────────────────────
   const handleBulkReassign = async () => {
     if (!bulkReassignPortfolio) return;
     setBulkProcessing(true);
     try {
-      await Promise.all(Array.from(selectedIds).map((id) =>
+      await Promise.all(Array.from(selectedIds).map(id =>
         fetch(`/api/clients/${id}/reassign`, { method: "POST", headers: { "Content-Type": "application/json", "x-user-role": user?.role || "" }, body: JSON.stringify({ portfolioName: bulkReassignPortfolio }) })
       ));
       await fetchClients(); clearSelection(); setBulkReassignOpen(false); setBulkReassignPortfolio("");
@@ -168,9 +350,16 @@ export default function ClientesPage() {
   };
 
   const handleToggleStatus = async (client: any) => {
+    setTogglingId(client.id);
     const next = client.status === "Activo" ? "Inactivo" : "Activo";
-    await fetch("/api/clients/bulk-status", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [client.id], status: next }) });
-    await fetchClients(); setActiveMenu(null);
+    try {
+      await fetch("/api/clients/bulk-status", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [client.id], status: next }) });
+      // Optimistic update
+      setClients(prev => prev.map(c => c.id === client.id ? { ...c, status: next } : c));
+    } finally {
+      setTogglingId(null);
+      setActiveMenu(null);
+    }
   };
 
   const downloadExcel = (sellerId?: string) => {
@@ -178,10 +367,15 @@ export default function ClientesPage() {
     const a = document.createElement("a"); a.href = url; a.click();
   };
 
+  const handleRowClick = (clientId: string) => {
+    setExpandedRow(prev => prev === clientId ? null : clientId);
+    setActiveMenu(null);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-      {/* ── Encabezado ──────────────────────────────────────────────────── */}
+      {/* ── Encabezado ──────────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3" style={{ color: "var(--heading-text)" }}>
@@ -191,7 +385,7 @@ export default function ClientesPage() {
           <p className="mt-1" style={{ color: "var(--muted-text)" }}>Gestión integral de cartera B2B y flotas corporativas</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={refreshClients} disabled={isRefreshing} title={lastRefresh ? `Última actualización: ${lastRefresh.toLocaleTimeString("es-CL")}` : "Actualizar lista"} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+          <button onClick={refreshClients} disabled={isRefreshing} title={lastRefresh ? `Actualizado: ${lastRefresh.toLocaleTimeString("es-CL")}` : "Actualizar"} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
             <RefreshCw className={`w-4 h-4 text-corporate-blue ${isRefreshing ? "animate-spin" : ""}`} />
             Actualizar
           </button>
@@ -213,14 +407,14 @@ export default function ClientesPage() {
         </div>
       </div>
 
-      {/* ── KPIs ─────────────────────────────────────────────────────────── */}
+      {/* ── KPIs ─────────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Clientes",    value: clients.length,                 sub: "En cartera activa",         color: "text-white"           },
-          { label: "Activos",           value: totalActive,                    sub: "Con contacto reciente",     color: "text-green-400"       },
-          { label: "Inactivos",         value: totalInactive,                  sub: "Sin actividad +30 días",    color: "text-red-400"         },
+          { label: "Total Clientes",    value: clients.length,                 sub: "En cartera activa",              color: "text-white"           },
+          { label: "Activos",           value: totalActive,                    sub: "Con contacto reciente",          color: "text-green-400"       },
+          { label: "Inactivos",         value: totalInactive,                  sub: "Sin actividad +30 días",         color: "text-red-400"         },
           { label: "Vehículos Totales", value: totalVehicles.toLocaleString(), sub: `${bigCompanies} grandes empresas`, color: "text-corporate-blue" },
-        ].map((kpi) => (
+        ].map(kpi => (
           <div key={kpi.label} className="rounded-xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
             <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: "var(--muted-text)" }}>{kpi.label}</p>
             <p className={`text-2xl font-semibold ${kpi.color}`}>{kpi.value}</p>
@@ -229,35 +423,27 @@ export default function ClientesPage() {
         ))}
       </div>
 
-      {/* ── Tabla ────────────────────────────────────────────────────────── */}
+      {/* ── Tabla ────────────────────────────────────────────────────────────── */}
       <div className="backdrop-blur-xl rounded-2xl overflow-hidden" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
 
         {/* Barra de filtros */}
         <div className="p-4 flex flex-col gap-3" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}>
           <div className="flex flex-col sm:flex-row gap-3 items-center">
-            {/* Buscador */}
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: "var(--muted-text)" }} />
-              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por RUT, Razón Social, Industria o Vendedor..." className="w-full rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
+              <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por RUT, Razón Social, Industria o Vendedor..." className="w-full rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
             </div>
-
-            {/* Filtro vendedor (admin) + botones estado — misma fila */}
             <div className="flex items-center gap-2 flex-wrap shrink-0">
               {isAdminOrJefatura && (
                 <div className="flex items-center gap-1.5">
                   <Filter className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted-text)" }} />
-                  <select
-                    value={filterSellerId}
-                    onChange={(e) => setFilterSellerId(e.target.value)}
-                    className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                    style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 170 }}
-                  >
+                  <select value={filterSellerId} onChange={e => setFilterSellerId(e.target.value)} className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 170 }}>
                     <option value="">Todos los vendedores</option>
-                    {sellers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    {sellers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 </div>
               )}
-              {["Todos", "Activo", "Inactivo"].map((s) => (
+              {["Todos", "Activo", "Inactivo"].map(s => (
                 <button key={s} onClick={() => setFilterStatus(s)} className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${filterStatus === s ? "bg-corporate-blue text-white" : "hover:text-white"}`} style={filterStatus !== s ? { color: "var(--muted-text)", border: "1px solid var(--card-border)" } : {}}>
                   {s}
                 </button>
@@ -266,38 +452,43 @@ export default function ClientesPage() {
           </div>
         </div>
 
-        {/* Tabla — layout fijo, celdas compactas, sin scroll horizontal */}
+        {/* Hint: clic en fila */}
+        <div className="px-4 py-1.5 text-xs flex items-center gap-1.5" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
+          <ChevronDown className="w-3 h-3" />
+          Haz clic en cualquier fila para ver gestiones rápidas y el historial de interacciones.
+        </div>
+
+        {/* Tabla */}
         <div className="w-full overflow-hidden">
           <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse" }}>
-            {/* colgroup: anchos fijos para columnas cortas, auto para las largas */}
             <colgroup>
               {canBulkActions && <col style={{ width: 36 }} />}
-              <col style={{ width: "22%" }} />{/* Razón Social */}
-              <col style={{ width: "11%" }} />{/* Vendedor */}
-              <col style={{ width: "10%" }} />{/* Cartera */}
-              <col style={{ width: "9%"  }} />{/* Industria */}
-              <col style={{ width: 96    }} />{/* Tramo */}
-              <col style={{ width: 64    }} />{/* Flota */}
-              <col style={{ width: "14%" }} />{/* Última Adquisición */}
-              <col style={{ width: 90    }} />{/* Estado */}
-              <col style={{ width: "13%" }} />{/* Último Contacto */}
-              <col style={{ width: 44    }} />{/* Acciones */}
+              <col style={{ width: "22%" }} />
+              <col style={{ width: 90 }} />{/* Vendedor — código 7 letras */}
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "9%"  }} />
+              <col style={{ width: 96    }} />
+              <col style={{ width: 64    }} />
+              <col style={{ width: "15%" }} />
+              <col style={{ width: 56    }} />{/* Estado — solo switch */}
+              <col style={{ width: "13%" }} />
+              <col style={{ width: 44    }} />
             </colgroup>
             <thead>
               <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
                 {canBulkActions && (
                   <th className="px-3 py-3">
-                    <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
+                    <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={el => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                   </th>
                 )}
                 <th className="px-4 py-3">Razón Social / RUT</th>
-                <th className="px-4 py-3">Vendedor</th>
+                <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Cartera</th>
                 <th className="px-4 py-3">Industria</th>
                 <th className="px-4 py-3">Tramo</th>
                 <th className="px-4 py-3 text-center">Flota</th>
                 <th className="px-4 py-3">Última Adquisición</th>
-                <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3 text-center">Est.</th>
                 <th className="px-4 py-3">Último Contacto</th>
                 <th className="px-2 py-3" />
               </tr>
@@ -310,41 +501,47 @@ export default function ClientesPage() {
                     <p className="text-sm font-medium">Sin resultados</p>
                   </td>
                 </tr>
-              ) : paginated.map((client) => {
-                const sc = statusConfig[client.status] ?? statusConfig["Activo"];
-                const isSelected = selectedIds.has(client.id);
-                const lastAdq = client.lastPurchasedModel
+              ) : paginated.flatMap(client => {
+                const isSelected  = selectedIds.has(client.id);
+                const isExpanded  = expandedRow === client.id;
+                const lastAdq     = client.lastPurchasedModel
                   ? [client.lastPurchasedModel, client.lastPurchaseDate ? new Date(client.lastPurchaseDate).toLocaleDateString("es-CL") : null].filter(Boolean).join(" · ")
                   : null;
-                return (
-                  <tr key={client.id} className={`transition-colors ${isSelected ? "bulk-row-selected" : ""}`}
-                    style={{ borderBottom: "1px solid var(--card-border)" }}
-                    onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                    onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "transparent"; }}>
+                const userCode    = getUserCode(client.creator?.name || "");
+                const sellerName  = client.creator?.name || "Sin asignar";
 
+                const row = (
+                  <tr key={client.id}
+                    className={`transition-colors cursor-pointer ${isSelected ? "bulk-row-selected" : ""} ${isExpanded ? "row-expanded" : ""}`}
+                    style={{ borderBottom: isExpanded ? "none" : "1px solid var(--card-border)" }}
+                    onMouseEnter={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                    onMouseLeave={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = ""; }}
+                    onClick={() => handleRowClick(client.id)}
+                  >
                     {canBulkActions && (
-                      <td className="px-3 py-4">
+                      <td className="px-3 py-4" onClick={e => e.stopPropagation()}>
                         <input type="checkbox" title={`Seleccionar ${client.name}`} checked={isSelected} onChange={() => toggleSelect(client.id)} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                       </td>
                     )}
 
-                    {/* Razón Social — truncado con tooltip */}
-                    <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      <Link href={`/clientes/${client.id}`} className="block" title={`${client.name}${client.rut ? ` · ${client.rut}` : ""}`}>
-                        <p className="text-sm font-semibold truncate transition-colors" style={{ color: "var(--heading-text)" }}
-                          onMouseEnter={(e) => { e.currentTarget.style.color = "#ff5c00"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.color = "var(--heading-text)"; }}>
+                    {/* Razón Social — clic directo al perfil, stopPropagation */}
+                    <td className="px-4 py-4" style={{ overflow: "hidden" }} onClick={e => e.stopPropagation()}>
+                      <Link href={`/clientes/${client.id}`} className="block group" title={`${client.name}${client.rut ? ` · ${client.rut}` : ""}`}>
+                        <p className="text-sm font-semibold truncate transition-colors group-hover:text-corporate-orange" style={{ color: "var(--heading-text)" }}>
                           {client.name}
                         </p>
                         <p className="text-xs truncate" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
                       </Link>
                     </td>
 
-                    {/* Vendedor */}
-                    <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      <span className="flex items-center gap-1.5 text-sm truncate" title={client.creator?.name || "Sin asignar"}>
-                        <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate" style={{ color: "var(--heading-text)" }}>{client.creator?.name || <span style={{ color: "var(--muted-text)" }}>—</span>}</span>
+                    {/* Vendedor — código 7 letras + tooltip */}
+                    <td className="px-4 py-4 text-center" style={{ overflow: "hidden" }}>
+                      <span
+                        className="inline-block font-mono text-xs font-bold tracking-wider px-1.5 py-0.5 rounded cursor-default"
+                        style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)", letterSpacing: "0.08em" }}
+                        title={sellerName}
+                      >
+                        {client.creator ? userCode : "—"}
                       </span>
                     </td>
 
@@ -393,19 +590,13 @@ export default function ClientesPage() {
                       )}
                     </td>
 
-                    {/* Estado */}
-                    <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      {canBulkActions ? (
-                        <button onClick={() => handleToggleStatus(client)} title={`Cambiar a ${client.status === "Activo" ? "Inactivo" : "Activo"}`}
-                          className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border transition-opacity hover:opacity-70 ${sc.bg} ${sc.text} ${sc.border}`}>
-                          {client.status === "Activo" ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5" />}
-                          {client.status}
-                        </button>
-                      ) : (
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border ${sc.bg} ${sc.text} ${sc.border}`}>
-                          {client.status}
-                        </span>
-                      )}
+                    {/* Estado — Switch sin texto */}
+                    <td className="px-4 py-4 text-center" style={{ overflow: "hidden" }} onClick={e => e.stopPropagation()}>
+                      <StatusToggle
+                        active={client.status === "Activo"}
+                        onChange={() => handleToggleStatus(client)}
+                        disabled={togglingId === client.id || (!canBulkActions)}
+                      />
                     </td>
 
                     {/* Último Contacto */}
@@ -415,60 +606,61 @@ export default function ClientesPage() {
                     </td>
 
                     {/* Acciones */}
-                    <td className="px-2 py-4 text-right" style={{ overflow: "visible" }}>
-                      <div className="relative inline-block" ref={activeMenu === client.id ? menuRef : null}>
-                        <button onClick={() => setActiveMenu(activeMenu === client.id ? null : client.id)}
-                          className="p-1 rounded transition-all" style={{ color: "var(--muted-text)" }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; }}>
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-                        {activeMenu === client.id && (
-                          <div className="absolute right-0 mt-1 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
-                            <div className="p-1">
-                              <Link href={`/clientes/${client.id}`} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#004de6"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
-                                <ChevronRight className="w-4 h-4 text-corporate-blue" /> Ver Ficha Completa
-                              </Link>
-                              <button onClick={() => { setEditingClient(client); setIsModalOpen(true); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
-                                <Edit2 className="w-4 h-4 text-corporate-orange" /> Editar Rápido
-                              </button>
-                              {canBulkActions && (
-                                <button onClick={() => handleToggleStatus(client)} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                                  {client.status === "Activo" ? <ToggleLeft className="w-4 h-4 text-red-400" /> : <ToggleRight className="w-4 h-4 text-green-400" />}
-                                  Cambiar a {client.status === "Activo" ? "Inactivo" : "Activo"}
+                    <td className="px-2 py-4 text-right" style={{ overflow: "visible" }} onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        {/* Indicador expansión */}
+                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} style={{ color: "var(--muted-text)" }} />
+                        <div className="relative inline-block" ref={activeMenu === client.id ? menuRef : null}>
+                          <button onClick={e => { e.stopPropagation(); setActiveMenu(activeMenu === client.id ? null : client.id); }}
+                            className="p-1 rounded transition-all" style={{ color: "var(--muted-text)" }}
+                            onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; }}>
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                          {activeMenu === client.id && (
+                            <div className="absolute right-0 mt-1 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+                              <div className="p-1">
+                                <Link href={`/clientes/${client.id}`} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#004de6"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
+                                  <ChevronRight className="w-4 h-4 text-corporate-blue" /> Ver Ficha Completa
+                                </Link>
+                                <button onClick={() => { setEditingClient(client); setIsModalOpen(true); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
+                                  <Edit2 className="w-4 h-4 text-corporate-orange" /> Editar Rápido
                                 </button>
-                              )}
-                              <div style={{ height: "1px", background: "var(--card-border)", margin: "4px 0" }} />
-                              <button onClick={() => { setClientToDelete(client); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left text-red-500" onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                                <Trash2 className="w-4 h-4" /> Eliminar Cliente
-                              </button>
+                                <div style={{ height: "1px", background: "var(--card-border)", margin: "4px 0" }} />
+                                <button onClick={() => { setClientToDelete(client); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left text-red-500" onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                                  <Trash2 className="w-4 h-4" /> Eliminar Cliente
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>
                 );
+
+                const panel = isExpanded ? (
+                  <RowPanel key={`panel-${client.id}`} client={client} onClose={() => setExpandedRow(null)} currentUserId={user?.id} />
+                ) : null;
+
+                return panel ? [row, panel] : [row];
               })}
             </tbody>
           </table>
         </div>
 
-        {/* ── Pie: paginación + contador ───────────────────────────────── */}
+        {/* Pie: paginación */}
         <div className="px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-sm" style={{ borderTop: "1px solid var(--card-border)", color: "var(--muted-text)" }}>
-          {/* Registros por página */}
           <div className="flex items-center gap-2 text-xs">
             <span>Filas:</span>
             <div className="flex items-center gap-1">
-              {PAGE_SIZE_OPTIONS.map((n) => (
+              {PAGE_SIZE_OPTIONS.map(n => (
                 <button key={n} onClick={() => { setPageSize(n); setCurrentPage(1); }} className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${pageSize === n ? "bg-corporate-blue text-white" : "hover:text-white"}`} style={pageSize !== n ? { border: "1px solid var(--card-border)", color: "var(--muted-text)" } : {}}>
                   {n}
                 </button>
               ))}
             </div>
           </div>
-
-          {/* Navegación */}
           <div className="flex items-center gap-3 text-xs">
             <span>
               {filtered.length === 0 ? "Sin resultados" : `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} de ${filtered.length} clientes`}
@@ -476,26 +668,17 @@ export default function ClientesPage() {
             </span>
             {search && <button onClick={() => setSearch("")} className="flex items-center gap-1 hover:text-white transition-colors"><X className="w-3 h-3" /> Limpiar</button>}
             <div className="flex items-center gap-1">
-              <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safePage === 1} className="p-1 rounded transition-colors disabled:opacity-30" style={{ color: "var(--muted-text)" }} onMouseEnter={(e) => { if (safePage > 1) e.currentTarget.style.color = "var(--heading-text)"; }} onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; }}>
+              <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safePage === 1} className="p-1 rounded transition-colors disabled:opacity-30" style={{ color: "var(--muted-text)" }}>
                 <ChevronLeft className="w-4 h-4" />
               </button>
               {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
-                .reduce<(number | "…")[]>((acc, p, i, arr) => {
-                  if (i > 0 && (arr[i - 1] as number) < p - 1) acc.push("…");
-                  acc.push(p);
-                  return acc;
-                }, [])
+                .filter(p => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                .reduce<(number | "…")[]>((acc, p, i, arr) => { if (i > 0 && (arr[i - 1] as number) < p - 1) acc.push("…"); acc.push(p); return acc; }, [])
                 .map((p, i) =>
-                  p === "…" ? (
-                    <span key={`dots-${i}`} className="px-1 text-xs" style={{ color: "var(--muted-text)" }}>…</span>
-                  ) : (
-                    <button key={p} onClick={() => setCurrentPage(p as number)} className={`w-7 h-7 rounded-md text-xs font-medium transition-colors ${safePage === p ? "bg-corporate-blue text-white" : "hover:text-white"}`} style={safePage !== p ? { color: "var(--muted-text)", border: "1px solid var(--card-border)" } : {}}>
-                      {p}
-                    </button>
-                  )
+                  p === "…" ? <span key={`d-${i}`} className="px-1 text-xs" style={{ color: "var(--muted-text)" }}>…</span>
+                  : <button key={p} onClick={() => setCurrentPage(p as number)} className={`w-7 h-7 rounded-md text-xs font-medium transition-colors ${safePage === p ? "bg-corporate-blue text-white" : "hover:text-white"}`} style={safePage !== p ? { color: "var(--muted-text)", border: "1px solid var(--card-border)" } : {}}>{p}</button>
                 )}
-              <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="p-1 rounded transition-colors disabled:opacity-30" style={{ color: "var(--muted-text)" }} onMouseEnter={(e) => { if (safePage < totalPages) e.currentTarget.style.color = "var(--heading-text)"; }} onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; }}>
+              <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="p-1 rounded transition-colors disabled:opacity-30" style={{ color: "var(--muted-text)" }}>
                 <ChevronRightIcon className="w-4 h-4" />
               </button>
             </div>
@@ -503,14 +686,14 @@ export default function ClientesPage() {
         </div>
       </div>
 
-      {/* ── Modales ──────────────────────────────────────────────────────── */}
+      {/* ── Modales ──────────────────────────────────────────────────────────── */}
       <NewClientModal
         isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setEditingClient(null); }}
         initialData={editingClient}
         currentUserId={user?.id}
         currentUserRole={user?.role}
-        onSave={async (clientData) => {
+        onSave={async clientData => {
           try {
             const url    = editingClient ? `/api/clients/${editingClient.id}` : "/api/clients";
             const method = editingClient ? "PATCH" : "POST";
@@ -524,7 +707,7 @@ export default function ClientesPage() {
               const err = await res.json();
               alert(err.error || "Error al guardar el cliente");
             }
-          } catch (e) { console.error("Error al guardar cliente:", e); }
+          } catch (e) { console.error(e); }
         }}
       />
 
@@ -544,16 +727,16 @@ export default function ClientesPage() {
 
       <DeletionRequestModal isOpen={!!clientToDelete} onClose={() => setClientToDelete(null)} targetType="Client" targetIds={clientToDelete ? [clientToDelete.id] : []} targetLabel={clientToDelete ? `Cliente: ${clientToDelete.name}` : ""} onSuccess={() => { setClientToDelete(null); fetchClients(); }} />
 
-      {/* ── Barra acciones bulk ──────────────────────────────────────────── */}
+      {/* Barra acciones bulk */}
       {canBulkActions && selectedIds.size > 0 && (
         <div className="bulk-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] rounded-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-4 duration-200 flex-wrap">
           <span className="text-sm font-semibold" style={{ color: "var(--heading-text)" }}>{selectedIds.size} {selectedIds.size === 1 ? "cliente seleccionado" : "clientes seleccionados"}</span>
           <div className="h-6 w-px" style={{ background: "var(--card-border)" }} />
           <button type="button" onClick={() => handleBulkStatus("Activo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.2)" }}>
-            <ToggleRight className="w-3.5 h-3.5" /> Marcar Activos
+            Marcar Activos
           </button>
           <button type="button" onClick={() => handleBulkStatus("Inactivo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
-            <ToggleLeft className="w-3.5 h-3.5" /> Marcar Inactivos
+            Marcar Inactivos
           </button>
           <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
             <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar cartera
@@ -575,9 +758,9 @@ export default function ClientesPage() {
               Reasignar {selectedIds.size} {selectedIds.size === 1 ? "cliente" : "clientes"}
             </h3>
             <p className="mt-3 mb-4" style={{ color: "var(--muted-text)" }}>Selecciona la nueva cartera.</p>
-            <select title="Nueva cartera" value={bulkReassignPortfolio} onChange={(e) => setBulkReassignPortfolio(e.target.value)} className="w-full rounded-lg px-4 py-2.5 mb-6 focus:outline-none focus:ring-2 focus:ring-corporate-blue" style={{ background: "var(--input-bg)", color: "var(--input-text)", border: "1px solid var(--input-border)" }}>
+            <select title="Nueva cartera" value={bulkReassignPortfolio} onChange={e => setBulkReassignPortfolio(e.target.value)} className="w-full rounded-lg px-4 py-2.5 mb-6 focus:outline-none focus:ring-2 focus:ring-corporate-blue" style={{ background: "var(--input-bg)", color: "var(--input-text)", border: "1px solid var(--input-border)" }}>
               <option value="">Selecciona una cartera...</option>
-              {portfolioOptions.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+              {portfolioOptions.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
             </select>
             <div className="flex justify-end gap-3">
               <button onClick={() => { setBulkReassignOpen(false); setBulkReassignPortfolio(""); }} className="px-4 py-2 text-sm transition-colors" style={{ color: "var(--muted-text)" }}>Cancelar</button>
