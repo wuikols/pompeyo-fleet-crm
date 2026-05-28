@@ -110,13 +110,19 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
     }
 
-    // Bloque inferior: siempre al fondo gracias al flex-grow de la sección superior
+    // Bloque inferior: nunca se corta entre páginas; si no cabe en la página actual pasa íntegro a la siguiente
     const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
     if (bottomSection) {
       bottomSection.style.setProperty("margin-top", "16px");
       bottomSection.style.setProperty("flex-shrink", "0");
       bottomSection.style.setProperty("break-inside", "avoid");
       bottomSection.style.setProperty("page-break-inside", "avoid");
+      bottomSection.style.setProperty("break-before", "auto");
+      bottomSection.style.setProperty("page-break-before", "auto");
+      // Forzar que todos sus hijos tampoco se corten
+      Array.from(bottomSection.querySelectorAll<HTMLElement>("*")).forEach(el => {
+        el.style.setProperty("break-inside", "avoid");
+      });
     }
 
     // Encabezado corporativo: logo + folio en fila
@@ -420,11 +426,22 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       });
 
       const containerRect = container.getBoundingClientRect();
+
+      // Detectar el inicio del bloque inferior (condiciones + firmas) — nunca debe partirse
+      const bottomEl = container.querySelector<HTMLElement>(".quote-bottom-section");
+      const bottomStartPx = bottomEl
+        ? Math.round((bottomEl.getBoundingClientRect().top - containerRect.top) * scale)
+        : Infinity;
+
       const breakSet = new Set<number>([0]);
-      container.querySelectorAll<HTMLElement>("tr, .quote-grid-2, .quote-bottom-section > div").forEach((el) => {
+      container.querySelectorAll<HTMLElement>("tr").forEach((el) => {
         const r = el.getBoundingClientRect();
-        breakSet.add(Math.round((r.top - containerRect.top) * scale));
+        const y = Math.round((r.top - containerRect.top) * scale);
+        // No añadir puntos de corte dentro del bloque inferior
+        if (y < bottomStartPx) breakSet.add(y);
       });
+      // El bloque inferior completo entra como un único punto de corte potencial
+      if (bottomStartPx < Infinity) breakSet.add(bottomStartPx);
       breakSet.add(canvas.height);
       const breakYs = Array.from(breakSet).sort((a, b) => a - b);
 
@@ -443,14 +460,26 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       while (pageStart < canvas.height - 1) {
         const target = pageStart + pageHpx - safety;
         let pageEnd  = canvas.height;
-        for (let i = breakYs.length - 1; i >= 0; i--) {
-          if (breakYs[i] > pageStart + 100 && breakYs[i] <= target) {
-            pageEnd = breakYs[i];
-            break;
+
+        // Si el bloque inferior empieza antes del final de la página actual pero no cabe íntegro,
+        // forzar el salto ANTES del bloque inferior
+        const bottomHeight = canvas.height - bottomStartPx;
+        if (
+          bottomStartPx > pageStart &&
+          bottomStartPx < pageStart + pageHpx &&
+          bottomHeight > pageHpx - (bottomStartPx - pageStart)
+        ) {
+          pageEnd = bottomStartPx;
+        } else {
+          for (let i = breakYs.length - 1; i >= 0; i--) {
+            if (breakYs[i] > pageStart + 100 && breakYs[i] <= target) {
+              pageEnd = breakYs[i];
+              break;
+            }
           }
-        }
-        if (pageEnd === canvas.height && canvas.height - pageStart > pageHpx) {
-          pageEnd = pageStart + Math.floor(pageHpx);
+          if (pageEnd === canvas.height && canvas.height - pageStart > pageHpx) {
+            pageEnd = pageStart + Math.floor(pageHpx);
+          }
         }
 
         const sliceH = pageEnd - pageStart;
