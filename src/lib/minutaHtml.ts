@@ -56,7 +56,10 @@ export function buildMinutaInlineHtml(opts: BuildMinutaOpts): string {
   const cardBoxedSm = "border:1px solid #e2e8f0;border-radius:12px;font-size:10px;color:#334155;padding:10px 12px;white-space:pre-wrap;line-height:1.5;box-shadow:0 1px 2px rgba(15,23,42,0.04);";
 
   return `
-  <div style="width:${widthPx}px;padding:${outerPaddingPx}px;font-family:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.5;color:#0f172a;background:#ffffff;box-sizing:border-box;">
+  <div style="width:${widthPx}px;padding:${outerPaddingPx}px;font-family:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.5;color:#0f172a;background:#ffffff;box-sizing:border-box;min-height:1122px;display:flex;flex-direction:column;">
+    <!-- CONTENIDO (flex:1 para empujar footer al fondo) -->
+    <div style="flex:1 1 auto;">
+
     <!-- HEADER -->
     <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:16px;border-bottom:2px solid #f1f5f9;margin-bottom:24px;gap:16px;">
       <div style="flex:1 1 auto;min-width:0;">
@@ -139,7 +142,10 @@ export function buildMinutaInlineHtml(opts: BuildMinutaOpts): string {
       <div style="${cardBoxedSm}">${minuta.proximosPasos || "-"}</div>
     </div>
 
-    <div style="padding-top:12px;border-top:1px solid #f1f5f9;margin-top:24px;text-align:center;font-size:9px;color:#94a3b8;line-height:1.4;">
+    </div><!-- /CONTENIDO -->
+
+    <!-- FOOTER siempre al pie -->
+    <div style="padding-top:10px;border-top:1px solid #e2e8f0;margin-top:24px;text-align:center;font-size:9px;color:#94a3b8;line-height:1.4;flex-shrink:0;">
       Este documento constituye un registro formal de la reunión generada por Pompeyo Fleet CRM.
     </div>
   </div>`;

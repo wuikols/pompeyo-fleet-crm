@@ -35,7 +35,7 @@ const S = StyleSheet.create({
     color: C.s900,
     backgroundColor: C.white,
     paddingTop: 28,
-    paddingBottom: 28,
+    paddingBottom: 44,
     paddingLeft: 28,
     paddingRight: 28,
     flexDirection: "column",
@@ -223,16 +223,15 @@ const S = StyleSheet.create({
     textAlign: "center",
   },
 
-  // ── Espaciador + footer ──────────────────────────────────────────────────────
-  spacer: {
-    flexGrow: 1,
-    minHeight: 12,
-  },
-  footerWrap: {
+  // ── Footer fijo al pie (position absolute + fixed → aparece en cada página)
+  footerFixed: {
+    position: "absolute",
+    bottom: 14,
+    left: 28,
+    right: 28,
     borderTopWidth: 1,
-    borderTopColor: C.s100,
-    paddingTop: 8,
-    marginTop: 16,
+    borderTopColor: C.s200,
+    paddingTop: 6,
   },
   footerText: {
     fontSize: 7,
@@ -417,11 +416,8 @@ export default function MinutaPDF({
           </View>
         </View>
 
-        {/* ── ESPACIADOR → empuja footer al fondo ────────────────────────── */}
-        <View style={S.spacer} />
-
-        {/* ── FOOTER ─────────────────────────────────────────────────────── */}
-        <View style={S.footerWrap} wrap={false}>
+        {/* ── FOOTER fijo al pie de cada página ──────────────────────────── */}
+        <View fixed style={S.footerFixed}>
           <Text style={S.footerText}>
             Este documento constituye un registro formal de la reunión generada por Pompeyo Fleet CRM.
           </Text>
