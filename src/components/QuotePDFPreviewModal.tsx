@@ -591,7 +591,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         <div className="quote-bottom-section mt-6 space-y-0">
 
           {/* Condiciones comerciales + totales */}
-          <div className="quote-grid-2 grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 pt-4 print:pt-1 print-avoid-break">
+          <div className="quote-grid-2 grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 pt-4 print:pt-1 mb-10 print:mb-8 print-avoid-break">
             <div className="space-y-4">
               <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider break-after-avoid">
                 Condiciones Generales
@@ -644,16 +644,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           </div>
 
           {/* Firmas y pie de documento */}
-          <div className="pt-6 print:pt-3 border-t border-slate-100 print-avoid-break">
-            <div className="grid grid-cols-2 gap-8 print:gap-4 text-center text-xs pb-8 print:pb-3">
+          <div className="pt-8 print:pt-6 border-t-2 border-slate-200 print-avoid-break">
+            <div className="grid grid-cols-2 gap-8 print:gap-4 text-center text-xs pb-8 print:pb-4">
               <div className="flex flex-col items-center">
-                <div className="w-44 border-b border-slate-300 h-20 print:h-16 mb-2"></div>
+                <div className="w-48 border-b border-slate-300 h-28 print:h-24 mb-2"></div>
                 <span className="font-semibold text-slate-700">{sellerName}</span>
                 <span className="text-slate-400">{sellerPosition}</span>
                 <span className="text-slate-400">Pompeyo Carrasco SpA</span>
               </div>
               <div className="flex flex-col items-center">
-                <div className="w-44 border-b border-slate-300 h-20 print:h-16 mb-2"></div>
+                <div className="w-48 border-b border-slate-300 h-28 print:h-24 mb-2"></div>
                 <span className="font-semibold text-slate-700">Aceptación de Cliente</span>
                 <span className="text-slate-400">Firma y RUT del Representante</span>
                 <span className="text-slate-400">{quote.client}</span>

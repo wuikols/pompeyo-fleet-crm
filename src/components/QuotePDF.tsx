@@ -32,17 +32,21 @@ const C = {
 
 // ─── Estilos ────────────────────────────────────────────────────────────────
 const S = StyleSheet.create({
-  // Página
+  // Página — sin paddingBottom; el bloque de firmas se posiciona de forma absoluta
   page: {
     fontFamily: "Helvetica",
     fontSize: 9,
     color: C.s900,
     backgroundColor: C.white,
     paddingTop: 34,
-    paddingBottom: 34,
+    paddingBottom: 0,     // gestionado por bloques absolutos
     paddingLeft: 28,
     paddingRight: 28,
     flexDirection: "column",
+  },
+  // Envuelve todo el contenido fluido y deja 195pt libres para firmas + footer
+  contentWrap: {
+    paddingBottom: 195,
   },
 
   // ── Encabezado ──────────────────────────────────────────────────────────
@@ -279,37 +283,45 @@ const S = StyleSheet.create({
   totBrutoLabel: { fontSize: 11, fontFamily: "Helvetica-Bold", color: C.blue700 },
   totBrutoValue: { fontSize: 13, fontFamily: "Helvetica-Bold", color: C.blue },
 
-  // Espaciador que empuja las firmas hacia abajo
-  sigSpacer: { flexGrow: 1, minHeight: 28 },
-
-  // Firmas
-  sigSection: {
-    paddingTop: 16,
+  // ── Firmas — posición absoluta en el pie de la página ─────────────────
+  // A4: 841.89pt altura. Márgenes: top 34, bottom 34 → contenido: 773pt
+  // Firmas ocupa ~110pt + footer ~30pt + gap = reservamos ~160pt desde el fondo
+  sigAbsoluteBlock: {
+    position: "absolute",
+    bottom: 58,          // 34 (margin) + 24 (footer)
+    left: 28,
+    right: 28,
+    paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: C.s100,
-    marginBottom: 12,
+    borderTopColor: C.s200,
+    backgroundColor: C.white,
   },
-  sigGrid: { flexDirection: "row", gap: 20 },
+  sigGrid: { flexDirection: "row", gap: 16 },
   sigCol: { flex: 1, alignItems: "center" },
   sigLine: {
-    width: 150,
+    width: 160,
     borderBottomWidth: 1,
     borderBottomColor: C.s300,
-    height: 55,   // espacio cómodo para firma manuscrita
+    height: 58,           // ~20 mm — espacio cómodo para firma
     marginBottom: 6,
   },
   sigName: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s700, textAlign: "center" },
   sigRole: { fontSize: 7.5, color: C.s400, textAlign: "center", marginTop: 1 },
 
-  // Footer
-  footerText: {
+  // Footer — posición absoluta en el borde inferior
+  footerAbsolute: {
+    position: "absolute",
+    bottom: 34,           // coincide con paddingBottom de la página
+    left: 28,
+    right: 28,
     borderTopWidth: 1,
     borderTopColor: C.s100,
-    paddingTop: 8,
-    fontSize: 7.5,
+    paddingTop: 5,
+    fontSize: 7,
     color: C.s400,
     textAlign: "center",
-    lineHeight: 1.6,
+    lineHeight: 1.5,
+    backgroundColor: C.white,
   },
 });
 
@@ -374,6 +386,8 @@ export function QuotePDFDocument({
       creator="Pompeyo Flotas CRM"
     >
       <Page size="A4" style={S.page}>
+        {/* contentWrap reserva espacio en el fondo para el bloque de firmas absoluto */}
+        <View style={S.contentWrap}>
 
         {/* ══ ENCABEZADO ══════════════════════════════════════════════════ */}
         <View style={S.headerRow} fixed>
@@ -596,11 +610,11 @@ export function QuotePDFDocument({
           </View>
         </View>
 
-        {/* Espaciador — empuja las firmas hacia abajo en la página */}
-        <View style={S.sigSpacer} />
+        {/* ── Cierre contentWrap ── */}
+        </View>
 
-        {/* ══ FIRMAS ══════════════════════════════════════════════════════ */}
-        <View style={S.sigSection} wrap={false}>
+        {/* ══ FIRMAS — posición absoluta en el pie de cada página ══════════ */}
+        <View style={S.sigAbsoluteBlock} fixed>
           <View style={S.sigGrid}>
             <View style={S.sigCol}>
               <View style={S.sigLine} />
@@ -617,20 +631,16 @@ export function QuotePDFDocument({
           </View>
         </View>
 
-        {/* ══ PIE DE DOCUMENTO ════════════════════════════════════════════ */}
-        <Text style={S.footerText}>
-          Este documento constituye una propuesta técnica y comercial formal emitida por Pompeyo Carrasco SpA.
-          {"\n"}Para concretar su orden de compra, remita este documento firmado digitalmente o en físico junto a su orden de compra respectiva.
+        {/* ══ PIE DE DOCUMENTO — absoluto en el borde inferior ════════════ */}
+        <Text style={S.footerAbsolute} fixed>
+          {"Este documento constituye una propuesta técnica y comercial formal emitida por Pompeyo Carrasco SpA.\n"}
+          {"Para concretar su orden de compra, remítalo firmado digitalmente o en físico junto a su orden de compra respectiva."}
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              totalPages > 1 ? `   ·   Pág. ${pageNumber} / ${totalPages}` : ""
+            }
+          />
         </Text>
-
-        {/* Numeración de páginas */}
-        <Text
-          style={{ position: "absolute", bottom: 14, right: 28, fontSize: 7.5, color: C.s400 }}
-          render={({ pageNumber, totalPages }) =>
-            totalPages > 1 ? `Página ${pageNumber} de ${totalPages}` : ""
-          }
-          fixed
-        />
 
       </Page>
     </Document>

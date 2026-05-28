@@ -755,6 +755,11 @@ tr.bulk-row-selected > td:first-child,
     break-inside: avoid !important;
   }
 
+  /* ── Bloque condiciones: más margen inferior antes del separador de firmas ── */
+  .quote-container-print .quote-grid-2 {
+    margin-bottom: 28px !important;
+  }
+
   /* ── Firma: siempre al final del documento, sin quiebre interno ── */
   .quote-bottom-section,
   .quote-container-print .quote-bottom-section {
