@@ -932,6 +932,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         { icon: <MapPin className="w-4 h-4" />, label: "Provincia / Comuna", value: `${clientData.provincia} / ${clientData.comuna}` },
                         { icon: <MapPin className="w-4 h-4" />, label: "Dirección", value: clientData.address },
                         { icon: <Briefcase className="w-4 h-4" />, label: "Cartera", value: clientData.portfolio },
+                        { icon: <User className="w-4 h-4" />, label: "Vendedor Asignado", value: clientData.assignedSeller?.name ?? "Sin asignar" },
                       ].map((item, idx) => (
                         <div key={idx} className="flex items-start gap-3 p-3 bg-dark-surface/30 rounded-xl border border-dark-border/50">
                           <div className="text-slate-500 mt-0.5 shrink-0">{item.icon}</div>
@@ -975,7 +976,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                           <div>
                             <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Nombre completo *</label>
-                            <input type="text" placeholder="Ej: Carlos Mendoza" value={newContact.name} onChange={e => setNewContact({ ...newContact, name: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                            <input type="text" placeholder="Ej: CARLOS MENDOZA" value={newContact.name} onChange={e => setNewContact({ ...newContact, name: e.target.value.toUpperCase() })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
                           </div>
                           <div>
                             <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Cargo</label>
@@ -1309,6 +1310,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option value="Llamada">Llamadas</option>
                         <option value="Correo">Correos</option>
                         <option value="WhatsApp">WhatsApp</option>
+                        <option value="Cita en Piso">Cita en Piso</option>
                       </select>
                       <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5">
                         <Plus className="w-3.5 h-3.5" /> Registrar
@@ -1323,6 +1325,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option>Llamada</option>
                         <option>Correo</option>
                         <option>WhatsApp</option>
+                        <option>Cita en Piso</option>
                       </select>
                       <input type="datetime-local" value={newInteraction.date} onChange={e => setNewInteraction({ ...newInteraction, date: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue" />
                       <button onClick={async () => {
@@ -1395,10 +1398,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       const isEditing = editingInteractionId === h.id;
                       return (
                       <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
-                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : "bg-corporate-orange"}`} />
+                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Piso" ? "bg-yellow-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
-                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
+                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Piso" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
                               {!isEditing && (
@@ -1422,6 +1425,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 <option>Llamada</option>
                                 <option>Correo</option>
                                 <option>WhatsApp</option>
+                                <option>Cita en Piso</option>
                               </select>
                               <textarea
                                 value={editDraft.description}
@@ -1711,7 +1715,17 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               })),
             ]);
           }
-          addChangeLog(`Se editaron los datos generales de la empresa`);
+          // Auditoría detallada: registrar qué campos cambiaron
+          const changedFields: string[] = [];
+          if (formData.name && formData.name !== clientData.name) changedFields.push("Razón Social");
+          if (formData.rut && formData.rut !== clientData.rut) changedFields.push("RUT");
+          if (formData.industry && formData.industry !== clientData.industry) changedFields.push("Industria");
+          if (formData.region && formData.region !== clientData.region) changedFields.push("Región");
+          if (formData.address !== clientData.address) changedFields.push("Dirección");
+          if ((formData.vehicleCount ?? clientData.vehiclesCount) !== clientData.vehiclesCount) changedFields.push("Cantidad de vehículos");
+          if (formData.portfolio && formData.portfolio !== clientData.portfolio) changedFields.push("Cartera");
+          if (formData.primaryContact?.name || formData.primaryContact?.email || formData.primaryContact?.phone) changedFields.push("Datos de contacto");
+          addChangeLog(`Datos actualizados${changedFields.length > 0 ? `: ${changedFields.join(", ")}` : " (sin cambios detectados)"}`);
           // Persistencia al backend. Si el usuario es Vendedor, el endpoint creará una
           // solicitud de cambio (status 202) en lugar de aplicar directamente.
           try {
@@ -1744,7 +1758,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
       />
       {/* Modal éxito datos guardados */}
       {showClientSavedModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.6)" }}>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.85)" }}>
           <div className="rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl animate-in zoom-in-95 duration-200"
             style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
             <div className="w-16 h-16 rounded-full bg-green-500/15 flex items-center justify-center mx-auto mb-4">
@@ -1755,7 +1769,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             <h3 className="text-lg font-bold mb-1" style={{ color: "var(--card-text)" }}>¡Datos guardados exitosamente!</h3>
             <p className="text-sm mb-6" style={{ color: "var(--muted-text)" }}>Los datos del cliente han sido actualizados.</p>
             <button
-              onClick={() => setShowClientSavedModal(false)}
+              onClick={() => { setShowClientSavedModal(false); setIsEditModalOpen(false); }}
               className="px-6 py-2.5 rounded-xl bg-corporate-blue hover:bg-corporate-blueDark text-white text-sm font-semibold transition-all cursor-pointer"
             >
               Aceptar

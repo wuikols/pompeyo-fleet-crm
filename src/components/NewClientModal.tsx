@@ -144,6 +144,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         additionalContacts: (initialData.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
       });
       setVehicleCount(initialData.vehiclesCount || "");
+      // Preservar cartera: restaurar exactamente lo que tenía el cliente
+      setSelectedPortfolio(initialData.portfolio || "");
     }
   }, [isOpen, initialData]);
 
@@ -196,22 +198,21 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     const newErrors: Record<string, string> = {};
 
     if (!validateRut(formData.rut)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
-    
-    if (!formData.primaryContact.email) newErrors["primaryContact.email"] = "El correo electrónico es obligatorio";
-    else if (!validateEmail(formData.primaryContact.email)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
 
-    if (!formData.primaryContact.phone) newErrors["primaryContact.phone"] = "El celular/teléfono es obligatorio";
-    else if (!validatePhone(formData.primaryContact.phone)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
-
-    if (typeof vehicleCount !== 'number' || vehicleCount < 1) newErrors.vehicleCount = "Ingresa cantidad de vehículos";
+    // Contacto principal: solo validar formato si se ingresó algo (no es obligatorio)
+    if (formData.primaryContact.email && !validateEmail(formData.primaryContact.email))
+      newErrors["primaryContact.email"] = "Correo electrónico inválido";
+    if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone))
+      newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
 
     // Cartera obligatoria al crear si el usuario tiene 2+ carteras
     if (!isEditMode && availablePortfolios.length >= 2 && !selectedPortfolio) {
       newErrors.portfolio = "Selecciona una cartera para asignar este cliente";
     }
 
+    // Contactos adicionales: solo validar formato si se ingresó algo
     formData.additionalContacts.forEach((contact, index) => {
-      if (!validateEmail(contact.email)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
+      if (contact.email && !validateEmail(contact.email)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
       if (contact.phone && !validatePhone(contact.phone)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
     });
 
@@ -578,7 +579,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     placeholder="Ej: Carlos Mendoza"
                     className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all placeholder:text-slate-500"
                     value={formData.primaryContact.name}
-                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, name: e.target.value }})}
+                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, name: e.target.value.toUpperCase() }})}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -656,7 +657,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       type="text" 
                       className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-slate-500 transition-all placeholder:text-slate-500"
                       value={contact.name}
-                      onChange={(e) => updateAdditionalContact(index, 'name', e.target.value)}
+                      onChange={(e) => updateAdditionalContact(index, 'name', e.target.value.toUpperCase())}
                     />
                   </div>
                   <div className="space-y-1.5">
