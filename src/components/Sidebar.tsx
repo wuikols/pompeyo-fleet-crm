@@ -19,6 +19,7 @@ import {
   LogOut,
   X,
   Bot,
+  MessageSquare,
 } from "lucide-react";
 
 type NavItem = {
@@ -43,10 +44,11 @@ const navGroups: NavGroup[] = [
   {
     label: "COMERCIAL",
     items: [
-      { name: "Negocios",                href: "/negocios",    icon: KanbanSquare, requiredAttribution: "view_pipeline"  },
-      { name: "Clientes Corporativos",   href: "/clientes",    icon: Building2,    requiredAttribution: "view_clients"   },
-      { name: "Cotizaciones",          href: "/cotizaciones", icon: FileText,    requiredAttribution: "view_quotes"    },
-      { name: "Agenda y Tareas",       href: "/agenda",      icon: Calendar,     requiredAttribution: "view_agenda"    },
+      { name: "Negocios",                href: "/negocios",    icon: KanbanSquare,  requiredAttribution: "view_pipeline"  },
+      { name: "Clientes Corporativos",   href: "/clientes",    icon: Building2,     requiredAttribution: "view_clients"   },
+      { name: "Chat Empresas",           href: "/chat",        icon: MessageSquare, requiredAttribution: "view_clients"   },
+      { name: "Cotizaciones",          href: "/cotizaciones", icon: FileText,      requiredAttribution: "view_quotes"    },
+      { name: "Agenda y Tareas",       href: "/agenda",      icon: Calendar,      requiredAttribution: "view_agenda"    },
     ],
   },
   {

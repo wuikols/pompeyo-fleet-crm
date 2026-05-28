@@ -128,6 +128,7 @@ model Client {
   scheduleItems    ScheduleItem[]
   changeRequests   ClientChangeRequest[]
   files            ClientFile[]
+  chatSessions     ChatSession[]
 }
 
 model ClientFile {
@@ -192,6 +193,7 @@ model Contact {
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  chatSessions ChatSession[]
 }
 
 model Opportunity {
@@ -471,4 +473,45 @@ model VehiclePriceList {
 
   @@unique([marca, version, mes, anio])
   @@index([marca])
+}
+
+// ─── MÓDULO CHAT ─────────────────────────────────────────────────────────────
+
+model ChatSession {
+  id          String    @id @default(uuid())
+  clientId    String
+  client      Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  controlMode String    @default("auto")   // "human" | "ia" | "auto"
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  messages    ChatMessage[]
+
+  @@unique([clientId, contactId])
+  @@index([clientId])
+}
+
+model ChatMessage {
+  id          String      @id @default(uuid())
+  sessionId   String
+  session     ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role        String      // "client" | "agent" | "ia"
+  senderName  String?
+  content     String
+  status      String      @default("sent") // sent | delivered | read
+  createdAt   DateTime    @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+model AiChatConfig {
+  id           String   @id @default(uuid())
+  systemPrompt String   @default("")
+  techSheets   String?
+  extraContext String?
+  autoReply    Boolean  @default(true)
+  updatedAt    DateTime @updatedAt @default(now())
 }
