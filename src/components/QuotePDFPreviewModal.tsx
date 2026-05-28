@@ -409,7 +409,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         ref={printAreaRef}
         id="quote-print-area"
         className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
-        style={{ minHeight: "1050px" }}
       >
 
         {/* ══ SECCIÓN SUPERIOR — crece para empujar footer al fondo ══ */}
@@ -588,7 +587,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         {/* ── fin SECCIÓN SUPERIOR ── */}
 
         {/* ══ BLOQUE INFERIOR — flujo natural debajo del contenido ══ */}
-        <div className="quote-bottom-section mt-6 space-y-0">
+        <div className="quote-bottom-section mt-6 space-y-0 bg-white">
 
           {/* Condiciones comerciales + totales */}
           <div className="quote-grid-2 grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 pt-4 print:pt-1 mb-10 print:mb-8 print-avoid-break">
