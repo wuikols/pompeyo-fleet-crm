@@ -460,18 +460,19 @@ export default function ClientesPage() {
         {/* Tabla */}
         <div className="w-full overflow-hidden">
           <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse" }}>
+            {/* Todos los anchos en % → siempre suman 100% → sin hueco blanco */}
             <colgroup>
-              {canBulkActions && <col style={{ width: 36 }} />}
-              <col style={{ width: "22%" }} />
-              <col style={{ width: 90 }} />{/* Vendedor — código 7 letras */}
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "9%"  }} />
-              <col style={{ width: 96    }} />
-              <col style={{ width: 64    }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: 56    }} />{/* Estado — solo switch */}
-              <col style={{ width: "13%" }} />
-              <col />{/* Acciones — sin width fijo: absorbe el espacio restante */}
+              {canBulkActions && <col style={{ width: "3%" }} />}
+              <col style={{ width: "21%" }} />{/* Razón Social */}
+              <col style={{ width: "7%"  }} />{/* Vendedor ID */}
+              <col style={{ width: "10%" }} />{/* Cartera */}
+              <col style={{ width: "9%"  }} />{/* Industria */}
+              <col style={{ width: "8%"  }} />{/* Tramo */}
+              <col style={{ width: "5%"  }} />{/* Flota */}
+              <col style={{ width: "13%" }} />{/* Última Adquisición */}
+              <col style={{ width: "5%"  }} />{/* Estado switch */}
+              <col style={{ width: "13%" }} />{/* Último Contacto */}
+              <col style={{ width: "9%"  }} />{/* Acciones */}
             </colgroup>
             <thead style={{ background: "var(--table-header-bg)" }}>
               <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)" }}>
