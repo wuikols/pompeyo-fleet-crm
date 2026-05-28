@@ -284,7 +284,7 @@ export default function ClientesPage() {
               <col style={{ width: 44    }} />{/* Acciones */}
             </colgroup>
             <thead>
-              <tr className="text-[11px] font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+              <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
                 {canBulkActions && (
                   <th className="px-3 py-3">
                     <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
@@ -331,47 +331,47 @@ export default function ClientesPage() {
                     {/* Razón Social — truncado con tooltip */}
                     <td className="px-4 py-4" style={{ overflow: "hidden" }}>
                       <Link href={`/clientes/${client.id}`} className="block" title={`${client.name}${client.rut ? ` · ${client.rut}` : ""}`}>
-                        <p className="text-xs font-semibold truncate transition-colors" style={{ color: "var(--heading-text)" }}
+                        <p className="text-sm font-semibold truncate transition-colors" style={{ color: "var(--heading-text)" }}
                           onMouseEnter={(e) => { e.currentTarget.style.color = "#ff5c00"; }}
                           onMouseLeave={(e) => { e.currentTarget.style.color = "var(--heading-text)"; }}>
                           {client.name}
                         </p>
-                        <p className="text-[10px] truncate" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
+                        <p className="text-xs truncate" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
                       </Link>
                     </td>
 
                     {/* Vendedor */}
                     <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      <span className="flex items-center gap-1 text-[11px] truncate" title={client.creator?.name || "Sin asignar"}>
-                        <User className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="flex items-center gap-1.5 text-sm truncate" title={client.creator?.name || "Sin asignar"}>
+                        <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="truncate" style={{ color: "var(--heading-text)" }}>{client.creator?.name || <span style={{ color: "var(--muted-text)" }}>—</span>}</span>
                       </span>
                     </td>
 
                     {/* Cartera */}
                     <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      <span className="block truncate px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20" title={client.portfolio}>
+                      <span className="block truncate px-2 py-0.5 rounded text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20" title={client.portfolio}>
                         {client.portfolio}
                       </span>
                     </td>
 
                     {/* Industria */}
-                    <td className="px-4 py-4 text-[11px] truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }} title={client.industry}>
+                    <td className="px-4 py-4 text-sm truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }} title={client.industry}>
                       {client.industry}
                     </td>
 
                     {/* Tramo */}
                     <td className="px-4 py-4" style={{ overflow: "hidden" }}>
-                      <span className="block truncate px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }} title={getTramo(client.vehicles)}>
+                      <span className="block truncate px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }} title={getTramo(client.vehicles)}>
                         {getTramo(client.vehicles)}
                       </span>
                     </td>
 
                     {/* Flota */}
                     <td className="px-4 py-4 text-center" style={{ overflow: "hidden" }}>
-                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{client.vehicles.toLocaleString()}</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{client.vehicles.toLocaleString()}</span>
                       {client.totalPurchasedVehicles > 0 && (
-                        <span className="block text-[9px] text-green-400 whitespace-nowrap">+{client.totalPurchasedVehicles}</span>
+                        <span className="block text-xs text-green-400 whitespace-nowrap">+{client.totalPurchasedVehicles}</span>
                       )}
                     </td>
 
@@ -379,17 +379,17 @@ export default function ClientesPage() {
                     <td className="px-4 py-4" style={{ overflow: "hidden" }} title={lastAdq || ""}>
                       {lastAdq ? (
                         <div>
-                          <span className="flex items-center gap-0.5 text-[11px] truncate" style={{ color: "var(--heading-text)" }}>
-                            <Car className="w-3 h-3 text-corporate-blue shrink-0" />
+                          <span className="flex items-center gap-1 text-sm truncate" style={{ color: "var(--heading-text)" }}>
+                            <Car className="w-3.5 h-3.5 text-corporate-blue shrink-0" />
                             <span className="truncate">{client.lastPurchasedModel}</span>
                           </span>
-                          <span className="text-[10px] truncate block" style={{ color: "var(--muted-text)" }}>
+                          <span className="text-xs truncate block" style={{ color: "var(--muted-text)" }}>
                             {client.lastPurchaseDate ? new Date(client.lastPurchaseDate).toLocaleDateString("es-CL") : ""}
                             {client.totalPurchaseAmount > 0 ? ` · ${formatCLP(client.totalPurchaseAmount)}` : ""}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[11px]" style={{ color: "var(--muted-text)" }}>Sin compras</span>
+                        <span className="text-sm" style={{ color: "var(--muted-text)" }}>Sin compras</span>
                       )}
                     </td>
 
@@ -397,19 +397,19 @@ export default function ClientesPage() {
                     <td className="px-4 py-4" style={{ overflow: "hidden" }}>
                       {canBulkActions ? (
                         <button onClick={() => handleToggleStatus(client)} title={`Cambiar a ${client.status === "Activo" ? "Inactivo" : "Activo"}`}
-                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider border transition-opacity hover:opacity-70 ${sc.bg} ${sc.text} ${sc.border}`}>
-                          {client.status === "Activo" ? <ToggleRight className="w-3 h-3" /> : <ToggleLeft className="w-3 h-3" />}
+                          className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border transition-opacity hover:opacity-70 ${sc.bg} ${sc.text} ${sc.border}`}>
+                          {client.status === "Activo" ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5" />}
                           {client.status}
                         </button>
                       ) : (
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider border ${sc.bg} ${sc.text} ${sc.border}`}>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border ${sc.bg} ${sc.text} ${sc.border}`}>
                           {client.status}
                         </span>
                       )}
                     </td>
 
                     {/* Último Contacto */}
-                    <td className="px-4 py-4 text-[11px] truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }}
+                    <td className="px-4 py-4 text-sm truncate" style={{ color: "var(--muted-text)", overflow: "hidden" }}
                       title={formatLastContact(client.lastActivityDate, client.lastActivityRegisteredAt)}>
                       {formatLastContact(client.lastActivityDate, client.lastActivityRegisteredAt)}
                     </td>

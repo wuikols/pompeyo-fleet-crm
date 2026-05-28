@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         "X-Title": "CRM Pompeyo Flotas",
       },
       body: JSON.stringify({
-        model: "deepseek/deepseek-v4-flash:free",
+        model: "deepseek/deepseek-r1-0528:free",
         messages,
         max_tokens: 1024,
       }),

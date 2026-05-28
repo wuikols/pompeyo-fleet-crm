@@ -817,3 +817,14 @@ tr.bulk-row-selected > td:first-child,
   animation: highlightFade 2.5s ease-out forwards;
   border-radius: 0.75rem;
 }
+
+/* ── Badge "Activo": verde más oscuro en modo día para legibilidad ── */
+.light-theme .text-green-400 {
+  color: #16a34a !important; /* green-600 */
+}
+.light-theme .border-green-500\/20 {
+  border-color: rgba(22, 163, 74, 0.3) !important;
+}
+.light-theme .bg-green-500\/10 {
+  background-color: rgba(22, 163, 74, 0.08) !important;
+}
