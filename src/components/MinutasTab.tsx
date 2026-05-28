@@ -245,7 +245,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           },
           clientName,
           widthPx: 794,
-          outerPaddingPx: 26,
+          outerPaddingPx: 0,
           logoSrc,
         });
         const container = document.createElement("div");
@@ -381,7 +381,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
         },
         clientName,
         widthPx: 794,
-        outerPaddingPx: 26,  // 7mm ≈ 26px a 96dpi
+        outerPaddingPx: 0,
         logoSrc,
       });
       const container = document.createElement("div");
@@ -391,7 +391,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
       const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
       document.body.removeChild(container);
       const imgData = canvas.toDataURL("image/jpeg", 0.92);
-      // A4 con márgenes 7mm (≈19.84pt en jsPDF)
+      // A4: márgenes 7mm (19.84pt). El HTML se renderiza sin padding propio.
       const margin = 19.84;
       const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
       const pageW = pdf.internal.pageSize.getWidth();
