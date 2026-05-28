@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification, notifyManagement } from "@/lib/notifications";
+import { createNotification } from "@/lib/notifications";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -44,14 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             entityId: id,
           });
         }
-        await notifyManagement({
-          type: "nota_venta",
-          title: `NV ${updatedNote.folio} completada`,
-          description: `${cli?.name || "Cliente"} — ${desc}`,
-          link,
-          entityType: "salesNote",
-          entityId: id,
-        });
+        // Nota: no se notifica a jefatura por notas de venta
       } catch (e) { console.error("Notif NV completada error:", e); }
     }
 

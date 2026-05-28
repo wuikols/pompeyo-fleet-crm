@@ -12,6 +12,9 @@ interface ThemeContextType {
   isMobileSidebarOpen: boolean;
   toggleMobileSidebar: () => void;
   closeMobileSidebar: () => void;
+  isChatOpen: boolean;
+  openChat: () => void;
+  closeChat: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -20,6 +23,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     // Check localStorage on mount
@@ -55,8 +59,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setIsMobileSidebarOpen(false);
   };
 
+  const openChat  = () => setIsChatOpen(true);
+  const closeChat = () => setIsChatOpen(false);
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar, closeMobileSidebar }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar, closeMobileSidebar, isChatOpen, openChat, closeChat }}>
       {children}
     </ThemeContext.Provider>
   );

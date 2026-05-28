@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PrismaClient } from "@prisma/client";
-import { notifyManagement } from "@/lib/notifications";
+// notifyManagement removido: jefatura solo recibe notifs de solicitudes de usuarios
 
 const db = new PrismaClient();
 
@@ -179,18 +179,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notificar a jefaturas/administradores
-    try {
-      await notifyManagement({
-        actorId: newClient.creatorId || undefined,
-        type: "client",
-        title: `Nuevo cliente: ${newClient.name}`,
-        description: `${newClient.creator?.name || "Un vendedor"} creó al cliente ${newClient.name}${newClient.rut ? ` (${newClient.rut})` : ""}.`,
-        link: `/clientes/${newClient.id}`,
-        entityType: "client",
-        entityId: newClient.id,
-      });
-    } catch (e) { console.error("Notif client create error:", e); }
+    // Nota: no se notifica a jefatura por creación de clientes
 
     return NextResponse.json(newClient, { status: 201 });
   } catch (error: any) {

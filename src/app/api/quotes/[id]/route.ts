@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification, notifyManagement } from "@/lib/notifications";
+import { createNotification } from "@/lib/notifications";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -205,14 +205,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               entityId: oc.id,
             });
           }
-          await notifyManagement({
-            type: "orden_compra",
-            title: `Orden de Compra generada — ${cli?.name || "Cliente"}`,
-            description: desc,
-            link,
-            entityType: "purchaseOrder",
-            entityId: oc.id,
-          });
+          // Nota: no se notifica a jefatura por OC generada (solo por solicitudes de usuarios)
         } catch (e) { console.error("Notif OC error:", e); }
       }
     }

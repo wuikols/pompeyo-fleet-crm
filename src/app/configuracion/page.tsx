@@ -48,17 +48,19 @@ function ConfiguracionContent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Determinar si el usuario es administrador o jefatura con permisos
-  const isPowerUser = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canManageUsers === true;
-  const isApprover = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canApproveDeletions === true;
+  const isPowerUser      = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canManageUsers === true;
+  const isAdminOrJef     = user?.role === "Administrador" || user?.role === "Jefatura"; // solo para editar Cargo
+  const isApprover       = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canApproveDeletions === true;
 
   // Estados de datos del perfil
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [rut, setRut] = useState("");
-  const [phone, setPhone] = useState("");
-  const [branch, setBranch] = useState("");
-  const [position, setPosition] = useState("");
-  const [role, setRole] = useState("");
+  const [name,          setName]          = useState("");
+  const [email,         setEmail]         = useState("");
+  const [rut,           setRut]           = useState("");
+  const [phone,         setPhone]         = useState("");
+  const [branch,        setBranch]        = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [position,      setPosition]      = useState("");
+  const [role,          setRole]          = useState("");
 
   const [branches, setBranches] = useState<string[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
@@ -226,6 +228,7 @@ function ConfiguracionContent() {
       setRut(user.rut || "");
       setPhone(user.phone || "");
       setBranch(user.branch || "");
+      setBranchAddress((user as any).branchAddress || "");
       setPosition(user.position || "");
       setRole(user.role || "");
       setProfileImage(user.photoUrl || null);
@@ -316,15 +319,19 @@ function ConfiguracionContent() {
       const payload: any = {
         phone,
         photoUrl: profileImage,
+        branchAddress,
       };
 
       if (isPowerUser) {
-        payload.name = name;
-        payload.email = email;
-        payload.rut = rut;
+        payload.name   = name;
+        payload.email  = email;
+        payload.rut    = rut;
         payload.branch = branch;
+        payload.role   = role;
+      }
+      // Cargo solo puede editarlo Administrador o Jefatura (no vendedor con canManageUsers)
+      if (isAdminOrJef) {
         payload.position = position;
-        payload.role = role;
       }
 
       const response = await fetch(`/api/users/${user.id}`, {
@@ -556,6 +563,20 @@ function ConfiguracionContent() {
                     />
                   </div>
 
+                  {/* Dirección de Sucursal */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+                      <Building className="w-4 h-4 text-corporate-blue" /> Dirección de Sucursal
+                    </label>
+                    <input
+                      type="text"
+                      value={branchAddress}
+                      onChange={(e) => setBranchAddress(e.target.value)}
+                      placeholder="Ej: Av. Providencia 1234, Piso 3, Santiago"
+                      className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                    />
+                  </div>
+
                   {/* Sucursal */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
@@ -583,7 +604,7 @@ function ConfiguracionContent() {
                     {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
                   </div>
 
-                  {/* Cargo */}
+                  {/* Cargo — solo editable por Administrador/Jefatura */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-corporate-orange" /> Cargo
@@ -592,9 +613,9 @@ function ConfiguracionContent() {
                       <select
                         value={position}
                         onChange={(e) => setPosition(e.target.value)}
-                        disabled={!isPowerUser}
+                        disabled={!isAdminOrJef}
                         className={`w-full border rounded-lg px-4 py-2.5 transition-all appearance-none ${
-                          isPowerUser
+                          isAdminOrJef
                             ? "bg-slate-900/50 border-dark-border text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
                             : "bg-slate-900 opacity-70 border-dark-border text-slate-400 cursor-not-allowed"
                         }`}
@@ -607,20 +628,10 @@ function ConfiguracionContent() {
                         ))}
                       </select>
                     </div>
-                    {!isPowerUser && <p className="text-xs text-slate-500">Solo lectura.</p>}
+                    {!isAdminOrJef && <p className="text-xs text-slate-500">Solo puede ser modificado por Administrador o Jefatura.</p>}
                   </div>
 
-                  {/* Apariencia */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
-                      {theme === "dark" ? <Moon className="w-4 h-4 text-corporate-blue" /> : <Sun className="w-4 h-4 text-corporate-orange" />}
-                      Apariencia
-                    </label>
-                    <div className="flex items-center gap-3 bg-slate-900/50 border border-dark-border rounded-lg px-4 py-2.5">
-                      <span className="text-slate-400 text-sm flex-1">{theme === "dark" ? "Modo Oscuro" : "Modo Claro"}</span>
-                      <Toggle enabled={theme === "dark"} onChange={toggleTheme} />
-                    </div>
-                  </div>
+                  {/* Apariencia — el toggle está en el Header (ícono sol/luna) */}
                 </div>
               </div>
               <div className="mt-8 pt-6 border-t border-dark-border flex items-center justify-end gap-3">

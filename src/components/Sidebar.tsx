@@ -18,6 +18,7 @@ import {
   Settings,
   LogOut,
   X,
+  Bot,
 } from "lucide-react";
 
 type NavItem = {
@@ -86,7 +87,7 @@ const mockUserAttributions = [
 export function Sidebar() {
   const pathname = usePathname();
   const router   = useRouter();
-  const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar } = useTheme();
+  const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar, openChat } = useTheme();
   const { logout } = useAuth();
 
   const isItemActive = (item: NavItem) =>
@@ -224,6 +225,24 @@ export function Sidebar() {
             );
           })}
         </nav>
+      </div>
+
+      {/* ── Asistente IA ── */}
+      <div className="px-3 pb-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => { openChat(); closeMobileSidebar(); }}
+          className={`flex items-center gap-3 py-2.5 rounded-xl w-full text-left transition-all duration-200 ${
+            isCollapsed ? "justify-center px-0" : "px-3"
+          }`}
+          title={isCollapsed ? "Asistente IA" : undefined}
+          style={{ color: "var(--sidebar-text)" }}
+          onMouseEnter={e => { e.currentTarget.style.background = "rgba(0,77,230,0.1)"; e.currentTarget.style.color = "var(--sidebar-hover-text)"; }}
+          onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--sidebar-text)"; }}
+        >
+          <Bot className="w-5 h-5 shrink-0" style={{ color: "#004de6" }} />
+          {!isCollapsed && <span className="text-sm">Asistente IA</span>}
+        </button>
       </div>
 
       {/* ── Cerrar sesión ── */}

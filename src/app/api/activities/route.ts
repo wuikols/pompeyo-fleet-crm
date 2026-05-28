@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification, notifyManagement } from "@/lib/notifications";
+import { createNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -133,16 +133,7 @@ export async function POST(request: Request) {
             entityId: activity.id,
           });
         }
-        // Jefaturas/Admin
-        await notifyManagement({
-          actorId: user.id,
-          type: "interaction",
-          title: `Gestión registrada en ${clientName}`,
-          description: desc,
-          link,
-          entityType: "activity",
-          entityId: activity.id,
-        });
+        // Nota: no se notifica a jefatura por gestiones individuales
       }
     } catch (e) { console.error("Notif interaction error:", e); }
 

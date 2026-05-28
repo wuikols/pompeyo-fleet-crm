@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification, notifyManagement } from "@/lib/notifications";
+import { createNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -158,15 +158,7 @@ export async function POST(request: Request) {
           entityId: item.id,
         });
       }
-      await notifyManagement({
-        actorId,
-        type: "schedule",
-        title: `Agendamiento en ${clientName}`,
-        description: desc,
-        link,
-        entityType: "schedule",
-        entityId: item.id,
-      });
+      // Nota: no se notifica a jefatura por agendamientos
     } catch (e) { console.error("Notif schedule error:", e); }
 
     return NextResponse.json(item, { status: 201 });

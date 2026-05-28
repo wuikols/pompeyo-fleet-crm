@@ -142,7 +142,8 @@ export async function POST(request: Request) {
         canApproveDeletions: user.canApproveDeletions,
         canExportData: user.canExportData,
         canManageUsers: user.canManageUsers,
-        photoUrl: user.photoUrl || null,
+        photoUrl:      user.photoUrl      || null,
+        branchAddress: user.branchAddress || null,
       },
     });
   } catch (error: any) {
