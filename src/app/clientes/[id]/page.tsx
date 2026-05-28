@@ -1057,11 +1057,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl animate-in fade-in duration-300">
 
                 {/* Sub-tabs */}
-                <div className="flex border-b border-dark-border px-5 overflow-x-auto custom-scrollbar">
+                <div className="flex border-b border-dark-border px-5">
                   {([
                     { key: "empresa", label: "Información de la Empresa", icon: <Building2 className="w-3.5 h-3.5" /> },
-                    { key: "contactos", label: "Directorio de Contactos", icon: <Users className="w-3.5 h-3.5" />, badge: contacts.length },
-                    { key: "expedientes", label: "Expedientes", icon: <FolderOpen className="w-3.5 h-3.5" />, badge: clientFiles.length || undefined },
+                    { key: "contactos", label: "Directorio de Contactos", icon: <Users className="w-3.5 h-3.5" /> },
+                    { key: "expedientes", label: "Expedientes", icon: <FolderOpen className="w-3.5 h-3.5" /> },
                   ] as const).map((st) => (
                     <button
                       key={st.key}
@@ -1076,9 +1076,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     >
                       {st.icon}
                       {st.label}
-                      {"badge" in st && (
+                      {false && (
                         <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-corporate-blue/10 text-corporate-blueLight border border-corporate-blue/20">
-                          {st.badge}
+                          0
                         </span>
                       )}
                     </button>
