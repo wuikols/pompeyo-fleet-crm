@@ -123,7 +123,7 @@ function RowPanel({ client, onClose, currentUserId }: { client: any; onClose: ()
 
   return (
     <tr>
-      <td colSpan={99} className="p-0" style={{ borderBottom: "2px solid #004de6" }}>
+      <td colSpan={99} className="p-0" style={{ borderBottom: "2px solid var(--card-border)", borderLeft: "3px solid #ff5c00" }}>
         <div className="animate-in slide-in-from-top-1 duration-200 px-6 py-5 grid grid-cols-1 md:grid-cols-3 gap-6"
           style={{ background: "var(--table-header-bg)" }}>
 
@@ -511,8 +511,12 @@ export default function ClientesPage() {
 
                 const row = (
                   <tr key={client.id}
-                    className={`transition-colors cursor-pointer ${isSelected ? "bulk-row-selected" : ""} ${isExpanded ? "row-expanded" : ""}`}
-                    style={{ borderBottom: isExpanded ? "none" : "1px solid var(--card-border)" }}
+                    className={`transition-colors cursor-pointer ${isSelected ? "bulk-row-selected" : ""}`}
+                    style={{
+                      borderBottom: isExpanded ? "none" : "1px solid var(--card-border)",
+                      borderLeft: isExpanded ? "3px solid #ff5c00" : "3px solid transparent",
+                      background: isExpanded ? "var(--table-row-hover)" : undefined,
+                    }}
                     onMouseEnter={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = "var(--table-row-hover)"; }}
                     onMouseLeave={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = ""; }}
                     onClick={() => handleRowClick(client.id)}
@@ -525,8 +529,12 @@ export default function ClientesPage() {
 
                     {/* Razón Social — clic directo al perfil, stopPropagation */}
                     <td className="px-4 py-4" style={{ overflow: "hidden" }} onClick={e => e.stopPropagation()}>
-                      <Link href={`/clientes/${client.id}`} className="block group" title={`${client.name}${client.rut ? ` · ${client.rut}` : ""}`}>
-                        <p className="text-sm font-semibold truncate transition-colors group-hover:text-corporate-orange" style={{ color: "var(--heading-text)" }}>
+                      <Link href={`/clientes/${client.id}`} className="block"
+                        title={`Ver ficha de ${client.name}`}
+                        onMouseEnter={e => { (e.currentTarget.querySelector(".client-name") as HTMLElement)?.style && ((e.currentTarget.querySelector(".client-name") as HTMLElement).style.color = "#ff5c00"); }}
+                        onMouseLeave={e => { (e.currentTarget.querySelector(".client-name") as HTMLElement)?.style && ((e.currentTarget.querySelector(".client-name") as HTMLElement).style.color = "var(--heading-text)"); }}
+                      >
+                        <p className="client-name text-sm font-semibold truncate transition-colors" style={{ color: "var(--heading-text)" }}>
                           {client.name}
                         </p>
                         <p className="text-xs truncate" style={{ color: "var(--muted-text)" }}>{client.rut}</p>
@@ -605,10 +613,24 @@ export default function ClientesPage() {
                     </td>
 
                     {/* Acciones */}
-                    <td className="px-2 py-4 text-right" style={{ overflow: "visible" }} onClick={e => e.stopPropagation()}>
+                    <td className="px-2 py-4 text-right" style={{ overflow: "visible", background: "transparent" }} onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        {/* Indicador expansión */}
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} style={{ color: "var(--muted-text)" }} />
+                        {/* Botón expandir/ocultar — más notorio */}
+                        <button
+                          onClick={e => { e.stopPropagation(); handleRowClick(client.id); }}
+                          title={isExpanded ? "Ocultar panel" : "Ver gestiones y actividad"}
+                          className="flex items-center gap-0.5 px-1.5 py-1 rounded-lg transition-all"
+                          style={{
+                            background: isExpanded ? "rgba(255,92,0,0.12)" : "transparent",
+                            border: isExpanded ? "1px solid rgba(255,92,0,0.3)" : "1px solid transparent",
+                            color: isExpanded ? "#ff5c00" : "var(--muted-text)",
+                          }}
+                          onMouseEnter={e => { if (!isExpanded) { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; e.currentTarget.style.border = "1px solid var(--card-border)"; } }}
+                          onMouseLeave={e => { if (!isExpanded) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.border = "1px solid transparent"; } }}
+                        >
+                          {isExpanded && <span className="text-[10px] font-semibold whitespace-nowrap">Ocultar</span>}
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                        </button>
                         <div className="relative inline-block" ref={activeMenu === client.id ? menuRef : null}>
                           <button onClick={e => { e.stopPropagation(); setActiveMenu(activeMenu === client.id ? null : client.id); }}
                             className="p-1 rounded transition-all" style={{ color: "var(--muted-text)" }}
