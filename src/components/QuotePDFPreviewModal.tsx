@@ -289,7 +289,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     setPreparingEmail(true);
     try {
       const pdf = await generatePDFInstance();
-      if (pdf) setPreparedPdfBase64(pdf.output("datauristring").split(",")[1]);
+      // output() ya retorna base64 puro (sin prefijo data URI), no necesita split
+      if (pdf) setPreparedPdfBase64(pdf.output("datauristring"));
     } catch { /* proceed without attachment */ }
     setPreparingEmail(false);
     setShowSendModal(true);

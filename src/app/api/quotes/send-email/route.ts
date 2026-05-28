@@ -42,8 +42,8 @@ export async function POST(req: Request) {
       year: "numeric",
     });
 
-    const base    = process.env.NEXT_PUBLIC_BASE_URL || "https://pompeyo.vercel.app";
-    const logoUrl = `${base}/flotas-logo-1.png`;
+    const base        = process.env.NEXT_PUBLIC_BASE_URL || "https://pompeyo.vercel.app";
+    const logoUrl     = `${base}/logo-empresas-flotas-blanca.png`;  // letras blancas para fondo azul y oscuro
 
     // Totales
     const neto = Math.round((totalBruto || 0) / 1.19);
@@ -160,12 +160,8 @@ export async function POST(req: Request) {
                    padding:32px 44px;text-align:center;">
           <img src="${logoUrl}"
                alt="Pompeyo Carrasco Empresas y Flotas"
-               width="200" height="52"
-               style="display:block;margin:0 auto;height:52px;width:auto;border:0;" />
-          <p style="margin:14px 0 0;color:rgba(255,255,255,0.75);font-size:13px;
-                    letter-spacing:0.5px;text-transform:uppercase;">
-            Empresas &amp; Flotas
-          </p>
+               width="220" height="58"
+               style="display:block;margin:0 auto;height:58px;width:auto;border:0;" />
         </td>
       </tr>
 
@@ -281,13 +277,13 @@ export async function POST(req: Request) {
                   Pompeyo Carrasco SpA
                 </p>
                 ${sellerBranchAddress
-                  ? `<p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">📍 ${sellerBranchAddress}</p>`
+                  ? `<p style="margin:4px 0 0;font-size:12px;color:#94a3b8;"><span style="color:#64748b;font-weight:700;">Dir:</span> ${sellerBranchAddress}</p>`
                   : ""}
                 ${sellerPhone
-                  ? `<p style="margin:2px 0 0;font-size:12px;color:#94a3b8;">📱 ${sellerPhone}</p>`
+                  ? `<p style="margin:2px 0 0;font-size:12px;color:#94a3b8;"><span style="color:#64748b;font-weight:700;">Tel:</span> ${sellerPhone}</p>`
                   : ""}
                 ${sellerEmail
-                  ? `<p style="margin:2px 0 0;font-size:12px;color:#94a3b8;">✉️ ${sellerEmail}</p>`
+                  ? `<p style="margin:2px 0 0;font-size:12px;color:#94a3b8;"><span style="color:#64748b;font-weight:700;">Email:</span> ${sellerEmail}</p>`
                   : ""}
               </td>
               <td style="vertical-align:middle;text-align:right;width:140px;padding-left:16px;">
