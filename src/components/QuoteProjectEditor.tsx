@@ -220,18 +220,29 @@ function QuoteColumn({
       .catch(() => {});
   }, []);
 
-  // Dropdown open state keyed by vehicleId
+  // Dropdown open state keyed by vehicleId + búsqueda para cada campo
   const [openDropdown, setOpenDropdown] = useState<{ vehicleId: string; field: "marca" | "modelo" } | null>(null);
+  const [brandSearch,  setBrandSearch]  = useState("");
+  const [modelSearch,  setModelSearch]  = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const brandInputRef = useRef<HTMLInputElement>(null);
+  const modelInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!openDropdown) return;
+    if (!openDropdown) { setBrandSearch(""); setModelSearch(""); return; }
     const handler = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node))
         setOpenDropdown(null);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
+  }, [openDropdown]);
+
+  // Auto-focus al abrir cada dropdown
+  useEffect(() => {
+    if (!openDropdown) return;
+    const ref = openDropdown.field === "marca" ? brandInputRef : modelInputRef;
+    setTimeout(() => ref.current?.focus(), 30);
   }, [openDropdown]);
 
   const modelsForMarca = useCallback((marca: string) =>
@@ -382,69 +393,142 @@ function QuoteColumn({
                 </div>
 
                 <div className="grid grid-cols-12 gap-2">
-                  {/* ── MARCA ── */}
+                  {/* ── MARCA — combobox con búsqueda ── */}
                   <div className="col-span-5 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
                     <button
                       type="button"
                       disabled={!canEditStructure || isLocked}
-                      onClick={() => setOpenDropdown(openDropdown?.vehicleId === v.id && openDropdown.field === "marca" ? null : { vehicleId: v.id, field: "marca" })}
+                      onClick={() => {
+                        const isOpen = openDropdown?.vehicleId === v.id && openDropdown.field === "marca";
+                        setOpenDropdown(isOpen ? null : { vehicleId: v.id, field: "marca" });
+                        if (!isOpen) setBrandSearch("");
+                      }}
                       className={`${inputCls} text-left flex items-center justify-between gap-1`}
                     >
-                      <span className={v.marca ? "text-white" : "text-slate-500"}>{v.marca || "Seleccionar..."}</span>
+                      <span className={v.marca ? "text-white" : "text-slate-500"}>{v.marca || "Seleccionar marca..."}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     </button>
                     {openDropdown?.vehicleId === v.id && openDropdown.field === "marca" && (
-                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl max-h-52 overflow-y-auto"
-                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
-                        {/* Opción libre */}
-                        <div className="px-3 py-1.5 sticky top-0" style={{ background: "var(--dropdown-bg)", borderBottom: "1px solid var(--card-border)" }}>
-                          <input autoFocus type="text" placeholder="Otra marca..."
-                            className="w-full bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
-                            onKeyDown={(e) => { if (e.key === "Enter") { selectMarca(v.id, (e.target as HTMLInputElement).value); }}}
+                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl shadow-2xl flex flex-col"
+                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", maxHeight: 260 }}>
+                        {/* Buscador fijo en la parte superior */}
+                        <div className="px-3 py-2 shrink-0" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--dropdown-bg)" }}>
+                          <input
+                            ref={brandInputRef}
+                            type="text"
+                            value={brandSearch}
+                            onChange={e => setBrandSearch(e.target.value)}
+                            placeholder="Escribir para buscar marca..."
+                            className="w-full bg-transparent text-xs outline-none placeholder:text-slate-500"
+                            style={{ color: "var(--input-text)" }}
+                            onKeyDown={e => {
+                              // Enter con texto libre que no coincide con ninguna marca → marca personalizada
+                              if (e.key === "Enter") {
+                                const filtered = priceBrands.filter(b => b.toLowerCase().includes(brandSearch.toLowerCase()));
+                                const pick = filtered[0] || brandSearch.trim();
+                                if (pick) { selectMarca(v.id, pick); setOpenDropdown(null); }
+                              }
+                              if (e.key === "Escape") setOpenDropdown(null);
+                            }}
                           />
                         </div>
-                        {priceBrands.map((b) => (
-                          <button key={b} type="button" onMouseDown={() => selectMarca(v.id, b)}
-                            className="w-full text-left px-3 py-2 text-xs text-white hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center gap-2"
-                            style={{ borderBottom: "1px solid var(--card-border)" }}>
-                            <span className="w-2 h-2 rounded-full bg-corporate-blue shrink-0" />
-                            {b}
-                          </button>
-                        ))}
+                        {/* Lista filtrada */}
+                        <div className="overflow-y-auto" style={{ maxHeight: 200 }}>
+                          {priceBrands
+                            .filter(b => b.toLowerCase().includes(brandSearch.toLowerCase()))
+                            .map(b => (
+                              <button key={b} type="button"
+                                onMouseDown={() => { selectMarca(v.id, b); setOpenDropdown(null); setBrandSearch(""); }}
+                                className="w-full text-left px-3 py-2 text-xs hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center gap-2"
+                                style={{ borderBottom: "1px solid var(--card-border)", color: "var(--dropdown-text)" }}>
+                                <span className="w-2 h-2 rounded-full bg-corporate-blue shrink-0" />
+                                {b}
+                              </button>
+                            ))
+                          }
+                          {brandSearch.trim() && !priceBrands.some(b => b.toLowerCase() === brandSearch.toLowerCase()) && (
+                            <button type="button"
+                              onMouseDown={() => { selectMarca(v.id, brandSearch.trim()); setOpenDropdown(null); setBrandSearch(""); }}
+                              className="w-full text-left px-3 py-2 text-xs hover:bg-slate-600/30 transition-colors cursor-pointer flex items-center gap-2 italic"
+                              style={{ color: "var(--muted-text)" }}>
+                              <span className="w-2 h-2 rounded-full bg-slate-500 shrink-0" />
+                              Usar "{brandSearch.trim()}" como marca personalizada
+                            </button>
+                          )}
+                          {priceBrands.filter(b => b.toLowerCase().includes(brandSearch.toLowerCase())).length === 0 && !brandSearch.trim() && (
+                            <p className="px-3 py-3 text-xs text-slate-500">Sin marcas en lista de precios.</p>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
 
-                  {/* ── MODELO ── */}
+                  {/* ── MODELO — combobox con búsqueda ── */}
                   <div className="col-span-5 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
                     <button
                       type="button"
                       disabled={!canEditStructure || isLocked}
-                      onClick={() => setOpenDropdown(openDropdown?.vehicleId === v.id && openDropdown.field === "modelo" ? null : { vehicleId: v.id, field: "modelo" })}
+                      onClick={() => {
+                        const isOpen = openDropdown?.vehicleId === v.id && openDropdown.field === "modelo";
+                        setOpenDropdown(isOpen ? null : { vehicleId: v.id, field: "modelo" });
+                        if (!isOpen) setModelSearch("");
+                      }}
                       className={`${inputCls} text-left flex items-center justify-between gap-1`}
                     >
-                      <span className={v.modelo ? "text-white truncate text-xs" : "text-slate-500"}>{v.modelo || "Seleccionar..."}</span>
+                      <span className={v.modelo ? "text-white truncate text-xs" : "text-slate-500"}>{v.modelo || "Seleccionar modelo..."}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     </button>
                     {openDropdown?.vehicleId === v.id && openDropdown.field === "modelo" && (
-                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl overflow-hidden shadow-2xl max-h-64 overflow-y-auto"
-                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", minWidth: "260px" }}>
-                        {modelsForMarca(v.marca).length === 0 ? (
-                          <p className="px-3 py-3 text-xs text-slate-500">
-                            {v.marca ? "Sin modelos en lista de precios para esta marca." : "Selecciona primero una marca."}
-                          </p>
-                        ) : (
-                          modelsForMarca(v.marca).map((entry: any) => (
-                            <button key={entry.id} type="button" onMouseDown={() => selectModelo(v.id, entry)}
-                              className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
-                              style={{ borderBottom: "1px solid var(--card-border)" }}>
-                              <span className="text-white">{entry.version}</span>
-                              <span className="font-mono text-green-400 shrink-0 text-[11px]">${entry.precioSinIva.toLocaleString("es-CL")}</span>
-                            </button>
-                          ))
-                        )}
+                      <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl shadow-2xl flex flex-col"
+                        style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", maxHeight: 300, minWidth: 280 }}>
+                        {/* Buscador de modelos */}
+                        <div className="px-3 py-2 shrink-0" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--dropdown-bg)" }}>
+                          <input
+                            ref={modelInputRef}
+                            type="text"
+                            value={modelSearch}
+                            onChange={e => setModelSearch(e.target.value)}
+                            placeholder={v.marca ? `Buscar modelo de ${v.marca}...` : "Selecciona primero una marca"}
+                            disabled={!v.marca}
+                            className="w-full bg-transparent text-xs outline-none placeholder:text-slate-500 disabled:opacity-40"
+                            style={{ color: "var(--input-text)" }}
+                            onKeyDown={e => {
+                              if (e.key === "Escape") setOpenDropdown(null);
+                              if (e.key === "Enter") {
+                                const filtered = modelsForMarca(v.marca).filter(e =>
+                                  e.version.toLowerCase().includes(modelSearch.toLowerCase())
+                                );
+                                if (filtered[0]) { selectModelo(v.id, filtered[0]); setOpenDropdown(null); }
+                              }
+                            }}
+                          />
+                        </div>
+                        {/* Lista filtrada de modelos */}
+                        <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
+                          {!v.marca ? (
+                            <p className="px-3 py-3 text-xs text-slate-500">Selecciona primero una marca.</p>
+                          ) : modelsForMarca(v.marca).filter(e =>
+                              e.version.toLowerCase().includes(modelSearch.toLowerCase())
+                            ).length === 0 ? (
+                            <p className="px-3 py-3 text-xs text-slate-500">
+                              {modelSearch ? `Sin resultados para "${modelSearch}"` : "Sin modelos en lista de precios para esta marca."}
+                            </p>
+                          ) : (
+                            modelsForMarca(v.marca)
+                              .filter(e => e.version.toLowerCase().includes(modelSearch.toLowerCase()))
+                              .map((entry: any) => (
+                                <button key={entry.id} type="button"
+                                  onMouseDown={() => { selectModelo(v.id, entry); setOpenDropdown(null); setModelSearch(""); }}
+                                  className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                                  style={{ borderBottom: "1px solid var(--card-border)" }}>
+                                  <span style={{ color: "var(--dropdown-text)" }}>{entry.version}</span>
+                                  <span className="font-mono text-green-400 shrink-0 text-[11px]">${entry.precioSinIva.toLocaleString("es-CL")}</span>
+                                </button>
+                              ))
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
