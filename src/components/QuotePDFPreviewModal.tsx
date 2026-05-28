@@ -39,8 +39,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
   const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
   const sellerEmail    = seller?.email    || user?.email    || "flotas@pompeyo.cl";
-  // El QR apunta a un mailto dinámico del ejecutivo conectado
-  const sellerQrUrl    = `mailto:${sellerEmail}?subject=Consulta%20Cotizaci%C3%B3n%20${encodeURIComponent(quote.id)}`;
+  // El QR abre WhatsApp del vendedor con mensaje pre-cargado
+  const sellerPhone    = (seller?.phone || user?.phone || "").replace(/\D/g, "");
+  const waText         = encodeURIComponent(`Hola ${sellerName}, tengo dudas con la cotización N° ${quote.id}`);
+  const sellerQrUrl    = sellerPhone ? `https://wa.me/${sellerPhone}?text=${waText}` : `mailto:${sellerEmail}`;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -517,6 +519,15 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     setSendingEmail(true);
     setSendResult(null);
     try {
+      // Generate PDF and convert to base64
+      let pdfBase64: string | undefined;
+      try {
+        const pdf = await generatePDFInstance();
+        if (pdf) {
+          pdfBase64 = pdf.output("datauristring").split(",")[1];
+        }
+      } catch { /* send without attachment if PDF generation fails */ }
+
       const res = await fetch("/api/quotes/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -536,6 +547,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           sellerPhone: seller?.phone || user?.phone || "",
           sellerPosition: sellerPosition,
           sellerBranchAddress: (seller as any)?.branchAddress || (user as any)?.branchAddress || "",
+          pdfBase64,
+          pdfFilename: `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
         }),
       });
       const data = await res.json();

@@ -22,6 +22,8 @@ export async function POST(req: Request) {
       sellerPhone,
       sellerPosition,
       sellerBranchAddress,
+      pdfBase64,
+      pdfFilename,
     } = body;
 
     if (!to) {
@@ -153,8 +155,13 @@ export async function POST(req: Request) {
       subject,
       html,
     };
-    // Reply-To apunta al vendedor para que el cliente pueda responder directamente
     if (sellerEmail) sendOpts.reply_to = sellerEmail;
+    if (pdfBase64) {
+      sendOpts.attachments = [{
+        filename: pdfFilename || "Cotizacion.pdf",
+        content: pdfBase64,
+      }];
+    }
     const { error: sendError } = await resend.emails.send(sendOpts);
 
     if (sendError) {
