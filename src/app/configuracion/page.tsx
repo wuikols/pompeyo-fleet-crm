@@ -939,61 +939,90 @@ function ConfiguracionContent() {
                 <div className="lg:col-span-3 space-y-6">
 
                   {selectedCatalogType === "role" ? (
-                    /* ─── Roles de Sistema — tarjetas estáticas con descripción ─── */
-                    <div className="space-y-3">
-                      <p className="text-xs text-slate-500 mb-1">
-                        Los roles de sistema son fijos y controlan los permisos de acceso en la aplicación.
+                    /* ─── Roles de Sistema — tarjetas ─── */
+                    <div className="space-y-4">
+                      <p className="text-xs text-slate-500">
+                        Los roles del sistema son fijos y controlan los permisos de acceso. Al crear un usuario puedes asignar uno de los <span className="text-white font-semibold">3 roles activos</span>.
                       </p>
-                      {[
-                        {
-                          name: "Super Administrador",
-                          color: "text-purple-400",
-                          bg: "bg-purple-400/10",
-                          border: "border-purple-400/20",
-                          desc: "Acceso total al sistema: logs de auditoría, gestión de integraciones, configuración global y administración de todos los usuarios.",
-                        },
-                        {
-                          name: "Administrador Comercial",
-                          color: "text-corporate-blue",
-                          bg: "bg-corporate-blue/10",
-                          border: "border-corporate-blue/20",
-                          desc: "Visión global del pipeline, reportes consolidados, reasignación de carteras y aprobación de excepciones comerciales.",
-                        },
-                        {
-                          name: "Gestor Comercial",
-                          color: "text-green-400",
-                          bg: "bg-green-400/10",
-                          border: "border-green-400/20",
-                          desc: "Ejecutivos KAM: permisos CRUD limitados estrictamente a su cartera asignada. Sin acceso a carteras de otros vendedores.",
-                        },
-                        {
-                          name: "Auditor / Backoffice",
-                          color: "text-amber-400",
-                          bg: "bg-amber-400/10",
-                          border: "border-amber-400/20",
-                          desc: "Lectura de todas las cuentas. Edición limitada al módulo Documentos para acreditar estados de riesgo crediticio.",
-                        },
-                        {
-                          name: "Operador Logístico",
-                          color: "text-slate-400",
-                          bg: "bg-slate-400/10",
-                          border: "border-slate-400/20",
-                          desc: "Acceso exclusivo a Inventario y Postventa (taller y entregas). Sin visibilidad de montos financieros ni cotizaciones.",
-                        },
-                      ].map((r) => (
-                        <div
-                          key={r.name}
-                          className={`flex items-start gap-4 p-4 rounded-xl border ${r.bg} ${r.border}`}
-                        >
-                          <div className={`p-2 rounded-lg ${r.bg} shrink-0 mt-0.5`}>
-                            <ShieldCheck className={`w-4 h-4 ${r.color}`} />
+
+                      {/* Roles activos */}
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-green-400 flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" /> Roles activos (en uso)
+                        </p>
+                        {[
+                          {
+                            name: "Administrador",
+                            color: "text-purple-400",
+                            bg: "bg-purple-400/10",
+                            border: "border-purple-400/20",
+                            desc: "Acceso total: configuración global, gestión de usuarios, aprobación de solicitudes de cambio, visualización de todas las carteras y reportes.",
+                          },
+                          {
+                            name: "Jefatura",
+                            color: "text-corporate-blue",
+                            bg: "bg-corporate-blue/10",
+                            border: "border-corporate-blue/20",
+                            desc: "Visión global del pipeline y agenda del equipo. Puede asignar tareas a ejecutivos, reasignar carteras y aprobar excepciones comerciales.",
+                          },
+                          {
+                            name: "Vendedor",
+                            color: "text-green-400",
+                            bg: "bg-green-400/10",
+                            border: "border-green-400/20",
+                            desc: "Ejecutivo KAM: acceso limitado a su cartera asignada. Puede crear clientes, cotizaciones y registrar interacciones en sus empresas.",
+                          },
+                        ].map((r) => (
+                          <div key={r.name} className={`flex items-start gap-4 p-4 rounded-xl border ${r.bg} ${r.border}`}>
+                            <div className={`p-2 rounded-lg ${r.bg} shrink-0 mt-0.5`}>
+                              <ShieldCheck className={`w-4 h-4 ${r.color}`} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className={`text-sm font-bold ${r.color}`}>{r.name}</p>
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20">Activo</span>
+                              </div>
+                              <p className="text-xs text-slate-400 mt-1 leading-relaxed">{r.desc}</p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className={`text-sm font-bold ${r.color}`}>{r.name}</p>
-                            <p className="text-xs text-slate-400 mt-1 leading-relaxed">{r.desc}</p>
+                        ))}
+                      </div>
+
+                      {/* Roles planificados */}
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500 inline-block" /> Próximas expansiones (roadmap)
+                        </p>
+                        {[
+                          {
+                            name: "Auditor / Backoffice",
+                            color: "text-amber-400",
+                            bg: "bg-amber-400/5",
+                            border: "border-amber-400/10",
+                            desc: "Solo lectura de todas las cuentas. Edición limitada al módulo Documentos para acreditar estados de riesgo crediticio.",
+                          },
+                          {
+                            name: "Operador Logístico",
+                            color: "text-slate-400",
+                            bg: "bg-slate-400/5",
+                            border: "border-slate-400/10",
+                            desc: "Acceso exclusivo a Inventario y Postventa. Sin visibilidad de montos ni cotizaciones.",
+                          },
+                        ].map((r) => (
+                          <div key={r.name} className={`flex items-start gap-4 p-4 rounded-xl border ${r.bg} ${r.border} opacity-60`}>
+                            <div className={`p-2 rounded-lg ${r.bg} shrink-0 mt-0.5`}>
+                              <ShieldCheck className={`w-4 h-4 ${r.color}`} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className={`text-sm font-bold ${r.color}`}>{r.name}</p>
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400 border border-slate-500/20">Próximamente</span>
+                              </div>
+                              <p className="text-xs text-slate-400 mt-1 leading-relaxed">{r.desc}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     <>
