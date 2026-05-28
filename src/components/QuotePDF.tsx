@@ -648,18 +648,17 @@ export function QuotePDFDocument({
             }
           />
 
-          {/* Indicador "continúa" — esquina inferior derecha del área de tabla */}
-          <View
-            fixed
-            style={S.continuaWrap}
-            render={({ pageNumber, totalPages }) =>
-              totalPages > 1 && pageNumber < totalPages ? (
-                <Text style={S.continuaText}>
-                  continúa en la página {pageNumber + 1} →
-                </Text>
-              ) : null
-            }
-          />
+          {/* Indicador "continúa" — View posiciona, Text usa render con totalPages */}
+          <View fixed style={S.continuaWrap}>
+            <Text
+              style={S.continuaText}
+              render={({ pageNumber, totalPages }) =>
+                totalPages > 1 && pageNumber < totalPages
+                  ? `continúa en la página ${pageNumber + 1} →`
+                  : ""
+              }
+            />
+          </View>
 
         </View>{/* fin tableSection */}
 
