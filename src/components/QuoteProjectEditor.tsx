@@ -750,6 +750,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [toast, setToast] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
   const [isPDFModalOpen, setIsPDFModalOpen] = useState(false);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
+  const [autoOpenSend, setAutoOpenSend] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
 
   // Cargar proyecto desde initialData
@@ -988,7 +989,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     <span>Sólo lectura (Pertenece a otro vendedor)</span>
                   </div>
                 )}
-                <button onClick={() => setShowEmailPreview(true)}
+                <button onClick={() => { setAutoOpenSend(true); setIsPDFModalOpen(true); }}
                   className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold text-sm border border-corporate-orange/20 inline-flex items-center gap-1.5">
                   <Send className="w-4 h-4" /> Enviar al cliente
                 </button>
@@ -1106,18 +1107,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         onPrinted={() => setTriggerPrint(false)}
       />
 
-      <EmailPreview
-        isOpen={showEmailPreview}
-        onClose={() => setShowEmailPreview(false)}
-        client={client}
-        seller={user}
-        project={{ name: projectName, id: initialData?.id }}
-        totalBruto={totalsForHeader.totalBruto}
-        vehicleCount={totalsForHeader.vehicleCount}
-        clientId={client?.id}
-        quoteProjectId={initialData?.id}
-      />
-
       {isPDFModalOpen && (
         <QuotePDFPreviewModal
           isOpen={isPDFModalOpen}
@@ -1136,8 +1125,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           seller={originalSeller}
           client={client}
           quoteProjectId={initialData?.id}
-          onClose={() => setIsPDFModalOpen(false)}
-          onSendEmail={() => { setIsPDFModalOpen(false); setShowEmailPreview(true); }}
+          autoOpenSend={autoOpenSend}
+          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
+          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
         />
       )}
     </>

@@ -30,9 +30,10 @@ interface QuotePDFPreviewModalProps {
   seller?: any;
   client?: any;
   quoteProjectId?: string;
+  autoOpenSend?: boolean;
 }
 
-export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId }: QuotePDFPreviewModalProps) {
+export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId, autoOpenSend }: QuotePDFPreviewModalProps) {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [exportingPDF, setExportingPDF] = useState(false);
   const { user } = useAuth();
@@ -53,6 +54,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  // Si se abre directamente para enviar (desde "Enviar al cliente"), dispara el modal de envío
+  useEffect(() => {
+    if (isOpen && autoOpenSend) handleOpenSendModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, autoOpenSend]);
 
   if (!isOpen) return null;
 
