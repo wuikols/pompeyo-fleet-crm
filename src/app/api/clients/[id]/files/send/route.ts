@@ -3,8 +3,6 @@ import { prisma } from "@/lib/prisma";
 import JSZip from "jszip";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 // POST /api/clients/[id]/files/send
 // Body: { recipientEmail, recipientName? }
 export async function POST(
@@ -57,6 +55,7 @@ export async function POST(
     const zipName = `Expediente_${client.name.replace(/[^a-zA-Z0-9]/g, "_")}.zip`;
 
     // 4. Enviar email con Resend
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const { error: sendError } = await resend.emails.send({
       from: "Pompeyo Empresas y Flotas <onboarding@resend.dev>",
       to: recipientEmail,

@@ -1109,12 +1109,12 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       <EmailPreview
         isOpen={showEmailPreview}
         onClose={() => setShowEmailPreview(false)}
-        onSave={() => setShowEmailPreview(false)}
         client={client}
         seller={user}
         project={{ name: projectName }}
         totalBruto={totalsForHeader.totalBruto}
         vehicleCount={totalsForHeader.vehicleCount}
+        clientId={client?.id}
       />
 
       {isPDFModalOpen && (
