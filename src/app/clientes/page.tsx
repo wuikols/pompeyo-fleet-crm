@@ -473,23 +473,23 @@ export default function ClientesPage() {
               <col style={{ width: "13%" }} />
               <col style={{ width: 44    }} />
             </colgroup>
-            <thead>
-              <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+            <thead style={{ background: "var(--table-header-bg)" }}>
+              <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)" }}>
                 {canBulkActions && (
-                  <th className="px-3 py-3">
+                  <th className="px-3 py-3" style={{ background: "var(--table-header-bg)" }}>
                     <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={el => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                   </th>
                 )}
-                <th className="px-4 py-3">Razón Social / RUT</th>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Cartera</th>
-                <th className="px-4 py-3">Industria</th>
-                <th className="px-4 py-3">Tramo</th>
-                <th className="px-4 py-3 text-center">Flota</th>
-                <th className="px-4 py-3">Última Adquisición</th>
-                <th className="px-4 py-3 text-center">Est.</th>
-                <th className="px-4 py-3">Último Contacto</th>
-                <th className="px-2 py-3" />
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Razón Social / RUT</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>ID</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Cartera</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Industria</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Tramo</th>
+                <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Última Adquisición</th>
+                <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Est.</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Último Contacto</th>
+                <th className="px-2 py-3" style={{ background: "var(--table-header-bg)" }} />
               </tr>
             </thead>
             <tbody style={{ color: "var(--table-text)" }}>
