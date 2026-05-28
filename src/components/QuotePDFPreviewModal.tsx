@@ -324,6 +324,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           sellerBranchAddress: (seller as any)?.branchAddress || (user as any)?.branchAddress || "",
           pdfBase64,
           pdfFilename: `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+          calculatedVehicles: calculatedVehicles || [],
+          calculatedAccessories: calculatedAccessories || [],
+          conditions: conditions || {},
         }),
       });
       const data = await res.json();
