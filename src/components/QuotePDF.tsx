@@ -32,21 +32,40 @@ const C = {
 
 // ─── Estilos ────────────────────────────────────────────────────────────────
 const S = StyleSheet.create({
-  // Página — sin paddingBottom; el bloque de firmas se posiciona de forma absoluta
+  // Página — flujo normal; el footer se posiciona con wrap={false} + spacer
   page: {
     fontFamily: "Helvetica",
     fontSize: 9,
     color: C.s900,
     backgroundColor: C.white,
     paddingTop: 34,
-    paddingBottom: 0,     // gestionado por bloques absolutos
+    paddingBottom: 34,
     paddingLeft: 28,
     paddingRight: 28,
     flexDirection: "column",
   },
-  // Envuelve todo el contenido fluido y deja 195pt libres para firmas + footer
-  contentWrap: {
-    paddingBottom: 195,
+
+  // ── Cabecera de continuación — fija en páginas 2+, empuja el contenido hacia abajo
+  contHeaderWrap: {
+    marginBottom: 10,
+  },
+  contHeaderLabel: {
+    fontSize: 6.5,
+    color: C.s400,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+
+  // ── Espaciador: empuja el footer al fondo cuando el contenido es corto (1 pág.)
+  spacer: { flexGrow: 1, minHeight: 16 },
+
+  // ── Footer completo — nunca se parte (usar wrap={false} en la View) ──────────
+  footerWrap: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: C.s200,
+    borderTopStyle: "solid",
   },
 
   // ── Encabezado ──────────────────────────────────────────────────────────
@@ -378,6 +397,21 @@ export function QuotePDFDocument({
   const neto    = Math.round(total / 1.19);
   const iva     = total - neto;
 
+  // Cabecera de tabla reutilizable (para páginas 2+)
+  const TableHeaders = () => (
+    <View style={S.thead}>
+      <Text style={[S.th, S.cCant]}>Cant</Text>
+      <Text style={[S.th, S.cDesc]}>Descripción</Text>
+      <Text style={[S.th, S.cLista]}>P. Lista</Text>
+      <Text style={[S.th, S.cDesc2]}>Descuento</Text>
+      <Text style={[S.th, S.cBono]}>Bono F&I</Text>
+      <Text style={[S.th, S.cUniNet]}>Unit. Neto</Text>
+      <Text style={[S.th, S.cUniBru]}>Unit. Bruto</Text>
+      <Text style={[S.th, S.cTotNet]}>Total Neto</Text>
+      <Text style={[S.th, S.cTotBru]}>Total Bruto</Text>
+    </View>
+  );
+
   return (
     <Document
       title={`Cotización ${quote.id}`}
@@ -386,12 +420,9 @@ export function QuotePDFDocument({
       creator="Pompeyo Flotas CRM"
     >
       <Page size="A4" style={S.page}>
-        {/* contentWrap reserva espacio en el fondo para el bloque de firmas absoluto */}
-        <View style={S.contentWrap}>
 
-        {/* ══ ENCABEZADO ══════════════════════════════════════════════════ */}
+        {/* ══ ENCABEZADO (fijo en todas las páginas) ══════════════════════ */}
         <View style={S.headerRow} fixed>
-          {/* Logo + datos empresa */}
           <View>
             {logoDataUrl ? (
               <Image src={logoDataUrl} style={S.logo} />
@@ -411,7 +442,6 @@ export function QuotePDFDocument({
             </View>
           </View>
 
-          {/* Folio */}
           <View style={S.folioBox}>
             <Text style={S.folioLabel}>Cotización Corporativa</Text>
             <Text style={S.folioNumber}>FOLIO: {quote.id}</Text>
@@ -430,9 +460,21 @@ export function QuotePDFDocument({
           </View>
         </View>
 
+        {/* ══ CABECERA DE CONTINUACIÓN — páginas 2+ ═══════════════════════ */}
+        <View
+          fixed
+          style={S.contHeaderWrap}
+          render={({ pageNumber }) =>
+            pageNumber > 1 ? (
+              <Text style={S.contHeaderLabel}>
+                Cotización {quote.id} — continuación
+              </Text>
+            ) : null
+          }
+        />
+
         {/* ══ CLIENTE / CONTACTO / QR ═════════════════════════════════════ */}
         <View style={S.grid3}>
-          {/* Cliente */}
           <View style={S.g3colLeft}>
             <Text style={S.sectionLabel}>Datos del Cliente</Text>
             <Text style={S.clientName}>{quote.client}</Text>
@@ -446,7 +488,6 @@ export function QuotePDFDocument({
             </View>
           </View>
 
-          {/* Contacto */}
           <View style={S.g3colMid}>
             <Text style={S.sectionLabel}>Contacto Comercial</Text>
             <View style={S.contactLine}>
@@ -460,7 +501,6 @@ export function QuotePDFDocument({
             </View>
           </View>
 
-          {/* QR */}
           <View style={S.g3colRight}>
             {qrDataUrl && <Image src={qrDataUrl} style={S.qrImg} />}
             <Text style={S.contactBtn}>Contacta a tu Vendedor</Text>
@@ -472,18 +512,14 @@ export function QuotePDFDocument({
           <Text style={S.tableLabel}>Detalle de Flota Cotizada</Text>
           <View style={S.tableWrapper}>
 
-            {/* Cabecera */}
-            <View style={S.thead}>
-              <Text style={[S.th, S.cCant]}>Cant</Text>
-              <Text style={[S.th, S.cDesc]}>Descripción</Text>
-              <Text style={[S.th, S.cLista]}>P. Lista</Text>
-              <Text style={[S.th, S.cDesc2]}>Descuento</Text>
-              <Text style={[S.th, S.cBono]}>Bono F&I</Text>
-              <Text style={[S.th, S.cUniNet]}>Unit. Neto</Text>
-              <Text style={[S.th, S.cUniBru]}>Unit. Bruto</Text>
-              <Text style={[S.th, S.cTotNet]}>Total Neto</Text>
-              <Text style={[S.th, S.cTotBru]}>Total Bruto</Text>
-            </View>
+            {/* Cabecera principal (pág. 1) */}
+            <TableHeaders />
+
+            {/* Cabecera de continuación fija en páginas 2+ */}
+            <View
+              fixed
+              render={({ pageNumber }) => pageNumber > 1 ? <TableHeaders /> : null}
+            />
 
             {/* Vehículos */}
             {calculatedVehicles && calculatedVehicles.length > 0 ? (
@@ -552,10 +588,15 @@ export function QuotePDFDocument({
           </View>
         </View>
 
-        {/* ══ CONDICIONES + TOTALES ═══════════════════════════════════════ */}
-        <View style={S.bottomSection} wrap={false}>
+        {/* Espaciador: empuja el footer al fondo cuando cabe todo en 1 página */}
+        <View style={S.spacer} />
+
+        {/* ══ FOOTER COMPLETO — nunca se parte entre páginas ══════════════
+            Contiene: condiciones · totales · firmas · disclaimer           */}
+        <View wrap={false} style={S.footerWrap}>
+
+          {/* Condiciones + Totales */}
           <View style={S.grid2}>
-            {/* Condiciones */}
             <View style={S.g2left}>
               <Text style={S.condTitle}>Condiciones Generales</Text>
               <View style={S.condRow}>
@@ -585,7 +626,6 @@ export function QuotePDFDocument({
               </Text>
             </View>
 
-            {/* Totales */}
             <View style={S.g2right}>
               <View style={S.totalsBox}>
                 <View style={S.totRow}>
@@ -608,14 +648,9 @@ export function QuotePDFDocument({
               </View>
             </View>
           </View>
-        </View>
 
-        {/* ── Cierre contentWrap ── */}
-        </View>
-
-        {/* ══ FIRMAS — posición absoluta en el pie de cada página ══════════ */}
-        <View style={S.sigAbsoluteBlock} fixed>
-          <View style={S.sigGrid}>
+          {/* Firmas */}
+          <View style={[S.sigGrid, { marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.s200 }]}>
             <View style={S.sigCol}>
               <View style={S.sigLine} />
               <Text style={S.sigName}>{sellerName}</Text>
@@ -629,18 +664,19 @@ export function QuotePDFDocument({
               <Text style={S.sigRole}>{quote.client}</Text>
             </View>
           </View>
-        </View>
 
-        {/* ══ PIE DE DOCUMENTO — absoluto en el borde inferior ════════════ */}
-        <Text style={S.footerAbsolute} fixed>
-          {"Este documento constituye una propuesta técnica y comercial formal emitida por Pompeyo Carrasco SpA.\n"}
-          {"Para concretar su orden de compra, remítalo firmado digitalmente o en físico junto a su orden de compra respectiva."}
-          <Text
-            render={({ pageNumber, totalPages }) =>
-              totalPages > 1 ? `   ·   Pág. ${pageNumber} / ${totalPages}` : ""
-            }
-          />
-        </Text>
+          {/* Disclaimer */}
+          <Text style={{ fontSize: 7, color: C.s400, textAlign: "center", marginTop: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.s100, lineHeight: 1.5 }}>
+            {"Este documento constituye una propuesta técnica y comercial formal emitida por Pompeyo Carrasco SpA.\n"}
+            {"Para concretar su orden de compra, remítalo firmado digitalmente o en físico junto a su orden de compra respectiva."}
+            <Text
+              render={({ pageNumber, totalPages }) =>
+                totalPages > 1 ? `   ·   Pág. ${pageNumber} / ${totalPages}` : ""
+              }
+            />
+          </Text>
+
+        </View>
 
       </Page>
     </Document>

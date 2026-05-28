@@ -734,21 +734,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         </div>
       )}
 
-      {/* Print-specific styles: footer sticks to bottom of last page */}
+      {/* Print-specific styles: footer block never splits across pages */}
       <style>{`
         @media print {
           #print-portal .quote-bottom-section {
-            position: fixed !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            padding: 0 24px 12px !important;
-            background: white !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
-          }
-          #print-portal .space-y-8 {
-            padding-bottom: 280px !important;
           }
         }
       `}</style>
