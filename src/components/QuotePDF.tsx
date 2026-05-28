@@ -204,8 +204,9 @@ const S = StyleSheet.create({
   tdB: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s800, paddingHorizontal: 3 },
   tdBB: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s900, paddingHorizontal: 3 },
   tdRed: { fontSize: 8, color: C.red, paddingHorizontal: 3 },
-  tdDescMain: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s800, lineHeight: 1.3 },
-  tdDescSub: { fontSize: 7, color: C.s500, marginTop: 1, lineHeight: 1.3 },
+  tdDescMarca: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s800, lineHeight: 1.4 },
+  tdDescModelo: { fontSize: 8, color: C.s700, lineHeight: 1.4 },
+  tdDescAnio: { fontSize: 7.5, color: C.s400, marginTop: 1, lineHeight: 1.3 },
   tdEmpty: { fontSize: 8, color: C.s400, fontFamily: "Helvetica-Oblique" },
 
   // Columnas de la tabla (% del ancho de contenido)
@@ -278,9 +279,12 @@ const S = StyleSheet.create({
   totBrutoLabel: { fontSize: 11, fontFamily: "Helvetica-Bold", color: C.blue700 },
   totBrutoValue: { fontSize: 13, fontFamily: "Helvetica-Bold", color: C.blue },
 
+  // Espaciador que empuja las firmas hacia abajo
+  sigSpacer: { flexGrow: 1, minHeight: 28 },
+
   // Firmas
   sigSection: {
-    paddingTop: 12,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: C.s100,
     marginBottom: 12,
@@ -288,11 +292,11 @@ const S = StyleSheet.create({
   sigGrid: { flexDirection: "row", gap: 20 },
   sigCol: { flex: 1, alignItems: "center" },
   sigLine: {
-    width: 130,
+    width: 150,
     borderBottomWidth: 1,
     borderBottomColor: C.s300,
-    height: 36,
-    marginBottom: 5,
+    height: 55,   // espacio cómodo para firma manuscrita
+    marginBottom: 6,
   },
   sigName: { fontSize: 8, fontFamily: "Helvetica-Bold", color: C.s700, textAlign: "center" },
   sigRole: { fontSize: 7.5, color: C.s400, textAlign: "center", marginTop: 1 },
@@ -477,18 +481,16 @@ export function QuotePDFDocument({
                 const unitBruto = Math.round(unitNet * 1.19);
                 const totalNet  = v.totalLineaNeto || unitNet * (v.cantidad || 1);
                 const totalBru  = v.totalLineaBruto || Math.round(totalNet * 1.19);
-                const desc      = [v.marca, v.modelo].filter(Boolean).join(" ") || v.tipoVehiculo || "—";
-                const detail    = [
-                  v.anio ? `Año ${v.anio}` : null,
-                  v.transmision || null,
-                  v.color || null,
-                ].filter(Boolean).join(" · ");
+                const marca   = v.marca || "";
+                const modelo  = v.modelo || v.tipoVehiculo || "—";
+                const anio    = v.anio ? String(v.anio) : "";
                 return (
                   <View key={i} style={S.trow} wrap={false}>
                     <Text style={[S.tdB, S.cCant]}>{v.cantidad}</Text>
-                    <View style={S.cDesc}>
-                      <Text style={[S.tdDescMain, { paddingHorizontal: 3 }]}>{desc}</Text>
-                      {detail ? <Text style={[S.tdDescSub, { paddingHorizontal: 3 }]}>{detail}</Text> : null}
+                    <View style={[S.cDesc, { paddingHorizontal: 3 }]}>
+                      {marca ? <Text style={S.tdDescMarca}>{marca}</Text> : null}
+                      <Text style={S.tdDescModelo}>{modelo}</Text>
+                      {anio ? <Text style={S.tdDescAnio}>{anio}</Text> : null}
                     </View>
                     <Text style={[S.td, S.cLista]}>{fmt(listaNet)}</Text>
                     <Text style={[descNet > 0 ? S.tdRed : S.td, S.cDesc2]}>
@@ -593,6 +595,9 @@ export function QuotePDFDocument({
             </View>
           </View>
         </View>
+
+        {/* Espaciador — empuja las firmas hacia abajo en la página */}
+        <View style={S.sigSpacer} />
 
         {/* ══ FIRMAS ══════════════════════════════════════════════════════ */}
         <View style={S.sigSection} wrap={false}>

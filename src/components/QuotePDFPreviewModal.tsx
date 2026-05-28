@@ -536,18 +536,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                       const unitBruto   = Math.round(unitNet * 1.19);
                       const totalNet    = v.totalLineaNeto || unitNet * (v.cantidad || 1);
                       const totalBruto  = v.totalLineaBruto || Math.round(totalNet * 1.19);
-                      const description = [v.marca, v.modelo].filter(Boolean).join(" ") || v.tipoVehiculo || "—";
-                      const detail      = [
-                        v.anio ? `Año ${v.anio}` : null,
-                        v.transmision || null,
-                        v.color || null,
-                      ].filter(Boolean).join(" · ");
                       return (
                         <tr key={v.id} className="break-inside-avoid">
                           <td className="px-0.5 py-1.5 text-left font-bold text-slate-800">{v.cantidad}</td>
                           <td className="px-1 py-1.5 print:py-0.5 truncate-text text-left">
-                            <div className="font-semibold text-slate-800 text-[9px] truncate">{description}</div>
-                            {detail && <div className="text-slate-500 mt-0.5 text-[8px] truncate" title={detail}>{detail}</div>}
+                            <div className="font-bold text-slate-900 text-[9px] leading-tight">{v.marca || ""}</div>
+                            <div className="text-slate-700 text-[9px] leading-tight mt-0.5">{v.modelo || v.tipoVehiculo || "—"}</div>
+                            {v.anio && <div className="text-slate-400 text-[8px] leading-tight mt-0.5">{v.anio}</div>}
                           </td>
                           <td className="px-0.5 py-1.5 text-left">{formatCurrency(listaNet)}</td>
                           <td className="px-0.5 py-1.5 text-left text-red-600">{descNet > 0 ? `-${formatCurrency(descNet)}` : "—"}</td>
@@ -649,16 +644,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           </div>
 
           {/* Firmas y pie de documento */}
-          <div className="pt-6 print:pt-2 border-t border-slate-100 print-avoid-break">
+          <div className="pt-6 print:pt-3 border-t border-slate-100 print-avoid-break">
             <div className="grid grid-cols-2 gap-8 print:gap-4 text-center text-xs pb-8 print:pb-3">
               <div className="flex flex-col items-center">
-                <div className="w-40 border-b border-slate-300 h-16 print:h-8 mb-2 print:mb-1"></div>
+                <div className="w-44 border-b border-slate-300 h-20 print:h-16 mb-2"></div>
                 <span className="font-semibold text-slate-700">{sellerName}</span>
                 <span className="text-slate-400">{sellerPosition}</span>
                 <span className="text-slate-400">Pompeyo Carrasco SpA</span>
               </div>
               <div className="flex flex-col items-center">
-                <div className="w-40 border-b border-slate-300 h-16 print:h-8 mb-2 print:mb-1"></div>
+                <div className="w-44 border-b border-slate-300 h-20 print:h-16 mb-2"></div>
                 <span className="font-semibold text-slate-700">Aceptación de Cliente</span>
                 <span className="text-slate-400">Firma y RUT del Representante</span>
                 <span className="text-slate-400">{quote.client}</span>
