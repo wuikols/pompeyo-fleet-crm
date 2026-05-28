@@ -7,6 +7,7 @@ import { FileText, Plus, Send, Clock, Edit, Printer, Trash2, Download, ChevronDo
 import { useAuth } from "@/context/AuthContext";
 import { buildMinutaInlineHtml } from "@/lib/minutaHtml";
 import { projectFolio } from "@/lib/quote-helpers";
+import type { MinutaPDFProps } from "@/components/MinutaPDF";
 
 export default function MinutasTab({ clientId, contacts = [], clientName = "", onAddChangeLog }: { clientId: string, contacts?: any[], clientName?: string, onAddChangeLog?: (msg: string) => void }) {
   const { user: authUser } = useAuth();
@@ -214,63 +215,41 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
     const firstContactEmail = (contacts || []).find((c: any) => c.email)?.email || "";
     setSendEmailTo(firstContactEmail);
     setShowSendEmailModal(true);
-    // Generar PDF client-side con jsPDF + html2canvas (Playwright no disponible en Vercel)
+    // Generar PDF vectorial con @react-pdf/renderer (texto nítido, sin rasterizar)
     if (minuta.id) {
       setPreparingMinutaEmail(true);
       setPreparedMinutaPdfBase64(undefined);
       try {
-        const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
-          import("jspdf"),
-          import("html2canvas"),
-        ]);
+        const { pdf: renderPdf } = await import("@react-pdf/renderer");
+        const { default: MinutaPDF } = await import("@/components/MinutaPDF");
+        const React = await import("react");
         const selectedProject = projects.find((p: any) => p.id === (minuta.quoteProjectId || selectedProjectId));
         const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
         const logoSrc = `${window.location.origin}/flotas-logo-1.png`;
         const parseF = (f: any) => Array.isArray(f) ? f : (f ? JSON.parse(f) : []);
-        const htmlContent = buildMinutaInlineHtml({
-          minuta: {
-            folio: minuta.folio,
-            fecha: minuta.fecha,
-            horaInicio: minuta.horaInicio,
-            horaFin: minuta.horaFin,
-            modalidad: minuta.modalidad,
-            motivo: minuta.motivo,
-            resumen: minuta.resumen,
-            proximosPasos: minuta.proximosPasos,
-            participantesPompeyo: parseF(minuta.participantesPompeyo),
-            participantesCliente: parseF(minuta.participantesCliente),
-            vehiculosDiscutidos: parseF(minuta.vehiculosDiscutidos),
-            acuerdos: parseF(minuta.acuerdos),
-            quoteProjectFolio: quoteProjectFolioStr,
-          },
+        const props: MinutaPDFProps = {
+          folio: minuta.folio,
+          fecha: minuta.fecha,
+          horaInicio: minuta.horaInicio,
+          horaFin: minuta.horaFin,
+          modalidad: minuta.modalidad,
+          motivo: minuta.motivo,
+          resumen: minuta.resumen,
+          proximosPasos: minuta.proximosPasos,
+          participantesPompeyo: parseF(minuta.participantesPompeyo),
+          participantesCliente: parseF(minuta.participantesCliente),
+          vehiculosDiscutidos: parseF(minuta.vehiculosDiscutidos),
+          acuerdos: parseF(minuta.acuerdos),
+          quoteProjectFolio: quoteProjectFolioStr,
           clientName,
-          widthPx: 794,
-          outerPaddingPx: 0,
           logoSrc,
+        };
+        const blob = await renderPdf(React.createElement(MinutaPDF, props) as any).toBlob();
+        const reader = new FileReader();
+        const base64 = await new Promise<string>((resolve) => {
+          reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
+          reader.readAsDataURL(blob);
         });
-        const container = document.createElement("div");
-        container.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:794px;background:white;";
-        container.innerHTML = htmlContent;
-        document.body.appendChild(container);
-        const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-        document.body.removeChild(container);
-        const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        const margin = 19.84; // 7mm en puntos
-        const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
-        const pageW = pdf.internal.pageSize.getWidth();
-        const pageH = pdf.internal.pageSize.getHeight();
-        const printW = pageW - margin * 2;
-        const ratio  = printW / canvas.width;
-        let srcY = 0;
-        let firstPage = true;
-        while (srcY < canvas.height) {
-          if (!firstPage) pdf.addPage();
-          firstPage = false;
-          const sliceH = Math.min((pageH - margin * 2) / ratio, canvas.height - srcY);
-          pdf.addImage(imgData, "JPEG", margin, margin, printW, sliceH * ratio, undefined, "FAST", 0);
-          srcY += sliceH;
-        }
-        const base64 = pdf.output("datauristring").split(",")[1];
         setPreparedMinutaPdfBase64(base64);
       } catch (e) {
         console.warn("No se pudo preparar el PDF para el email:", e);
@@ -336,12 +315,11 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
   };
 
   const generatePreviewHtml = (minutaObj: any) => {
-    // Delega al builder compartido (`@/lib/minutaHtml`) — mismo HTML que el
-    // endpoint server-side que genera el PDF con Playwright, así la
-    // previsualización y el PDF son visualmente idénticos.
     const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const selectedProject = projects.find((p: any) => p.id === (minutaObj.quoteProjectId || selectedProjectId));
+    const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
     return buildMinutaInlineHtml({
-      minuta: minutaObj,
+      minuta: { ...minutaObj, quoteProjectFolio: quoteProjectFolioStr },
       clientName,
       widthPx: 820,
       outerPaddingPx: 40,
@@ -355,59 +333,37 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
       return;
     }
     try {
-      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
-        import("jspdf"),
-        import("html2canvas"),
-      ]);
+      const { pdf: renderPdf } = await import("@react-pdf/renderer");
+      const { default: MinutaPDF } = await import("@/components/MinutaPDF");
+      const React = await import("react");
       const selectedProject = projects.find((p: any) => p.id === (minutaObj.quoteProjectId || selectedProjectId));
       const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
       const logoSrc = `${window.location.origin}/flotas-logo-1.png`;
       const parseField = (f: any) => Array.isArray(f) ? f : (f ? JSON.parse(f) : []);
-      const htmlContent = buildMinutaInlineHtml({
-        minuta: {
-          folio: minutaObj.folio,
-          fecha: minutaObj.fecha,
-          horaInicio: minutaObj.horaInicio,
-          horaFin: minutaObj.horaFin,
-          modalidad: minutaObj.modalidad,
-          motivo: minutaObj.motivo,
-          resumen: minutaObj.resumen,
-          proximosPasos: minutaObj.proximosPasos,
-          participantesPompeyo: parseField(minutaObj.participantesPompeyo),
-          participantesCliente: parseField(minutaObj.participantesCliente),
-          vehiculosDiscutidos: parseField(minutaObj.vehiculosDiscutidos),
-          acuerdos: parseField(minutaObj.acuerdos),
-          quoteProjectFolio: quoteProjectFolioStr,
-        },
+      const props: MinutaPDFProps = {
+        folio: minutaObj.folio,
+        fecha: minutaObj.fecha,
+        horaInicio: minutaObj.horaInicio,
+        horaFin: minutaObj.horaFin,
+        modalidad: minutaObj.modalidad,
+        motivo: minutaObj.motivo,
+        resumen: minutaObj.resumen,
+        proximosPasos: minutaObj.proximosPasos,
+        participantesPompeyo: parseField(minutaObj.participantesPompeyo),
+        participantesCliente: parseField(minutaObj.participantesCliente),
+        vehiculosDiscutidos: parseField(minutaObj.vehiculosDiscutidos),
+        acuerdos: parseField(minutaObj.acuerdos),
+        quoteProjectFolio: quoteProjectFolioStr,
         clientName,
-        widthPx: 794,
-        outerPaddingPx: 0,
         logoSrc,
-      });
-      const container = document.createElement("div");
-      container.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:794px;background:white;";
-      container.innerHTML = htmlContent;
-      document.body.appendChild(container);
-      const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-      document.body.removeChild(container);
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
-      // A4: márgenes 7mm (19.84pt). El HTML se renderiza sin padding propio.
-      const margin = 19.84;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const printW = pageW - margin * 2;
-      const ratio  = printW / canvas.width;
-      const imgH   = canvas.height * ratio;
-      let y = margin;
-      let srcY = 0;
-      while (srcY < canvas.height) {
-        if (srcY > 0) { pdf.addPage(); y = margin; }
-        const sliceH = Math.min((pageH - margin * 2) / ratio, canvas.height - srcY);
-        pdf.addImage(imgData, "JPEG", margin, y, printW, sliceH * ratio, undefined, "FAST", 0);
-        srcY += sliceH;
-      }
-      pdf.save(`Minuta-${minutaObj.folio || "Nueva"}.pdf`);
+      };
+      const blob = await renderPdf(React.createElement(MinutaPDF, props) as any).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Minuta-${minutaObj.folio || "Nueva"}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Error generando PDF:", err);
       alert("No se pudo generar el PDF. Intenta nuevamente.");
