@@ -26,26 +26,73 @@ export async function GET(request: NextRequest) {
         ? { OR: [{ portfolio: { in: portfolioNames } }, { creatorId: filterById! }] }
         : undefined,
       include: {
-        contacts: true,
+        contacts: { where: { isPrimary: true }, take: 1 },
         creator: { select: { id: true, name: true, email: true, phone: true } },
         activities: {
           orderBy: { date: "desc" },
           take: 1,
-          select: { date: true, createdAt: true, type: true },
+          select: { date: true, createdAt: true, type: true, description: true },
+        },
+        // Proyectos con compra real para calcular histórico de adquisiciones
+        quoteProjects: {
+          where: { stage: { in: ["compra_real", "aprobada"] } },
+          include: {
+            quotes: {
+              where: { kind: "FINAL" },
+              include: {
+                vehicles: { select: { marca: true, modelo: true, version: true, anio: true, cantidad: true } },
+              },
+            },
+          },
+          orderBy: { updatedAt: "desc" },
         },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Enriquecer cada cliente con lastActivityDate calculado
+    // Enriquecer cada cliente con datos calculados
     const enriched = clients.map((c: any) => {
       const lastAct = c.activities?.[0];
+
+      // Calcular histórico de compras a partir de QuoteProjects aprobados
+      let totalPurchasedVehicles = 0;
+      let lastPurchasedModel: string | null = null;
+      let lastPurchaseDate: string | null = null;
+      let totalPurchaseAmount = 0;
+
+      const sortedProjects = (c.quoteProjects || []).slice().sort(
+        (a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+
+      for (const proj of sortedProjects) {
+        const finalQuote = proj.quotes?.[0];
+        if (!finalQuote) continue;
+        totalPurchaseAmount += finalQuote.amount || 0;
+        for (const v of (finalQuote.vehicles || [])) {
+          totalPurchasedVehicles += v.cantidad || 1;
+        }
+        // El modelo más reciente (primer proyecto ordenado por fecha)
+        if (!lastPurchasedModel && finalQuote.vehicles?.length > 0) {
+          const v = finalQuote.vehicles[0];
+          lastPurchasedModel = [v.marca, v.modelo, v.version, v.anio].filter(Boolean).join(" ");
+          lastPurchaseDate = proj.updatedAt;
+        }
+      }
+
       return {
         ...c,
-        activities: undefined, // no enviar el array completo
+        contacts: c.contacts,
+        activities: undefined,
+        quoteProjects: undefined,
         lastActivityDate: lastAct?.date ?? null,
         lastActivityRegisteredAt: lastAct?.createdAt ?? null,
         lastActivityType: lastAct?.type ?? null,
+        lastActivityDescription: lastAct?.description ?? null,
+        totalPurchasedVehicles,
+        lastPurchasedModel,
+        lastPurchaseDate,
+        totalPurchaseAmount,
+        purchaseCount: sortedProjects.filter((p: any) => p.quotes?.length > 0).length,
       };
     });
 
