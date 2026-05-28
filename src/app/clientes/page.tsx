@@ -69,7 +69,6 @@ function StatusToggle({ active, onChange, disabled }: { active: boolean; onChang
       className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
       style={{
         backgroundColor: active ? "#16a34a" : "#ef4444",
-        focusRingColor: active ? "#16a34a" : "#ef4444",
       }}
     >
       <span
