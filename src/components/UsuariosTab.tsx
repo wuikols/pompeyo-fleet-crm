@@ -245,8 +245,11 @@ export default function UsuariosTab() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border shrink-0 ${u.status === "Activo" ? "bg-corporate-blue/20 border-corporate-blue/30 text-corporate-blue" : "bg-slate-800 border-slate-700 text-slate-500"}`}>
-                        {u.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2)}
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border shrink-0 overflow-hidden ${u.status === "Activo" ? "bg-corporate-blue/20 border-corporate-blue/30 text-corporate-blue" : "bg-slate-800 border-slate-700 text-slate-500"}`}>
+                        {u.photoUrl
+                          ? <img src={u.photoUrl} alt={u.name} className="w-full h-full object-cover" />
+                          : u.name.split(" ").map((n: string) => n[0]).join("").substring(0, 2)
+                        }
                       </div>
                       <div>
                         <p className="font-bold text-white text-base group-hover:text-corporate-blue transition-colors">{u.name}</p>

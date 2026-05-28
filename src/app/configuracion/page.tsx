@@ -228,6 +228,7 @@ function ConfiguracionContent() {
       setBranch(user.branch || "");
       setPosition(user.position || "");
       setRole(user.role || "");
+      setProfileImage(user.photoUrl || null);
     }
   }, [user]);
 
@@ -256,11 +257,34 @@ function ConfiguracionContent() {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setProfileImage(reader.result as string);
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert("La imagen no puede superar los 5 MB.");
+      return;
     }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const originalDataUrl = reader.result as string;
+      // Comprimir/redimensionar a máx 200x200px
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX = 200;
+        const scale = Math.min(MAX / img.width, MAX / img.height, 1);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.85);
+          setProfileImage(compressed);
+        } else {
+          setProfileImage(originalDataUrl);
+        }
+      };
+      img.src = originalDataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async () => {
@@ -291,6 +315,7 @@ function ConfiguracionContent() {
     try {
       const payload: any = {
         phone,
+        photoUrl: profileImage,
       };
 
       if (isPowerUser) {

@@ -86,9 +86,9 @@ export default function ChatBotWidget() {
       {/* Panel de chat */}
       {isOpen && (
         <div
-          className="fixed bottom-20 right-5 z-[60] w-80 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 duration-200"
+          className="fixed bottom-20 right-3 sm:right-5 z-[60] w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-4 duration-200"
           style={{
-            height: "460px",
+            height: "min(460px, calc(100dvh - 110px))",
             background: "var(--dropdown-bg)",
             border: "1px solid var(--card-border)",
           }}

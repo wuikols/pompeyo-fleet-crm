@@ -12,6 +12,7 @@ export interface User {
   canApproveDeletions?: boolean;
   canExportData?: boolean;
   canManageUsers?: boolean;
+  photoUrl?: string;
 }
 
 

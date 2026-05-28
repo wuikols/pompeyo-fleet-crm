@@ -290,10 +290,14 @@ export function Header() {
               <p className="text-xs font-medium" style={{ color: "var(--muted-text)" }}>{displayRole}</p>
             </div>
             <div
-              className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden"
+              className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shrink-0"
               style={{ background: "var(--badge-bg)", border: "2px solid var(--card-border)" }}
             >
-              <span className="text-corporate-blue font-bold text-sm">{displayInitial}</span>
+              {user?.photoUrl ? (
+                <img src={user.photoUrl} alt={displayName} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-corporate-blue font-bold text-sm">{displayInitial}</span>
+              )}
             </div>
             <ChevronDown
               className={`w-4 h-4 transition-transform ${isProfileOpen ? "rotate-180" : ""} hidden md:block`}
