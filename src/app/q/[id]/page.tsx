@@ -30,11 +30,7 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
       .catch(() => setError("No se pudo cargar la cotización."));
   }, [id]);
 
-  useEffect(() => {
-    if (!data) return;
-    const timer = setTimeout(() => window.print(), 800);
-    return () => clearTimeout(timer);
-  }, [data]);
+  // Auto-print removed — user clicks the button to download/print
 
   if (error) {
     return (
@@ -84,7 +80,7 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
   return (
     <>
       {/* Screen: print button */}
-      <div className="print:hidden" style={{ background: "#004de6", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div className="print-hidden" style={{ background: "#004de6", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <img src="/actualizar-color-azul-a-blanco.png" alt="Pompeyo" style={{ height: 36 }} />
         <button
           onClick={() => window.print()}
@@ -201,9 +197,13 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
       </div>
 
       <style>{`
+        html, body {
+          background: #fff !important;
+          color: #0f172a !important;
+        }
         @media print {
-          body { margin: 0; }
-          .print\\:hidden { display: none !important; }
+          html, body { margin: 0; background: #fff !important; }
+          .print-hidden { display: none !important; }
           #quote-print { max-width: 100%; padding: 0; }
         }
       `}</style>

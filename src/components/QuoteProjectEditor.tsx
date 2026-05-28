@@ -1135,6 +1135,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
           seller={originalSeller}
           client={client}
+          quoteProjectId={initialData?.id}
           onClose={() => setIsPDFModalOpen(false)}
           onSendEmail={() => { setIsPDFModalOpen(false); setShowEmailPreview(true); }}
         />

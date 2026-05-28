@@ -28,9 +28,10 @@ interface QuotePDFPreviewModalProps {
   onPrint?: () => void;
   seller?: any;
   client?: any;
+  quoteProjectId?: string;
 }
 
-export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client }: QuotePDFPreviewModalProps) {
+export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId }: QuotePDFPreviewModalProps) {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [exportingPDF, setExportingPDF] = useState(false);
   const { user } = useAuth();
@@ -541,7 +542,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             : parseFloat(String(quote.amount)),
           clientName: client?.name || quote.client,
           clientId: client?.id,
-          quoteProjectId: (quote as any).projectId,
+          quoteProjectId: quoteProjectId || (quote as any).projectId,
           sellerName: sellerName,
           sellerEmail: sellerEmail,
           sellerPhone: seller?.phone || user?.phone || "",

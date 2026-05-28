@@ -578,7 +578,7 @@ export default function CotizacionesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedPDFQuote({ ...quote, id: quote.folio });
+                        setSelectedPDFQuote({ ...quote, id: quote.folio, projectId: quote.id });
                         setIsPDFPreviewOpen(true);
                       }}
                       className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer text-left"
@@ -782,6 +782,7 @@ export default function CotizacionesPage() {
           conditions={selectedPDFQuote.conditions}
           seller={selectedPDFQuote.seller}
           client={selectedPDFQuote.clientObj}
+          quoteProjectId={selectedPDFQuote.projectId}
           onClose={() => {
             setIsPDFPreviewOpen(false);
             setSelectedPDFQuote(null);
