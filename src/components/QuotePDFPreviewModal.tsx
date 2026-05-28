@@ -500,17 +500,27 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
   // ── Enviar Correo directamente via Resend ──
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [preparingEmail, setPreparingEmail] = useState(false);
   const [showSendModal, setShowSendModal] = useState(false);
   const [sendToEmail, setSendToEmail] = useState("");
   const [sendResult, setSendResult] = useState<{ ok?: boolean; error?: string } | null>(null);
+  const [preparedPdfBase64, setPreparedPdfBase64] = useState<string | undefined>(undefined);
 
   const defaultClientEmail = client?.contacts?.find((c: any) => c.isPrimary)?.email
     || client?.contacts?.[0]?.email
     || client?.email || "";
 
-  const handleOpenSendModal = () => {
+  // Pre-generate PDF BEFORE opening the modal so the quote DOM is fully visible
+  const handleOpenSendModal = async () => {
     setSendToEmail(defaultClientEmail);
     setSendResult(null);
+    setPreparedPdfBase64(undefined);
+    setPreparingEmail(true);
+    try {
+      const pdf = await generatePDFInstance();
+      if (pdf) setPreparedPdfBase64(pdf.output("datauristring").split(",")[1]);
+    } catch { /* proceed without attachment */ }
+    setPreparingEmail(false);
     setShowSendModal(true);
   };
 
@@ -520,14 +530,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     setSendingEmail(true);
     setSendResult(null);
     try {
-      // Generate PDF and convert to base64
-      let pdfBase64: string | undefined;
-      try {
-        const pdf = await generatePDFInstance();
-        if (pdf) {
-          pdfBase64 = pdf.output("datauristring").split(",")[1];
-        }
-      } catch { /* send without attachment if PDF generation fails */ }
+      const pdfBase64 = preparedPdfBase64;
 
       const res = await fetch("/api/quotes/send-email", {
         method: "POST",
@@ -611,11 +614,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           <button
             type="button"
             onClick={handleSendEmailEML}
-            disabled={sendingEmail}
+            disabled={sendingEmail || preparingEmail}
             className="flex items-center gap-1.5 bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold py-2 px-3.5 rounded-lg text-xs transition-all duration-200 border border-corporate-blue hover:border-corporate-blueDark cursor-pointer shadow-lg shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {sendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
-            {sendingEmail ? "Generando Correo..." : "Enviar Correo"}
+            {(sendingEmail || preparingEmail) ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+            {preparingEmail ? "Preparando PDF..." : sendingEmail ? "Enviando..." : "Enviar Correo"}
           </button>
 
           <button
@@ -634,11 +637,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         onClick={(e) => e.stopPropagation()}
         ref={printAreaRef}
         id="quote-print-area"
-        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] font-sans text-sm mx-auto block quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+        style={{ minHeight: "1050px" }}
       >
 
-        {/* ══ SECCIÓN SUPERIOR — flujo natural (sin flex-grow) ══ */}
-        <div className="space-y-8 print:space-y-3">
+        {/* ══ SECCIÓN SUPERIOR — crece para empujar footer al fondo ══ */}
+        <div className="space-y-8 print:space-y-3 flex-1">
 
           {/* Encabezado corporativo */}
           <div className="quote-header-row flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 print:pb-2 border-b-2 border-slate-100">
