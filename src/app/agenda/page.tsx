@@ -463,7 +463,7 @@ export default function AgendaPage() {
   const [clients, setClients] = useState<ClientLite[]>([]);
 
   const [showCreate, setShowCreate] = useState(false);
-  const [viewMode,   setViewMode]   = useState<"lista" | "calendario">("lista");
+  const [viewMode,   setViewMode]   = useState<"lista" | "calendario">("calendario");
 
   /* Calendar state */
   const [calendarMonth, setCalendarMonth] = useState(() => {

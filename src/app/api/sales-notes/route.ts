@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -73,7 +73,16 @@ export async function POST(request: Request) {
           entityId: note.id,
         });
       }
-      // Nota: no se notifica a jefatura por notas de venta individuales
+      // Notificar a jefatura/admin cuando se genera una Nota de Venta
+      await notifyManagement({
+        actorId: cli?.creatorId ?? undefined,
+        type: "nota_venta",
+        title: `Nueva Nota de Venta — ${cli?.name || "Cliente"}`,
+        description: desc,
+        link,
+        entityType: "salesNote",
+        entityId: note.id,
+      });
     } catch (e) { console.error("Notif NV error:", e); }
 
     return NextResponse.json(note);

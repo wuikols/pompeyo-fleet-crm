@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -158,7 +158,19 @@ export async function POST(request: Request) {
           entityId: item.id,
         });
       }
-      // Nota: no se notifica a jefatura por agendamientos
+      // Notificar a jefatura/admin solo si es Reunión en terreno o Reunión en sucursal
+      const REUNION_TYPES = ["Reunión en terreno", "Reunión en sucursal"];
+      if (REUNION_TYPES.includes(item.type)) {
+        await notifyManagement({
+          actorId,
+          type: "schedule",
+          title: `${item.type} agendada — ${clientName}`,
+          description: desc,
+          link,
+          entityType: "schedule",
+          entityId: item.id,
+        });
+      }
     } catch (e) { console.error("Notif schedule error:", e); }
 
     return NextResponse.json(item, { status: 201 });

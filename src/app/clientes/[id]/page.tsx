@@ -4,7 +4,7 @@ import {
   Building2, MapPin, Briefcase, Car, Mail, Phone, User, Edit2, Trash2, ArrowLeft,
   Clock, Lock, Calendar, MessageSquare, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
-  CheckSquare, Printer,
+  CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -76,9 +76,28 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const [activeTab, setActiveTab] = useState("datos_basicos");
-  const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "minutas" | "orden_compra" | "nota_venta" | "compras">("cotizaciones");
+  const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "minutas" | "orden_compra" | "nota_venta" | "historial_ventas" | "ventas">("cotizaciones");
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
-  const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos">("empresa");
+  const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos" | "expedientes">("empresa");
+
+  // Expedientes state
+  const [clientFiles, setClientFiles] = useState<any[]>([]);
+  const [filesLoading, setFilesLoading] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [newFileName, setNewFileName] = useState("");
+  const [fileUploadError, setFileUploadError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchClientFiles = async () => {
+    if (!id) return;
+    setFilesLoading(true);
+    try {
+      const res = await fetch(`/api/clients/${id}/files`);
+      if (res.ok) setClientFiles(await res.json());
+    } catch {} finally { setFilesLoading(false); }
+  };
+
+  useEffect(() => { if (datosSubTab === "expedientes") fetchClientFiles(); }, [datosSubTab, id]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -738,6 +757,77 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
     { key: "chatbot", label: "ChatBot", icon: <MessageSquare className="w-4 h-4" /> },
   ];
 
+  const fmtFileSize = (bytes: number) => {
+    if (!bytes) return "–";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!newFileName.trim()) { setFileUploadError("Debes ingresar un nombre para el documento."); return; }
+    if (file.size > 10 * 1024 * 1024) { setFileUploadError("El archivo supera el límite de 10 MB."); return; }
+    setFileUploadError("");
+    setUploadingFile(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const base64 = (ev.target?.result as string)?.split(",")[1];
+        const res = await fetch(`/api/clients/${id}/files`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: newFileName.trim(),
+            originalName: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            fileData: base64,
+            uploadedById: user?.id,
+            uploadedByName: user?.name,
+          }),
+        });
+        if (res.ok) {
+          setNewFileName("");
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          await fetchClientFiles();
+          addChangeLog(`Se adjuntó documento: "${newFileName.trim()}"`);
+        } else {
+          const d = await res.json();
+          setFileUploadError(d.error || "Error al subir el archivo.");
+        }
+        setUploadingFile(false);
+      };
+      reader.readAsDataURL(file);
+    } catch { setFileUploadError("Error al subir el archivo."); setUploadingFile(false); }
+  };
+
+  const handleDownloadFile = async (fileId: string, fileName: string, originalName: string, mimeType: string) => {
+    try {
+      const res = await fetch(`/api/clients/${id}/files/${fileId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const byteChars = atob(data.fileData);
+      const byteArr = new Uint8Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+      const blob = new Blob([byteArr], { type: mimeType || "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = originalName || fileName; a.click();
+      URL.revokeObjectURL(url);
+    } catch {}
+  };
+
+  const handleDeleteFile = async (fileId: string, fileName: string) => {
+    if (!confirm(`¿Eliminar el documento "${fileName}"?`)) return;
+    try {
+      await fetch(`/api/clients/${id}/files/${fileId}`, { method: "DELETE" });
+      setClientFiles(prev => prev.filter(f => f.id !== fileId));
+      addChangeLog(`Se eliminó documento: "${fileName}"`);
+    } catch {}
+  };
+
   return (
     <>
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 print:hidden">
@@ -807,6 +897,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {clientData.assignedSeller.email}</span>
                     </div>
                   )}
+                </div>
+                <div className="flex items-start gap-3">
+                  <Briefcase className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-slate-400">Cartera</p>
+                    <p className="font-medium text-white">{clientData.portfolio || "Sin asignar"}</p>
+                  </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Car className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
@@ -893,10 +990,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl animate-in fade-in duration-300">
 
                 {/* Sub-tabs */}
-                <div className="flex border-b border-dark-border px-5">
+                <div className="flex border-b border-dark-border px-5 overflow-x-auto custom-scrollbar">
                   {([
                     { key: "empresa", label: "Información de la Empresa", icon: <Building2 className="w-3.5 h-3.5" /> },
                     { key: "contactos", label: "Directorio de Contactos", icon: <Users className="w-3.5 h-3.5" />, badge: contacts.length },
+                    { key: "expedientes", label: "Expedientes", icon: <FolderOpen className="w-3.5 h-3.5" />, badge: clientFiles.length || undefined },
                   ] as const).map((st) => (
                     <button
                       key={st.key}
@@ -1071,6 +1169,80 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   </div>
                 )}
 
+                {/* Sub-tab: Expedientes */}
+                {datosSubTab === "expedientes" && (
+                  <div className="p-5 animate-in fade-in duration-200">
+                    {/* Upload area */}
+                    <div className="mb-5 p-4 rounded-xl border border-dashed border-dark-border bg-dark-surface/20">
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Subir nuevo documento</p>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <input
+                          type="text"
+                          placeholder="Nombre del documento (ej: Contrato Marco 2025)"
+                          value={newFileName}
+                          onChange={e => setNewFileName(e.target.value)}
+                          className="flex-1 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+                        />
+                        <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${uploadingFile ? "bg-slate-700 text-slate-400 cursor-not-allowed" : "bg-corporate-blue hover:bg-corporate-blueDark text-white"}`}>
+                          <Upload className="w-4 h-4" />
+                          {uploadingFile ? "Subiendo..." : "Seleccionar Archivo"}
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            className="hidden"
+                            disabled={uploadingFile}
+                            onChange={handleFileUpload}
+                          />
+                        </label>
+                      </div>
+                      {fileUploadError && (
+                        <div className="mt-2 flex items-center gap-2 text-xs text-red-400">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />{fileUploadError}
+                        </div>
+                      )}
+                      <p className="mt-2 text-[11px] text-slate-600">Formatos: PDF, Word, Excel, imágenes. Máximo 10 MB por archivo.</p>
+                    </div>
+
+                    {/* Files list */}
+                    {filesLoading ? (
+                      <p className="text-center text-slate-500 py-8 text-sm">Cargando documentos...</p>
+                    ) : clientFiles.length === 0 ? (
+                      <div className="py-12 text-center border border-dashed border-dark-border rounded-xl">
+                        <FolderOpen className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                        <p className="text-sm text-slate-500">Sin documentos adjuntos todavía.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {clientFiles.map((f: any) => (
+                          <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl bg-dark-surface/30 border border-dark-border/50 hover:border-dark-border transition-all group">
+                            <FileText className="w-8 h-8 text-corporate-blueLight shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-white text-sm truncate">{f.name}</p>
+                              <p className="text-[11px] text-slate-500 truncate">{f.originalName || ""} {f.sizeBytes ? `· ${fmtFileSize(f.sizeBytes)}` : ""} {f.uploadedByName ? `· Por ${f.uploadedByName}` : ""}</p>
+                            </div>
+                            <div className="flex gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                onClick={() => handleDownloadFile(f.id, f.name, f.originalName, f.mimeType)}
+                                className="p-1.5 rounded-lg hover:bg-corporate-blue/20 text-slate-400 hover:text-corporate-blueLight transition-colors"
+                                title="Descargar"
+                              >
+                                <Download className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteFile(f.id, f.name)}
+                                className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors"
+                                title="Eliminar"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
               </div>
             )}
 
@@ -1082,7 +1254,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     { key: "cotizaciones", label: "Cotizaciones" },
                     { key: "orden_compra", label: "Orden de Compra" },
                     { key: "nota_venta", label: "Nota de Venta" },
-                    { key: "compras", label: "Compras" }
+                    { key: "ventas", label: "Ventas" },
+                    { key: "historial_ventas", label: "Historial de Ventas" },
                   ] as const).map((st) => (
                     <button
                       key={st.key}
@@ -1236,11 +1409,21 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               </div>
             )}
 
-            {/* ── Sub-Tab: Compras ── */}
-            {activeTab === "negocios" && negociosSubTab === "compras" && (
+            {/* ── Sub-Tab: Ventas ── */}
+            {activeTab === "negocios" && negociosSubTab === "ventas" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <div className="py-12 text-center border border-dashed border-dark-border rounded-xl">
+                  <ShoppingBag className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                  <p className="text-sm text-slate-500">Módulo de Ventas en construcción.</p>
+                </div>
+              </div>
+            )}
+
+            {/* ── Sub-Tab: Historial de Ventas ── */}
+            {activeTab === "negocios" && negociosSubTab === "historial_ventas" && (
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Historial de Compras</h3>
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Historial de Ventas</h3>
                   <div className="flex gap-4 text-sm">
                     <span className="text-slate-400">Total vehículos: <strong className="text-white">{(clientData.purchases || []).reduce((a: number, p: any) => a + p.cantidad, 0)}</strong></span>
                     <span className="text-slate-400">Inversión: <strong className="text-corporate-blueLight">{fmt((clientData.purchases || []).reduce((a: number, p: any) => a + (p.precioFinal * p.cantidad), 0))}</strong></span>

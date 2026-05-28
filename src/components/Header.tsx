@@ -246,9 +246,9 @@ export function Header() {
                       <div className={`p-2 rounded-lg shrink-0 h-fit ${def.bg}`}>
                         <Icon className={`w-4 h-4 ${def.color}`} />
                       </div>
-                      <div className="min-w-0 flex-1 pr-4">
-                        <p className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{n.title}</p>
-                        <p className="text-xs mt-0.5 line-clamp-2" style={{ color: "var(--muted-text)" }}>{n.description}</p>
+                      <div className="min-w-0 flex-1" style={{ paddingRight: n.read ? "0" : "1rem" }}>
+                        <p className="text-sm font-semibold leading-tight" style={{ color: "var(--heading-text)", wordBreak: "break-word", overflowWrap: "anywhere" }}>{n.title}</p>
+                        <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)", wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "normal" }}>{n.description}</p>
                         <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-text)", opacity: 0.7 }}>{formatRelative(n.createdAt)}</p>
                       </div>
                     </div>

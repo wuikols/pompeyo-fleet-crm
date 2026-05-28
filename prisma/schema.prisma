@@ -127,6 +127,23 @@ model Client {
   changeLogs       ChangeLog[]
   scheduleItems    ScheduleItem[]
   changeRequests   ClientChangeRequest[]
+  files            ClientFile[]
+}
+
+model ClientFile {
+  id           String   @id @default(uuid())
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name         String   // Nombre libre del documento
+  originalName String?  // Nombre original del archivo subido
+  mimeType     String?  // "application/pdf", "image/jpeg", etc.
+  sizeBytes    Int?
+  fileData     String   @db.Text // Base64 del contenido del archivo
+  uploadedById String?
+  uploadedByName String?
+  uploadedAt   DateTime @default(now())
+
+  @@index([clientId])
 }
 
 model ChangeLog {
