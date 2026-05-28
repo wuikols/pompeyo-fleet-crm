@@ -252,6 +252,8 @@ export default function ClientesPage() {
   const [activeMenu,       setActiveMenu]       = useState<string | null>(null);
   const [search,           setSearch]           = useState("");
   const [filterStatus,     setFilterStatus]     = useState("Todos");
+  const [filterDateFrom,   setFilterDateFrom]   = useState("");
+  const [filterDateTo,     setFilterDateTo]     = useState("");
   const [isRefreshing,     setIsRefreshing]     = useState(false);
   const [lastRefresh,      setLastRefresh]      = useState<Date | null>(null);
   const [bulkProcessing,   setBulkProcessing]   = useState(false);
@@ -318,11 +320,36 @@ export default function ClientesPage() {
   const clearSelection = () => setSelectedIds(new Set());
 
   // ── Filtrado + paginación ──────────────────────────────────────────────────
+  // Normaliza texto: sin tildes, minúsculas, sin puntos/guiones (para RUT)
+  const norm = (s: string) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const normRut = (s: string) => norm(s).replace(/[.\-\s]/g, "");
+
   const filtered = clients.filter(c => {
-    const q = search.toLowerCase();
-    const matchSearch = (c.name || "").toLowerCase().includes(q) || (c.rut || "").includes(q) || (c.industry || "").toLowerCase().includes(q) || (c.creator?.name || "").toLowerCase().includes(q);
-    const matchStatus = filterStatus === "Todos" || c.status === filterStatus;
-    return matchSearch && matchStatus;
+    // Búsqueda normalizada: RUT con/sin puntos y guiones, nombre, contactos, teléfono, etc.
+    if (search.trim()) {
+      const q    = norm(search);
+      const qRut = normRut(search);
+      const contacts: any[] = c.contacts || [];
+      const matchName     = norm(c.name).includes(q);
+      const matchRut      = normRut(c.rut).includes(qRut) || normRut(c.rut).includes(q);
+      const matchIndustry = norm(c.industry).includes(q);
+      const matchSeller   = norm(c.creator?.name).includes(q);
+      const matchPortfolio = norm(c.portfolio).includes(q);
+      const matchRegion   = norm(c.region).includes(q);
+      const matchContact  = contacts.some(ct =>
+        norm(ct.name).includes(q) ||
+        norm(ct.email).includes(q) ||
+        (ct.phone || "").replace(/[\s\-+()]/g, "").includes(search.replace(/[\s\-+()]/g, "")) ||
+        norm(ct.role).includes(q)
+      );
+      if (!matchName && !matchRut && !matchIndustry && !matchSeller && !matchPortfolio && !matchRegion && !matchContact) return false;
+    }
+    // Filtro estado
+    if (filterStatus !== "Todos" && c.status !== filterStatus) return false;
+    // Filtro fecha de ingreso
+    if (filterDateFrom && c.createdAt && c.createdAt.slice(0, 10) < filterDateFrom) return false;
+    if (filterDateTo   && c.createdAt && c.createdAt.slice(0, 10) > filterDateTo)   return false;
+    return true;
   });
 
   const totalPages  = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -439,10 +466,14 @@ export default function ClientesPage() {
 
         {/* Barra de filtros */}
         <div className="p-4 flex flex-col gap-3" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}>
+          {/* Fila 1: buscador + vendedor + estado */}
           <div className="flex flex-col sm:flex-row gap-3 items-center">
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: "var(--muted-text)" }} />
-              <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por RUT, Razón Social, Industria o Vendedor..." className="w-full rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
+              <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar por RUT (con o sin puntos), empresa, contacto, teléfono, industria..."
+                className="w-full rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
             </div>
             <div className="flex items-center gap-2 flex-wrap shrink-0">
               {isAdminOrJefatura && (
@@ -460,6 +491,27 @@ export default function ClientesPage() {
                 </button>
               ))}
             </div>
+          </div>
+          {/* Fila 2: filtro de fecha de ingreso */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-xs font-medium" style={{ color: "var(--muted-text)" }}>Fecha de ingreso:</span>
+            <div className="flex items-center gap-2">
+              <label className="text-xs" style={{ color: "var(--muted-text)" }}>Desde</label>
+              <input type="date" value={filterDateFrom} onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(1); }}
+                className="rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+              <label className="text-xs" style={{ color: "var(--muted-text)" }}>Hasta</label>
+              <input type="date" value={filterDateTo} onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(1); }}
+                className="rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+            </div>
+            {(filterDateFrom || filterDateTo) && (
+              <button onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
+                className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg"
+                style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+                <X className="w-3 h-3" /> Limpiar fecha
+              </button>
+            )}
           </div>
         </div>
 

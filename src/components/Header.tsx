@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
@@ -36,15 +36,52 @@ export function Header() {
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen,        setIsProfileOpen]        = useState(false);
+  const [globalSearch,         setGlobalSearch]         = useState("");
+  const [globalResults,        setGlobalResults]        = useState<any[]>([]);
+  const [searchLoading,        setSearchLoading]        = useState(false);
+  const [showSearchResults,    setShowSearchResults]    = useState(false);
 
   const notifRef   = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const searchRef  = useRef<HTMLDivElement>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const closeNotifs  = useCallback(() => setIsNotificationsOpen(false), []);
   const closeProfile = useCallback(() => setIsProfileOpen(false),        []);
+  const closeSearch  = useCallback(() => { setShowSearchResults(false); setGlobalSearch(""); }, []);
 
   useOnClickOutside(notifRef,   closeNotifs,  isNotificationsOpen);
   useOnClickOutside(profileRef, closeProfile, isProfileOpen);
+  useOnClickOutside(searchRef,  closeSearch,  showSearchResults);
+
+  // ── Búsqueda global ──────────────────────────────────────────────────────
+  const SEARCH_MODULES = [
+    { key: "clients",       label: "Clientes",       icon: Building2,  path: (id: string) => `/clientes/${id}` },
+    { key: "opportunities", label: "Negocios",        icon: BarChart2,  path: (id: string) => `/negocios` },
+    { key: "quotes",        label: "Cotizaciones",    icon: FileText,   path: (id: string) => `/cotizaciones` },
+    { key: "contacts",      label: "Contactos",       icon: Users,      path: (id: string) => `/clientes/${id}` },
+  ];
+
+  const runGlobalSearch = useCallback(async (q: string) => {
+    if (!q.trim() || q.trim().length < 2) { setGlobalResults([]); return; }
+    setSearchLoading(true);
+    try {
+      const norm = q.trim().toLowerCase().replace(/[.\-\s]/g, "");
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}`);
+      if (res.ok) {
+        const data = await res.json();
+        setGlobalResults(Array.isArray(data) ? data.slice(0, 12) : []);
+      }
+    } catch { setGlobalResults([]); } finally { setSearchLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (!globalSearch.trim()) { setGlobalResults([]); setShowSearchResults(false); return; }
+    setShowSearchResults(true);
+    searchTimer.current = setTimeout(() => runGlobalSearch(globalSearch), 350);
+    return () => { if (searchTimer.current) clearTimeout(searchTimer.current); };
+  }, [globalSearch, runGlobalSearch]);
 
   const PAGE_TITLES: Record<string, string> = {
     "/":             "Panel de Control",
@@ -165,6 +202,69 @@ export function Header() {
         >
           {getPageTitle()}
         </h2>
+      </div>
+
+      {/* Center — Búsqueda global */}
+      <div className="hidden md:flex flex-1 max-w-md mx-6 relative" ref={searchRef}>
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+          <input
+            type="text"
+            value={globalSearch}
+            onChange={e => setGlobalSearch(e.target.value)}
+            onFocus={() => { if (globalSearch.trim().length >= 2) setShowSearchResults(true); }}
+            placeholder="Buscar clientes, negocios, cotizaciones..."
+            className="w-full pl-9 pr-8 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+          />
+          {globalSearch && (
+            <button onClick={() => { setGlobalSearch(""); setGlobalResults([]); setShowSearchResults(false); }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--muted-text)" }}>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Resultados */}
+        {showSearchResults && (
+          <div className="absolute top-full left-0 right-0 mt-2 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+            {searchLoading ? (
+              <div className="px-4 py-3 text-xs flex items-center gap-2" style={{ color: "var(--muted-text)" }}>
+                <span className="inline-block w-3.5 h-3.5 border-2 border-corporate-blue border-t-transparent rounded-full animate-spin" />
+                Buscando...
+              </div>
+            ) : globalResults.length === 0 ? (
+              <div className="px-4 py-3 text-xs" style={{ color: "var(--muted-text)" }}>
+                Sin resultados para «{globalSearch}»
+              </div>
+            ) : (
+              <div className="py-1 max-h-72 overflow-y-auto custom-scrollbar">
+                {globalResults.map((r: any, i: number) => {
+                  const ModuleIcon = r.type === "client" ? Building2 : r.type === "quote" ? FileText : r.type === "contact" ? Users : BarChart2;
+                  const href = r.type === "client" ? `/clientes/${r.id}` : r.type === "contact" ? `/clientes/${r.clientId}` : r.type === "quote" ? `/cotizaciones` : `/negocios`;
+                  return (
+                    <button key={i} onClick={() => { router.push(href); closeSearch(); }}
+                      className="w-full text-left flex items-center gap-3 px-4 py-2.5 transition-colors"
+                      onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-corporate-blue/10">
+                        <ModuleIcon className="w-3.5 h-3.5 text-corporate-blue" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate" style={{ color: "var(--heading-text)" }}>{r.title}</p>
+                        <p className="text-xs truncate" style={{ color: "var(--muted-text)" }}>{r.subtitle}</p>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded shrink-0" style={{ background: "var(--badge-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}>
+                        {r.type === "client" ? "Cliente" : r.type === "contact" ? "Contacto" : r.type === "quote" ? "Cotización" : "Negocio"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right — notifications + theme + profile */}

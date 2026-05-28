@@ -12,7 +12,7 @@ import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
   Building2, ChevronLeft, Car, ChevronDown, ChevronRight,
-  ArrowRight, Wallet,
+  ArrowRight, Wallet, Search,
 } from "lucide-react";
 
 interface ClientContact { id: string; name: string; role: string | null; email: string; phone: string | null; }
@@ -128,12 +128,17 @@ export default function NegociosPage() {
   const [selectedClient, setSelectedClient] = useState<ClientOption | null>(null);
   const [showDropdown,   setShowDropdown]   = useState(false);
   const [isNewCompany,   setIsNewCompany]   = useState(false);
-  const [showNewContact, setShowNewContact] = useState(false);
-  const [rutError,       setRutError]       = useState("");
-  const [emailError,     setEmailError]     = useState("");
+  const [showNewContact,  setShowNewContact]  = useState(false);
+  const [rutError,        setRutError]        = useState("");
+  const [emailError,      setEmailError]      = useState("");
+  const [filterExecutive, setFilterExecutive] = useState<string>("");
+  const [filterDateFrom,  setFilterDateFrom]  = useState<string>("");
+  const [filterDateTo,    setFilterDateTo]    = useState<string>("");
+  const [searchOpps,      setSearchOpps]      = useState<string>("");
 
   const router    = useRouter();
   const { user: authUser } = useAuth();
+  const isAdminOrJefatura = authUser?.role === "Administrador" || authUser?.role === "Jefatura";
 
   const fetchOpportunities = useCallback(async (silent = false) => {
     if (!silent) setIsRefreshing(true);
@@ -266,8 +271,48 @@ export default function NegociosPage() {
   const lostCount         = columns["FRACASADO"]?.items.length ?? 0;
   const tasaEfectividad   = wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
 
-  const currentCol = columns[selectedStage];
+  // ── Filtrar items según roles, ejecutivo, fechas y búsqueda ────────────
+  const filterItems = (items: OpportunityItem[]): OpportunityItem[] => {
+    return items.filter(item => {
+      // Rol: vendedor ve solo sus negocios
+      if (!isAdminOrJefatura && authUser?.name) {
+        if (item.assignee && item.assignee !== authUser.name) return false;
+      }
+      // Filtro ejecutivo (solo admin/jefatura)
+      if (isAdminOrJefatura && filterExecutive && item.assignee !== filterExecutive) return false;
+      // Filtro fechas (fecha probable de cierre)
+      if (filterDateFrom && item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+        if (item.date < filterDateFrom) return false;
+      }
+      if (filterDateTo && item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+        if (item.date > filterDateTo) return false;
+      }
+      // Búsqueda de texto
+      if (searchOpps.trim()) {
+        const q = searchOpps.toLowerCase();
+        const match = item.company.toLowerCase().includes(q) ||
+          item.rut.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.contact.toLowerCase().includes(q) ||
+          item.assignee.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  };
+
+  // Columnas filtradas para sidebar y panel
+  const filteredColumns: Record<string, Column> = Object.fromEntries(
+    Object.entries(columns).map(([k, col]) => [k, { ...col, items: filterItems(col.items) }])
+  );
+
+  const currentCol = filteredColumns[selectedStage];
   const ALL_SIDEBAR_STAGES = [...VISIBLE_STAGES, "FRACASADO"];
+
+  // Ejecutivos únicos para el filtro (admin)
+  const allExecutives = [...new Set(
+    Object.values(columns).flatMap(c => c.items.map(i => i.assignee)).filter(Boolean)
+  )].sort();
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -314,6 +359,46 @@ export default function NegociosPage() {
         ))}
       </div>
 
+      {/* ── Barra de filtros ── */}
+      <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+        {/* Buscador */}
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+          <input type="text" value={searchOpps} onChange={e => setSearchOpps(e.target.value)}
+            placeholder="Buscar empresa, contacto, descripción..."
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
+        </div>
+        {/* Filtro ejecutivo (solo admin/jefatura) */}
+        {isAdminOrJefatura && allExecutives.length > 0 && (
+          <select value={filterExecutive} onChange={e => setFilterExecutive(e.target.value)}
+            className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 160 }}>
+            <option value="">Todos los ejecutivos</option>
+            {allExecutives.map(e => <option key={e} value={e}>{e}</option>)}
+          </select>
+        )}
+        {/* Rango de fechas */}
+        <div className="flex items-center gap-2">
+          <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>Cierre desde</label>
+          <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)}
+            className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+          <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>hasta</label>
+          <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)}
+            className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+        </div>
+        {/* Limpiar filtros */}
+        {(searchOpps || filterExecutive || filterDateFrom || filterDateTo) && (
+          <button onClick={() => { setSearchOpps(""); setFilterExecutive(""); setFilterDateFrom(""); setFilterDateTo(""); }}
+            className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg transition-all"
+            style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+            <X className="w-3 h-3" /> Limpiar
+          </button>
+        )}
+      </div>
+
       {/* ── Layout: Sidebar + Panel ── */}
       <div className="flex gap-5 min-h-[500px]">
 
@@ -322,8 +407,8 @@ export default function NegociosPage() {
           <p className="text-xs font-semibold uppercase tracking-wider px-3 mb-1" style={{ color: "var(--muted-text)" }}>Etapas del embudo</p>
           {ALL_SIDEBAR_STAGES.map(stageId => {
             const meta    = stageId === "FRACASADO" ? { title: "Fracasado", subtitle: "" } : STAGE_META[stageId];
-            const count   = columns[stageId]?.items.length ?? 0;
-            const total   = columns[stageId]?.items.reduce((a, i) => a + i.amount, 0) ?? 0;
+            const count   = filteredColumns[stageId]?.items.length ?? 0;
+            const total   = filteredColumns[stageId]?.items.reduce((a, i) => a + i.amount, 0) ?? 0;
             const isActive = selectedStage === stageId;
 
             return (
