@@ -386,112 +386,144 @@ export default function NegociosPage() {
             </div>
           </div>
 
-          {/* Lista de items */}
-          <div className="p-4">
-            {!currentCol || currentCol.items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Wallet className="w-10 h-10 mb-3 opacity-20" style={{ color: "var(--muted-text)" }} />
-                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin oportunidades en esta etapa</p>
-                <p className="text-xs mt-1 opacity-60" style={{ color: "var(--muted-text)" }}>
-                  {selectedStage === "PROSPECTO" ? "Crea un nuevo negocio para comenzar" : "Las oportunidades avanzan automáticamente por el motor de disparadores"}
-                </p>
-                {selectedStage === "PROSPECTO" && (
-                  <button onClick={() => setShowModal(true)} className="mt-4 px-4 py-2 bg-corporate-blue text-white text-sm font-medium rounded-lg hover:bg-corporate-blueDark transition-all flex items-center gap-1.5">
-                    <Plus className="w-4 h-4" /> Nuevo Negocio
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {/* Tabla de items */}
+          {!currentCol || currentCol.items.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Wallet className="w-10 h-10 mb-3 opacity-20" style={{ color: "var(--muted-text)" }} />
+              <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin oportunidades en esta etapa</p>
+              <p className="text-xs mt-1 opacity-60" style={{ color: "var(--muted-text)" }}>
+                {selectedStage === "PROSPECTO" ? "Crea un nuevo negocio para comenzar" : "Las oportunidades avanzan automáticamente por el motor de disparadores"}
+              </p>
+              {selectedStage === "PROSPECTO" && (
+                <button onClick={() => setShowModal(true)} className="mt-4 px-4 py-2 bg-corporate-blue text-white text-sm font-medium rounded-lg hover:bg-corporate-blueDark transition-all flex items-center gap-1.5">
+                  <Plus className="w-4 h-4" /> Nuevo Negocio
+                </button>
+              )}
+            </div>
+          ) : (
+            <table className="w-full text-left" style={{ borderCollapse: "collapse" }}>
+              <thead>
+                <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
+                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Empresa / RUT</th>
+                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Descripción</th>
+                  <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>
+                  <th className="px-4 py-3 text-right" style={{ background: "var(--table-header-bg)" }}>Monto</th>
+                  {selectedStage !== "ORDEN_COMPRA" && selectedStage !== "FRACASADO" && (
+                    <th className="px-4 py-3 text-center" style={{ width: 110, background: "var(--table-header-bg)" }}>Prob.</th>
+                  )}
+                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>F. Cierre</th>
+                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Contacto / Asignado</th>
+                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }} />
+                </tr>
+              </thead>
+              <tbody>
                 {currentCol.items.map(item => {
-                  const isWon = selectedStage === "ORDEN_COMPRA";
+                  const isWon  = selectedStage === "ORDEN_COMPRA";
                   const isFail = selectedStage === "FRACASADO";
                   return (
-                    <div key={item.id} className="rounded-xl p-4 flex flex-col gap-3 transition-all hover:-translate-y-0.5"
-                      style={{ background: "var(--table-header-bg)", border: `1px solid ${isWon ? "rgba(16,185,129,0.25)" : "var(--card-border)"}` }}>
+                    <tr key={item.id} className="transition-colors"
+                      style={{ borderBottom: "1px solid var(--card-border)" }}
+                      onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
 
                       {/* Empresa */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-sm leading-snug truncate" style={{ color: "var(--heading-text)" }}>{item.company}</h4>
-                          {item.rut && <p className="text-xs font-mono mt-0.5" style={{ color: "var(--muted-text)" }}>{item.rut}</p>}
+                      <td className="px-4 py-3" style={{ minWidth: 200 }}>
+                        <div className="flex items-center gap-2">
+                          {isWon && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{item.company}</p>
+                            {item.rut && <p className="text-xs font-mono" style={{ color: "var(--muted-text)" }}>{item.rut}</p>}
+                          </div>
                         </div>
-                        {isWon && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />}
-                      </div>
+                      </td>
 
                       {/* Descripción */}
-                      {item.description && (
-                        <p className="text-xs italic leading-relaxed line-clamp-2" style={{ color: "var(--muted-text)" }}>{item.description}</p>
-                      )}
-
-                      {/* Vehículos */}
-                      {item.vehicles > 0 && (
-                        <p className="text-xs flex items-center gap-1.5" style={{ color: "var(--muted-text)" }}>
-                          <Car className="w-3 h-3 shrink-0" />
-                          <span><strong style={{ color: "var(--heading-text)" }}>{item.vehicles}</strong> vehículos</span>
+                      <td className="px-4 py-3" style={{ maxWidth: 200 }}>
+                        <p className="text-xs truncate italic" style={{ color: "var(--muted-text)" }} title={item.description}>
+                          {item.description || "—"}
                         </p>
-                      )}
+                      </td>
+
+                      {/* Flota */}
+                      <td className="px-4 py-3 text-center">
+                        {item.vehicles > 0 ? (
+                          <span className="flex items-center justify-center gap-1 text-xs" style={{ color: "var(--muted-text)" }}>
+                            <Car className="w-3 h-3 shrink-0" />
+                            <strong style={{ color: "var(--heading-text)" }}>{item.vehicles}</strong>
+                          </span>
+                        ) : <span className="text-xs" style={{ color: "var(--muted-text)" }}>—</span>}
+                      </td>
 
                       {/* Monto */}
-                      {item.amount > 0 && (
-                        <p className="text-base font-bold" style={{ color: "var(--heading-text)" }}>{fmt(item.amount)}</p>
-                      )}
+                      <td className="px-4 py-3 text-right">
+                        <span className="text-sm font-bold" style={{ color: item.amount > 0 ? "var(--heading-text)" : "var(--muted-text)" }}>
+                          {item.amount > 0 ? fmt(item.amount) : "—"}
+                        </span>
+                      </td>
 
-                      {/* Barra probabilidad */}
+                      {/* Probabilidad — solo etapas activas */}
                       {!isWon && !isFail && (
-                        <div>
-                          <div className="flex justify-between text-xs mb-1" style={{ color: "var(--muted-text)" }}>
-                            <span>Probabilidad</span>
-                            <span className={`font-semibold ${item.probability >= 60 ? "text-emerald-400" : item.probability >= 40 ? "text-amber-400" : "text-slate-400"}`}>
+                        <td className="px-4 py-3" style={{ width: 110 }}>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--card-border)" }}>
+                              <div className={`h-full rounded-full ${item.probability >= 60 ? "bg-emerald-500" : item.probability >= 40 ? "bg-amber-500" : "bg-slate-500"}`}
+                                style={{ width: `${item.probability}%` }} />
+                            </div>
+                            <span className={`text-xs font-semibold shrink-0 ${item.probability >= 60 ? "text-emerald-400" : item.probability >= 40 ? "text-amber-400" : "text-slate-400"}`}>
                               {item.probability}%
                             </span>
                           </div>
-                          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--card-border)" }}>
-                            <div className={`h-full rounded-full transition-all duration-500 ${item.probability >= 60 ? "bg-emerald-500" : item.probability >= 40 ? "bg-amber-500" : "bg-slate-500"}`}
-                              style={{ width: `${item.probability}%` }} />
-                          </div>
-                        </div>
+                        </td>
                       )}
 
-                      {/* Metadatos */}
-                      <div className="flex flex-col gap-1 pt-2 border-t text-xs" style={{ borderColor: "var(--card-border)", color: "var(--muted-text)" }}>
-                        <label className="flex items-center gap-1.5">
+                      {/* Fecha cierre */}
+                      <td className="px-4 py-3">
+                        <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: "var(--muted-text)" }}>
                           <Calendar className="w-3 h-3 shrink-0" />
-                          <span className="opacity-70">Cierre:</span>
-                          <input type="date" aria-label="Fecha cierre" defaultValue={item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : ""}
+                          <input type="date" aria-label="Fecha cierre"
+                            defaultValue={item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : ""}
                             onBlur={async e => {
                               const newDate = e.target.value;
                               if (!newDate || newDate === item.date) return;
                               try { await fetch(`/api/opportunities/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: newDate }) }); fetchOpportunities(true); } catch {}
                             }}
-                            className="bg-transparent border-0 outline-none text-xs flex-1 cursor-pointer hover:underline"
+                            className="bg-transparent border-0 outline-none text-xs cursor-pointer hover:underline w-28"
                             style={{ color: "var(--muted-text)", colorScheme: "dark" }} />
                         </label>
-                        {item.contact  && <span className="flex items-center gap-1.5"><User className="w-3 h-3 shrink-0" />{item.contact}</span>}
-                        {item.assignee && <span className="flex items-center gap-1.5"><TrendingUp className="w-3 h-3 shrink-0" />{item.assignee}</span>}
-                      </div>
+                      </td>
+
+                      {/* Contacto / Asignado */}
+                      <td className="px-4 py-3">
+                        <div className="text-xs space-y-0.5" style={{ color: "var(--muted-text)" }}>
+                          {item.contact  && <p className="flex items-center gap-1 truncate"><User className="w-3 h-3 shrink-0" />{item.contact}</p>}
+                          {item.assignee && <p className="flex items-center gap-1 truncate"><TrendingUp className="w-3 h-3 shrink-0" />{item.assignee}</p>}
+                          {!item.contact && !item.assignee && <span>—</span>}
+                        </div>
+                      </td>
 
                       {/* Acciones */}
-                      {!isFail && (
-                        <div className="flex items-center gap-2 flex-wrap pt-1 border-t" style={{ borderColor: "var(--card-border)" }}>
-                          <MoveStageDropdown currentStage={selectedStage} onMove={(target, prob) => handleMoveStage(selectedStage, item.id, target, prob)} />
-                          {!isWon && (
-                            <button type="button" onClick={() => handleFail(selectedStage, item.id)}
-                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
-                              style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "#f87171" }}
-                              onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.15)"; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = "rgba(239,68,68,0.08)"; }}>
-                              <XCircle className="w-3 h-3" /> Fracasar
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                      <td className="px-4 py-3 text-right" style={{ whiteSpace: "nowrap" }}>
+                        {!isFail && (
+                          <div className="flex items-center justify-end gap-2">
+                            <MoveStageDropdown currentStage={selectedStage} onMove={(target, prob) => handleMoveStage(selectedStage, item.id, target, prob)} />
+                            {!isWon && (
+                              <button type="button" onClick={() => handleFail(selectedStage, item.id)}
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+                                style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "#f87171" }}
+                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.15)"; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = "rgba(239,68,68,0.08)"; }}>
+                                <XCircle className="w-3 h-3" /> Fracasar
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            )}
-          </div>
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 
