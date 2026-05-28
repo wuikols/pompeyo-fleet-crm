@@ -54,7 +54,6 @@ const navGroups: NavGroup[] = [
     items: [
       { name: "Inventario / Stock", href: "/inventario", icon: CarFront, requiredAttribution: "view_inventory" },
       { name: "Postventa",          href: "/postventa",  icon: Wrench,   requiredAttribution: "view_postsale"  },
-      { name: "Documentos",         href: "/documentos", icon: Files,    requiredAttribution: "view_documents" },
     ],
   },
   {
