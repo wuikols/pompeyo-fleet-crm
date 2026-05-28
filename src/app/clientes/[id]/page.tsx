@@ -4,8 +4,10 @@ import {
   Building2, MapPin, Briefcase, Car, Mail, Phone, User, Edit2, Trash2, ArrowLeft,
   Clock, Lock, Calendar, MessageSquare, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
-  CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle,
+  CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle, CheckCircle2,
+  PackageOpen, MailIcon,
 } from "lucide-react";
+import { DOC_TEMPLATES, CATEGORY_COLOR } from "@/lib/docTemplates";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, use } from "react";
@@ -87,6 +89,14 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [newFileName, setNewFileName] = useState("");
   const [fileUploadError, setFileUploadError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [tplUploadId, setTplUploadId] = useState<string | null>(null); // which template slot is being uploaded
+  const tplFileInputRef = useRef<HTMLInputElement>(null);
+  // Send folder email
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [sendEmail, setSendEmail] = useState("");
+  const [sendName, setSendName] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState<{ ok?: boolean; error?: string } | null>(null);
 
   const fetchClientFiles = async () => {
     if (!id) return;
@@ -828,6 +838,63 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
     } catch {}
   };
 
+  // Upload file for a predefined template slot
+  const handleTplFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, tplName: string) => {
+    const file = e.target.files?.[0];
+    if (!file || !tplName) return;
+    if (file.size > 10 * 1024 * 1024) { alert("El archivo supera el límite de 10 MB."); return; }
+    setUploadingFile(true);
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const base64 = (ev.target?.result as string)?.split(",")[1];
+      try {
+        const res = await fetch(`/api/clients/${id}/files`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: tplName,
+            originalName: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            fileData: base64,
+            uploadedById: user?.id,
+            uploadedByName: user?.name,
+          }),
+        });
+        if (res.ok) {
+          await fetchClientFiles();
+          addChangeLog(`Se adjuntó documento: "${tplName}"`);
+        }
+      } catch {} finally {
+        setUploadingFile(false);
+        setTplUploadId(null);
+        if (tplFileInputRef.current) tplFileInputRef.current.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSendFolder = async () => {
+    if (!sendEmail.trim()) return;
+    setSending(true);
+    setSendResult(null);
+    try {
+      const res = await fetch(`/api/clients/${id}/files/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientEmail: sendEmail.trim(), recipientName: sendName.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSendResult({ ok: true });
+        addChangeLog(`Carpeta de documentos enviada a ${sendEmail.trim()}`);
+      } else {
+        setSendResult({ error: data.error || "Error al enviar." });
+      }
+    } catch { setSendResult({ error: "Error de red." }); }
+    setSending(false);
+  };
+
   return (
     <>
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 print:hidden">
@@ -1172,73 +1239,133 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 {/* Sub-tab: Expedientes */}
                 {datosSubTab === "expedientes" && (
                   <div className="p-5 animate-in fade-in duration-200">
-                    {/* Upload area */}
-                    <div className="mb-5 p-4 rounded-xl border border-dashed border-dark-border bg-dark-surface/20">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Subir nuevo documento</p>
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <input
-                          type="text"
-                          placeholder="Nombre del documento (ej: Contrato Marco 2025)"
-                          value={newFileName}
-                          onChange={e => setNewFileName(e.target.value)}
-                          className="flex-1 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
-                        />
-                        <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${uploadingFile ? "bg-slate-700 text-slate-400 cursor-not-allowed" : "bg-corporate-blue hover:bg-corporate-blueDark text-white"}`}>
-                          <Upload className="w-4 h-4" />
-                          {uploadingFile ? "Subiendo..." : "Seleccionar Archivo"}
-                          <input
-                            ref={fileInputRef}
-                            type="file"
-                            className="hidden"
-                            disabled={uploadingFile}
-                            onChange={handleFileUpload}
-                          />
-                        </label>
-                      </div>
-                      {fileUploadError && (
-                        <div className="mt-2 flex items-center gap-2 text-xs text-red-400">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />{fileUploadError}
-                        </div>
-                      )}
-                      <p className="mt-2 text-[11px] text-slate-600">Formatos: PDF, Word, Excel, imágenes. Máximo 10 MB por archivo.</p>
+
+                    {/* Hidden input for template slot upload */}
+                    <input
+                      ref={tplFileInputRef}
+                      type="file"
+                      className="hidden"
+                      onChange={e => tplUploadId && handleTplFileUpload(e, tplUploadId)}
+                    />
+
+                    {/* Header with send button */}
+                    <div className="flex items-center justify-between mb-5">
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        {clientFiles.length} documento{clientFiles.length !== 1 ? "s" : ""} adjunto{clientFiles.length !== 1 ? "s" : ""}
+                      </p>
+                      <button
+                        onClick={() => { setShowSendModal(true); setSendResult(null); setSendEmail(""); setSendName(""); }}
+                        disabled={clientFiles.length === 0}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-corporate-blue hover:bg-corporate-blueDark text-white"
+                      >
+                        <MailIcon className="w-4 h-4" />
+                        Enviar Carpeta de Documentos
+                      </button>
                     </div>
 
-                    {/* Files list */}
                     {filesLoading ? (
                       <p className="text-center text-slate-500 py-8 text-sm">Cargando documentos...</p>
-                    ) : clientFiles.length === 0 ? (
-                      <div className="py-12 text-center border border-dashed border-dark-border rounded-xl">
-                        <FolderOpen className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                        <p className="text-sm text-slate-500">Sin documentos adjuntos todavía.</p>
-                      </div>
                     ) : (
-                      <div className="space-y-2">
-                        {clientFiles.map((f: any) => (
-                          <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl bg-dark-surface/30 border border-dark-border/50 hover:border-dark-border transition-all group">
-                            <FileText className="w-8 h-8 text-corporate-blueLight shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-white text-sm truncate">{f.name}</p>
-                              <p className="text-[11px] text-slate-500 truncate">{f.originalName || ""} {f.sizeBytes ? `· ${fmtFileSize(f.sizeBytes)}` : ""} {f.uploadedByName ? `· Por ${f.uploadedByName}` : ""}</p>
-                            </div>
-                            <div className="flex gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button
-                                onClick={() => handleDownloadFile(f.id, f.name, f.originalName, f.mimeType)}
-                                className="p-1.5 rounded-lg hover:bg-corporate-blue/20 text-slate-400 hover:text-corporate-blueLight transition-colors"
-                                title="Descargar"
+                      <>
+                        {/* ── Documentos predeterminados ── */}
+                        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Documentos Requeridos</p>
+                        <div className="space-y-2 mb-6">
+                          {DOC_TEMPLATES.map((tpl) => {
+                            const uploaded = clientFiles.filter(f => f.name === tpl.name);
+                            const hasFile = uploaded.length > 0;
+                            return (
+                              <div
+                                key={tpl.id}
+                                className={`flex items-center gap-3 p-3 rounded-xl border transition-all group ${hasFile ? "bg-green-500/5 border-green-500/20" : "bg-dark-surface/20 border-dark-border/50 hover:border-dark-border"}`}
                               >
-                                <Download className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteFile(f.id, f.name)}
-                                className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors"
-                                title="Eliminar"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${hasFile ? "bg-green-500/15" : "bg-slate-800"}`}>
+                                  {hasFile
+                                    ? <CheckCircle2 className="w-4 h-4 text-green-400" />
+                                    : <FileText className="w-4 h-4 text-slate-500" />}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="font-semibold text-white text-sm">{tpl.name}</p>
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${CATEGORY_COLOR[tpl.category]}`}>{tpl.category}</span>
+                                    {tpl.required && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider bg-red-500/10 text-red-400 border-red-500/20">Requerido</span>}
+                                  </div>
+                                  {hasFile ? (
+                                    <p className="text-[11px] text-green-400 mt-0.5">{uploaded[0].originalName || uploaded[0].name} · {fmtFileSize(uploaded[0].sizeBytes)}</p>
+                                  ) : (
+                                    <p className="text-[11px] text-slate-500 mt-0.5">{tpl.description}</p>
+                                  )}
+                                </div>
+                                <div className="flex gap-1 shrink-0">
+                                  {hasFile ? (
+                                    <>
+                                      <button onClick={() => handleDownloadFile(uploaded[0].id, uploaded[0].name, uploaded[0].originalName, uploaded[0].mimeType)} className="p-1.5 rounded-lg hover:bg-corporate-blue/20 text-slate-400 hover:text-corporate-blueLight transition-colors opacity-0 group-hover:opacity-100" title="Descargar"><Download className="w-3.5 h-3.5" /></button>
+                                      <button onClick={() => handleDeleteFile(uploaded[0].id, uploaded[0].name)} className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100" title="Reemplazar"><Trash2 className="w-3.5 h-3.5" /></button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      disabled={uploadingFile}
+                                      onClick={() => { setTplUploadId(tpl.name); setTimeout(() => tplFileInputRef.current?.click(), 50); }}
+                                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-dark-border transition-colors disabled:opacity-40"
+                                    >
+                                      <Upload className="w-3 h-3" /> Adjuntar
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* ── Documentos personalizados ── */}
+                        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Documentos Adicionales</p>
+                        {/* Upload custom */}
+                        <div className="mb-4 p-4 rounded-xl border border-dashed border-dark-border bg-dark-surface/10">
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <input
+                              type="text"
+                              placeholder="Nombre del documento (ej: Contrato Marco 2025)"
+                              value={newFileName}
+                              onChange={e => setNewFileName(e.target.value)}
+                              className="flex-1 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+                            />
+                            <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${uploadingFile ? "bg-slate-700 text-slate-400 cursor-not-allowed" : "bg-slate-700 hover:bg-slate-600 text-white border border-dark-border"}`}>
+                              <Upload className="w-4 h-4" />
+                              {uploadingFile ? "Subiendo..." : "Adjuntar"}
+                              <input ref={fileInputRef} type="file" className="hidden" disabled={uploadingFile} onChange={handleFileUpload} />
+                            </label>
                           </div>
-                        ))}
-                      </div>
+                          {fileUploadError && <div className="mt-2 flex items-center gap-2 text-xs text-red-400"><AlertCircle className="w-3.5 h-3.5 shrink-0" />{fileUploadError}</div>}
+                          <p className="mt-2 text-[11px] text-slate-600">Formatos: PDF, Word, Excel, imágenes. Máximo 10 MB.</p>
+                        </div>
+
+                        {/* Custom files list (exclude predefined names) */}
+                        {(() => {
+                          const tplNames = DOC_TEMPLATES.map(t => t.name);
+                          const custom = clientFiles.filter(f => !tplNames.includes(f.name));
+                          return custom.length === 0 ? (
+                            <div className="py-8 text-center border border-dashed border-dark-border rounded-xl">
+                              <PackageOpen className="w-6 h-6 text-slate-600 mx-auto mb-2" />
+                              <p className="text-sm text-slate-500">Sin documentos adicionales.</p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {custom.map((f: any) => (
+                                <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl bg-dark-surface/30 border border-dark-border/50 hover:border-dark-border transition-all group">
+                                  <FileText className="w-7 h-7 text-corporate-blueLight shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-white text-sm truncate">{f.name}</p>
+                                    <p className="text-[11px] text-slate-500 truncate">{f.originalName || ""}{f.sizeBytes ? ` · ${fmtFileSize(f.sizeBytes)}` : ""}{f.uploadedByName ? ` · ${f.uploadedByName}` : ""}</p>
+                                  </div>
+                                  <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button onClick={() => handleDownloadFile(f.id, f.name, f.originalName, f.mimeType)} className="p-1.5 rounded-lg hover:bg-corporate-blue/20 text-slate-400 hover:text-corporate-blueLight transition-colors" title="Descargar"><Download className="w-4 h-4" /></button>
+                                    <button onClick={() => handleDeleteFile(f.id, f.name)} className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors" title="Eliminar"><Trash2 className="w-4 h-4" /></button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </>
                     )}
                   </div>
                 )}
@@ -2247,6 +2374,81 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           </div>
         );
       })()}
+
+      {/* ── Modal: Enviar Carpeta de Documentos ── */}
+      {showSendModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.7)" }}>
+          <div className="w-full max-w-md rounded-2xl shadow-2xl" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="flex items-center justify-between p-5 border-b" style={{ borderColor: "var(--card-border)" }}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-corporate-blue/15 flex items-center justify-center">
+                  <MailIcon className="w-4 h-4 text-corporate-blueLight" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-white">Enviar Carpeta de Documentos</h3>
+                  <p className="text-xs text-slate-500">{clientFiles.length} archivo{clientFiles.length !== 1 ? "s" : ""} · {clientData.name}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowSendModal(false)} className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-4">
+              {sendResult?.ok ? (
+                <div className="flex flex-col items-center py-6 gap-3">
+                  <CheckCircle2 className="w-12 h-12 text-green-400" />
+                  <p className="font-bold text-white">¡Correo enviado exitosamente!</p>
+                  <p className="text-sm text-slate-400">La carpeta ZIP fue enviada a <strong className="text-white">{sendEmail}</strong></p>
+                  <button onClick={() => setShowSendModal(false)} className="mt-2 px-6 py-2 rounded-lg bg-corporate-blue text-white font-bold text-sm">Cerrar</button>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Correo del destinatario *</label>
+                    <input
+                      type="email"
+                      placeholder="ejemplo@empresa.cl"
+                      value={sendEmail}
+                      onChange={e => setSendEmail(e.target.value)}
+                      className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nombre del destinatario <span className="normal-case font-normal text-slate-600">(opcional)</span></label>
+                    <input
+                      type="text"
+                      placeholder="Sr. Juan Pérez"
+                      value={sendName}
+                      onChange={e => setSendName(e.target.value)}
+                      className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+                    />
+                  </div>
+                  <div className="flex items-start gap-2 p-3 rounded-lg bg-corporate-blue/5 border border-corporate-blue/20">
+                    <FolderOpen className="w-4 h-4 text-corporate-blueLight shrink-0 mt-0.5" />
+                    <p className="text-xs text-slate-400">Se enviará un archivo <strong className="text-white">.zip</strong> con los {clientFiles.length} documentos del expediente de <strong className="text-white">{clientData.name}</strong>.</p>
+                  </div>
+                  {sendResult?.error && (
+                    <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />{sendResult.error}
+                    </div>
+                  )}
+                  <div className="flex gap-3 pt-1">
+                    <button
+                      onClick={handleSendFolder}
+                      disabled={sending || !sendEmail.trim()}
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Send className="w-4 h-4" />
+                      {sending ? "Enviando..." : "Enviar Correo"}
+                    </button>
+                    <button onClick={() => setShowSendModal(false)} className="px-4 py-2.5 rounded-lg text-sm font-medium transition-colors" style={{ background: "var(--table-row-hover)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}>
+                      Cancelar
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
