@@ -37,14 +37,26 @@ function formatCLP(n: number): string {
   return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 }
 
-/** Genera código de 7 letras: 2 primernombre + 3 primerapellido + 2 segundoapellido */
+/** Normaliza un string: elimina tildes/diacríticos y deja solo A-Z.
+ *  Á→A, É→E, Í→I, Ó→O, Ú→U, Ü→U, Ñ→N, etc.
+ */
+function normalizeToken(s: string): string {
+  return s
+    .normalize("NFD")              // descompone Á → A + combining accent
+    .replace(/[̀-ͯ]/g, "") // elimina los combining marks (tildes)
+    .replace(/[^A-Z]/g, "");       // deja solo letras A-Z
+}
+
+/** Genera código de 7 letras: 1 nombre + 4 primer apellido + 2 segundo apellido
+ *  Ej: "Maykol Ardiles Ávalos" → M + ARDI + AV = "MARDIAV"
+ */
 function getUserCode(fullName: string): string {
   if (!fullName) return "-------";
-  const parts = fullName.trim().toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ\s]/gi, "").split(/\s+/);
-  const firstName  = (parts[0] || "").slice(0, 2).padEnd(2, "X");
-  const lastName1  = (parts[1] || "").slice(0, 3).padEnd(3, "X");
-  const lastName2  = (parts[2] || "").slice(0, 2).padEnd(2, "X");
-  return firstName + lastName1 + lastName2;
+  const parts     = fullName.trim().toUpperCase().split(/\s+/).map(normalizeToken);
+  const nombre    = (parts[0] || "").slice(0, 1).padEnd(1, "X");
+  const apellido1 = (parts[1] || "").slice(0, 4).padEnd(4, "X");
+  const apellido2 = (parts[2] || "").slice(0, 2).padEnd(2, "X");
+  return nombre + apellido1 + apellido2;
 }
 
 const PAGE_SIZE_OPTIONS = [5, 10, 15, 20, 50];
