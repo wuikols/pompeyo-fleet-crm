@@ -8,12 +8,14 @@ const db = new PrismaClient();
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const ownerId = searchParams.get("ownerId");
+    const ownerId   = searchParams.get("ownerId");   // vendedor ve su propia cartera
+    const sellerId  = searchParams.get("sellerId");  // admin filtra por vendedor específico
 
     let portfolioNames: string[] | null = null;
-    if (ownerId) {
+    const filterById = ownerId || sellerId;
+    if (filterById) {
       const portfolios = await db.portfolio.findMany({
-        where: { ownerId },
+        where: { ownerId: filterById },
         select: { name: true },
       });
       portfolioNames = portfolios.map((p: { name: string }) => p.name);
@@ -21,20 +23,33 @@ export async function GET(request: NextRequest) {
 
     const clients = await prisma.client.findMany({
       where: portfolioNames !== null
-        ? {
-            OR: [
-              { portfolio: { in: portfolioNames } },
-              { creatorId: ownerId }
-            ]
-          }
+        ? { OR: [{ portfolio: { in: portfolioNames } }, { creatorId: filterById! }] }
         : undefined,
       include: {
         contacts: true,
         creator: { select: { id: true, name: true, email: true, phone: true } },
+        activities: {
+          orderBy: { date: "desc" },
+          take: 1,
+          select: { date: true, createdAt: true, type: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json(clients);
+
+    // Enriquecer cada cliente con lastActivityDate calculado
+    const enriched = clients.map((c: any) => {
+      const lastAct = c.activities?.[0];
+      return {
+        ...c,
+        activities: undefined, // no enviar el array completo
+        lastActivityDate: lastAct?.date ?? null,
+        lastActivityRegisteredAt: lastAct?.createdAt ?? null,
+        lastActivityType: lastAct?.type ?? null,
+      };
+    });
+
+    return NextResponse.json(enriched);
   } catch (error: any) {
     console.error("Error al obtener clientes:", error);
     return NextResponse.json(
