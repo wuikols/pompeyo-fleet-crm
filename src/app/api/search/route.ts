@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Contactos ─────────────────────────────────────────────────────────
-    const contacts = await prisma.clientContact.findMany({
+    const contacts = await prisma.contact.findMany({
       where: {
         OR: [
           { name:  { contains: q, mode: "insensitive" } },
@@ -111,27 +111,30 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // ── Cotizaciones ──────────────────────────────────────────────────────
+    // ── Cotizaciones (QuoteProject) ───────────────────────────────────────
     const quotes = await prisma.quoteProject.findMany({
       where: {
         OR: [
-          { folio:      { contains: q, mode: "insensitive" } },
-          { folioFinal: { contains: q, mode: "insensitive" } },
-          { name:       { contains: q, mode: "insensitive" } },
+          { name:   { contains: q, mode: "insensitive" } },
           { client: { name: { contains: q, mode: "insensitive" } } },
+          { quotes: { some: { folio: { contains: q, mode: "insensitive" } } } },
         ],
       },
-      include: { client: { select: { name: true } } },
+      include: {
+        client: { select: { name: true } },
+        quotes: { select: { folio: true }, take: 1, orderBy: { createdAt: "desc" } },
+      },
       take: 4,
       orderBy: { updatedAt: "desc" },
     });
 
     for (const qp of quotes) {
+      const folio = qp.quotes?.[0]?.folio ?? "COT";
       results.push({
         type: "quote",
         id: qp.id,
-        title: `${qp.folio ?? qp.folioFinal ?? "COT"} — ${qp.client?.name ?? qp.name}`,
-        subtitle: [qp.name, qp.status].filter(Boolean).join(" · "),
+        title: `${folio} — ${qp.client?.name ?? qp.name}`,
+        subtitle: [qp.name, qp.stage].filter(Boolean).join(" · "),
       });
     }
 
