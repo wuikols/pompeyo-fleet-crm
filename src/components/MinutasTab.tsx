@@ -223,7 +223,10 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           import("jspdf"),
           import("html2canvas"),
         ]);
+        const selectedProject = projects.find((p: any) => p.id === (minuta.quoteProjectId || selectedProjectId));
+        const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
         const logoSrc = `${window.location.origin}/flotas-logo-1.png`;
+        const parseF = (f: any) => Array.isArray(f) ? f : (f ? JSON.parse(f) : []);
         const htmlContent = buildMinutaInlineHtml({
           minuta: {
             folio: minuta.folio,
@@ -234,17 +237,17 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
             motivo: minuta.motivo,
             resumen: minuta.resumen,
             proximosPasos: minuta.proximosPasos,
-            participantesPompeyo: minuta.participantesPompeyo ? JSON.parse(minuta.participantesPompeyo) : [],
-            participantesCliente: minuta.participantesCliente ? JSON.parse(minuta.participantesCliente) : [],
-            vehiculosDiscutidos: minuta.vehiculosDiscutidos ? JSON.parse(minuta.vehiculosDiscutidos) : [],
-            acuerdos: minuta.acuerdos ? JSON.parse(minuta.acuerdos) : [],
+            participantesPompeyo: parseF(minuta.participantesPompeyo),
+            participantesCliente: parseF(minuta.participantesCliente),
+            vehiculosDiscutidos: parseF(minuta.vehiculosDiscutidos),
+            acuerdos: parseF(minuta.acuerdos),
+            quoteProjectFolio: quoteProjectFolioStr,
           },
           clientName,
           widthPx: 794,
-          outerPaddingPx: 32,
+          outerPaddingPx: 26,
           logoSrc,
         });
-        // Render en div oculto
         const container = document.createElement("div");
         container.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:794px;background:white;";
         container.innerHTML = htmlContent;
@@ -252,16 +255,20 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
         const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
         document.body.removeChild(container);
         const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: "a4" });
+        const margin = 19.84; // 7mm en puntos
+        const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
         const pageW = pdf.internal.pageSize.getWidth();
         const pageH = pdf.internal.pageSize.getHeight();
-        const ratio = pageW / canvas.width;
-        const imgH = canvas.height * ratio;
-        let y = 0;
-        while (y < imgH) {
-          if (y > 0) pdf.addPage();
-          pdf.addImage(imgData, "JPEG", 0, -y, pageW, imgH);
-          y += pageH;
+        const printW = pageW - margin * 2;
+        const ratio  = printW / canvas.width;
+        let srcY = 0;
+        let firstPage = true;
+        while (srcY < canvas.height) {
+          if (!firstPage) pdf.addPage();
+          firstPage = false;
+          const sliceH = Math.min((pageH - margin * 2) / ratio, canvas.height - srcY);
+          pdf.addImage(imgData, "JPEG", margin, margin, printW, sliceH * ratio, undefined, "FAST", 0);
+          srcY += sliceH;
         }
         const base64 = pdf.output("datauristring").split(",")[1];
         setPreparedMinutaPdfBase64(base64);
@@ -343,30 +350,67 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
   };
 
   const handleDownloadPdf = async (minutaObj: any) => {
-    if (!minutaObj?.id) {
+    if (!minutaObj?.id && !minutaObj?.folio) {
       alert("Guarda la minuta antes de descargar el PDF.");
       return;
     }
     try {
-      const res = await fetch(`/api/minutas/${minutaObj.id}/pdf`, { method: "POST" });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status} ${detail}`);
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import("jspdf"),
+        import("html2canvas"),
+      ]);
+      const selectedProject = projects.find((p: any) => p.id === (minutaObj.quoteProjectId || selectedProjectId));
+      const quoteProjectFolioStr = selectedProject ? projectFolio(selectedProject) : undefined;
+      const logoSrc = `${window.location.origin}/flotas-logo-1.png`;
+      const parseField = (f: any) => Array.isArray(f) ? f : (f ? JSON.parse(f) : []);
+      const htmlContent = buildMinutaInlineHtml({
+        minuta: {
+          folio: minutaObj.folio,
+          fecha: minutaObj.fecha,
+          horaInicio: minutaObj.horaInicio,
+          horaFin: minutaObj.horaFin,
+          modalidad: minutaObj.modalidad,
+          motivo: minutaObj.motivo,
+          resumen: minutaObj.resumen,
+          proximosPasos: minutaObj.proximosPasos,
+          participantesPompeyo: parseField(minutaObj.participantesPompeyo),
+          participantesCliente: parseField(minutaObj.participantesCliente),
+          vehiculosDiscutidos: parseField(minutaObj.vehiculosDiscutidos),
+          acuerdos: parseField(minutaObj.acuerdos),
+          quoteProjectFolio: quoteProjectFolioStr,
+        },
+        clientName,
+        widthPx: 794,
+        outerPaddingPx: 26,  // 7mm ≈ 26px a 96dpi
+        logoSrc,
+      });
+      const container = document.createElement("div");
+      container.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:794px;background:white;";
+      container.innerHTML = htmlContent;
+      document.body.appendChild(container);
+      const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+      document.body.removeChild(container);
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      // A4 con márgenes 7mm (≈19.84pt en jsPDF)
+      const margin = 19.84;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const printW = pageW - margin * 2;
+      const ratio  = printW / canvas.width;
+      const imgH   = canvas.height * ratio;
+      let y = margin;
+      let srcY = 0;
+      while (srcY < canvas.height) {
+        if (srcY > 0) { pdf.addPage(); y = margin; }
+        const sliceH = Math.min((pageH - margin * 2) / ratio, canvas.height - srcY);
+        pdf.addImage(imgData, "JPEG", margin, y, printW, sliceH * ratio, undefined, "FAST", 0);
+        srcY += sliceH;
       }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Minuta-${minutaObj.folio || "Nueva"}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (error: any) {
-      // Server-side PDF (Playwright) no disponible en Vercel serverless:
-      // hacemos fallback al diálogo de impresión del navegador.
-      console.warn("PDF server-side no disponible, usando impresión del navegador:", error?.message || error);
-      handlePrintMinuta(minutaObj);
+      pdf.save(`Minuta-${minutaObj.folio || "Nueva"}.pdf`);
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      alert("No se pudo generar el PDF. Intenta nuevamente.");
     }
   };
 
@@ -903,7 +947,8 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
                 <p className="text-slate-400 text-sm">Se envió correctamente a <strong className="text-white">{sendEmailTo}</strong></p>
                 <button
                   onClick={() => { setShowSendEmailModal(false); setSendEmailResult(null); }}
-                  className="mt-4 px-5 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium transition-colors"
+                  className="mt-4 px-5 py-2 rounded-lg text-sm font-medium transition-colors border"
+                  style={{ background: "var(--card-bg)", color: "var(--heading-text)", borderColor: "var(--card-border)" }}
                 >
                   Cerrar
                 </button>
