@@ -247,29 +247,24 @@ export default function ClientesPage() {
             </div>
           </div>
 
-          {/* Filtro por vendedor (solo admins/jefatura) */}
+          {/* Filtro por vendedor (solo admins/jefatura) — selector desplegable */}
           {isAdminOrJefatura && (
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider shrink-0" style={{ color: "var(--muted-text)" }}>
                 <Filter className="w-3.5 h-3.5" />
-                Filtrar por vendedor:
+                Vendedor:
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <button onClick={() => setFilterSellerId("")} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${filterSellerId === "" ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-white"}`} style={filterSellerId !== "" ? { border: "1px solid var(--card-border)" } : {}}>
-                  Todos
-                </button>
+              <select
+                value={filterSellerId}
+                onChange={(e) => setFilterSellerId(e.target.value)}
+                className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 180 }}
+              >
+                <option value="">Todos los vendedores</option>
                 {sellers.map((s) => (
-                  <button key={s.id} onClick={() => setFilterSellerId(s.id)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${filterSellerId === s.id ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-white"}`} style={filterSellerId !== s.id ? { border: "1px solid var(--card-border)" } : {}}>
-                    <User className="w-3 h-3" />
-                    {s.name.split(" ")[0]}
-                    {filterSellerId === s.id && (
-                      <span className="ml-1 cursor-pointer" onClick={(e) => { e.stopPropagation(); downloadExcel(s.id); }} title="Descargar cartera de este vendedor">
-                        <Download className="w-3 h-3 text-green-300" />
-                      </span>
-                    )}
-                  </button>
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
-              </div>
+              </select>
             </div>
           )}
         </div>
@@ -349,7 +344,7 @@ export default function ClientesPage() {
                     <td className="px-6 py-4 text-sm">{client.industry}</td>
 
                     <td className="px-6 py-4">
-                      <span className="px-3 py-1.5 text-xs font-medium rounded-md" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }}>
+                      <span className="px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--badge-text)", border: "1px solid var(--badge-border)" }}>
                         {getTramo(client.vehicles)}
                       </span>
                     </td>
