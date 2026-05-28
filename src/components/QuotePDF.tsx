@@ -188,13 +188,49 @@ const S = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.s200,
     borderRadius: 8,
-    overflow: "hidden",
+    // sin overflow:hidden para que los bordes redondeados funcionen en cortes de página
   },
   thead: {
     flexDirection: "row",
     backgroundColor: C.s50,
     borderBottomWidth: 1,
     borderBottomColor: C.s200,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 3,
+  },
+  // Indicador de continuación — aparece al pie del área de tabla en páginas intermedias
+  continuaWrap: {
+    position: "absolute",
+    bottom: 114,          // justo encima del footerWrap (~100pt) + margen
+    left: 28,
+    right: 28,
+    alignItems: "flex-end",
+  },
+  continuaText: {
+    fontSize: 7,
+    color: C.s400,
+    fontFamily: "Helvetica-Oblique",
+    backgroundColor: C.white,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: C.s200,
+    borderRadius: 4,
+  },
+  // Cabecera de continuación en página 2+ — con bordes redondeados arriba
+  contTheadWrap: {
+    borderWidth: 1,
+    borderColor: C.s200,
+    borderRadius: 8,
+    marginBottom: 0,
+  },
+  contThead: {
+    flexDirection: "row",
+    backgroundColor: C.s100,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     paddingVertical: 5,
     paddingHorizontal: 3,
   },
@@ -397,9 +433,24 @@ export function QuotePDFDocument({
   const neto    = Math.round(total / 1.19);
   const iva     = total - neto;
 
-  // Cabecera de tabla reutilizable (para páginas 2+)
+  // Cabecera de tabla para página 1 (fondo s50)
   const TableHeaders = () => (
     <View style={S.thead}>
+      <Text style={[S.th, S.cCant]}>Cant</Text>
+      <Text style={[S.th, S.cDesc]}>Descripción</Text>
+      <Text style={[S.th, S.cLista]}>P. Lista</Text>
+      <Text style={[S.th, S.cDesc2]}>Descuento</Text>
+      <Text style={[S.th, S.cBono]}>Bono F&I</Text>
+      <Text style={[S.th, S.cUniNet]}>Unit. Neto</Text>
+      <Text style={[S.th, S.cUniBru]}>Unit. Bruto</Text>
+      <Text style={[S.th, S.cTotNet]}>Total Neto</Text>
+      <Text style={[S.th, S.cTotBru]}>Total Bruto</Text>
+    </View>
+  );
+
+  // Cabecera de tabla para páginas 2+ (fondo s100 más oscuro para diferenciar continuación)
+  const ContTableHeaders = () => (
+    <View style={S.contThead}>
       <Text style={[S.th, S.cCant]}>Cant</Text>
       <Text style={[S.th, S.cDesc]}>Descripción</Text>
       <Text style={[S.th, S.cLista]}>P. Lista</Text>
@@ -510,16 +561,14 @@ export function QuotePDFDocument({
         {/* ══ TABLA DE VEHÍCULOS ══════════════════════════════════════════ */}
         <View style={S.tableSection}>
           <Text style={S.tableLabel}>Detalle de Flota Cotizada</Text>
+
+          {/* Un único wrapper — encabezado + todas las filas.
+              borderRadius:8 sin overflow:hidden → esquinas redondeadas
+              en el inicio real (pág.1) y el fin real (última pág.) */}
           <View style={S.tableWrapper}>
 
-            {/* Cabecera principal (pág. 1) */}
+            {/* Cabecera pág. 1 */}
             <TableHeaders />
-
-            {/* Cabecera de continuación fija en páginas 2+ */}
-            <View
-              fixed
-              render={({ pageNumber }) => pageNumber > 1 ? <TableHeaders /> : null}
-            />
 
             {/* Vehículos */}
             {calculatedVehicles && calculatedVehicles.length > 0 ? (
@@ -585,8 +634,34 @@ export function QuotePDFDocument({
               );
             })}
 
-          </View>
-        </View>
+          </View>{/* fin tableWrapper */}
+
+          {/* Cabecera de continuación fija — aparece en páginas 2+ encima de la tabla */}
+          <View
+            fixed
+            render={({ pageNumber }) =>
+              pageNumber > 1 ? (
+                <View style={[S.contTheadWrap, { marginTop: 6 }]}>
+                  <ContTableHeaders />
+                </View>
+              ) : null
+            }
+          />
+
+          {/* Indicador "continúa" — esquina inferior derecha del área de tabla */}
+          <View
+            fixed
+            style={S.continuaWrap}
+            render={({ pageNumber, totalPages }) =>
+              totalPages > 1 && pageNumber < totalPages ? (
+                <Text style={S.continuaText}>
+                  continúa en la página {pageNumber + 1} →
+                </Text>
+              ) : null
+            }
+          />
+
+        </View>{/* fin tableSection */}
 
         {/* Espaciador: empuja el footer al fondo cuando cabe todo en 1 página */}
         <View style={S.spacer} />
