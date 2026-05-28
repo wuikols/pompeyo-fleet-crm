@@ -196,7 +196,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     // Quitar clases responsivas que limitan el ancho o centran
     clone.classList.remove("max-w-[800px]", "w-full", "mx-auto");
     clone.style.cssText =
-      "display:block;width:800px;max-w:800px;padding:32px;margin:0;" +
+      "display:flex;flex-direction:column;width:800px;min-height:1050px;padding:32px;margin:0;" +
       "border:none;box-shadow:none;border-radius:0;background:white;" +
       "font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;box-sizing:border-box;";
 
@@ -207,7 +207,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     const topSection = clone.querySelector<HTMLElement>(".space-y-8");
     if (topSection) {
-      topSection.style.setProperty("flex", "none");
+      topSection.style.setProperty("flex", "1");
       topSection.style.setProperty("display", "block");
     }
     const bottomSection = clone.querySelector<HTMLElement>(".quote-bottom-section");
@@ -252,25 +252,15 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       qrCol.style.borderLeft = "1px solid #f1f5f9";
       qrCol.style.paddingLeft = "10px";
     }
-    const contactBtn = clone.querySelector<HTMLElement>(".quote-grid-3 .bg-corporate-blue, .quote-grid-3 .bg-blue-600");
+    const contactBtn = clone.querySelector<HTMLElement>(".quote-grid-3 .bg-corporate-blue, .quote-grid-3 [style*='background-color: rgb(0, 77, 230)'], .quote-grid-3 [class*='bg-corporate-blue']");
     if (contactBtn) {
-      contactBtn.style.backgroundColor = "#004de6";
-      contactBtn.style.color = "#ffffff";
-      contactBtn.style.whiteSpace = "nowrap";
-      contactBtn.style.overflow = "visible";
-      contactBtn.style.display = "inline-flex";
-      contactBtn.style.alignItems = "center";
-      contactBtn.style.justifyContent = "center";
-      contactBtn.style.padding = "3px 8px";
-      contactBtn.style.borderRadius = "4px";
-      contactBtn.style.fontSize = "8px";
-      contactBtn.style.fontWeight = "bold";
-      contactBtn.style.marginTop = "6px";
-      contactBtn.style.letterSpacing = "0.05em";
+      // Limpiar todos los hijos (punto ping, etc.) y dejar solo el texto
+      contactBtn.innerHTML = "Contacta a tu Vendedor";
+      contactBtn.style.cssText =
+        "background-color:#004de6;color:#ffffff;white-space:nowrap;display:block;" +
+        "text-align:center;padding:4px 10px;border-radius:4px;font-size:8px;" +
+        "font-weight:bold;margin-top:6px;letter-spacing:0.05em;line-height:1.4;"
     }
-    // Remove the animate-ping dot that may misrender
-    const pingDot = contactBtn?.querySelector<HTMLElement>(".animate-ping");
-    if (pingDot) pingDot.remove();
 
     container.appendChild(clone);
     document.body.appendChild(container);
@@ -757,8 +747,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             {/* QR dinámico — mailto del ejecutivo conectado */}
             <div className="md:col-span-1 flex flex-col items-center justify-center border-l border-slate-100 pl-4 md:pl-2">
               <QRCodeSVG value={sellerQrUrl} size={76} />
-              <div className="mt-2 text-center flex items-center justify-center gap-1.5 bg-corporate-blue text-white font-semibold py-1 px-2.5 rounded text-[9px] uppercase tracking-wider shadow">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping"></span>
+              <div className="mt-2 text-center flex items-center justify-center gap-1.5 bg-corporate-blue text-white font-semibold py-1 px-2.5 rounded text-[9px] uppercase tracking-wider">
                 Contacta a tu Vendedor
               </div>
             </div>
@@ -775,13 +764,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[9px]">
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "5%" }}>Cant</th>
                     <th className="px-1 py-1.5 text-left" style={{ width: "22%" }}>Descripción</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "10%" }}>P. Lista</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9%" }}>Descuento</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "9%" }}>Bono F&amp;I</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Neto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Unit. Bruto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "11%" }}>Total Neto</th>
-                    <th className="px-0.5 py-1.5 text-right" style={{ width: "12%" }}>Total Bruto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "10%" }}>P. Lista</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>Descuento</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>Bono F&amp;I</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Unit. Neto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Unit. Bruto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Total Neto</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "12%" }}>Total Bruto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -808,13 +797,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                             <div className="font-semibold text-slate-800 text-[9px] truncate">{description}</div>
                             {detail && <div className="text-slate-500 mt-0.5 text-[8px] truncate" title={detail}>{detail}</div>}
                           </td>
-                          <td className="px-0.5 py-1.5 text-right">{formatCurrency(listaNet)}</td>
-                          <td className="px-0.5 py-1.5 text-right text-red-600">{descNet > 0 ? `-${formatCurrency(descNet)}` : "—"}</td>
-                          <td className="px-0.5 py-1.5 text-right text-red-600">{bonoNet > 0 ? `-${formatCurrency(bonoNet)}` : "—"}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-800">{formatCurrency(unitBruto)}</td>
-                          <td className="px-0.5 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(totalNet)}</td>
-                          <td className="px-0.5 py-1.5 text-right font-bold text-slate-900">{formatCurrency(totalBruto)}</td>
+                          <td className="px-0.5 py-1.5 text-left">{formatCurrency(listaNet)}</td>
+                          <td className="px-0.5 py-1.5 text-left text-red-600">{descNet > 0 ? `-${formatCurrency(descNet)}` : "—"}</td>
+                          <td className="px-0.5 py-1.5 text-left text-red-600">{bonoNet > 0 ? `-${formatCurrency(bonoNet)}` : "—"}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(unitNet)}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-800">{formatCurrency(unitBruto)}</td>
+                          <td className="px-0.5 py-1.5 text-left font-semibold text-slate-900">{formatCurrency(totalNet)}</td>
+                          <td className="px-0.5 py-1.5 text-left font-bold text-slate-900">{formatCurrency(totalBruto)}</td>
                         </tr>
                       );
                     })
@@ -834,13 +823,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                         <td className="px-1 py-1 text-slate-600 truncate-text text-left">
                           <div className="truncate text-[9px]">{a.descripcion || "Accesorio"}</div>
                         </td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(accNet)}</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">—</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">—</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(accNet)}</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(accBruto)}</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(accTotalNet)}</td>
-                        <td className="px-0.5 py-1 text-right text-slate-600">{formatCurrency(accTotalBruto)}</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(accNet)}</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">—</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">—</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(accNet)}</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(accBruto)}</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(accTotalNet)}</td>
+                        <td className="px-0.5 py-1 text-left text-slate-600">{formatCurrency(accTotalBruto)}</td>
                       </tr>
                     );
                   })}
@@ -997,6 +986,25 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           </div>
         </div>
       )}
+
+      {/* Print-specific styles: footer sticks to bottom of last page */}
+      <style>{`
+        @media print {
+          #print-portal .quote-bottom-section {
+            position: fixed !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            padding: 0 24px 12px !important;
+            background: white !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          #print-portal .space-y-8 {
+            padding-bottom: 280px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
