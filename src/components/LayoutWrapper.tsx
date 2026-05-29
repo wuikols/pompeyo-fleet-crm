@@ -8,6 +8,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import LocalStorageCleanup from "@/components/LocalStorageCleanup";
 import ChatBotWidget from "@/components/ChatBotWidget";
+import { PermissionsProvider } from "@/context/PermissionsContext";
 
 export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const { isSidebarCollapsed } = useTheme();
@@ -41,7 +42,7 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <>
+    <PermissionsProvider>
       <LocalStorageCleanup />
       <Sidebar />
       <main
@@ -56,6 +57,6 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <ChatBotWidget />
-    </>
+    </PermissionsProvider>
   );
 }

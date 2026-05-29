@@ -1,0 +1,108 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+const SYSTEM_MODULES = [
+  { key: "clientes",       label: "Clientes Corporativos",  icon: "Building2",      order: 1,  description: "Gestión de empresas y cuentas corporativas" },
+  { key: "negocios",       label: "Negocios / Pipeline",     icon: "KanbanSquare",   order: 2,  description: "Oportunidades comerciales y embudo de ventas" },
+  { key: "cotizaciones",   label: "Cotizaciones",            icon: "FileText",       order: 3,  description: "Proyectos de cotización preliminar y final" },
+  { key: "agenda",         label: "Agenda y Tareas",         icon: "Calendar",       order: 4,  description: "Gestión de tareas y reuniones" },
+  { key: "carteras",       label: "Carteras",                icon: "FolderKanban",   order: 5,  description: "Portafolios y asignación de clientes" },
+  { key: "contactos",      label: "Contactos",               icon: "Users",          order: 6,  description: "Directorio de contactos de clientes" },
+  { key: "inventario",     label: "Inventario / Stock",      icon: "CarFront",       order: 7,  description: "Catálogo y stock de vehículos" },
+  { key: "postventa",      label: "Postventa",               icon: "Wrench",         order: 8,  description: "Seguimiento y gestión post-venta" },
+  { key: "reportes",       label: "Reportes",                icon: "BarChart3",      order: 9,  description: "Dashboards e informes de gestión" },
+  { key: "documentos",     label: "Archivos / Documentos",   icon: "FolderOpen",     order: 10, description: "Expedientes y documentos adjuntos" },
+  { key: "minutas",        label: "Minutas",                 icon: "ClipboardList",  order: 11, description: "Actas de reunión y minutas comerciales" },
+  { key: "configuracion",  label: "Configuración",           icon: "Settings",       order: 12, description: "Ajustes del sistema" },
+  { key: "usuarios",       label: "Usuarios",                icon: "UserCheck",      order: 13, description: "Gestión de colaboradores y accesos" },
+];
+
+const SYSTEM_ROLES = [
+  { name: "Administrador", label: "Administrador", isSystem: true, color: "#004de6" },
+  { name: "Jefatura",      label: "Jefatura",      isSystem: true, color: "#f59e0b" },
+  { name: "Vendedor",      label: "Vendedor",       isSystem: true, color: "#10b981" },
+];
+
+type PermRow = {
+  canView: boolean; canCreate: boolean; canEdit: boolean;
+  canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean;
+};
+
+type RolePerms = Record<string, PermRow>;
+
+const all: PermRow = { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: true, canApprove: true, ownOnly: false };
+const none: PermRow = { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false };
+
+const DEFAULT_PERMS: Record<string, RolePerms> = {
+  Administrador: Object.fromEntries(SYSTEM_MODULES.map(m => [m.key, all])),
+
+  Jefatura: {
+    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
+    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
+    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
+    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: false },
+    carteras:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
+    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    reportes:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
+    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
+    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
+    configuracion: { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    usuarios:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+  },
+
+  Vendedor: {
+    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: true  },
+    carteras:      { ...none },
+    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    reportes:      { ...none },
+    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    configuracion: { ...none },
+    usuarios:      { ...none },
+  },
+};
+
+export async function POST() {
+  try {
+    // Upsert modules
+    for (const m of SYSTEM_MODULES) {
+      await prisma.appModule.upsert({
+        where: { key: m.key },
+        update: { label: m.label, icon: m.icon, order: m.order, description: m.description, isSystem: true },
+        create: { ...m, isSystem: true, isActive: true },
+      });
+    }
+
+    // Upsert roles + permissions
+    for (const r of SYSTEM_ROLES) {
+      const role = await prisma.role.upsert({
+        where: { name: r.name },
+        update: { label: r.label, color: r.color, isSystem: r.isSystem },
+        create: r,
+      });
+
+      const perms = DEFAULT_PERMS[r.name] ?? {};
+      for (const [moduleKey, p] of Object.entries(perms)) {
+        const mod = await prisma.appModule.findUnique({ where: { key: moduleKey } });
+        if (!mod) continue;
+        await prisma.rolePermission.upsert({
+          where: { roleId_moduleId: { roleId: role.id, moduleId: mod.id } },
+          update: p,
+          create: { roleId: role.id, moduleId: mod.id, ...p },
+        });
+      }
+    }
+
+    return NextResponse.json({ ok: true, message: "Permisos por defecto aplicados correctamente." });
+  } catch (e: any) {
+    console.error("Seed permissions error:", e);
+    return NextResponse.json({ error: "Error al inicializar permisos." }, { status: 500 });
+  }
+}

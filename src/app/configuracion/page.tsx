@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
@@ -11,6 +11,7 @@ import CarterasTab from "@/components/CarterasTab";
 import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import PreciosListaTab from "@/components/PreciosListaTab";
 import IaConfigTab from "@/components/IaConfigTab";
+import PermissionsTab from "@/components/PermissionsTab";
 
 interface ToggleProps {
   enabled: boolean;
@@ -434,6 +435,7 @@ function ConfiguracionContent() {
       : []),
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
     ...(isAdmin ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
+    ...(isAdmin ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
   ];
 
   return (
@@ -919,6 +921,12 @@ function ConfiguracionContent() {
           {activeTab === "ia" && isAdmin && (
             <div className="animate-in fade-in">
               <IaConfigTab />
+            </div>
+          )}
+
+          {activeTab === "permisos" && isAdmin && (
+            <div className="animate-in fade-in">
+              <PermissionsTab />
             </div>
           )}
 

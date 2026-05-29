@@ -29,11 +29,13 @@ model User {
   photoUrl              String?       // Base64 data URL o URL externa de foto de perfil
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
+  customRoleId          String?
   opportunities         Opportunity[] @relation("Assignee")
   activities            Activity[]
   clientsCreated        Client[]      @relation("ClientCreator")
   notifications         Notification[]
   loginEvents           LoginEvent[]
+  permOverrides         UserPermission[]
 }
 
 model ClientChangeRequest {
@@ -475,6 +477,69 @@ model VehiclePriceList {
 
   @@unique([marca, version, mes, anio])
   @@index([marca])
+}
+
+// ─── MÓDULO PERMISOS ─────────────────────────────────────────────────────────
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  label       String
+  isSystem    Boolean          @default(false)
+  color       String?
+  createdAt   DateTime         @default(now())
+  permissions RolePermission[]
+}
+
+model AppModule {
+  id            String           @id @default(uuid())
+  key           String           @unique
+  label         String
+  description   String?
+  icon          String?
+  isActive      Boolean          @default(true)
+  isSystem      Boolean          @default(false)
+  order         Int              @default(0)
+  createdAt     DateTime         @default(now())
+  permissions   RolePermission[]
+  userOverrides UserPermission[]
+}
+
+model RolePermission {
+  id         String    @id @default(uuid())
+  roleId     String
+  role       Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  moduleId   String
+  module     AppModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  canView    Boolean   @default(false)
+  canCreate  Boolean   @default(false)
+  canEdit    Boolean   @default(false)
+  canDelete  Boolean   @default(false)
+  canExport  Boolean   @default(false)
+  canApprove Boolean   @default(false)
+  ownOnly    Boolean   @default(false)
+
+  @@unique([roleId, moduleId])
+  @@index([roleId])
+  @@index([moduleId])
+}
+
+model UserPermission {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moduleId   String
+  module     AppModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  canView    Boolean?
+  canCreate  Boolean?
+  canEdit    Boolean?
+  canDelete  Boolean?
+  canExport  Boolean?
+  canApprove Boolean?
+  ownOnly    Boolean?
+
+  @@unique([userId, moduleId])
+  @@index([userId])
 }
 
 // ─── MÓDULO IA ───────────────────────────────────────────────────────────────
