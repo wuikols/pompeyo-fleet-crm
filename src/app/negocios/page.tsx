@@ -486,7 +486,8 @@ export default function NegociosPage() {
               )}
             </div>
           ) : (
-            <table className="w-full text-left" style={{ borderCollapse: "collapse" }}>
+            <div className="overflow-x-auto">
+            <table className="w-full text-left" style={{ borderCollapse: "collapse", minWidth: 900 }}>
               <thead>
                 <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
                   <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Empresa / RUT</th>
@@ -608,6 +609,7 @@ export default function NegociosPage() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       </div>

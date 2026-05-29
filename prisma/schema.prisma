@@ -176,6 +176,7 @@ model ScheduleItem {
   updatedAt     DateTime @updatedAt
   clientId      String
   client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  minuta        Minuta?
 
   @@index([clientId, date])
   @@index([assigneeId, date])
@@ -403,6 +404,8 @@ model Minuta {
   quoteProject            QuoteProject? @relation(fields: [quoteProjectId], references: [id], onDelete: Cascade)
   clientId                String
   client                  Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  scheduleItemId          String?  @unique
+  scheduleItem            ScheduleItem? @relation(fields: [scheduleItemId], references: [id], onDelete: SetNull)
 
   @@index([quoteProjectId])
   @@index([clientId])

@@ -292,6 +292,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           description: s.description,
           location: s.location || "",
           status: "Agendado",
+          minutaId: s.minuta?.id ?? null,
         }));
         setScheduleItems(mapped);
       })
@@ -302,7 +303,7 @@ const [projectSearch, setProjectSearch] = useState("");
   const [projectStatusFilter, setProjectStatusFilter] = useState("todos");
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
-  const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "cambios">("interacciones");
+  const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "minutas" | "cambios">("interacciones");
 
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
@@ -763,7 +764,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
   const TABS = [
     { key: "datos_basicos", label: "Datos Básicos", icon: <Building2 className="w-4 h-4" /> },
     { key: "negocios", label: "Negocios", icon: <Briefcase className="w-4 h-4" /> },
-    { key: "minutas", label: "Minutas", icon: <FileText className="w-4 h-4" /> },
     { key: "historial", label: "Historial Unificado", icon: <Clock className="w-4 h-4" /> },
   ];
 
@@ -1061,7 +1061,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   {([
                     { key: "empresa", label: "Información de la Empresa", icon: <Building2 className="w-3.5 h-3.5" /> },
                     { key: "contactos", label: "Directorio de Contactos", icon: <Users className="w-3.5 h-3.5" /> },
-                    { key: "expedientes", label: "Expedientes", icon: <FolderOpen className="w-3.5 h-3.5" /> },
+                    { key: "expedientes", label: "Archivos", icon: <FolderOpen className="w-3.5 h-3.5" /> },
                   ] as const).map((st) => (
                     <button
                       key={st.key}
@@ -1605,21 +1605,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               </div>
             )}
 
-            {/* ── Tab: Minutas ── */}
-            {activeTab === "minutas" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
-                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
-              </div>
-            )}
-
             {/* ── Tab: Historial ── */}
             {activeTab === "historial" && (
               <div className="bg-dark-surface/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                   <div className="flex gap-1 bg-dark-surface/50 border border-dark-border rounded-lg p-0.5">
-                    {(["interacciones", "agendamiento", "cambios"] as const).map(t => (
+                    {(["interacciones", "agendamiento", "minutas", "cambios"] as const).map(t => (
                       <button key={t} onClick={() => setHistorialTab(t)} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${historialTab === t ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-slate-300"}`}>
-                        {t === "interacciones" ? "📞 Interacciones" : t === "agendamiento" ? "📅 Agendamiento" : "📝 Auditoría de Cambios"}
+                        {t === "interacciones" ? "📞 Interacciones" : t === "agendamiento" ? "📅 Agendamiento" : t === "minutas" ? "📋 Minutas" : "📝 Auditoría de Cambios"}
                       </button>
                     ))}
                   </div>
@@ -1940,9 +1933,20 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 >{item.status}</span>
                               </div>
                               <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)" }}>{item.description}</p>
-                              <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
-                                <Clock className="w-3 h-3" />{item.date}
-                              </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
+                                  <Clock className="w-3 h-3" />{item.date}
+                                </span>
+                                {item.type.includes("Reunión") && item.minutaId && (
+                                  <button
+                                    onClick={() => setHistorialTab("minutas")}
+                                    className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                    style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
+                                  >
+                                    <FileText className="w-2.5 h-2.5" /> Ver Minuta
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -1958,6 +1962,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               );
             })()}
 
+            {/* ── Sub-Tab: Minutas ── */}
+            {activeTab === "historial" && historialTab === "minutas" && (
+              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
+                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
+              </div>
+            )}
 
           </div>
         </div>

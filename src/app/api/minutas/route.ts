@@ -27,8 +27,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { 
-      clientId, quoteProjectId, motivo, fecha, horaInicio, horaFin, 
+    const {
+      clientId, quoteProjectId, scheduleItemId, motivo, fecha, horaInicio, horaFin,
       modalidad, participantesPompeyo, participantesCliente, participantesExternos,
       resumen, vehiculosDiscutidos, acuerdos, proximosPasos, observaciones
     } = body;
@@ -42,6 +42,7 @@ export async function POST(request: Request) {
         folio,
         clientId,
         quoteProjectId,
+        scheduleItemId: scheduleItemId || undefined,
         motivo,
         fecha,
         horaInicio,

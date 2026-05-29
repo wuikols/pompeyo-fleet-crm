@@ -26,6 +26,7 @@ type NavItem = {
   href: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   requiredAttribution: string;
+  requiredRoles?: string[];
 };
 
 type NavGroup = {
@@ -59,7 +60,7 @@ const navGroups: NavGroup[] = [
   {
     label: "GESTIÓN",
     items: [
-      { name: "Reportes", href: "/reportes", icon: BarChart3, requiredAttribution: "view_reports" },
+      { name: "Reportes", href: "/reportes", icon: BarChart3, requiredAttribution: "view_reports", requiredRoles: ["Administrador", "Jefatura"] },
     ],
   },
   {
@@ -87,7 +88,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router   = useRouter();
   const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar, openChat } = useTheme();
-  const { logout } = useAuth();
+  const { logout, user: authUser } = useAuth();
 
   const isItemActive = (item: NavItem) =>
     pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
@@ -154,7 +155,10 @@ export function Sidebar() {
       <div className="flex-1 overflow-y-auto py-4 px-3 scrollbar-thin">
         <nav>
           {navGroups.map((group, gi) => {
-            const visible = group.items.filter(i => mockUserAttributions.includes(i.requiredAttribution));
+            const visible = group.items.filter(i =>
+              mockUserAttributions.includes(i.requiredAttribution) &&
+              (!i.requiredRoles || (authUser?.role && i.requiredRoles.includes(authUser.role)))
+            );
             if (visible.length === 0) return null;
 
             return (

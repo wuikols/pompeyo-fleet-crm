@@ -34,6 +34,7 @@ export async function GET(request: Request) {
       where,
       include: {
         client: { select: { id: true, name: true, rut: true } },
+        minuta: { select: { id: true } },
       },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     });
@@ -172,6 +173,24 @@ export async function POST(request: Request) {
         });
       }
     } catch (e) { console.error("Notif schedule error:", e); }
+
+    // Auto-crear minuta en blanco para tipos de reunión
+    if (String(type).includes("Reunión")) {
+      try {
+        const count = await prisma.minuta.count();
+        await prisma.minuta.create({
+          data: {
+            folio: `MIN-${String(count + 1).padStart(3, "0")}`,
+            fecha: String(date),
+            horaInicio: time ? String(time) : undefined,
+            modalidad: String(type).includes("Terreno") ? "Terreno" : "Presencial",
+            clientId: String(clientId),
+            scheduleItemId: item.id,
+            status: "borrador",
+          },
+        });
+      } catch (e) { console.error("Auto-minuta error:", e); }
+    }
 
     return NextResponse.json(item, { status: 201 });
   } catch (error: any) {
