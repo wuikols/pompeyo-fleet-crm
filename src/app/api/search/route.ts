@@ -18,6 +18,15 @@ export async function GET(request: NextRequest) {
     const results: any[] = [];
 
     // ── Clientes ──────────────────────────────────────────────────────────
+    // Buscar también por RUT normalizado (sin puntos ni guiones) via SQL raw
+    const rutMatchIds = qNorm.length >= 2
+      ? (await prisma.$queryRaw<{ id: string }[]>`
+          SELECT id FROM "Client"
+          WHERE LOWER(REPLACE(REPLACE(rut, '.', ''), '-', '')) LIKE ${`%${qNorm}%`}
+          LIMIT 6
+        `).map((r) => r.id)
+      : [];
+
     const clients = await prisma.client.findMany({
       where: {
         OR: [
@@ -27,6 +36,7 @@ export async function GET(request: NextRequest) {
           { region:    { contains: q,    mode: "insensitive" } },
           { address:   { contains: q,    mode: "insensitive" } },
           { portfolio: { contains: q,    mode: "insensitive" } },
+          ...(rutMatchIds.length > 0 ? [{ id: { in: rutMatchIds } }] : []),
         ],
       },
       include: {
