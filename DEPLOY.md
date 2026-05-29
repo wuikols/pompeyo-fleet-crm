@@ -162,3 +162,25 @@ ajustas `build` a `"prisma migrate deploy && prisma generate && next build"`.
 | `scripts/seed-vehicles.ts`                  | Carga vehicles-snapshot.json en Postgres                   |
 | `.env.example`                              | Plantilla de variables de entorno                          |
 | `package.json`                              | Scripts `build`, `postinstall`, `seed`, `seed:vehicles`    |
+
+---
+
+## 9) ⚠️ ChatBot WhatsApp (whatsapp-web.js) — requiere host persistente
+
+El módulo de chat de la ficha del cliente puede vincularse a WhatsApp real mediante
+`whatsapp-web.js` (Puppeteer), **sin proveedores externos**. Esto impone una restricción:
+
+- **NO funciona en Vercel (serverless):** `whatsapp-web.js` necesita un proceso Node
+  persistente y sistema de archivos para la sesión (`LocalAuth`, carpeta `.wwebjs_auth/`).
+  En Vercel las funciones son efímeras y sin estado, por lo que la conexión QR se perdería.
+- **Dónde sí corre:** `next dev` local o un host persistente (VPS, Render, Railway, Fly.io,
+  un contenedor con Node siempre activo). Ese host necesita las dependencias de Chromium
+  que Puppeteer descarga.
+- **Si despliegas el frontend en Vercel:** deja el resto de la app en Vercel y omite/oculta
+  la vinculación WhatsApp, o levanta la app completa en un host persistente.
+- Variables relevantes: `OPENROUTER_API_KEY` (respuesta IA) y, opcionalmente, las de Pusher
+  (`PUSHER_APP_ID`, `NEXT_PUBLIC_PUSHER_KEY`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_CLUSTER`)
+  para tiempo real; sin Pusher el chat usa polling.
+- La conexión WhatsApp es **única y compartida** (modelo `WhatsAppConnection`): se vincula
+  desde Configuración → Mi Perfil y queda visible para todos los usuarios.
+- Añade `.wwebjs_auth/` y `.wwebjs_cache/` a `.gitignore` (sesión local de WhatsApp).

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pusherServer, chatChannel, clientChannel } from "@/lib/pusher";
 import { shouldIaRespond } from "@/lib/businessHours";
+import { triggerIaReply } from "@/lib/chatIngest";
 
 // GET /api/chat-sessions/[id]  →  mensajes de la sesión
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -85,58 +86,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
-  }
-}
-
-async function triggerIaReply(sessionId: string, session: any) {
-  try {
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) return;
-
-    // Cargar config IA
-    const config = await prisma.aiChatConfig.findFirst();
-    if (!config?.autoReply) return;
-
-    // Últimos 20 mensajes para contexto
-    const history = await prisma.chatMessage.findMany({
-      where: { sessionId },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    });
-    history.reverse();
-
-    const systemPrompt = config.systemPrompt || "Eres el asistente virtual de Pompeyo Carrasco Flotas. Responde de forma concisa y profesional.";
-    const techSheets   = config.techSheets ? `\n\nFichas técnicas disponibles:\n${config.techSheets}` : "";
-    const context      = config.extraContext ? `\n\n${config.extraContext}` : "";
-
-    const messages = [
-      { role: "system", content: systemPrompt + techSheets + context + `\n\nEmpresa: ${session.client?.name ?? ""}` },
-      ...history.map((m: any) => ({
-        role:    m.role === "client" ? "user" : "assistant",
-        content: m.content,
-      })),
-    ];
-
-    const res  = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "deepseek/deepseek-r1-0528:free", messages, max_tokens: 512 }),
-    });
-    const data = await res.json();
-    const reply = data.choices?.[0]?.message?.content?.trim();
-    if (!reply) return;
-
-    const iaMessage = await prisma.chatMessage.create({
-      data: { sessionId, role: "ia", senderName: "Asistente IA", content: reply, status: "sent" },
-    });
-
-    if (pusherServer) {
-      await pusherServer.trigger(chatChannel(sessionId), "new-message", iaMessage);
-      await pusherServer.trigger(clientChannel(session.clientId), "session-updated", {
-        sessionId, lastMessage: iaMessage,
-      });
-    }
-  } catch (e) {
-    console.error("IA reply error:", e);
   }
 }

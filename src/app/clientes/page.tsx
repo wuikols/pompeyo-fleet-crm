@@ -476,6 +476,24 @@ export default function ClientesPage() {
                 style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
             </div>
             <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {/* Filtro de fecha de ingreso — a la izquierda del filtro de vendedores */}
+              <div className="flex items-center gap-1.5">
+                <label className="text-xs" style={{ color: "var(--muted-text)" }}>Desde</label>
+                <input type="date" value={filterDateFrom} onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(1); }}
+                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+                <label className="text-xs" style={{ color: "var(--muted-text)" }}>Hasta</label>
+                <input type="date" value={filterDateTo} onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(1); }}
+                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+                {(filterDateFrom || filterDateTo) && (
+                  <button onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
+                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg"
+                    style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+                    <X className="w-3 h-3" /> Limpiar
+                  </button>
+                )}
+              </div>
               {isAdminOrJefatura && (
                 <div className="flex items-center gap-1.5">
                   <Filter className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted-text)" }} />
@@ -491,27 +509,6 @@ export default function ClientesPage() {
                 </button>
               ))}
             </div>
-          </div>
-          {/* Fila 2: filtro de fecha de ingreso */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-xs font-medium" style={{ color: "var(--muted-text)" }}>Fecha de ingreso:</span>
-            <div className="flex items-center gap-2">
-              <label className="text-xs" style={{ color: "var(--muted-text)" }}>Desde</label>
-              <input type="date" value={filterDateFrom} onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(1); }}
-                className="rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
-              <label className="text-xs" style={{ color: "var(--muted-text)" }}>Hasta</label>
-              <input type="date" value={filterDateTo} onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(1); }}
-                className="rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
-            </div>
-            {(filterDateFrom || filterDateTo) && (
-              <button onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
-                className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg"
-                style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
-                <X className="w-3 h-3" /> Limpiar fecha
-              </button>
-            )}
           </div>
         </div>
 

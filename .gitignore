@@ -61,3 +61,7 @@ cleanup.js
 /playwright/.cache
 
 .vercel
+
+# WhatsApp Web session (whatsapp-web.js)
+.wwebjs_auth/
+.wwebjs_cache/

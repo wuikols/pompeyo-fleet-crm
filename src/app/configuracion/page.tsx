@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
@@ -10,6 +10,8 @@ import UsuariosTab from "@/components/UsuariosTab";
 import CarterasTab from "@/components/CarterasTab";
 import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import PreciosListaTab from "@/components/PreciosListaTab";
+import IaConfigTab from "@/components/IaConfigTab";
+import WhatsAppLinkSection from "@/components/WhatsAppLinkSection";
 
 interface ToggleProps {
   enabled: boolean;
@@ -49,6 +51,7 @@ function ConfiguracionContent() {
 
   // Determinar si el usuario es administrador o jefatura con permisos
   const isPowerUser      = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canManageUsers === true;
+  const isAdmin          = user?.role === "Administrador"; // ítem oculto para usuarios normales (config IA)
   const isAdminOrJef     = user?.role === "Administrador" || user?.role === "Jefatura"; // solo para editar Cargo
   const isApprover       = user?.role === "Administrador" || user?.role === "Jefatura" || user?.canApproveDeletions === true;
 
@@ -431,6 +434,7 @@ function ConfiguracionContent() {
         ]
       : []),
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
+    ...(isAdmin ? [{ id: "ia", label: "IA / ChatBot", icon: Bot }] : []),
   ];
 
   return (
@@ -640,6 +644,12 @@ function ConfiguracionContent() {
                   Guardar Preferencias
                 </button>
               </div>
+            </div>
+          )}
+
+          {activeTab === "perfil" && (
+            <div className="mt-6">
+              <WhatsAppLinkSection />
             </div>
           )}
 
@@ -907,6 +917,12 @@ function ConfiguracionContent() {
           {activeTab === "solicitudes" && isApprover && (
             <div className="animate-in fade-in">
               <SolicitudesPendientesTab />
+            </div>
+          )}
+
+          {activeTab === "ia" && isAdmin && (
+            <div className="animate-in fade-in">
+              <IaConfigTab />
             </div>
           )}
 

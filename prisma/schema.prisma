@@ -515,3 +515,14 @@ model AiChatConfig {
   autoReply    Boolean  @default(true)
   updatedAt    DateTime @updatedAt @default(now())
 }
+
+// Conexión WhatsApp compartida (fila única). Cualquier usuario puede vincular/desvincular;
+// la conexión resultante es visible para todo el sistema.
+model WhatsAppConnection {
+  id           String   @id @default(uuid())
+  status       String   @default("disconnected") // "disconnected" | "qr" | "connected"
+  phoneNumber  String?
+  linkedById   String?
+  linkedByName String?
+  updatedAt    DateTime @updatedAt @default(now())
+}

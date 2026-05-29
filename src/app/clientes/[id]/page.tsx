@@ -20,6 +20,7 @@ import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+import ChatBotTab from "@/components/ChatBotTab";
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -1952,41 +1953,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
 
             {/* ── Tab: ChatBot ── */}
             {activeTab === "chatbot" && (
-              <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-8 animate-in fade-in duration-300">
-                <div className="flex flex-col items-center justify-center text-center min-h-[420px]">
-                  <div className="w-16 h-16 rounded-2xl bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-5">
-                    <MessageSquare className="w-8 h-8 text-green-400" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2" style={{ color: "var(--heading-text)" }}>
-                    ChatBot WhatsApp con IA
-                  </h3>
-                  <p className="text-sm max-w-md mb-6" style={{ color: "var(--muted-text)" }}>
-                    Aquí se alojará el chat de WhatsApp con IA del cliente. El bot podrá agendar
-                    reuniones, llamadas, citas en terreno y citas en sucursal de forma autónoma.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
-                    {[
-                      { icon: <Calendar className="w-4 h-4" />, label: "Agenda Reuniones" },
-                      { icon: <Phone className="w-4 h-4" />, label: "Agenda Llamadas" },
-                      { icon: <MapPinned className="w-4 h-4" />, label: "Citas en Terreno" },
-                      { icon: <Building2 className="w-4 h-4" />, label: "Citas en Sucursal" },
-                    ].map((cap, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-3 p-3 rounded-xl"
-                        style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-corporate-blue/10 border border-corporate-blue/20 flex items-center justify-center text-corporate-blueLight shrink-0">
-                          {cap.icon}
-                        </div>
-                        <span className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{cap.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <span className="mt-6 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-md bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20">
-                    Próximamente
-                  </span>
-                </div>
+              <div className="animate-in fade-in duration-300">
+                <ChatBotTab clientId={String(id)} clientName={clientData.name} contacts={contacts} />
               </div>
             )}
 
