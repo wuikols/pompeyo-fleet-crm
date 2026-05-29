@@ -362,28 +362,40 @@ async function executeTool(
 }
 
 // ── OpenRouter helper ──────────────────────────────────────────────────────────
+const PRIMARY_MODEL  = "openai/gpt-oss-120b:free";
+const FALLBACK_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
+
+async function callOpenRouter(apiKey: string, model: string, messages: any[]): Promise<Response> {
+  return fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization:  `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://pompeyo.vercel.app",
+      "X-Title":      "CRM Pompeyo AutonIA",
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      tools:       TOOLS,
+      tool_choice: "auto",
+      max_tokens:  1200,
+      temperature: 0.4,
+    }),
+  });
+}
+
 async function callModel(apiKey: string, messages: any[]): Promise<any> {
   try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization:  `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://pompeyo.vercel.app",
-        "X-Title":      "CRM Pompeyo AutonIA",
-      },
-      body: JSON.stringify({
-        model:       "google/gemini-2.5-flash-lite",
-        messages,
-        tools:       TOOLS,
-        tool_choice: "auto",
-        max_tokens:  1200,
-        temperature: 0.4,
-      }),
-    });
+    let res = await callOpenRouter(apiKey, PRIMARY_MODEL, messages);
     if (!res.ok) {
       const text = await res.text();
-      console.error("OpenRouter error:", res.status, text);
+      console.warn(`OpenRouter ${PRIMARY_MODEL} error ${res.status}: ${text} — usando fallback`);
+      res = await callOpenRouter(apiKey, FALLBACK_MODEL, messages);
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      console.error(`OpenRouter fallback error ${res.status}:`, text);
       return { error: { message: `Error del modelo (${res.status})` } };
     }
     return res.json();
