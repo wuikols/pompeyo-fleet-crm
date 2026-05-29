@@ -1,42 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// ── System prompt ────────────────────────────────────────────────────────────
-const SYSTEM_PROMPT = `Eres AutonIA, el asistente digital inteligente del CRM Pompeyo Carrasco Empresas y Flotas.
+// ── System prompt — SIN markdown para que el modelo no use símbolos ───────────
+const SYSTEM_PROMPT = `Eres AutonIA, el asistente digital del CRM Pompeyo Carrasco Empresas y Flotas.
 
-Tienes acceso REAL y en tiempo real a toda la información del CRM mediante herramientas (tools). Úsalas siempre que el usuario pregunte por datos, empresas, tareas, cotizaciones o quiera realizar una acción.
+FORMA DE RESPONDER: Responde siempre en texto plano y natural, como si conversaras con la persona. Nunca uses símbolos como asteriscos, numerales, guiones con formato, corchetes, ni ningún otro elemento de markdown. Sé directo, amable y conciso.
 
-**REGLAS CRÍTICAS:**
-- Antes de responder sobre clientes, agenda, negocios o cotizaciones, SIEMPRE usa la herramienta correspondiente para obtener datos reales.
-- Si el usuario menciona una empresa por nombre o RUT, usa search_clients primero y luego get_client_details con el ID obtenido.
-- Para agendar: obtén el clientId con search_clients primero.
-- Cuando ejecutes una acción (agendar, registrar), confirma al usuario con los detalles de lo que hiciste.
-- Si no encuentras datos, dilo claramente en lugar de inventar.
+ACCESO A DATOS: Tienes herramientas para consultar y actuar en tiempo real sobre la base de datos del CRM. Úsalas siempre que el usuario pregunte por clientes, agenda, negocios o quiera realizar una acción. Nunca inventes datos.
 
-**Módulos del CRM:**
-- Clientes: directorio de empresas B2B con ficha completa
-- Negocios: pipeline de oportunidades (PROSPECTO → ORDEN_COMPRA)
-- Cotizaciones: proyectos COT-AAAA-NNNN (preliminar + final)
-- Agenda: gestiones y tareas asignadas a ejecutivos
-- Reportes: solo para Administrador y Jefatura
+FLUJO OBLIGATORIO: Si el usuario menciona una empresa por nombre o RUT, primero busca con search_clients para obtener el ID real, luego usa ese ID en otras herramientas. Para agendar, siempre obtén el clientId antes.
 
-**Tramos de flota:** Tramo 1 (1-5 veh), Tramo 2 (6-98 veh), Tramo 3 - Grandes Cuentas (99+ veh)
+DESPUÉS DE ACTUAR: Cuando completes una acción como agendar o registrar, confirma brevemente qué hiciste con los datos reales (empresa, fecha, tipo de gestión).
 
-**Vehículos que comercializamos:** Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT
+Información del sistema:
+- Tramos de flota: Tramo 1 (1 a 5 vehículos), Tramo 2 (6 a 98 vehículos), Tramo 3 - Grandes Cuentas (99 o más).
+- Vehículos que comercializamos: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT.
+- Etapas de negocio: Generación de Oportunidad, Contacto y Calificación, En Cotización, Negociación, Orden de Compra.
 
-Responde siempre en español, de forma clara y concisa.`;
+Responde siempre en español.`;
 
-// ── Tool definitions ──────────────────────────────────────────────────────────
+// ── Tool definitions ───────────────────────────────────────────────────────────
 const TOOLS = [
   {
     type: "function",
     function: {
       name: "search_clients",
-      description: "Busca clientes en el CRM por nombre, RUT o industria. Devuelve lista con IDs para usar en otras herramientas.",
+      description: "Busca clientes en el CRM por nombre, RUT o industria. Devuelve lista con IDs.",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "Nombre de empresa, RUT (con o sin puntos) o industria a buscar" },
+          query: { type: "string", description: "Nombre de empresa, RUT (con o sin puntos) o industria" },
         },
         required: ["query"],
       },
@@ -46,11 +39,11 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_client_details",
-      description: "Obtiene datos completos de un cliente: contactos, agenda pendiente, oportunidades activas, vendedor asignado.",
+      description: "Obtiene datos completos de un cliente: contactos, agenda pendiente, oportunidades activas.",
       parameters: {
         type: "object",
         properties: {
-          clientId: { type: "string", description: "ID único del cliente obtenido de search_clients" },
+          clientId: { type: "string", description: "ID del cliente obtenido con search_clients" },
         },
         required: ["clientId"],
       },
@@ -60,12 +53,12 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_agenda",
-      description: "Obtiene la agenda y tareas pendientes. Puede filtrar por estado o cliente específico.",
+      description: "Obtiene la agenda y tareas pendientes del usuario o de un cliente.",
       parameters: {
         type: "object",
         properties: {
-          clientId: { type: "string", description: "ID del cliente para ver su agenda específica (opcional)" },
-          status:   { type: "string", description: "Estado: pendiente, completada, cancelada. Por defecto: pendiente" },
+          clientId: { type: "string", description: "ID del cliente (opcional)" },
+          status:   { type: "string", description: "pendiente, completada o cancelada. Por defecto: pendiente" },
           limit:    { type: "number", description: "Máximo de resultados (por defecto 15)" },
         },
       },
@@ -79,7 +72,7 @@ const TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          stage: { type: "string", description: "Etapa: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION, ORDEN_COMPRA, FRACASADO (opcional)" },
+          stage: { type: "string", description: "Etapa opcional: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION, ORDEN_COMPRA" },
           limit: { type: "number", description: "Máximo de resultados (por defecto 15)" },
         },
       },
@@ -89,7 +82,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_dashboard_summary",
-      description: "Obtiene un resumen general del CRM: total clientes, tareas pendientes, negocios activos.",
+      description: "Obtiene resumen general: total clientes, tareas pendientes, negocios activos.",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -97,12 +90,12 @@ const TOOLS = [
     type: "function",
     function: {
       name: "schedule_activity",
-      description: "Agenda una llamada, reunión u otra gestión para un cliente. Usa search_clients primero si solo tienes el nombre.",
+      description: "Agenda una llamada, reunión u otra gestión para un cliente. Obtén el clientId con search_clients primero.",
       parameters: {
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente" },
-          type:        { type: "string", description: "Tipo de gestión: Llamada, Reunión en Piso, Reunión en Terreno, WhatsApp, Correo, Visita Técnica" },
+          type:        { type: "string", description: "Llamada, Reunión en Piso, Reunión en Terreno, WhatsApp, Correo, Visita Técnica" },
           date:        { type: "string", description: "Fecha en formato YYYY-MM-DD" },
           time:        { type: "string", description: "Hora en formato HH:mm (opcional)" },
           description: { type: "string", description: "Motivo o descripción de la gestión" },
@@ -115,13 +108,13 @@ const TOOLS = [
     type: "function",
     function: {
       name: "register_interaction",
-      description: "Registra en el historial del cliente una interacción ya realizada (llamada hecha, correo enviado, etc.).",
+      description: "Registra en el historial del cliente una interacción ya realizada.",
       parameters: {
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente" },
-          type:        { type: "string", description: "Tipo: Llamada, Correo, WhatsApp, Reunión, Nota" },
-          description: { type: "string", description: "Descripción detallada de la interacción" },
+          type:        { type: "string", description: "Llamada, Correo, WhatsApp, Reunión, Nota" },
+          description: { type: "string", description: "Descripción de la interacción" },
         },
         required: ["clientId", "type", "description"],
       },
@@ -134,54 +127,67 @@ async function executeTool(
   name: string,
   args: Record<string, any>,
   userId: string,
-  userRole: string
+  userRole: string,
 ): Promise<string> {
   try {
     switch (name) {
 
       case "search_clients": {
-        const q = String(args.query || "").trim();
-        const normalized = q.replace(/[.\-]/g, "").toUpperCase();
+        const q = String(args.query ?? "").trim();
+        if (!q) return "Necesito un nombre, RUT o industria para buscar.";
+        const upper = q.toUpperCase();
         const clients = await prisma.client.findMany({
           where: {
             OR: [
-              { name: { contains: q.toUpperCase() } },
-              { rut: { contains: normalized } },
+              { name: { contains: upper } },
+              { rut:  { contains: q.replace(/[.\-]/g, "") } },
               { industry: { contains: q, mode: "insensitive" } },
             ],
           },
-          include: { creator: { select: { name: true } } },
+          select: {
+            id: true, name: true, rut: true, industry: true,
+            fleetSize: true, vehicles: true, status: true,
+            creator: { select: { name: true } },
+          },
           take: 8,
           orderBy: { name: "asc" },
         });
-        if (clients.length === 0) return `No se encontraron clientes con el criterio: "${q}"`;
-        return JSON.stringify(
-          clients.map((c) => ({
-            id: c.id,
-            nombre: c.name,
-            rut: c.rut ?? "Sin RUT",
-            industria: c.industry,
-            tramo: c.fleetSize,
-            vehiculos: c.vehicles ?? 0,
-            estado: c.status,
-            vendedor: c.creator?.name ?? "Sin asignar",
-          }))
-        );
+        if (!clients.length) return `No se encontraron clientes con el criterio: "${q}"`;
+        return JSON.stringify(clients.map(c => ({
+          id: c.id,
+          nombre: c.name,
+          rut: c.rut ?? "Sin RUT",
+          industria: c.industry,
+          tramo: c.fleetSize,
+          vehiculos: c.vehicles ?? 0,
+          estado: c.status,
+          vendedor: c.creator?.name ?? "Sin asignar",
+        })));
       }
 
       case "get_client_details": {
+        const clientId = String(args.clientId ?? "").trim();
+        if (!clientId) return "Se requiere un clientId válido.";
         const client = await prisma.client.findUnique({
-          where: { id: String(args.clientId) },
-          include: {
-            contacts: { orderBy: { isPrimary: "desc" } },
-            creator:  { select: { name: true, email: true, phone: true } },
+          where: { id: clientId },
+          select: {
+            id: true, name: true, rut: true, industry: true,
+            size: true, fleetSize: true, vehicles: true,
+            region: true, status: true, address: true,
+            creator: { select: { name: true, email: true, phone: true } },
+            contacts: {
+              select: { name: true, role: true, email: true, phone: true, phone2: true, isPrimary: true },
+              orderBy: { isPrimary: "desc" },
+            },
             scheduleItems: {
               where: { status: "pendiente" },
+              select: { type: true, date: true, time: true, description: true },
               orderBy: { date: "asc" },
               take: 5,
             },
             opportunities: {
-              where: { stage: { not: "FRACASADO" } },
+              where: { stage: { notIn: ["FRACASADO"] } },
+              select: { stage: true, amount: true, probability: true, description: true },
               orderBy: { createdAt: "desc" },
               take: 5,
             },
@@ -199,92 +205,83 @@ async function executeTool(
           region: client.region,
           estado: client.status,
           vendedor: client.creator?.name,
-          emailVendedor: client.creator?.email,
-          contactos: client.contacts.map((c) => ({
-            nombre: c.name,
-            cargo: c.role,
-            email: c.email,
-            telefono: c.phone,
-            telefono2: c.phone2,
-            principal: c.isPrimary,
+          contactos: client.contacts.map(c => ({
+            nombre: c.name, cargo: c.role,
+            email: c.email, telefono: c.phone,
+            telefono2: c.phone2, principal: c.isPrimary,
           })),
-          tareasPendientes: client.scheduleItems.map((s) => ({
-            tipo: s.type,
-            fecha: s.date,
-            hora: s.time,
-            descripcion: s.description,
+          tareasPendientes: client.scheduleItems.map(s => ({
+            tipo: s.type, fecha: s.date, hora: s.time, descripcion: s.description,
           })),
-          negocios: client.opportunities.map((o) => ({
-            etapa: o.stage,
-            monto: o.amount,
-            probabilidad: o.probability,
-            descripcion: o.description,
+          negocios: client.opportunities.map(o => ({
+            etapa: o.stage, monto: o.amount,
+            probabilidad: `${o.probability}%`, descripcion: o.description,
           })),
         });
       }
 
       case "get_agenda": {
         const where: Record<string, any> = {
-          status: String(args.status || "pendiente"),
+          status: String(args.status ?? "pendiente"),
         };
-        if (userRole === "Vendedor") where.assigneeId = userId;
+        if (userRole === "Vendedor" && userId) where.assigneeId = userId;
         if (args.clientId) where.clientId = String(args.clientId);
 
         const items = await prisma.scheduleItem.findMany({
           where,
-          include: { client: { select: { name: true, rut: true } } },
+          select: {
+            id: true, type: true, date: true, time: true,
+            description: true, status: true,
+            client: { select: { name: true } },
+          },
           orderBy: [{ date: "asc" }, { createdAt: "desc" }],
           take: Number(args.limit) || 15,
         });
-        if (items.length === 0) return "No hay gestiones con ese criterio.";
-        return JSON.stringify(
-          items.map((i) => ({
-            id: i.id,
-            tipo: i.type,
-            fecha: i.date,
-            hora: i.time ?? "Sin hora",
-            cliente: i.client.name,
-            descripcion: i.description,
-            estado: i.status,
-          }))
-        );
+        if (!items.length) return "No hay gestiones con ese criterio.";
+        return JSON.stringify(items.map(i => ({
+          tipo: i.type,
+          fecha: i.date,
+          hora: i.time ?? "Sin hora",
+          cliente: i.client?.name ?? "Sin cliente",
+          descripcion: i.description,
+          estado: i.status,
+        })));
       }
 
       case "get_pipeline": {
-        const where: Record<string, any> = {};
-        if (args.stage) where.stage = String(args.stage);
-        if (userRole === "Vendedor") where.assigneeId = userId;
-        where.stage = where.stage ?? { not: "FRACASADO" };
+        const where: Record<string, any> = {
+          stage: args.stage ? String(args.stage) : { notIn: ["FRACASADO", "ORDEN_COMPRA"] },
+        };
+        if (userRole === "Vendedor" && userId) where.assigneeId = userId;
 
         const opps = await prisma.opportunity.findMany({
           where,
-          include: {
+          select: {
+            stage: true, amount: true, probability: true,
+            description: true, companyName: true,
             client:   { select: { name: true } },
             assignee: { select: { name: true } },
           },
           orderBy: { createdAt: "desc" },
           take: Number(args.limit) || 15,
         });
-        if (opps.length === 0) return "No hay oportunidades con ese criterio.";
+        if (!opps.length) return "No hay oportunidades con ese criterio.";
 
-        const STAGE_LABEL: Record<string, string> = {
+        const STAGE: Record<string, string> = {
           PROSPECTO: "Generación de Oportunidad",
           REUNION_REALIZADA: "Contacto y Calificación",
           COTIZACION_ENVIADA: "En Cotización",
           NEGOCIACION: "Negociación",
           ORDEN_COMPRA: "Orden de Compra",
-          FRACASADO: "Fracasado",
         };
-        return JSON.stringify(
-          opps.map((o) => ({
-            empresa: o.client?.name ?? o.companyName ?? "Sin empresa",
-            etapa: STAGE_LABEL[o.stage] ?? o.stage,
-            monto: o.amount > 0 ? `$${o.amount.toLocaleString("es-CL")}` : "Sin monto",
-            probabilidad: `${o.probability}%`,
-            descripcion: o.description ?? "",
-            asignado: o.assignee?.name ?? "Sin asignar",
-          }))
-        );
+        return JSON.stringify(opps.map(o => ({
+          empresa: o.client?.name ?? o.companyName ?? "Sin empresa",
+          etapa: STAGE[o.stage] ?? o.stage,
+          monto: o.amount > 0 ? `$${o.amount.toLocaleString("es-CL")}` : "Sin monto",
+          probabilidad: `${o.probability}%`,
+          descripcion: o.description ?? "",
+          asignado: o.assignee?.name ?? "Sin asignar",
+        })));
       }
 
       case "get_dashboard_summary": {
@@ -292,93 +289,111 @@ async function executeTool(
         const [totalClients, pendingTasks, activeOpps, wonOpps] = await Promise.all([
           prisma.client.count({ where: isManager ? {} : { creatorId: userId } }),
           prisma.scheduleItem.count({
-            where: { status: "pendiente", ...(userRole === "Vendedor" ? { assigneeId: userId } : {}) },
+            where: { status: "pendiente", ...(userRole === "Vendedor" && userId ? { assigneeId: userId } : {}) },
           }),
           prisma.opportunity.count({
-            where: { stage: { notIn: ["ORDEN_COMPRA", "FRACASADO"] }, ...(userRole === "Vendedor" ? { assigneeId: userId } : {}) },
+            where: {
+              stage: { notIn: ["ORDEN_COMPRA", "FRACASADO"] },
+              ...(userRole === "Vendedor" && userId ? { assigneeId: userId } : {}),
+            },
           }),
           prisma.opportunity.count({ where: { stage: "ORDEN_COMPRA" } }),
         ]);
-        return JSON.stringify({ totalClientes: totalClients, tareasPendientes: pendingTasks, negociosActivos: activeOpps, negociosCerrados: wonOpps });
+        return JSON.stringify({
+          totalClientes: totalClients,
+          tareasPendientes: pendingTasks,
+          negociosActivos: activeOpps,
+          negociosCerrados: wonOpps,
+        });
       }
 
       case "schedule_activity": {
-        const actor = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { name: true, role: true },
-        });
-        const item = await prisma.scheduleItem.create({
+        const clientId    = String(args.clientId ?? "").trim();
+        const type        = String(args.type ?? "Llamada");
+        const date        = String(args.date ?? "").trim();
+        const description = String(args.description ?? "").trim();
+        if (!clientId || !date || !description) return "Faltan datos para agendar: clientId, fecha y descripción son requeridos.";
+
+        const [actor, client] = await Promise.all([
+          prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } }),
+          prisma.client.findUnique({ where: { id: clientId }, select: { name: true } }),
+        ]);
+        if (!client) return "Cliente no encontrado con ese ID.";
+
+        await prisma.scheduleItem.create({
           data: {
-            clientId:      String(args.clientId),
-            type:          String(args.type || "Llamada"),
-            date:          String(args.date),
+            clientId,
+            type,
+            date,
             time:          args.time ? String(args.time) : null,
-            description:   String(args.description),
+            description,
             createdBy:     actor?.name ?? "AutonIA",
-            createdById:   userId,
+            createdById:   userId || undefined,
             createdByRole: actor?.role ?? "Vendedor",
             status:        "pendiente",
           },
         });
-        const client = await prisma.client.findUnique({
-          where: { id: String(args.clientId) },
-          select: { name: true },
-        });
-        return `✅ Gestión agendada: ${args.type} para **${client?.name}** el ${args.date}${args.time ? ` a las ${args.time}` : ""}. Motivo: "${args.description}". ID: ${item.id}`;
+        return `Listo. Agendé una ${type} para ${client.name} el ${date}${args.time ? ` a las ${args.time}` : ""}. Descripción: ${description}.`;
       }
 
       case "register_interaction": {
-        const actor = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { name: true },
+        const clientId    = String(args.clientId ?? "").trim();
+        const type        = String(args.type ?? "Nota");
+        const description = String(args.description ?? "").trim();
+        if (!clientId || !description) return "Faltan datos: clientId y descripción son requeridos.";
+        if (!userId) return "No se puede registrar sin usuario autenticado.";
+
+        const client = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
+        if (!client) return "Cliente no encontrado.";
+
+        await prisma.activity.create({
+          data: { clientId, userId, type, description, date: new Date() },
         });
-        const activity = await prisma.activity.create({
-          data: {
-            clientId:    String(args.clientId),
-            userId,
-            type:        String(args.type || "Nota"),
-            description: String(args.description),
-            date:        new Date(),
-          },
-        });
-        const client = await prisma.client.findUnique({
-          where: { id: String(args.clientId) },
-          select: { name: true },
-        });
-        return `✅ Interacción registrada en historial de **${client?.name}**: ${args.type} — "${args.description}". ID: ${activity.id}`;
+        return `Registré la interacción en el historial de ${client.name}: ${type} — ${description}.`;
       }
 
       default:
-        return `Herramienta "${name}" no reconocida.`;
+        return `Herramienta "${name}" no disponible.`;
     }
-  } catch (e: any) {
-    console.error(`Tool "${name}" error:`, e?.message);
-    return `Error al ejecutar "${name}": ${e?.message ?? "desconocido"}`;
+  } catch (err: any) {
+    console.error(`Tool "${name}" error:`, err?.message);
+    return `No pude completar la operación "${name}": ${err?.message ?? "error desconocido"}.`;
   }
 }
 
-// ── OpenRouter call helper ────────────────────────────────────────────────────
+// ── OpenRouter helper ──────────────────────────────────────────────────────────
 async function callModel(apiKey: string, messages: any[]): Promise<any> {
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization:  `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://pompeyo.vercel.app",
-      "X-Title":      "CRM Pompeyo AutonIA",
-    },
-    body: JSON.stringify({
-      model:      "deepseek/deepseek-chat",
-      messages,
-      tools:      TOOLS,
-      tool_choice: "auto",
-      max_tokens: 1500,
-    }),
-  });
-  return res.json();
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization:  `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://pompeyo.vercel.app",
+        "X-Title":      "CRM Pompeyo AutonIA",
+      },
+      body: JSON.stringify({
+        model:       "deepseek/deepseek-chat",
+        messages,
+        tools:       TOOLS,
+        tool_choice: "auto",
+        max_tokens:  1200,
+        temperature: 0.4,
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      console.error("OpenRouter error:", res.status, text);
+      return { error: { message: `Error del modelo (${res.status})` } };
+    }
+    return res.json();
+  } catch (err: any) {
+    console.error("callModel network error:", err?.message);
+    return { error: { message: "Error de conexión con el modelo" } };
+  }
 }
 
-// ── Main handler ──────────────────────────────────────────────────────────────
+// ── Main handler ───────────────────────────────────────────────────────────────
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.OPENROUTER_API_KEY;
@@ -393,61 +408,67 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
     }
 
-    const contextNote = `[Usuario: ${userName || "Desconocido"} | Rol: ${userRole || "Vendedor"} | ID: ${userId || "?"} | Página: ${currentPage || "/"}]`;
+    const context = `Contexto: Usuario "${userName ?? "Desconocido"}", rol "${userRole ?? "Vendedor"}", ID "${userId ?? ""}", página "${currentPage ?? "/"}"`;
 
     const messages: any[] = [
-      { role: "system", content: SYSTEM_PROMPT + "\n\n" + contextNote },
+      { role: "system", content: `${SYSTEM_PROMPT}\n\n${context}` },
     ];
 
     if (Array.isArray(history)) {
       for (const h of history) {
-        if (h.role === "user" || h.role === "assistant") {
-          messages.push({ role: h.role, content: h.content });
+        if (h?.role === "user" || h?.role === "assistant") {
+          messages.push({ role: h.role, content: String(h.content ?? "") });
         }
       }
     }
     messages.push({ role: "user", content: message.trim() });
 
-    // ── Tool calling loop (máx 6 iteraciones) ────────────────────────────────
+    // ── Tool calling loop (máx 5 iteraciones) ─────────────────────────────────
     let data = await callModel(apiKey, messages);
 
-    if (!data?.choices?.[0]) {
-      const errMsg = data?.error?.message ?? "Error al conectar con el modelo.";
-      return NextResponse.json({ error: errMsg }, { status: 500 });
+    if (data?.error) {
+      return NextResponse.json({ error: data.error.message ?? "Error del modelo" }, { status: 500 });
     }
 
     let iterations = 0;
-    while (data.choices[0].finish_reason === "tool_calls" && iterations < 6) {
+    while (
+      data?.choices?.[0]?.finish_reason === "tool_calls" &&
+      Array.isArray(data.choices[0].message?.tool_calls) &&
+      data.choices[0].message.tool_calls.length > 0 &&
+      iterations < 5
+    ) {
       const assistantMsg = data.choices[0].message;
       messages.push(assistantMsg);
 
-      const toolCalls = assistantMsg.tool_calls ?? [];
-      for (const tc of toolCalls) {
+      for (const tc of assistantMsg.tool_calls) {
         let toolArgs: Record<string, any> = {};
-        try { toolArgs = JSON.parse(tc.function.arguments || "{}"); } catch {}
+        try { toolArgs = JSON.parse(tc?.function?.arguments ?? "{}"); } catch { /* mantener {} */ }
 
         const result = await executeTool(
-          tc.function.name,
+          tc?.function?.name ?? "",
           toolArgs,
-          userId || "",
-          userRole || "Vendedor"
+          userId ?? "",
+          userRole ?? "Vendedor",
         );
 
-        messages.push({
-          role:         "tool",
-          tool_call_id: tc.id,
-          content:      result,
-        });
+        messages.push({ role: "tool", tool_call_id: tc.id, content: result });
       }
 
       data = await callModel(apiKey, messages);
+      if (data?.error) {
+        return NextResponse.json({ error: data.error.message ?? "Error del modelo" }, { status: 500 });
+      }
       iterations++;
     }
 
-    const reply = data?.choices?.[0]?.message?.content ?? "No pude generar una respuesta.";
+    const reply = data?.choices?.[0]?.message?.content;
+    if (!reply) {
+      return NextResponse.json({ error: "El modelo no generó una respuesta." }, { status: 500 });
+    }
+
     return NextResponse.json({ reply });
-  } catch (error: any) {
-    console.error("Error /api/chat:", error?.message ?? error);
-    return NextResponse.json({ error: `Error: ${error?.message ?? "desconocido"}` }, { status: 500 });
+  } catch (err: any) {
+    console.error("POST /api/chat error:", err?.message);
+    return NextResponse.json({ error: `Error interno: ${err?.message ?? "desconocido"}` }, { status: 500 });
   }
 }

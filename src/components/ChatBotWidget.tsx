@@ -12,85 +12,18 @@ interface Message {
   content: string;
 }
 
-// ── Markdown renderer ─────────────────────────────────────────────────────────
-function parseInline(text: string, baseKey: number): React.ReactNode {
-  if (!text) return null;
-  const parts: React.ReactNode[] = [];
-  let rem = text;
-  let k = baseKey * 1000;
-
-  while (rem.length > 0) {
-    if (rem.startsWith("**")) {
-      const end = rem.indexOf("**", 2);
-      if (end === -1) { parts.push(rem); break; }
-      parts.push(<strong key={k++} className="font-semibold">{rem.slice(2, end)}</strong>);
-      rem = rem.slice(end + 2);
-    } else if (rem.startsWith("`")) {
-      const end = rem.indexOf("`", 1);
-      if (end === -1) { parts.push(rem); break; }
-      parts.push(
-        <code key={k++} className="px-1 py-0.5 rounded text-xs font-mono"
-          style={{ background: "rgba(0,77,230,0.12)", color: "#60a5fa" }}>
-          {rem.slice(1, end)}
-        </code>
-      );
-      rem = rem.slice(end + 1);
-    } else {
-      // find next special char
-      const next = Math.min(
-        rem.indexOf("**") >= 0 ? rem.indexOf("**") : Infinity,
-        rem.indexOf("`")  >= 0 ? rem.indexOf("`")  : Infinity,
-      );
-      if (next === Infinity) { parts.push(rem); break; }
-      parts.push(<span key={k++}>{rem.slice(0, next)}</span>);
-      rem = rem.slice(next);
-    }
-  }
-  return <>{parts}</>;
-}
-
-function MarkdownMessage({ content }: { content: string }) {
+// Renderiza texto plano respetando saltos de línea
+function PlainMessage({ content }: { content: string }) {
   const lines = content.split("\n");
-  const els: React.ReactNode[] = [];
-  let listItems: React.ReactNode[] = [];
-
-  const flush = (i: number) => {
-    if (!listItems.length) return;
-    els.push(
-      <ul key={`ul${i}`} className="list-disc pl-5 space-y-0.5 my-1">
-        {listItems}
-      </ul>
-    );
-    listItems = [];
-  };
-
-  lines.forEach((line, i) => {
-    const trimmed = line.trim();
-
-    if (/^#{1,3}\s/.test(trimmed)) {
-      flush(i);
-      const text = trimmed.replace(/^#{1,3}\s/, "");
-      els.push(
-        <p key={i} className="font-semibold mt-2 mb-0.5 text-sm leading-snug">
-          {parseInline(text, i)}
-        </p>
-      );
-    } else if (/^[-*•]\s/.test(trimmed)) {
-      listItems.push(<li key={i} className="leading-snug">{parseInline(trimmed.slice(2), i)}</li>);
-    } else if (trimmed === "") {
-      flush(i);
-    } else {
-      flush(i);
-      els.push(
-        <p key={i} className="leading-relaxed">
-          {parseInline(line, i)}
-        </p>
-      );
-    }
-  });
-  flush(lines.length);
-
-  return <div className="space-y-1 text-sm">{els}</div>;
+  return (
+    <div className="space-y-1 text-sm leading-relaxed">
+      {lines.map((line, i) =>
+        line.trim() === ""
+          ? <div key={i} className="h-1" />
+          : <p key={i}>{line}</p>
+      )}
+    </div>
+  );
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -100,7 +33,7 @@ export default function ChatBotWidget() {
   const pathname                  = usePathname();
 
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "¡Hola! Soy **AutonIA**, tu asistente digital del CRM.\n\nPuedo ayudarte a:\n- Buscar información de clientes\n- Agendar llamadas o reuniones\n- Revisar tu agenda y negocios\n- Registrar interacciones\n\n¿En qué te ayudo hoy?" },
+    { role: "assistant", content: "Hola, soy AutonIA, tu asistente digital del CRM. Puedo buscar clientes, revisar tu agenda y negocios, agendar llamadas o reuniones, y registrar interacciones. ¿En qué te puedo ayudar hoy?" },
   ]);
   const [input,   setInput]   = useState("");
   const [loading, setLoading] = useState(false);
@@ -281,7 +214,7 @@ export default function ChatBotWidget() {
               }
             >
               {msg.role === "assistant"
-                ? <MarkdownMessage content={msg.content} />
+                ? <PlainMessage content={msg.content} />
                 : <p className="text-sm leading-relaxed">{msg.content}</p>
               }
             </div>
