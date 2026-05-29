@@ -210,13 +210,21 @@ async function startClient(linkedById, linkedByName) {
 
   const { Client, LocalAuth } = require("whatsapp-web.js");
 
+  // En Railway (nixpacks) Chromium se instala en el sistema; PUPPETEER_EXECUTABLE_PATH
+  // apunta a él. Si no está definida, Puppeteer usa su Chromium bundled (local/dev).
+  const chromiumPath = process.env.PUPPETEER_EXECUTABLE_PATH || undefined;
+  console.log("[WA] Chromium path:", chromiumPath ?? "(bundled)");
+
   const client = new Client({
     authStrategy: new LocalAuth({ clientId: "pompeyo-crm" }),
     puppeteer: {
       headless: true,
+      executablePath: chromiumPath,
       args: [
         "--no-sandbox", "--disable-setuid-sandbox",
         "--disable-dev-shm-usage", "--disable-gpu",
+        "--disable-extensions", "--disable-software-rasterizer",
+        "--single-process",
       ],
     },
   });
