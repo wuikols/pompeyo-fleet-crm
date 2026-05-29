@@ -78,6 +78,7 @@ export default function ChatBotWidget() {
           message:     text,
           userName:    user?.name,
           userRole:    user?.role,
+          userId:      user?.id,
           currentPage: pathname,
           history:     newMessages.slice(-10, -1),
         }),
