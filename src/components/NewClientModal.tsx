@@ -119,6 +119,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     if (!isOpen) {
       setErrors({});
     } else if (initialData) {
+      // ── Modo edición: cargar datos del cliente existente ─────────────────
       const reload = initialData.fleetRenewalMonths ?? null;
       const reloadValue = reload ? (reload % 12 === 0 ? String(reload / 12) : String(reload)) : "";
       const reloadUnit: "meses" | "años" = reload && reload % 12 === 0 ? "años" : "meses";
@@ -144,8 +145,28 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         additionalContacts: (initialData.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
       });
       setVehicleCount(initialData.vehiclesCount || "");
-      // Preservar cartera: restaurar exactamente lo que tenía el cliente
       setSelectedPortfolio(initialData.portfolio || "");
+    } else {
+      // ── Modo nuevo: limpiar todo al abrir el modal ────────────────────────
+      setFormData({
+        rut: "",
+        name: "",
+        industry: "",
+        size: "",
+        fleetSize: "",
+        region: "",
+        provincia: "",
+        comuna: "",
+        address: "",
+        secondaryAddress: "",
+        renewalValue: "",
+        renewalUnit: "meses",
+        primaryContact: { name: "", email: "", phone: "", role: "" },
+        additionalContacts: [],
+      });
+      setVehicleCount("");
+      setSelectedPortfolio("");
+      setErrors({});
     }
   }, [isOpen, initialData]);
 
