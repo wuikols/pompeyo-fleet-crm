@@ -190,6 +190,7 @@ model Contact {
   name      String
   email     String
   phone     String?
+  phone2    String?
   role      String?  // e.g. "Gerente", "Jefe de Flota"
   isPrimary Boolean  @default(false)
   clientId  String
