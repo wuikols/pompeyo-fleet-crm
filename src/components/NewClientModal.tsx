@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle } from "lucide-react";
+import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle, Globe } from "lucide-react";
 import { useState, useEffect } from "react";
 import { chileData } from "@/lib/chile-data";
 import { formatRut, validateRut, formatPhone, validateEmail, validatePhone } from "@/lib/utils/formatters";
@@ -33,6 +33,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     comuna: initialData?.comuna || "",
     address: initialData?.address || "",
     secondaryAddress: initialData?.secondaryAddress || "",
+    website: initialData?.website || "",
     renewalValue: initialRenewalValue,
     renewalUnit: initialRenewalUnit,
     primaryContact: {
@@ -134,6 +135,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         comuna: initialData.comuna || "",
         address: initialData.address || "",
         secondaryAddress: initialData.secondaryAddress || "",
+        website: initialData.website || "",
         renewalValue: reloadValue,
         renewalUnit: reloadUnit,
         primaryContact: {
@@ -159,6 +161,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         comuna: "",
         address: "",
         secondaryAddress: "",
+        website: "",
         renewalValue: "",
         renewalUnit: "meses",
         primaryContact: { name: "", email: "", phone: "", role: "" },
@@ -556,8 +559,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     </label>
                     <div className="relative">
                       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         placeholder="Ej: Av. Apoquindo 4501, Las Condes"
                         className="w-full bg-slate-800/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
                         value={formData.address}
@@ -571,14 +574,32 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     </label>
                     <div className="relative">
                       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         placeholder="Ej: Bodega Central, Pudahuel"
                         className="w-full bg-slate-800/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
                         value={formData.secondaryAddress}
                         onChange={(e) => setFormData({...formData, secondaryAddress: e.target.value})}
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* Fila 5: Sitio Web */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-corporate-blue" />
+                    Sitio Web (Opcional)
+                  </label>
+                  <div className="relative">
+                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                    <input
+                      type="url"
+                      placeholder="Ej: https://www.empresa.cl"
+                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
+                      value={formData.website}
+                      onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                    />
                   </div>
                 </div>
               </div>

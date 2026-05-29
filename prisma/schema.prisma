@@ -109,6 +109,7 @@ model Client {
   comuna           String
   address          String?
   secondaryAddress String?
+  website          String?
   status           String        @default("Activo") // "Activo" | "Inactivo"
   portfolio        String        @default("Sin asignar") // e.g. "Cartera Norte", "Subcartera RM 1"
   lastContact      String        @default("Sin contacto") // e.g. "Hoy", "Hace 2 días"

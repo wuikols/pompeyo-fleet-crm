@@ -46,6 +46,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     provincia: "",
     comuna: "",
     address: "",
+    website: "",
     portfolio: "Sin asignar",
     status: "Activo",
     fleetRenewalMonths: null as number | null,
@@ -1095,14 +1096,22 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         { icon: <Globe className="w-4 h-4" />, label: "Región", value: clientData.region },
                         { icon: <MapPin className="w-4 h-4" />, label: "Provincia / Comuna", value: `${clientData.provincia} / ${clientData.comuna}` },
                         { icon: <MapPin className="w-4 h-4" />, label: "Dirección", value: clientData.address },
+                        ...(clientData.website ? [{ icon: <Globe className="w-4 h-4" />, label: "Sitio Web", value: clientData.website, isLink: true }] : []),
                         { icon: <Briefcase className="w-4 h-4" />, label: "Cartera", value: clientData.portfolio },
                         { icon: <User className="w-4 h-4" />, label: "Vendedor Asignado", value: clientData.assignedSeller?.name ?? "Sin asignar" },
-                      ].map((item, idx) => (
+                      ].map((item: any, idx: number) => (
                         <div key={idx} className="flex items-start gap-3 p-3 bg-dark-surface/30 rounded-xl border border-dark-border/50">
                           <div className="text-slate-500 mt-0.5 shrink-0">{item.icon}</div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{item.label}</p>
-                            <p className="font-medium text-white mt-0.5">{item.value}</p>
+                            {item.isLink && item.value ? (
+                              <a href={item.value.startsWith("http") ? item.value : `https://${item.value}`} target="_blank" rel="noopener noreferrer"
+                                className="font-medium text-corporate-blueLight hover:underline mt-0.5 truncate block">
+                                {item.value}
+                              </a>
+                            ) : (
+                              <p className="font-medium text-white mt-0.5">{item.value}</p>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -1973,6 +1982,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             provincia:          formData.provincia          ?? prev.provincia,
             comuna:             formData.comuna             ?? prev.comuna,
             address:            formData.address            ?? prev.address,
+            website:            formData.website            ?? prev.website,
             vehiclesCount:      formData.vehicleCount       ?? prev.vehiclesCount,
             fleetRenewalMonths: formData.fleetRenewalMonths ?? prev.fleetRenewalMonths,
             portfolio:          formData.portfolio          ?? prev.portfolio,
