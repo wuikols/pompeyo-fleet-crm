@@ -866,32 +866,48 @@ function ConfiguracionContent() {
           )}
 
           {activeTab === "integraciones" && (
-            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
-              <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Integraciones de Software</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  { emoji: "📧", name: "Microsoft Outlook", desc: "Sincronización de correos y agenda institucional bidireccional.", connected: true },
-                  { emoji: "📱", name: "WhatsApp Business API", desc: "Enlace de conversaciones directas con clientes desde el CRM.", connected: false },
-                  { emoji: "📊", name: "Power BI", desc: "Exportación de reportes comerciales hacia dashboards ejecutivos.", connected: false },
-                  { emoji: "🗂️", name: "SharePoint", desc: "Sincronización de documentos y contratos corporativos.", connected: true },
-                ].map((int) => (
-                  <div key={int.name} className="border border-dark-border bg-dark-surface/30 p-5 rounded-xl flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center text-xl">{int.emoji}</div>
-                        <h3 className="font-bold text-white">{int.name}</h3>
-                      </div>
-                      <span className={`flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase rounded border ${int.connected ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
-                        {int.connected && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
-                        {int.connected ? "Conectado" : "Desconectado"}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-400 mb-4">{int.desc}</p>
-                    <button className={`w-full py-2 rounded-lg text-sm font-medium transition-all border ${int.connected ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-white" : "bg-corporate-blue hover:bg-corporate-blueDark border-transparent text-white"}`}>
-                      {int.connected ? "Gestionar Conexión" : "Conectar"}
-                    </button>
+            <div className="space-y-6 animate-in fade-in">
+              {/* ── Tarjeta WhatsApp Business (funcional) ── */}
+              <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6">
+                <div className="flex items-center gap-3 pb-4 mb-5 border-b border-dark-border">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background: "rgba(37,211,102,0.15)", border: "1px solid rgba(37,211,102,0.3)" }}>
+                    📱
                   </div>
-                ))}
+                  <div>
+                    <h2 className="text-lg font-semibold text-white">WhatsApp Business</h2>
+                    <p className="text-sm text-slate-400">Vincula un número de WhatsApp para que el CRM reciba y responda mensajes de clientes automáticamente.</p>
+                  </div>
+                </div>
+                <WhatsAppLinkSection />
+              </div>
+
+              {/* ── Otras integraciones ── */}
+              <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6">
+                <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Otras Integraciones</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    { emoji: "📧", name: "Microsoft Outlook", desc: "Sincronización de correos y agenda institucional bidireccional.", connected: true },
+                    { emoji: "📊", name: "Power BI", desc: "Exportación de reportes comerciales hacia dashboards ejecutivos.", connected: false },
+                    { emoji: "🗂️", name: "SharePoint", desc: "Sincronización de documentos y contratos corporativos.", connected: true },
+                  ].map((int) => (
+                    <div key={int.name} className="border border-dark-border bg-dark-surface/30 p-5 rounded-xl flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center text-xl">{int.emoji}</div>
+                          <h3 className="font-bold text-white">{int.name}</h3>
+                        </div>
+                        <span className={`flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase rounded border ${int.connected ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-slate-800 text-slate-400 border-slate-700"}`}>
+                          {int.connected && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
+                          {int.connected ? "Conectado" : "Desconectado"}
+                        </span>
+                      </div>
+                      <p className="text-sm text-slate-400 mb-4">{int.desc}</p>
+                      <button className={`w-full py-2 rounded-lg text-sm font-medium transition-all border ${int.connected ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-white" : "bg-corporate-blue hover:bg-corporate-blueDark border-transparent text-white"}`}>
+                        {int.connected ? "Gestionar Conexión" : "Conectar"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
