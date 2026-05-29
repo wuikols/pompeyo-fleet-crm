@@ -250,6 +250,7 @@ export default function ClientesPage() {
   const [successClient,    setSuccessClient]    = useState<{ name: string; rut: string; isEdit?: boolean } | null>(null);
   const [clientToDelete,   setClientToDelete]   = useState<any>(null);
   const [activeMenu,       setActiveMenu]       = useState<string | null>(null);
+  const [menuOpenUp,       setMenuOpenUp]       = useState(false);
   const [search,           setSearch]           = useState("");
   const [filterStatus,     setFilterStatus]     = useState("Todos");
   const [filterDateFrom,   setFilterDateFrom]   = useState("");
@@ -694,14 +695,14 @@ export default function ClientesPage() {
                           <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
                         </button>
                         <div className="relative inline-block" ref={activeMenu === client.id ? menuRef : null}>
-                          <button onClick={e => { e.stopPropagation(); setActiveMenu(activeMenu === client.id ? null : client.id); }}
+                          <button onClick={e => { e.stopPropagation(); if (activeMenu === client.id) { setActiveMenu(null); } else { const spaceBelow = window.innerHeight - e.currentTarget.getBoundingClientRect().bottom; setMenuOpenUp(spaceBelow < 180); setActiveMenu(client.id); } }}
                             className="p-1 rounded transition-all" style={{ color: "var(--muted-text)" }}
                             onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; e.currentTarget.style.color = "var(--heading-text)"; }}
                             onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--muted-text)"; }}>
                             <MoreVertical className="w-4 h-4" />
                           </button>
                           {activeMenu === client.id && (
-                            <div className="absolute right-0 mt-1 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+                            <div className={`absolute right-0 w-52 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${menuOpenUp ? "bottom-full mb-1" : "top-full mt-1"}`} style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
                               <div className="p-1">
                                 <Link href={`/clientes/${client.id}`} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#004de6"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
                                   <ChevronRight className="w-4 h-4 text-corporate-blue" /> Ver Ficha Completa
