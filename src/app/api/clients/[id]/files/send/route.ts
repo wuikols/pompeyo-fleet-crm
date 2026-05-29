@@ -11,7 +11,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { recipientEmail, recipientName } = await req.json();
+    const { recipientEmail, recipientName, fileIds } = await req.json();
 
     if (!recipientEmail) {
       return NextResponse.json({ error: "El correo de destinatario es requerido." }, { status: 400 });
@@ -24,9 +24,11 @@ export async function POST(
     });
     if (!client) return NextResponse.json({ error: "Cliente no encontrado." }, { status: 404 });
 
-    // 2. Obtener todos los archivos del cliente (con fileData)
+    // 2. Obtener archivos del cliente (filtrados si se especifican IDs)
+    const fileWhere: any = { clientId: id };
+    if (Array.isArray(fileIds) && fileIds.length > 0) fileWhere.id = { in: fileIds };
     const files = await prisma.clientFile.findMany({
-      where: { clientId: id },
+      where: fileWhere,
       orderBy: { uploadedAt: "asc" },
     });
 

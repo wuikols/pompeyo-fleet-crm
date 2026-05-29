@@ -98,6 +98,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [sendName, setSendName] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ ok?: boolean; error?: string } | null>(null);
+  const [selectedSendFileIds, setSelectedSendFileIds] = useState<string[]>([]);
 
   const fetchClientFiles = async () => {
     if (!id) return;
@@ -882,7 +883,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
       const res = await fetch(`/api/clients/${id}/files/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipientEmail: sendEmail.trim(), recipientName: sendName.trim() }),
+        body: JSON.stringify({ recipientEmail: sendEmail.trim(), recipientName: sendName.trim(), fileIds: selectedSendFileIds }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -1262,7 +1263,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         {clientFiles.length} documento{clientFiles.length !== 1 ? "s" : ""} adjunto{clientFiles.length !== 1 ? "s" : ""}
                       </p>
                       <button
-                        onClick={() => { setShowSendModal(true); setSendResult(null); setSendEmail(""); setSendName(""); }}
+                        onClick={() => { setShowSendModal(true); setSendResult(null); setSendEmail(""); setSendName(""); setSelectedSendFileIds(clientFiles.map(f => f.id)); }}
                         disabled={clientFiles.length === 0}
                         className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-corporate-blue hover:bg-corporate-blueDark text-white"
                       >
@@ -1313,7 +1314,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                     <button
                                       disabled={uploadingFile}
                                       onClick={() => { setTplUploadId(tpl.name); setTimeout(() => tplFileInputRef.current?.click(), 50); }}
-                                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-dark-border transition-colors disabled:opacity-40"
+                                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-40"
+                                      style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
                                     >
                                       <Upload className="w-3 h-3" /> Adjuntar
                                     </button>
@@ -1336,7 +1338,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               onChange={e => setNewFileName(e.target.value)}
                               className="flex-1 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
                             />
-                            <label className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${uploadingFile ? "bg-slate-700 text-slate-400 cursor-not-allowed" : "bg-slate-700 hover:bg-slate-600 text-white border border-dark-border"}`}>
+                            <label
+                              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${uploadingFile ? "opacity-50 cursor-not-allowed" : ""}`}
+                              style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                            >
                               <Upload className="w-4 h-4" />
                               {uploadingFile ? "Subiendo..." : "Adjuntar"}
                               <input ref={fileInputRef} type="file" className="hidden" disabled={uploadingFile} onChange={handleFileUpload} />
@@ -2403,9 +2408,39 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
                     />
                   </div>
-                  <div className="flex items-start gap-2 p-3 rounded-lg bg-corporate-blue/5 border border-corporate-blue/20">
-                    <FolderOpen className="w-4 h-4 text-corporate-blueLight shrink-0 mt-0.5" />
-                    <p className="text-xs text-slate-400">Se enviará un archivo <strong className="text-white">.zip</strong> con los {clientFiles.length} documentos del expediente de <strong className="text-white">{clientData.name}</strong>.</p>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>
+                        Archivos a enviar ({selectedSendFileIds.length} de {clientFiles.length})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSendFileIds(
+                          selectedSendFileIds.length === clientFiles.length ? [] : clientFiles.map(f => f.id)
+                        )}
+                        className="text-xs font-medium"
+                        style={{ color: "var(--corporate-blueLight, #3b82f6)" }}
+                      >
+                        {selectedSendFileIds.length === clientFiles.length ? "Deseleccionar todos" : "Seleccionar todos"}
+                      </button>
+                    </div>
+                    <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                      {clientFiles.map(f => (
+                        <label key={f.id} className="flex items-center gap-2.5 p-2 rounded-lg cursor-pointer transition-colors" style={{ border: "1px solid var(--card-border)", background: selectedSendFileIds.includes(f.id) ? "var(--badge-bg)" : "transparent" }}>
+                          <input
+                            type="checkbox"
+                            checked={selectedSendFileIds.includes(f.id)}
+                            onChange={() => setSelectedSendFileIds(prev =>
+                              prev.includes(f.id) ? prev.filter(x => x !== f.id) : [...prev, f.id]
+                            )}
+                            className="accent-corporate-blue shrink-0"
+                          />
+                          <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted-text)" }} />
+                          <span className="text-xs truncate flex-1" style={{ color: "var(--heading-text)" }}>{f.originalName || f.name}</span>
+                          <span className="text-[10px] shrink-0" style={{ color: "var(--muted-text)" }}>{fmtFileSize(f.sizeBytes)}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                   {sendResult?.error && (
                     <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
@@ -2415,7 +2450,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   <div className="flex gap-3 pt-1">
                     <button
                       onClick={handleSendFolder}
-                      disabled={sending || !sendEmail.trim()}
+                      disabled={sending || !sendEmail.trim() || selectedSendFileIds.length === 0}
                       className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Send className="w-4 h-4" />
