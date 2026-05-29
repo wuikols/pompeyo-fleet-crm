@@ -647,11 +647,6 @@ function ConfiguracionContent() {
             </div>
           )}
 
-          {activeTab === "perfil" && (
-            <div className="mt-6">
-              <WhatsAppLinkSection />
-            </div>
-          )}
 
           {activeTab === "notificaciones" && (
             <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
