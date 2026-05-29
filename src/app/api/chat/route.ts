@@ -373,7 +373,7 @@ async function callModel(apiKey: string, messages: any[]): Promise<any> {
         "X-Title":      "CRM Pompeyo AutonIA",
       },
       body: JSON.stringify({
-        model:       "deepseek/deepseek-chat",
+        model:       "google/gemini-2.5-flash-lite",
         messages,
         tools:       TOOLS,
         tool_choice: "auto",
