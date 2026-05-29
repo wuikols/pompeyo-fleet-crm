@@ -120,6 +120,21 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "search_price_list",
+      description: "Busca el precio de un vehículo en la lista de precios del CRM por modelo/versión y opcionalmente por marca. Usa esto cuando pregunten por el precio, valor, costo o tarifa de un vehículo.",
+      parameters: {
+        type: "object",
+        properties: {
+          version: { type: "string", description: "Nombre del modelo o versión del vehículo (ej: 'Berlingo', 'C3 AIRCROSS', 'Jumpy')" },
+          marca:   { type: "string", description: "Marca del vehículo (ej: 'Citroen', 'Peugeot', 'Opel'). Opcional." },
+        },
+        required: ["version"],
+      },
+    },
+  },
 ];
 
 // ── Tool execution ─────────────────────────────────────────────────────────────
@@ -350,6 +365,56 @@ async function executeTool(
           data: { clientId, userId, type, description, date: new Date() },
         });
         return `Registré la interacción en el historial de ${client.name}: ${type} — ${description}.`;
+      }
+
+      case "search_price_list": {
+        const version = String(args.version ?? "").trim();
+        if (!version) return "Necesito el nombre del modelo o versión del vehículo.";
+        const marcaFilter = args.marca ? { marca: { equals: String(args.marca), mode: "insensitive" as const } } : {};
+
+        const orderBy = [{ anio: "desc" as const }, { mes: "desc" as const }];
+
+        // 1. Coincidencia exacta
+        let entry = await prisma.vehiclePriceList.findFirst({
+          where: { version: { equals: version, mode: "insensitive" }, ...marcaFilter },
+          orderBy,
+        });
+
+        // 2. Coincidencia parcial (contains)
+        if (!entry) {
+          entry = await prisma.vehiclePriceList.findFirst({
+            where: { version: { contains: version, mode: "insensitive" }, ...marcaFilter },
+            orderBy,
+          });
+        }
+
+        // 3. Por tokens (palabras clave de 4+ caracteres)
+        if (!entry) {
+          const tokens = version.split(/\s+/).filter((t) => t.length >= 4).slice(0, 4);
+          for (const token of tokens) {
+            entry = await prisma.vehiclePriceList.findFirst({
+              where: { version: { contains: token, mode: "insensitive" }, ...marcaFilter },
+              orderBy,
+            });
+            if (entry) break;
+          }
+        }
+
+        if (!entry) return `No encontré precios para "${version}" en la lista de precios.`;
+
+        const fmt = (n: number) =>
+          n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+
+        return JSON.stringify({
+          marca:        entry.marca,
+          version:      entry.version,
+          precioConIva: fmt(entry.precioConIva),
+          precioSinIva: fmt(entry.precioSinIva),
+          tramo1:       `${entry.tramo1Pct}%`,
+          tramo2:       `${entry.tramo2Pct}%`,
+          grandesCuentas: `${entry.gcPct}%`,
+          vigencia:     `${entry.mes}/${entry.anio}`,
+        });
       }
 
       default:
