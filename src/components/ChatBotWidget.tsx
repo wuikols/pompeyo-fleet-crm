@@ -124,7 +124,7 @@ export default function ChatBotWidget() {
         <div className="flex items-center gap-2 pointer-events-none">
           <GripVertical className="w-3.5 h-3.5 text-white/40" />
           <Image src="/favicon-blanco.png" alt="logo" width={20} height={20} className="object-contain" />
-          <span className="text-sm font-semibold text-white">AutonIA - Asistente digital</span>
+          <span className="text-sm font-semibold" style={{ color: "#ffffff" }}>AutonIA - Asistente digital</span>
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
         </div>
         <button
