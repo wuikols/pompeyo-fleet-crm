@@ -72,10 +72,10 @@ export default function IaConfigTab() {
     <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 space-y-6">
       <div className="pb-4 border-b border-dark-border">
         <h2 className="text-xl font-semibold text-white flex items-center gap-3">
-          <Bot className="text-corporate-blue w-6 h-6" /> Configuración de la IA del ChatBot
+          <Bot className="text-corporate-blue w-6 h-6" /> Configuración del Asistente IA
         </h2>
         <p className="text-slate-400 text-sm mt-2">
-          Directrices que usará el asistente para responder a los clientes por WhatsApp.
+          Directrices que usará el asistente para responder consultas de los clientes.
           Solo visible para administradores.
         </p>
       </div>
@@ -154,9 +154,8 @@ export default function IaConfigTab() {
       <div className="flex items-start gap-2 text-xs p-3 rounded-lg" style={{ background: "rgba(0,77,230,0.06)", border: "1px solid rgba(0,77,230,0.2)", color: "var(--muted-text)" }}>
         <Info className="w-4 h-4 shrink-0 text-corporate-blue mt-0.5" />
         <span>
-          La IA solo responde cuando el cliente escribe primero y según el horario configurado
-          (fuera de horario laboral, fines de semana y festivos). El control Humano/IA de cada chat
-          tiene prioridad sobre esta configuración.
+          El asistente usa esta configuración para responder consultas sobre vehículos y el CRM.
+          La opción de respuesta automática permite que el asistente actúe sin intervención del agente.
         </span>
       </div>
 

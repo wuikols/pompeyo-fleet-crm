@@ -11,7 +11,6 @@ import CarterasTab from "@/components/CarterasTab";
 import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import PreciosListaTab from "@/components/PreciosListaTab";
 import IaConfigTab from "@/components/IaConfigTab";
-import WhatsAppLinkSection from "@/components/WhatsAppLinkSection";
 
 interface ToggleProps {
   enabled: boolean;
@@ -434,7 +433,7 @@ function ConfiguracionContent() {
         ]
       : []),
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
-    ...(isAdmin ? [{ id: "ia", label: "IA / ChatBot", icon: Bot }] : []),
+    ...(isAdmin ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
   ];
 
   return (
@@ -862,20 +861,6 @@ function ConfiguracionContent() {
 
           {activeTab === "integraciones" && (
             <div className="space-y-6 animate-in fade-in">
-              {/* ── Tarjeta WhatsApp Business (funcional) ── */}
-              <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6">
-                <div className="flex items-center gap-3 pb-4 mb-5 border-b border-dark-border">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background: "rgba(37,211,102,0.15)", border: "1px solid rgba(37,211,102,0.3)" }}>
-                    📱
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-white">WhatsApp Business</h2>
-                    <p className="text-sm text-slate-400">Vincula un número de WhatsApp para que el CRM reciba y responda mensajes de clientes automáticamente.</p>
-                  </div>
-                </div>
-                <WhatsAppLinkSection />
-              </div>
-
               {/* ── Otras integraciones ── */}
               <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6">
                 <h2 className="text-xl font-semibold text-white mb-6 pb-4 border-b border-dark-border">Otras Integraciones</h2>

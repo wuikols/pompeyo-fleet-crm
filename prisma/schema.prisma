@@ -128,7 +128,6 @@ model Client {
   scheduleItems    ScheduleItem[]
   changeRequests   ClientChangeRequest[]
   files            ClientFile[]
-  chatSessions     ChatSession[]
 }
 
 model ClientFile {
@@ -193,7 +192,6 @@ model Contact {
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  chatSessions ChatSession[]
 }
 
 model Opportunity {
@@ -475,37 +473,7 @@ model VehiclePriceList {
   @@index([marca])
 }
 
-// ─── MÓDULO CHAT ─────────────────────────────────────────────────────────────
-
-model ChatSession {
-  id          String    @id @default(uuid())
-  clientId    String
-  client      Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  contactId   String?
-  contact     Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  controlMode String    @default("auto")   // "human" | "ia" | "auto"
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  messages    ChatMessage[]
-
-  @@unique([clientId, contactId])
-  @@index([clientId])
-}
-
-model ChatMessage {
-  id          String      @id @default(uuid())
-  sessionId   String
-  session     ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  role        String      // "client" | "agent" | "ia"
-  senderName  String?
-  content     String
-  status      String      @default("sent") // sent | delivered | read
-  createdAt   DateTime    @default(now())
-
-  @@index([sessionId])
-  @@index([createdAt])
-}
+// ─── MÓDULO IA ───────────────────────────────────────────────────────────────
 
 model AiChatConfig {
   id           String   @id @default(uuid())
@@ -516,13 +484,3 @@ model AiChatConfig {
   updatedAt    DateTime @updatedAt @default(now())
 }
 
-// Conexión WhatsApp compartida (fila única). Cualquier usuario puede vincular/desvincular;
-// la conexión resultante es visible para todo el sistema.
-model WhatsAppConnection {
-  id           String   @id @default(uuid())
-  status       String   @default("disconnected") // "disconnected" | "qr" | "connected"
-  phoneNumber  String?
-  linkedById   String?
-  linkedByName String?
-  updatedAt    DateTime @updatedAt @default(now())
-}

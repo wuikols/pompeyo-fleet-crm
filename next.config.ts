@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["xlsx", "playwright", "playwright-core", "whatsapp-web.js", "puppeteer", "puppeteer-core"],
+  serverExternalPackages: ["xlsx", "playwright", "playwright-core"],
   allowedDevOrigins: ["*.trycloudflare.com"],
 };
 

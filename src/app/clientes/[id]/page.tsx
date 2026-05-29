@@ -2,7 +2,7 @@
 
 import {
   Building2, MapPin, Briefcase, Car, Mail, Phone, User, Edit2, Trash2, ArrowLeft,
-  Clock, Lock, Calendar, MessageSquare, ShoppingBag, Plus, Globe, Hash, Users, X,
+  Clock, Lock, Calendar, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
   CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle, CheckCircle2,
   PackageOpen, MailIcon,
@@ -20,7 +20,6 @@ import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
-import ChatBotTab from "@/components/ChatBotTab";
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -765,7 +764,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
     { key: "negocios", label: "Negocios", icon: <Briefcase className="w-4 h-4" /> },
     { key: "minutas", label: "Minutas", icon: <FileText className="w-4 h-4" /> },
     { key: "historial", label: "Historial Unificado", icon: <Clock className="w-4 h-4" /> },
-    { key: "chatbot", label: "ChatBot", icon: <MessageSquare className="w-4 h-4" /> },
   ];
 
   const fmtFileSize = (bytes: number) => {
@@ -1951,12 +1949,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               );
             })()}
 
-            {/* ── Tab: ChatBot ── */}
-            {activeTab === "chatbot" && (
-              <div className="animate-in fade-in duration-300">
-                <ChatBotTab clientId={String(id)} clientName={clientData.name} contacts={contacts} />
-              </div>
-            )}
 
           </div>
         </div>
