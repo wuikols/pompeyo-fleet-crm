@@ -1,12 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// Normaliza RUT y texto: minúsculas, sin puntos ni guiones ni tildes
+/** Elimina tildes, puntos, guiones, espacios y convierte a minúsculas. */
 function normalize(s: string): string {
   return s
     .toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[.\-\s]/g, "");
+}
+
+/** Condición OR por campo para una sola palabra. */
+function clientWordOR(w: string) {
+  return {
+    OR: [
+      { name:      { contains: w, mode: "insensitive" as const } },
+      { rut:       { contains: w, mode: "insensitive" as const } },
+      { industry:  { contains: w, mode: "insensitive" as const } },
+      { region:    { contains: w, mode: "insensitive" as const } },
+      { address:   { contains: w, mode: "insensitive" as const } },
+      { portfolio: { contains: w, mode: "insensitive" as const } },
+    ],
+  };
+}
+
+function contactWordOR(w: string) {
+  return {
+    OR: [
+      { name:  { contains: w, mode: "insensitive" as const } },
+      { email: { contains: w, mode: "insensitive" as const } },
+      { phone: { contains: w, mode: "insensitive" as const } },
+      { role:  { contains: w, mode: "insensitive" as const } },
+      { client: { name: { contains: w, mode: "insensitive" as const } } },
+      { client: { rut:  { contains: w, mode: "insensitive" as const } } },
+    ],
+  };
+}
+
+function oppWordOR(w: string) {
+  return {
+    OR: [
+      { companyName: { contains: w, mode: "insensitive" as const } },
+      { description: { contains: w, mode: "insensitive" as const } },
+      { contact:     { contains: w, mode: "insensitive" as const } },
+      { client: { name: { contains: w, mode: "insensitive" as const } } },
+    ],
+  };
+}
+
+function quoteWordOR(w: string) {
+  return {
+    OR: [
+      { name:   { contains: w, mode: "insensitive" as const } },
+      { client: { name: { contains: w, mode: "insensitive" as const } } },
+      { quotes: { some: { folio: { contains: w, mode: "insensitive" as const } } } },
+    ],
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -15,98 +64,66 @@ export async function GET(request: NextRequest) {
     if (!q || q.length < 2) return NextResponse.json([]);
 
     const qNorm = normalize(q);
+    // Cada palabra del query debe aparecer en algún campo (AND entre palabras, OR entre campos)
+    const words = q.trim().split(/\s+/).filter((w) => w.length >= 1);
     const results: any[] = [];
 
     // ── Clientes ──────────────────────────────────────────────────────────
-    // Buscar también por RUT normalizado (sin puntos ni guiones) via SQL raw
-    const rutMatchIds = qNorm.length >= 2
-      ? (await prisma.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "Client"
-          WHERE LOWER(REPLACE(REPLACE(rut, '.', ''), '-', '')) LIKE ${`%${qNorm}%`}
-          LIMIT 6
-        `).map((r) => r.id)
-      : [];
+    // RUT normalizado via raw SQL: maneja 77.654.440-K == 77654440k == 77654440-K etc.
+    const rutMatchIds =
+      qNorm.length >= 2
+        ? (
+            await prisma.$queryRaw<{ id: string }[]>`
+              SELECT id FROM "Client"
+              WHERE LOWER(REPLACE(REPLACE(rut, '.', ''), '-', '')) LIKE ${`%${qNorm}%`}
+              LIMIT 8
+            `
+          ).map((r) => r.id)
+        : [];
 
     const clients = await prisma.client.findMany({
       where: {
         OR: [
-          { name:      { contains: q,    mode: "insensitive" } },
-          { rut:       { contains: q,    mode: "insensitive" } },
-          { industry:  { contains: q,    mode: "insensitive" } },
-          { region:    { contains: q,    mode: "insensitive" } },
-          { address:   { contains: q,    mode: "insensitive" } },
-          { portfolio: { contains: q,    mode: "insensitive" } },
+          // Todas las palabras deben coincidir en algún campo (soporta "emb hd" → EMBRAGUES HD LTDA)
+          { AND: words.map(clientWordOR) },
+          // O el RUT normalizado coincide (con/sin puntos/guiones)
           ...(rutMatchIds.length > 0 ? [{ id: { in: rutMatchIds } }] : []),
         ],
       },
-      include: {
-        creator: { select: { name: true } },
-        contacts: { select: { name: true, email: true, phone: true }, take: 1, where: { isPrimary: true } },
-      },
-      take: 6,
+      include: { creator: { select: { name: true } } },
+      take: 8,
       orderBy: { name: "asc" },
     });
 
     for (const c of clients) {
-      // También filtrar por RUT normalizado (sin puntos/guiones)
-      const rutNorm = normalize(c.rut ?? "");
-      if (
-        normalize(c.name).includes(qNorm) ||
-        rutNorm.includes(qNorm) ||
-        normalize(c.industry ?? "").includes(qNorm) ||
-        normalize(c.region ?? "").includes(qNorm) ||
-        normalize(c.portfolio ?? "").includes(qNorm)
-      ) {
-        results.push({
-          type: "client",
-          id: c.id,
-          title: c.name,
-          subtitle: [c.rut, c.industry, c.creator?.name].filter(Boolean).join(" · "),
-        });
-      }
+      results.push({
+        type: "client",
+        id: c.id,
+        title: c.name,
+        subtitle: [c.rut, c.industry, c.creator?.name].filter(Boolean).join(" · "),
+      });
     }
 
     // ── Contactos ─────────────────────────────────────────────────────────
     const contacts = await prisma.contact.findMany({
-      where: {
-        OR: [
-          { name:  { contains: q, mode: "insensitive" } },
-          { email: { contains: q, mode: "insensitive" } },
-          { phone: { contains: q, mode: "insensitive" } },
-          { role:  { contains: q, mode: "insensitive" } },
-        ],
-      },
+      where: { AND: words.map(contactWordOR) },
       include: { client: { select: { id: true, name: true } } },
-      take: 4,
+      take: 5,
     });
 
     for (const ct of contacts) {
-      if (
-        normalize(ct.name).includes(qNorm) ||
-        normalize(ct.email ?? "").includes(qNorm) ||
-        normalize(ct.phone ?? "").replace(/[.\-\s+]/g, "").includes(qNorm.replace(/[.\-\s+]/g, "")) ||
-        normalize(ct.role ?? "").includes(qNorm)
-      ) {
-        results.push({
-          type: "contact",
-          id: ct.id,
-          clientId: ct.client?.id,
-          title: ct.name,
-          subtitle: [ct.role, ct.email, ct.phone, ct.client?.name].filter(Boolean).join(" · "),
-        });
-      }
+      results.push({
+        type: "contact",
+        id: ct.id,
+        clientId: ct.client?.id,
+        title: ct.name,
+        subtitle: [ct.role, ct.email, ct.phone, ct.client?.name].filter(Boolean).join(" · "),
+      });
     }
 
     // ── Oportunidades / Negocios ───────────────────────────────────────────
     const opps = await prisma.opportunity.findMany({
-      where: {
-        OR: [
-          { companyName: { contains: q, mode: "insensitive" } },
-          { description: { contains: q, mode: "insensitive" } },
-          { contact:     { contains: q, mode: "insensitive" } },
-          { client: { name: { contains: q, mode: "insensitive" } } },
-        ],
-      },
+      where: { AND: words.map(oppWordOR) },
       include: { client: { select: { name: true } } },
       take: 4,
       orderBy: { updatedAt: "desc" },
@@ -123,13 +140,7 @@ export async function GET(request: NextRequest) {
 
     // ── Cotizaciones (QuoteProject) ───────────────────────────────────────
     const quotes = await prisma.quoteProject.findMany({
-      where: {
-        OR: [
-          { name:   { contains: q, mode: "insensitive" } },
-          { client: { name: { contains: q, mode: "insensitive" } } },
-          { quotes: { some: { folio: { contains: q, mode: "insensitive" } } } },
-        ],
-      },
+      where: { AND: words.map(quoteWordOR) },
       include: {
         client: { select: { name: true } },
         quotes: { select: { folio: true }, take: 1, orderBy: { createdAt: "desc" } },
@@ -148,7 +159,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    return NextResponse.json(results.slice(0, 12));
+    return NextResponse.json(results.slice(0, 14));
   } catch (err) {
     console.error("search error:", err);
     return NextResponse.json([]);
