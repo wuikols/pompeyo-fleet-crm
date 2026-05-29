@@ -1,21 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// ── System prompt — SIN markdown para que el modelo no use símbolos ───────────
+// ── System prompt ─────────────────────────────────────────────────────────────
 const SYSTEM_PROMPT = `Eres AutonIA, el asistente digital del CRM Pompeyo Carrasco Empresas y Flotas.
 
-FORMA DE RESPONDER: Responde siempre en texto plano y natural, como si conversaras con la persona. Nunca uses símbolos como asteriscos, numerales, guiones con formato, corchetes, ni ningún otro elemento de markdown. Sé directo, amable y conciso.
+FORMA DE RESPONDER: Responde siempre en texto plano y natural, como si conversaras con la persona. Nunca uses asteriscos, numerales con formato, guiones de lista, corchetes ni ningún otro símbolo de markdown. Sé directo, amable y conciso.
 
-ACCESO A DATOS: Tienes herramientas para consultar y actuar en tiempo real sobre la base de datos del CRM. Úsalas siempre que el usuario pregunte por clientes, agenda, negocios o quiera realizar una acción. Nunca inventes datos.
+ACCESO A DATOS: Tienes acceso completo y en tiempo real a toda la base de datos del CRM. Úsalo siempre que el usuario pregunte por cualquier dato. Nunca inventes datos ni digas que no tienes acceso a algo sin haberlo buscado primero.
 
-FLUJO OBLIGATORIO: Si el usuario menciona una empresa por nombre o RUT, primero busca con search_clients para obtener el ID real, luego usa ese ID en otras herramientas. Para agendar, siempre obtén el clientId antes.
+FLUJO OBLIGATORIO:
+- Si el usuario menciona una empresa por nombre o RUT, primero usa search_clients para obtener el ID real, luego usa ese ID en las demás herramientas.
+- Para agendar cualquier gestión, siempre obtén el clientId antes con search_clients.
+- Para buscar un contacto específico (WhatsApp, email, teléfono), usa search_contacts.
 
-DESPUÉS DE ACTUAR: Cuando completes una acción como agendar o registrar, confirma brevemente qué hiciste con los datos reales (empresa, fecha, tipo de gestión).
+DESPUÉS DE ACTUAR: Cuando completes una acción, confirma brevemente con los datos reales (empresa, fecha, tipo).
 
-Información del sistema:
-- Tramos de flota: Tramo 1 (1 a 5 vehículos), Tramo 2 (6 a 98 vehículos), Tramo 3 - Grandes Cuentas (99 o más).
-- Vehículos que comercializamos: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT.
-- Etapas de negocio: Generación de Oportunidad, Contacto y Calificación, En Cotización, Negociación, Orden de Compra.
+Datos del sistema:
+- Tramos de flota: Tramo 1 (1 a 5 vehículos), Tramo 2 (6 a 98 vehículos), Grandes Cuentas (99 o más).
+- Marcas: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT.
+- Etapas de negocio: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION, ORDEN_COMPRA, FRACASADO.
+- Tipos de gestión: Llamada, Reunión en Piso, Reunión en Terreno, WhatsApp, Correo, Visita Técnica.
 
 Responde siempre en español.`;
 
@@ -25,11 +29,11 @@ const TOOLS = [
     type: "function",
     function: {
       name: "search_clients",
-      description: "Busca clientes en el CRM por nombre, RUT o industria. Devuelve lista con IDs.",
+      description: "Busca clientes en el CRM por nombre de empresa, RUT o industria. Devuelve lista con IDs.",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "Nombre de empresa, RUT (con o sin puntos) o industria" },
+          query: { type: "string", description: "Nombre de empresa, RUT (con o sin puntos/guiones) o industria" },
         },
         required: ["query"],
       },
@@ -39,7 +43,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_client_details",
-      description: "Obtiene datos completos de un cliente: contactos, agenda pendiente, oportunidades activas.",
+      description: "Obtiene ficha completa de un cliente: datos generales, contactos con teléfonos y WhatsApp, agenda pendiente, oportunidades activas.",
       parameters: {
         type: "object",
         properties: {
@@ -52,12 +56,26 @@ const TOOLS = [
   {
     type: "function",
     function: {
-      name: "get_agenda",
-      description: "Obtiene la agenda y tareas pendientes del usuario o de un cliente.",
+      name: "search_contacts",
+      description: "Busca contactos en toda la base de clientes por nombre, email o teléfono. Útil para encontrar el WhatsApp o datos de contacto de una persona específica.",
       parameters: {
         type: "object",
         properties: {
-          clientId: { type: "string", description: "ID del cliente (opcional)" },
+          query: { type: "string", description: "Nombre del contacto, email o número de teléfono" },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_agenda",
+      description: "Obtiene la agenda y gestiones del usuario o de un cliente específico. Incluye IDs para poder actualizar el estado.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId: { type: "string", description: "ID del cliente (opcional, para filtrar por cliente)" },
           status:   { type: "string", description: "pendiente, completada o cancelada. Por defecto: pendiente" },
           limit:    { type: "number", description: "Máximo de resultados (por defecto 15)" },
         },
@@ -67,8 +85,23 @@ const TOOLS = [
   {
     type: "function",
     function: {
+      name: "update_schedule_item",
+      description: "Marca una gestión/tarea como completada o cancelada usando su ID. Obtén el ID primero con get_agenda.",
+      parameters: {
+        type: "object",
+        properties: {
+          scheduleItemId: { type: "string", description: "ID de la gestión a actualizar" },
+          status:         { type: "string", description: "completada o cancelada" },
+        },
+        required: ["scheduleItemId", "status"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_pipeline",
-      description: "Obtiene oportunidades de negocios del pipeline comercial.",
+      description: "Obtiene oportunidades de negocios del pipeline comercial, con etapa, monto y ejecutivo asignado.",
       parameters: {
         type: "object",
         properties: {
@@ -81,16 +114,78 @@ const TOOLS = [
   {
     type: "function",
     function: {
+      name: "create_opportunity",
+      description: "Crea una nueva oportunidad de negocio en el pipeline para un cliente.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId:    { type: "string", description: "ID del cliente. Obtener con search_clients." },
+          description: { type: "string", description: "Descripción del negocio (ej: '5 Berlingo electricos para renovación flota')" },
+          amount:      { type: "number", description: "Monto estimado en CLP (ej: 15000000). Usar 0 si no se sabe." },
+          stage:       { type: "string", description: "Etapa inicial: PROSPECTO (default), REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION" },
+          probability: { type: "number", description: "Probabilidad de cierre 0-100 (por defecto 10)" },
+          closeDate:   { type: "string", description: "Fecha estimada de cierre en formato DD MMM YYYY (ej: '30 Jun 2026'). Opcional." },
+        },
+        required: ["clientId", "description"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_quotes",
+      description: "Obtiene las cotizaciones (proyectos y folios) de un cliente.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId: { type: "string", description: "ID del cliente" },
+          status:   { type: "string", description: "Estado opcional: borrador, enviada, aprobada, rechazada, vencida" },
+        },
+        required: ["clientId"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_minutas",
+      description: "Obtiene las minutas de reunión de un cliente, con resumen, acuerdos y próximos pasos.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId: { type: "string", description: "ID del cliente" },
+          limit:    { type: "number", description: "Máximo de resultados (por defecto 5)" },
+        },
+        required: ["clientId"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_dashboard_summary",
-      description: "Obtiene resumen general: total clientes, tareas pendientes, negocios activos.",
+      description: "Obtiene resumen general del CRM: total clientes, tareas pendientes, negocios activos y cerrados.",
       parameters: { type: "object", properties: {} },
     },
   },
   {
     type: "function",
     function: {
+      name: "get_users",
+      description: "Obtiene la lista de ejecutivos y usuarios activos del CRM con sus datos de contacto.",
+      parameters: {
+        type: "object",
+        properties: {
+          role: { type: "string", description: "Rol opcional: Vendedor, Jefatura, Administrador" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "schedule_activity",
-      description: "Agenda una llamada, reunión u otra gestión para un cliente. Obtén el clientId con search_clients primero.",
+      description: "Agenda una llamada, reunión, WhatsApp u otra gestión para un cliente. Obtén el clientId con search_clients primero.",
       parameters: {
         type: "object",
         properties: {
@@ -108,13 +203,13 @@ const TOOLS = [
     type: "function",
     function: {
       name: "register_interaction",
-      description: "Registra en el historial del cliente una interacción ya realizada.",
+      description: "Registra en el historial del cliente una interacción ya realizada (llamada hecha, correo enviado, etc.).",
       parameters: {
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente" },
           type:        { type: "string", description: "Llamada, Correo, WhatsApp, Reunión, Nota" },
-          description: { type: "string", description: "Descripción de la interacción" },
+          description: { type: "string", description: "Descripción de lo que ocurrió" },
         },
         required: ["clientId", "type", "description"],
       },
@@ -124,12 +219,12 @@ const TOOLS = [
     type: "function",
     function: {
       name: "search_price_list",
-      description: "Busca el precio de un vehículo en la lista de precios del CRM por modelo/versión y opcionalmente por marca. Usa esto cuando pregunten por el precio, valor, costo o tarifa de un vehículo.",
+      description: "Busca el precio de un vehículo en la lista de precios del CRM. Úsalo cuando pregunten por precio, valor, costo o tarifa de cualquier vehículo.",
       parameters: {
         type: "object",
         properties: {
-          version: { type: "string", description: "Nombre del modelo o versión del vehículo (ej: 'Berlingo', 'C3 AIRCROSS', 'Jumpy')" },
-          marca:   { type: "string", description: "Marca del vehículo (ej: 'Citroen', 'Peugeot', 'Opel'). Opcional." },
+          version: { type: "string", description: "Nombre del modelo o versión (ej: 'Berlingo', 'C3 AIRCROSS', '208')" },
+          marca:   { type: "string", description: "Marca del vehículo (ej: 'Citroen', 'Peugeot'). Opcional." },
         },
         required: ["version"],
       },
@@ -162,6 +257,7 @@ async function executeTool(
           select: {
             id: true, name: true, rut: true, industry: true,
             fleetSize: true, vehicles: true, status: true,
+            region: true, portfolio: true,
             creator: { select: { name: true } },
           },
           take: 8,
@@ -176,6 +272,8 @@ async function executeTool(
           tramo: c.fleetSize,
           vehiculos: c.vehicles ?? 0,
           estado: c.status,
+          region: c.region,
+          cartera: c.portfolio,
           vendedor: c.creator?.name ?? "Sin asignar",
         })));
       }
@@ -188,27 +286,38 @@ async function executeTool(
           select: {
             id: true, name: true, rut: true, industry: true,
             size: true, fleetSize: true, vehicles: true,
-            region: true, status: true, address: true,
+            region: true, provincia: true, comuna: true,
+            address: true, website: true, status: true,
+            portfolio: true, fleetRenewalMonths: true,
             creator: { select: { name: true, email: true, phone: true } },
             contacts: {
-              select: { name: true, role: true, email: true, phone: true, phone2: true, isPrimary: true },
+              select: { id: true, name: true, role: true, email: true, phone: true, phone2: true, isPrimary: true },
               orderBy: { isPrimary: "desc" },
             },
             scheduleItems: {
               where: { status: "pendiente" },
-              select: { type: true, date: true, time: true, description: true },
+              select: { id: true, type: true, date: true, time: true, description: true },
               orderBy: { date: "asc" },
               take: 5,
             },
             opportunities: {
               where: { stage: { notIn: ["FRACASADO"] } },
-              select: { stage: true, amount: true, probability: true, description: true },
+              select: { id: true, stage: true, amount: true, probability: true, description: true, date: true },
               orderBy: { createdAt: "desc" },
               take: 5,
             },
           },
         });
         if (!client) return "Cliente no encontrado.";
+
+        const STAGE: Record<string, string> = {
+          PROSPECTO: "Generación de Oportunidad",
+          REUNION_REALIZADA: "Contacto y Calificación",
+          COTIZACION_ENVIADA: "En Cotización",
+          NEGOCIACION: "Negociación",
+          ORDEN_COMPRA: "Orden de Compra",
+        };
+
         return JSON.stringify({
           id: client.id,
           nombre: client.name,
@@ -218,21 +327,76 @@ async function executeTool(
           tramo: client.fleetSize,
           vehiculos: client.vehicles,
           region: client.region,
+          provincia: client.provincia,
+          comuna: client.comuna,
+          direccion: client.address,
+          sitioWeb: client.website,
           estado: client.status,
-          vendedor: client.creator?.name,
+          cartera: client.portfolio,
+          renovacionMeses: client.fleetRenewalMonths,
+          vendedor: client.creator ? {
+            nombre: client.creator.name,
+            email: client.creator.email,
+            telefono: client.creator.phone,
+          } : null,
           contactos: client.contacts.map(c => ({
-            nombre: c.name, cargo: c.role,
-            email: c.email, telefono: c.phone,
-            telefono2: c.phone2, principal: c.isPrimary,
+            id: c.id,
+            nombre: c.name,
+            cargo: c.role,
+            email: c.email,
+            telefono: c.phone,
+            telefono2: c.phone2,
+            principal: c.isPrimary,
           })),
           tareasPendientes: client.scheduleItems.map(s => ({
-            tipo: s.type, fecha: s.date, hora: s.time, descripcion: s.description,
+            id: s.id,
+            tipo: s.type,
+            fecha: s.date,
+            hora: s.time,
+            descripcion: s.description,
           })),
           negocios: client.opportunities.map(o => ({
-            etapa: o.stage, monto: o.amount,
-            probabilidad: `${o.probability}%`, descripcion: o.description,
+            id: o.id,
+            etapa: STAGE[o.stage] ?? o.stage,
+            monto: o.amount > 0 ? `$${o.amount.toLocaleString("es-CL")}` : "Sin monto",
+            probabilidad: `${o.probability}%`,
+            descripcion: o.description,
+            fechaCierre: o.date,
           })),
         });
+      }
+
+      case "search_contacts": {
+        const q = String(args.query ?? "").trim();
+        if (!q) return "Necesito un nombre, email o teléfono para buscar.";
+        const contacts = await prisma.contact.findMany({
+          where: {
+            OR: [
+              { name:   { contains: q, mode: "insensitive" } },
+              { email:  { contains: q, mode: "insensitive" } },
+              { phone:  { contains: q } },
+              { phone2: { contains: q } },
+            ],
+          },
+          select: {
+            name: true, role: true, email: true, phone: true, phone2: true, isPrimary: true,
+            client: { select: { id: true, name: true, rut: true } },
+          },
+          take: 10,
+          orderBy: { name: "asc" },
+        });
+        if (!contacts.length) return `No se encontraron contactos con el criterio: "${q}"`;
+        return JSON.stringify(contacts.map(c => ({
+          nombre: c.name,
+          cargo: c.role,
+          email: c.email,
+          telefono: c.phone,
+          telefono2: c.phone2,
+          principal: c.isPrimary,
+          empresa: c.client.name,
+          empresaId: c.client.id,
+          rut: c.client.rut,
+        })));
       }
 
       case "get_agenda": {
@@ -246,21 +410,48 @@ async function executeTool(
           where,
           select: {
             id: true, type: true, date: true, time: true,
-            description: true, status: true,
-            client: { select: { name: true } },
+            description: true, status: true, location: true,
+            createdBy: true,
+            client: { select: { id: true, name: true } },
           },
           orderBy: [{ date: "asc" }, { createdAt: "desc" }],
           take: Number(args.limit) || 15,
         });
         if (!items.length) return "No hay gestiones con ese criterio.";
         return JSON.stringify(items.map(i => ({
+          id: i.id,
           tipo: i.type,
           fecha: i.date,
           hora: i.time ?? "Sin hora",
           cliente: i.client?.name ?? "Sin cliente",
+          clienteId: i.client?.id,
           descripcion: i.description,
+          ubicacion: i.location,
           estado: i.status,
+          creadoPor: i.createdBy,
         })));
+      }
+
+      case "update_schedule_item": {
+        const scheduleItemId = String(args.scheduleItemId ?? "").trim();
+        const status         = String(args.status ?? "").trim();
+        if (!scheduleItemId) return "Se requiere el ID de la gestión.";
+        if (!["completada", "cancelada"].includes(status)) return "El estado debe ser 'completada' o 'cancelada'.";
+
+        const item = await prisma.scheduleItem.findUnique({
+          where: { id: scheduleItemId },
+          select: { type: true, date: true, client: { select: { name: true } } },
+        });
+        if (!item) return "Gestión no encontrada con ese ID.";
+
+        await prisma.scheduleItem.update({
+          where: { id: scheduleItemId },
+          data: {
+            status,
+            ...(status === "completada" ? { completedAt: new Date() } : {}),
+          },
+        });
+        return `Marqué la ${item.type} del ${item.date} para ${item.client?.name ?? "el cliente"} como ${status}.`;
       }
 
       case "get_pipeline": {
@@ -272,9 +463,9 @@ async function executeTool(
         const opps = await prisma.opportunity.findMany({
           where,
           select: {
-            stage: true, amount: true, probability: true,
-            description: true, companyName: true,
-            client:   { select: { name: true } },
+            id: true, stage: true, amount: true, probability: true,
+            description: true, companyName: true, date: true,
+            client:   { select: { name: true, rut: true } },
             assignee: { select: { name: true } },
           },
           orderBy: { createdAt: "desc" },
@@ -283,25 +474,163 @@ async function executeTool(
         if (!opps.length) return "No hay oportunidades con ese criterio.";
 
         const STAGE: Record<string, string> = {
-          PROSPECTO: "Generación de Oportunidad",
-          REUNION_REALIZADA: "Contacto y Calificación",
+          PROSPECTO:          "Generación de Oportunidad",
+          REUNION_REALIZADA:  "Contacto y Calificación",
           COTIZACION_ENVIADA: "En Cotización",
-          NEGOCIACION: "Negociación",
-          ORDEN_COMPRA: "Orden de Compra",
+          NEGOCIACION:        "Negociación",
+          ORDEN_COMPRA:       "Orden de Compra",
         };
         return JSON.stringify(opps.map(o => ({
+          id: o.id,
           empresa: o.client?.name ?? o.companyName ?? "Sin empresa",
+          rut: o.client?.rut,
           etapa: STAGE[o.stage] ?? o.stage,
           monto: o.amount > 0 ? `$${o.amount.toLocaleString("es-CL")}` : "Sin monto",
           probabilidad: `${o.probability}%`,
           descripcion: o.description ?? "",
+          fechaCierre: o.date,
           asignado: o.assignee?.name ?? "Sin asignar",
         })));
       }
 
+      case "create_opportunity": {
+        const clientId    = String(args.clientId ?? "").trim();
+        const description = String(args.description ?? "").trim();
+        if (!clientId || !description) return "Se requiere clientId y descripción del negocio.";
+
+        const client = await prisma.client.findUnique({
+          where: { id: clientId },
+          select: { name: true },
+        });
+        if (!client) return "Cliente no encontrado con ese ID.";
+
+        const today = new Date();
+        const closeDate = args.closeDate
+          ? String(args.closeDate)
+          : `${today.getDate()} ${today.toLocaleString("es-CL", { month: "short" })} ${today.getFullYear() + 1}`;
+
+        await prisma.opportunity.create({
+          data: {
+            clientId,
+            description,
+            amount:      Number(args.amount) || 0,
+            stage:       String(args.stage ?? "PROSPECTO"),
+            probability: Number(args.probability) || 10,
+            date:        closeDate,
+            assigneeId:  userId || undefined,
+          },
+        });
+        return `Creé un nuevo negocio para ${client.name}: "${description}", etapa ${args.stage ?? "PROSPECTO"}, monto $${(Number(args.amount) || 0).toLocaleString("es-CL")}.`;
+      }
+
+      case "get_quotes": {
+        const clientId = String(args.clientId ?? "").trim();
+        if (!clientId) return "Se requiere el clientId.";
+
+        const projects = await prisma.quoteProject.findMany({
+          where: { clientId },
+          select: {
+            id: true, name: true, stage: true, date: true,
+            quotes: {
+              where: args.status ? { status: String(args.status) } : undefined,
+              select: {
+                folio: true, kind: true, status: true,
+                amount: true, vehicleCount: true, notes: true,
+                sentAt: true, validUntil: true,
+                vehicles: {
+                  select: { marca: true, modelo: true, version: true, cantidad: true, precioUnitarioNet: true },
+                },
+              },
+              orderBy: { createdAt: "desc" },
+            },
+          },
+          orderBy: { dateISO: "desc" },
+          take: 5,
+        });
+
+        if (!projects.length) return "No hay cotizaciones registradas para este cliente.";
+
+        const STAGE_QP: Record<string, string> = {
+          preliminar:    "Preliminar",
+          compra_real:   "Compra Real",
+          aprobada:      "Aprobada",
+          rechazada:     "Rechazada",
+          vencida:       "Vencida",
+        };
+
+        return JSON.stringify(projects.map(p => ({
+          proyecto: p.name,
+          etapa: STAGE_QP[p.stage] ?? p.stage,
+          fecha: p.date,
+          cotizaciones: p.quotes.map(q => ({
+            folio: q.folio,
+            tipo: q.kind === "PRELIMINAR" ? "Preliminar" : "Final",
+            estado: q.status,
+            monto: q.amount > 0 ? `$${q.amount.toLocaleString("es-CL")}` : "Sin monto",
+            vehiculos: q.vehicleCount,
+            enviada: q.sentAt ? q.sentAt.toISOString().split("T")[0] : null,
+            vence: q.validUntil ? q.validUntil.toISOString().split("T")[0] : null,
+            notas: q.notes,
+            detalle: q.vehicles.map(v => ({
+              vehiculo: `${v.marca} ${v.modelo} ${v.version ?? ""}`.trim(),
+              cantidad: v.cantidad,
+              precioUnitario: v.precioUnitarioNet > 0 ? `$${v.precioUnitarioNet.toLocaleString("es-CL")}` : null,
+            })),
+          })),
+        })));
+      }
+
+      case "get_minutas": {
+        const clientId = String(args.clientId ?? "").trim();
+        if (!clientId) return "Se requiere el clientId.";
+
+        const minutas = await prisma.minuta.findMany({
+          where: { clientId },
+          select: {
+            folio: true, status: true, fecha: true,
+            horaInicio: true, horaFin: true, modalidad: true,
+            motivo: true, resumen: true,
+            participantesPompeyo: true, participantesExternos: true,
+            acuerdos: true, proximosPasos: true, observaciones: true,
+          },
+          orderBy: { createdAt: "desc" },
+          take: Number(args.limit) || 5,
+        });
+
+        if (!minutas.length) return "No hay minutas registradas para este cliente.";
+
+        return JSON.stringify(minutas.map(m => {
+          let acuerdos: any[] = [];
+          try { acuerdos = JSON.parse(m.acuerdos); } catch { /* ignorar */ }
+          let participantesPompeyo: string[] = [];
+          try { participantesPompeyo = JSON.parse(m.participantesPompeyo); } catch { /* ignorar */ }
+          let participantesExternos: string[] = [];
+          try { participantesExternos = JSON.parse(m.participantesExternos); } catch { /* ignorar */ }
+
+          return {
+            folio: m.folio,
+            estado: m.status,
+            fecha: m.fecha,
+            hora: m.horaInicio ? `${m.horaInicio}${m.horaFin ? ` - ${m.horaFin}` : ""}` : null,
+            modalidad: m.modalidad,
+            motivo: m.motivo,
+            resumen: m.resumen,
+            participantesPompeyo,
+            participantesExternos,
+            acuerdos: acuerdos.map((a: any) => ({
+              acuerdo: a.acuerdo,
+              responsable: a.responsable,
+              fechaLimite: a.fechaLimite,
+            })),
+            proximosPasos: m.proximosPasos,
+            observaciones: m.observaciones,
+          };
+        }));
+      }
+
       case "get_dashboard_summary": {
         const isManager = userRole === "Administrador" || userRole === "Jefatura";
-        const [totalClients, pendingTasks, activeOpps, wonOpps] = await Promise.all([
+        const [totalClients, pendingTasks, activeOpps, wonOpps, totalContacts] = await Promise.all([
           prisma.client.count({ where: isManager ? {} : { creatorId: userId } }),
           prisma.scheduleItem.count({
             where: { status: "pendiente", ...(userRole === "Vendedor" && userId ? { assigneeId: userId } : {}) },
@@ -313,13 +642,39 @@ async function executeTool(
             },
           }),
           prisma.opportunity.count({ where: { stage: "ORDEN_COMPRA" } }),
+          prisma.contact.count(),
         ]);
         return JSON.stringify({
           totalClientes: totalClients,
+          totalContactos: totalContacts,
           tareasPendientes: pendingTasks,
           negociosActivos: activeOpps,
           negociosCerrados: wonOpps,
         });
+      }
+
+      case "get_users": {
+        const where: Record<string, any> = { status: "Activo" };
+        if (args.role) where.role = String(args.role);
+
+        const users = await prisma.user.findMany({
+          where,
+          select: {
+            id: true, name: true, email: true, phone: true,
+            role: true, branch: true, position: true,
+          },
+          orderBy: [{ role: "asc" }, { name: "asc" }],
+        });
+        if (!users.length) return "No se encontraron usuarios activos.";
+        return JSON.stringify(users.map(u => ({
+          id: u.id,
+          nombre: u.name,
+          email: u.email,
+          telefono: u.phone,
+          rol: u.role,
+          sucursal: u.branch,
+          cargo: u.position,
+        })));
       }
 
       case "schedule_activity": {
@@ -327,7 +682,7 @@ async function executeTool(
         const type        = String(args.type ?? "Llamada");
         const date        = String(args.date ?? "").trim();
         const description = String(args.description ?? "").trim();
-        if (!clientId || !date || !description) return "Faltan datos para agendar: clientId, fecha y descripción son requeridos.";
+        if (!clientId || !date || !description) return "Faltan datos: clientId, fecha y descripción son requeridos.";
 
         const [actor, client] = await Promise.all([
           prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } }),
@@ -348,7 +703,7 @@ async function executeTool(
             status:        "pendiente",
           },
         });
-        return `Listo. Agendé una ${type} para ${client.name} el ${date}${args.time ? ` a las ${args.time}` : ""}. Descripción: ${description}.`;
+        return `Agendé una ${type} para ${client.name} el ${date}${args.time ? ` a las ${args.time}` : ""}. Descripción: ${description}.`;
       }
 
       case "register_interaction": {
@@ -371,24 +726,18 @@ async function executeTool(
         const version = String(args.version ?? "").trim();
         if (!version) return "Necesito el nombre del modelo o versión del vehículo.";
         const marcaFilter = args.marca ? { marca: { equals: String(args.marca), mode: "insensitive" as const } } : {};
-
         const orderBy = [{ anio: "desc" as const }, { mes: "desc" as const }];
 
-        // 1. Coincidencia exacta
         let entry = await prisma.vehiclePriceList.findFirst({
           where: { version: { equals: version, mode: "insensitive" }, ...marcaFilter },
           orderBy,
         });
-
-        // 2. Coincidencia parcial (contains)
         if (!entry) {
           entry = await prisma.vehiclePriceList.findFirst({
             where: { version: { contains: version, mode: "insensitive" }, ...marcaFilter },
             orderBy,
           });
         }
-
-        // 3. Por tokens (palabras clave de 4+ caracteres)
         if (!entry) {
           const tokens = version.split(/\s+/).filter((t) => t.length >= 4).slice(0, 4);
           for (const token of tokens) {
@@ -399,21 +748,20 @@ async function executeTool(
             if (entry) break;
           }
         }
-
         if (!entry) return `No encontré precios para "${version}" en la lista de precios.`;
 
         const fmt = (n: number) =>
           n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
         return JSON.stringify({
-          marca:        entry.marca,
-          version:      entry.version,
-          precioConIva: fmt(entry.precioConIva),
-          precioSinIva: fmt(entry.precioSinIva),
-          tramo1:       `${entry.tramo1Pct}%`,
-          tramo2:       `${entry.tramo2Pct}%`,
+          marca:          entry.marca,
+          version:        entry.version,
+          precioConIva:   fmt(entry.precioConIva),
+          precioSinIva:   fmt(entry.precioSinIva),
+          tramo1:         `${entry.tramo1Pct}%`,
+          tramo2:         `${entry.tramo2Pct}%`,
           grandesCuentas: `${entry.gcPct}%`,
-          vigencia:     `${entry.mes}/${entry.anio}`,
+          vigencia:       `${entry.mes}/${entry.anio}`,
         });
       }
 
@@ -422,7 +770,7 @@ async function executeTool(
     }
   } catch (err: any) {
     console.error(`Tool "${name}" error:`, err?.message);
-    return `No pude completar la operación "${name}": ${err?.message ?? "error desconocido"}.`;
+    return `No pude completar "${name}": ${err?.message ?? "error desconocido"}.`;
   }
 }
 
@@ -444,8 +792,8 @@ async function callOpenRouter(apiKey: string, model: string, messages: any[]): P
       messages,
       tools:       TOOLS,
       tool_choice: "auto",
-      max_tokens:  1200,
-      temperature: 0.4,
+      max_tokens:  1500,
+      temperature: 0.3,
     }),
   });
 }
@@ -500,7 +848,7 @@ export async function POST(request: NextRequest) {
     }
     messages.push({ role: "user", content: message.trim() });
 
-    // ── Tool calling loop (máx 5 iteraciones) ─────────────────────────────────
+    // ── Tool calling loop (máx 6 iteraciones) ─────────────────────────────────
     let data = await callModel(apiKey, messages);
 
     if (data?.error) {
@@ -512,7 +860,7 @@ export async function POST(request: NextRequest) {
       data?.choices?.[0]?.finish_reason === "tool_calls" &&
       Array.isArray(data.choices[0].message?.tool_calls) &&
       data.choices[0].message.tool_calls.length > 0 &&
-      iterations < 5
+      iterations < 6
     ) {
       const assistantMsg = data.choices[0].message;
       messages.push(assistantMsg);
