@@ -14,7 +14,7 @@ interface Message {
 
 // Renderiza texto plano respetando saltos de línea
 function PlainMessage({ content }: { content: string }) {
-  const lines = content.split("\n");
+  const lines = (content ?? "").split("\n");
   return (
     <div className="space-y-1 text-sm leading-relaxed">
       {lines.map((line, i) =>
@@ -130,10 +130,10 @@ export default function ChatBotWidget() {
         }),
       });
       const data = await res.json();
-      setMessages([
-        ...newMessages,
-        { role: "assistant", content: res.ok ? data.reply : (data.error || "Ocurrió un error. Intenta de nuevo.") },
-      ]);
+      const reply = res.ok
+        ? (typeof data.reply === "string" && data.reply.trim() ? data.reply : "El asistente no generó una respuesta.")
+        : (data.error || "Ocurrió un error. Intenta de nuevo.");
+      setMessages([...newMessages, { role: "assistant", content: reply }]);
     } catch {
       setMessages([...newMessages, { role: "assistant", content: "Sin conexión. Verifica tu red e intenta de nuevo." }]);
     } finally {
