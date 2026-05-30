@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { X, Send, Loader2, Bot, GripVertical, GripHorizontal } from "lucide-react";
+import { X, Send, Loader2, Bot, GripVertical, GripHorizontal, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/components/ThemeProvider";
@@ -26,17 +26,43 @@ function PlainMessage({ content }: { content: string }) {
   );
 }
 
+const WELCOME: Message = {
+  role: "assistant",
+  content: "Hola, soy AutonIA, tu asistente digital del CRM. Puedo buscar clientes, contactos, revisar tu agenda, cotizaciones, minutas, negocios, agendar gestiones y más. ¿En qué te puedo ayudar hoy?",
+};
+
+function storageKey(userId?: string) {
+  return `autonia_chat_${userId ?? "guest"}`;
+}
+
+function loadMessages(userId?: string): Message[] {
+  try {
+    const raw = localStorage.getItem(storageKey(userId));
+    if (!raw) return [WELCOME];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [WELCOME];
+  } catch {
+    return [WELCOME];
+  }
+}
+
+function saveMessages(userId: string | undefined, msgs: Message[]) {
+  try {
+    // Guardar máximo 60 mensajes para no saturar localStorage
+    localStorage.setItem(storageKey(userId), JSON.stringify(msgs.slice(-60)));
+  } catch { /* ignorar si localStorage no está disponible */ }
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function ChatBotWidget() {
   const { user }                  = useAuth();
   const { isChatOpen, closeChat } = useTheme();
   const pathname                  = usePathname();
 
-  const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Hola, soy AutonIA, tu asistente digital del CRM. Puedo buscar clientes, revisar tu agenda y negocios, agendar llamadas o reuniones, y registrar interacciones. ¿En qué te puedo ayudar hoy?" },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [input,   setInput]   = useState("");
   const [loading, setLoading] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   // ── Posición (arrastre del header) ────────────────────────────────────────
   const [pos,      setPos]      = useState({ x: 0, y: 0 });
@@ -51,6 +77,24 @@ export default function ChatBotWidget() {
   const panelRef       = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef       = useRef<HTMLInputElement>(null);
+
+  // Cargar historial desde localStorage una vez que el userId esté disponible
+  useEffect(() => {
+    if (hydrated) return;
+    setMessages(loadMessages(user?.id));
+    setHydrated(true);
+  }, [user?.id, hydrated]);
+
+  // Persistir mensajes en localStorage cada vez que cambian
+  useEffect(() => {
+    if (!hydrated) return;
+    saveMessages(user?.id, messages);
+  }, [messages, user?.id, hydrated]);
+
+  const resetChat = useCallback(() => {
+    setMessages([WELCOME]);
+    try { localStorage.removeItem(storageKey(user?.id)); } catch { /* ignorar */ }
+  }, [user?.id]);
 
   useEffect(() => {
     if (isChatOpen) {
@@ -183,13 +227,21 @@ export default function ChatBotWidget() {
           <span className="text-sm font-semibold" style={{ color: "#ffffff" }}>AutonIA - Asistente digital</span>
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
         </div>
-        <button
-          onClick={closeChat}
-          className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
+          <button
+            onClick={resetChat}
+            title="Nueva conversación"
+            className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={closeChat}
+            className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Mensajes */}
