@@ -68,7 +68,33 @@ export async function GET(
       });
     }
 
-    return NextResponse.json({ ...client, purchases });
+    let dynamicCreator = null;
+    let dynamicCreatorId = null;
+    if (client.portfolio && client.portfolio !== "Sin asignar") {
+      const pRecord = await prisma.portfolio.findUnique({
+        where: { name: client.portfolio },
+        select: { ownerId: true },
+      });
+      if (pRecord && pRecord.ownerId) {
+        dynamicCreatorId = pRecord.ownerId;
+        dynamicCreator = await prisma.user.findUnique({
+          where: { id: pRecord.ownerId },
+          select: { id: true, name: true, email: true, phone: true },
+        });
+      }
+    }
+
+    if (!dynamicCreatorId) {
+      dynamicCreatorId = client.creatorId;
+      dynamicCreator = client.creator;
+    }
+
+    return NextResponse.json({
+      ...client,
+      creatorId: dynamicCreatorId,
+      creator: dynamicCreator,
+      purchases
+    });
   } catch (error: any) {
     console.error("Error al obtener cliente:", error);
     return NextResponse.json(
@@ -203,6 +229,20 @@ export async function PATCH(
             });
           } catch {}
 
+          // Resolver el vendedor asignado por defecto (dueño de la cartera resuelta) si cambió la cartera
+          let finalCreatorId = undefined;
+          if (portfolio !== undefined) {
+            if (portfolio && portfolio !== "Sin asignar") {
+              const pRecord = await prisma.portfolio.findUnique({
+                where: { name: portfolio },
+                select: { ownerId: true }
+              });
+              finalCreatorId = pRecord?.ownerId || null;
+            } else {
+              finalCreatorId = null;
+            }
+          }
+
           // Actualizar los datos básicos (Grupo B) inmediatamente, EXCLUYENDO el RUT
           await prisma.client.update({
             where: { id },
@@ -220,6 +260,7 @@ export async function PATCH(
               website: website !== undefined ? website : undefined,
               status: status !== undefined ? status : undefined,
               portfolio: portfolio !== undefined ? portfolio : undefined,
+              ...(finalCreatorId !== undefined && { creatorId: finalCreatorId }),
               lastContact: lastContact !== undefined ? lastContact : undefined,
               fleetRenewalMonths: fleetRenewalMonths !== undefined
                 ? (fleetRenewalMonths === null || fleetRenewalMonths === "" ? null : Number(fleetRenewalMonths))
@@ -246,6 +287,19 @@ export async function PATCH(
 
     // Usar transacción para actualizar cliente y recrear contactos si vienen
     const updatedClient = await prisma.$transaction(async (tx) => {
+      let finalCreatorId = undefined;
+      if (portfolio !== undefined) {
+        if (portfolio && portfolio !== "Sin asignar") {
+          const pRecord = await tx.portfolio.findUnique({
+            where: { name: portfolio },
+            select: { ownerId: true }
+          });
+          finalCreatorId = pRecord?.ownerId || null;
+        } else {
+          finalCreatorId = null;
+        }
+      }
+
       // 1. Actualizar datos del cliente
       const updated = await tx.client.update({
         where: { id },
@@ -264,6 +318,7 @@ export async function PATCH(
           website: website !== undefined ? website : undefined,
           status: status !== undefined ? status : undefined,
           portfolio: portfolio !== undefined ? portfolio : undefined,
+          ...(finalCreatorId !== undefined && { creatorId: finalCreatorId }),
           lastContact: lastContact !== undefined ? lastContact : undefined,
           fleetRenewalMonths: fleetRenewalMonths !== undefined
             ? (fleetRenewalMonths === null || fleetRenewalMonths === "" ? null : Number(fleetRenewalMonths))
@@ -320,7 +375,31 @@ export async function PATCH(
       });
     });
 
-    return NextResponse.json(updatedClient);
+    let dynamicCreator = null;
+    let dynamicCreatorId = null;
+    if (updatedClient && updatedClient.portfolio && updatedClient.portfolio !== "Sin asignar") {
+      const pRecord = await prisma.portfolio.findUnique({
+        where: { name: updatedClient.portfolio },
+        select: { ownerId: true }
+      });
+      if (pRecord && pRecord.ownerId) {
+        dynamicCreatorId = pRecord.ownerId;
+        dynamicCreator = await prisma.user.findUnique({
+          where: { id: pRecord.ownerId },
+          select: { id: true, name: true, email: true, phone: true }
+        });
+      }
+    }
+    if (!dynamicCreatorId && updatedClient) {
+      dynamicCreatorId = updatedClient.creatorId;
+      dynamicCreator = updatedClient.creator;
+    }
+
+    return NextResponse.json({
+      ...updatedClient,
+      creatorId: dynamicCreatorId,
+      creator: dynamicCreator
+    });
   } catch (error: any) {
     console.error("Error al actualizar cliente:", error);
     return NextResponse.json(

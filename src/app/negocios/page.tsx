@@ -383,11 +383,11 @@ export default function NegociosPage() {
           <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>Cierre desde</label>
           <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)}
             className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
           <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>hasta</label>
           <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)}
             className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
         </div>
         {/* Limpiar filtros */}
         {(searchOpps || filterExecutive || filterDateFrom || filterDateTo) && (
@@ -574,7 +574,7 @@ export default function NegociosPage() {
                               try { await fetch(`/api/opportunities/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: newDate }) }); fetchOpportunities(true); } catch {}
                             }}
                             className="bg-transparent border-0 outline-none text-xs cursor-pointer hover:underline w-28"
-                            style={{ color: "var(--muted-text)", colorScheme: "dark" }} />
+                            style={{ color: "var(--muted-text)" }} />
                         </label>
                       </td>
 

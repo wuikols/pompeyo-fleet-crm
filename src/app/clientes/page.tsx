@@ -482,11 +482,11 @@ export default function ClientesPage() {
                 <label className="text-xs" style={{ color: "var(--muted-text)" }}>Desde</label>
                 <input type="date" value={filterDateFrom} onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(1); }}
                   className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
                 <label className="text-xs" style={{ color: "var(--muted-text)" }}>Hasta</label>
                 <input type="date" value={filterDateTo} onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(1); }}
                   className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", colorScheme: "dark" }} />
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
                 {(filterDateFrom || filterDateTo) && (
                   <button onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
                     className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg"

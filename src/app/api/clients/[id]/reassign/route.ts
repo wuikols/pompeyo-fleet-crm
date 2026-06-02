@@ -68,17 +68,13 @@ export async function POST(
         data: {
           portfolio: targetPortfolio.name,
           // creatorId mapea al "Vendedor Asignado" mostrado en la ficha del cliente
-          ...(targetPortfolio.ownerId ? { creatorId: targetPortfolio.ownerId } : {}),
+          creatorId: targetPortfolio.ownerId || null,
         },
       }),
-      ...(targetPortfolio.ownerId
-        ? [
-            prisma.opportunity.updateMany({
-              where: { clientId: id },
-              data: { assigneeId: targetPortfolio.ownerId },
-            }),
-          ]
-        : []),
+      prisma.opportunity.updateMany({
+        where: { clientId: id },
+        data: { assigneeId: targetPortfolio.ownerId || null },
+      }),
     ]);
 
     // Notificar al vendedor anterior y al nuevo

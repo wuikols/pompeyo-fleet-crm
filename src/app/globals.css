@@ -25,6 +25,7 @@
    DARK MODE (Default)
 ═══════════════════════════════════════════════════════════ */
 :root {
+  color-scheme: dark;
   --background: #0f172a;
   --foreground: #f8fafc;
   --sidebar-bg: #0f172a;
@@ -61,6 +62,7 @@ body {
    LIGHT THEME
 ═══════════════════════════════════════════════════════════ */
 .light-theme {
+  color-scheme: light;
   --background: #f1f5f9;
   --foreground: #0f172a;
   --sidebar-bg: #ffffff;

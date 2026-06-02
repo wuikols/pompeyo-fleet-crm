@@ -69,6 +69,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // de los clientes en esta cartera al nuevo ejecutivo.
     if (ownerId !== undefined && ownerId !== existing.ownerId) {
       const finalPortfolioName = (name && name.trim() !== existing.name) ? name.trim() : existing.name;
+      
+      // Actualizar creatorId de todos los clientes pertenecientes a esta cartera
+      await prisma.client.updateMany({
+        where: { portfolio: finalPortfolioName },
+        data: { creatorId: ownerId || null },
+      });
+
       const clientsInPortfolio = await prisma.client.findMany({
         where: { portfolio: finalPortfolioName },
         select: { id: true },

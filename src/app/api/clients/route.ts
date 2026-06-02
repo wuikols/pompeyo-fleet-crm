@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     const clients = await prisma.client.findMany({
       where: portfolioNames !== null
-        ? { OR: [{ portfolio: { in: portfolioNames } }, { creatorId: filterById! }] }
+        ? { portfolio: { in: portfolioNames } }
         : undefined,
       include: {
         contacts: { where: { isPrimary: true }, take: 1 },
@@ -50,9 +50,26 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    // Mapear dueños de carteras en memoria para resolución dinámica
+    const allPortfolios = await db.portfolio.findMany({
+      select: { name: true, ownerId: true },
+    });
+    const portfolioToOwnerMap = new Map(
+      allPortfolios.map((p) => [p.name, p.ownerId])
+    );
+
+    const allUsers = await db.user.findMany({
+      select: { id: true, name: true, email: true, phone: true },
+    });
+    const userMap = new Map(allUsers.map((u) => [u.id, u]));
+
     // Enriquecer cada cliente con datos calculados
     const enriched = clients.map((c: any) => {
       const lastAct = c.activities?.[0];
+
+      // Resolver dinámicamente el ejecutivo asignado basándose en el dueño de la cartera
+      const currentOwnerId = portfolioToOwnerMap.get(c.portfolio) || null;
+      const currentOwner = currentOwnerId ? userMap.get(currentOwnerId) : null;
 
       // Calcular histórico de compras a partir de QuoteProjects aprobados
       let totalPurchasedVehicles = 0;
@@ -81,6 +98,8 @@ export async function GET(request: NextRequest) {
 
       return {
         ...c,
+        creatorId: currentOwnerId,
+        creator: currentOwner || null,
         contacts: c.contacts,
         activities: undefined,
         quoteProjects: undefined,
@@ -188,6 +207,22 @@ export async function POST(request: Request) {
       }
     }
 
+    // Resolver el vendedor asignado por defecto (dueño de la cartera resuelta)
+    let finalCreatorId: string | null = null;
+    if (resolvedPortfolio && resolvedPortfolio !== "Sin asignar") {
+      const pRecord = await prisma.portfolio.findUnique({
+        where: { name: resolvedPortfolio },
+      });
+      if (pRecord && pRecord.ownerId) {
+        finalCreatorId = pRecord.ownerId;
+      }
+    }
+
+    // Si la cartera no tiene dueño asignado, usar el resolvedCreatorId original como fallback
+    if (!finalCreatorId) {
+      finalCreatorId = resolvedCreatorId;
+    }
+
     // Construir los contactos para creación anidada
     const contactsToCreate = [];
     if (primaryContact && primaryContact.name) {
@@ -232,7 +267,7 @@ export async function POST(request: Request) {
         portfolio: resolvedPortfolio || "Sin asignar",
         lastContact: lastContact || "Hoy",
         fleetRenewalMonths: fleetRenewalMonths !== undefined && fleetRenewalMonths !== null && fleetRenewalMonths !== "" ? Number(fleetRenewalMonths) : null,
-        creatorId: resolvedCreatorId,
+        creatorId: finalCreatorId,
         contacts: {
           create: contactsToCreate,
         },

@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
     const clients = await prisma.client.findMany({
       where: portfolioNames !== null
-        ? { OR: [{ portfolio: { in: portfolioNames } }, { creatorId: sellerId! }] }
+        ? { portfolio: { in: portfolioNames } }
         : undefined,
       include: {
         creator: { select: { name: true, email: true } },
@@ -29,29 +29,47 @@ export async function GET(request: NextRequest) {
       orderBy: { name: "asc" },
     });
 
-    const rows = clients.map((c) => ({
-      "Razón Social":         c.name,
-      "RUT":                  c.rut || "",
-      "Estado":               c.status,
-      "Industria":            c.industry,
-      "Tamaño":               c.size,
-      "Tramo Flota":          c.fleetSize,
-      "Vehículos":            c.vehicles,
-      "Región":               c.region,
-      "Provincia":            c.provincia,
-      "Comuna":               c.comuna,
-      "Dirección":            c.address || "",
-      "Cartera Asignada":     c.portfolio,
-      "Vendedor":             c.creator?.name || "",
-      "Email Vendedor":       c.creator?.email || "",
-      "Contacto Principal":   c.contacts[0]?.name || "",
-      "Email Contacto":       c.contacts[0]?.email || "",
-      "Teléfono Contacto":    c.contacts[0]?.phone || "",
-      "Último Contacto":      c.activities[0]?.date
-                                ? new Date(c.activities[0].date).toLocaleDateString("es-CL")
-                                : "Sin interacciones",
-      "Fecha Ingreso":        new Date(c.createdAt).toLocaleDateString("es-CL"),
-    }));
+    // Mapear dueños de carteras en memoria para resolución dinámica
+    const allPortfolios = await prisma.portfolio.findMany({
+      select: { name: true, ownerId: true },
+    });
+    const portfolioToOwnerMap = new Map(
+      allPortfolios.map((p) => [p.name, p.ownerId])
+    );
+
+    const allUsers = await prisma.user.findMany({
+      select: { id: true, name: true, email: true },
+    });
+    const userMap = new Map(allUsers.map((u) => [u.id, u]));
+
+    const rows = clients.map((c) => {
+      const currentOwnerId = portfolioToOwnerMap.get(c.portfolio) || null;
+      const currentOwner = currentOwnerId ? userMap.get(currentOwnerId) : null;
+
+      return {
+        "Razón Social":         c.name,
+        "RUT":                  c.rut || "",
+        "Estado":               c.status,
+        "Industria":            c.industry,
+        "Tamaño":               c.size,
+        "Tramo Flota":          c.fleetSize,
+        "Vehículos":            c.vehicles,
+        "Región":               c.region,
+        "Provincia":            c.provincia,
+        "Comuna":               c.comuna,
+        "Dirección":            c.address || "",
+        "Cartera Asignada":     c.portfolio,
+        "Vendedor":             currentOwner?.name || c.creator?.name || "",
+        "Email Vendedor":       currentOwner?.email || c.creator?.email || "",
+        "Contacto Principal":   c.contacts[0]?.name || "",
+        "Email Contacto":       c.contacts[0]?.email || "",
+        "Teléfono Contacto":    c.contacts[0]?.phone || "",
+        "Último Contacto":      c.activities[0]?.date
+                                  ? new Date(c.activities[0].date).toLocaleDateString("es-CL")
+                                  : "Sin interacciones",
+        "Fecha Ingreso":        new Date(c.createdAt).toLocaleDateString("es-CL"),
+      };
+    });
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows);
