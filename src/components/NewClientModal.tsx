@@ -22,6 +22,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     : "";
   const initialRenewalUnit: "meses" | "años" = initialRenewal && initialRenewal % 12 === 0 ? "años" : "meses";
 
+  const sortedContacts = initialData?.contacts
+    ? [...initialData.contacts].sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0))
+    : [];
+
   const [formData, setFormData] = useState({
     rut: initialData?.rut || "",
     name: initialData?.name || "",
@@ -37,15 +41,22 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     renewalValue: initialRenewalValue,
     renewalUnit: initialRenewalUnit,
     primaryContact: {
-      name: initialData?.contacts?.[0]?.name || "",
-      email: initialData?.contacts?.[0]?.email || "",
-      phone: initialData?.contacts?.[0]?.phone || "",
-      role: initialData?.contacts?.[0]?.role || ""
+      name: sortedContacts[0]?.name || "",
+      email: sortedContacts[0]?.email || "",
+      phone: sortedContacts[0]?.phone ? formatPhone(sortedContacts[0].phone) : "",
+      role: sortedContacts[0]?.role || ""
     },
-    additionalContacts: (initialData?.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
+    additionalContacts: (sortedContacts.slice(1) || []).map(c => ({
+      name: c.name || "",
+      email: c.email || "",
+      phone: c.phone ? formatPhone(c.phone) : "",
+      role: c.role || ""
+    })) as { name: string; email: string; phone: string; role: string }[]
   });
 
-  const [vehicleCount, setVehicleCount] = useState<number | "">(initialData?.vehiclesCount || "");
+  const [vehicleCount, setVehicleCount] = useState<number | "">(
+    initialData?.vehicles !== undefined ? initialData.vehicles : (initialData?.vehiclesCount || "")
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const isEditMode = !!initialData;
@@ -124,6 +135,9 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
       const reload = initialData.fleetRenewalMonths ?? null;
       const reloadValue = reload ? (reload % 12 === 0 ? String(reload / 12) : String(reload)) : "";
       const reloadUnit: "meses" | "años" = reload && reload % 12 === 0 ? "años" : "meses";
+      const sorted = initialData.contacts
+        ? [...initialData.contacts].sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0))
+        : [];
       setFormData({
         rut: initialData.rut || "",
         name: initialData.name || "",
@@ -139,14 +153,19 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         renewalValue: reloadValue,
         renewalUnit: reloadUnit,
         primaryContact: {
-          name: initialData.contacts?.[0]?.name || "",
-          email: initialData.contacts?.[0]?.email || "",
-          phone: initialData.contacts?.[0]?.phone || "",
-          role: initialData.contacts?.[0]?.role || ""
+          name: sorted[0]?.name || "",
+          email: sorted[0]?.email || "",
+          phone: sorted[0]?.phone ? formatPhone(sorted[0].phone) : "",
+          role: sorted[0]?.role || ""
         },
-        additionalContacts: (initialData.contacts?.slice(1) || []) as { name: string; email: string; phone: string; role: string }[]
+        additionalContacts: (sorted.slice(1) || []).map(c => ({
+          name: c.name || "",
+          email: c.email || "",
+          phone: c.phone ? formatPhone(c.phone) : "",
+          role: c.role || ""
+        })) as { name: string; email: string; phone: string; role: string }[]
       });
-      setVehicleCount(initialData.vehiclesCount || "");
+      setVehicleCount(initialData.vehicles !== undefined ? initialData.vehicles : (initialData.vehiclesCount || ""));
       setSelectedPortfolio(initialData.portfolio || "");
     } else {
       // ── Modo nuevo: limpiar todo al abrir el modal ────────────────────────

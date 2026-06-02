@@ -707,7 +707,22 @@ export default function ClientesPage() {
                                 <Link href={`/clientes/${client.id}`} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#004de6"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
                                   <ChevronRight className="w-4 h-4 text-corporate-blue" /> Ver Ficha Completa
                                 </Link>
-                                <button onClick={() => { setEditingClient(client); setIsModalOpen(true); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
+                                <button onClick={async () => {
+                                  try {
+                                    const res = await fetch(`/api/clients/${client.id}`);
+                                    if (res.ok) {
+                                      const fullClient = await res.json();
+                                      setEditingClient(fullClient);
+                                    } else {
+                                      setEditingClient(client);
+                                    }
+                                  } catch (e) {
+                                    console.error("Error al obtener datos completos del cliente:", e);
+                                    setEditingClient(client);
+                                  }
+                                  setIsModalOpen(true);
+                                  setActiveMenu(null);
+                                }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
                                   <Edit2 className="w-4 h-4 text-corporate-orange" /> Editar Rápido
                                 </button>
                                 <div style={{ height: "1px", background: "var(--card-border)", margin: "4px 0" }} />
@@ -782,13 +797,27 @@ export default function ClientesPage() {
             const url    = editingClient ? `/api/clients/${editingClient.id}` : "/api/clients";
             const method = editingClient ? "PATCH" : "POST";
             const payload = method === "POST" && user?.id ? { ...clientData, userId: user.id } : clientData;
-            const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-            if (res.ok) {
-              await fetchClients(); setIsModalOpen(false);
+            const res = await fetch(url, {
+              method,
+              headers: {
+                "Content-Type": "application/json",
+                ...(user?.id && { "x-user-id": user.id }),
+              },
+              body: JSON.stringify(payload)
+            });
+            if (res.status === 202) {
+              await fetchClients();
+              setIsModalOpen(false);
+              const data = await res.json().catch(() => ({}));
+              alert(`Solicitud enviada a jefatura. Los cambios se aplicarán cuando sean aprobados.\n\n${data.message || ""}`);
+              setEditingClient(null);
+            } else if (res.ok) {
+              await fetchClients();
+              setIsModalOpen(false);
               setSuccessClient({ name: clientData.name, rut: clientData.rut, isEdit: !!editingClient });
               setEditingClient(null);
             } else {
-              const err = await res.json();
+              const err = await res.json().catch(() => ({}));
               alert(err.error || "Error al guardar el cliente");
             }
           } catch (e) { console.error(e); }

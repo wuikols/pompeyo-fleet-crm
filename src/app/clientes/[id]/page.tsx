@@ -20,6 +20,7 @@ import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+import { formatPhone } from "@/lib/utils/formatters";
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -689,7 +690,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const handleEditContact = (contact: typeof contacts[0]) => {
     setEditingContactId(contact.id);
-    setNewContact({ name: contact.name, role: contact.role || "", email: contact.email || "", phone: contact.phone || "", isPrimary: contact.isPrimary });
+    setNewContact({ name: contact.name, role: contact.role || "", email: contact.email || "", phone: contact.phone ? formatPhone(contact.phone) : "", isPrimary: contact.isPrimary });
     setShowAddContact(true);
   };
 
@@ -1243,7 +1244,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           </div>
                           <div>
                             <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Teléfono / WhatsApp</label>
-                            <input type="tel" placeholder="+56 9 1234 5678" value={newContact.phone} onChange={e => setNewContact({ ...newContact, phone: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                            <input type="tel" placeholder="+56 9 1234 5678" value={newContact.phone} onChange={e => setNewContact({ ...newContact, phone: formatPhone(e.target.value) })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
                           </div>
                         </div>
                         <div className="flex items-center justify-between pt-3 border-t border-dark-border/50">
@@ -1305,7 +1306,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                   )}
                                   {contact.phone && (
                                     <a href={formatWhatsApp(contact.phone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-slate-400 hover:text-green-400 transition-colors">
-                                      <Phone className="w-3 h-3 shrink-0" /><span className="underline underline-offset-2">{contact.phone}</span>
+                                      <Phone className="w-3 h-3 shrink-0" /><span className="underline underline-offset-2">{formatPhone(contact.phone)}</span>
                                     </a>
                                   )}
                                 </div>
@@ -2062,7 +2063,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
       <NewClientModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        initialData={clientData}
+        initialData={{ ...clientData, contacts }}
         currentUserId={user?.id}
         currentUserRole={user?.role}
         onSave={async (formData: any) => {
