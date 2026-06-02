@@ -377,7 +377,7 @@ function DayDetailPanel({
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
 
-  const dayTasks = tasks.filter((t) => t.date === day && (!filterExec || t.assigneeId === filterExec));
+  const dayTasks = tasks.filter((t) => t.date === day && (!filterExec || t.assigneeId === filterExec || t.createdById === filterExec));
   const meetings = dayTasks.filter((t) => MEETING_TYPES.includes(t.type));
   const others   = dayTasks.filter((t) => !MEETING_TYPES.includes(t.type));
 

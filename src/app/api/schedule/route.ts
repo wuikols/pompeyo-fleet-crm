@@ -23,11 +23,17 @@ export async function GET(request: Request) {
       if (to) where.date.lte = to;
     }
 
-    // Scope: Vendedor solo ve lo suyo. Admin/Jefatura ven todo (o filtrado por assigneeId).
+    // Scope: Vendedor ve lo suyo (asignado o creado). Admin/Jefatura ven todo (o filtrado por assigneeId o creador).
     if (viewerRole === "Vendedor" && viewerId) {
-      where.assigneeId = viewerId;
+      where.OR = [
+        { assigneeId: viewerId },
+        { createdById: viewerId },
+      ];
     } else if (assigneeId) {
-      where.assigneeId = assigneeId;
+      where.OR = [
+        { assigneeId },
+        { createdById: assigneeId },
+      ];
     }
 
     const items = await prisma.scheduleItem.findMany({
