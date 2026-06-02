@@ -28,6 +28,17 @@ function getTramo(vehicles: number): string {
   return "Sin especificar";
 }
 
+const roleOptions = [
+  "Gerente",
+  "Subgerente",
+  "Encargado de Compras",
+  "Jefe de Flota",
+  "Asistente Administrativo",
+  "Secretaria",
+  "Junior",
+  "Otro"
+];
+
 export default function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
@@ -135,9 +146,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [selectedProjectData, setSelectedProjectData] = useState<any>(null);
   const [contacts, setContacts] = useState(mockClient.contacts);
   const [showAddContact, setShowAddContact] = useState(false);
-  const [editingContactId, setEditingContactId] = useState<number | null>(null);
+  const [editingContactId, setEditingContactId] = useState<string | number | null>(null);
   const [newContact, setNewContact] = useState({ name: "", role: "", email: "", phone: "", isPrimary: false });
-  const [deleteContactId, setDeleteContactId] = useState<number | null>(null);
+  const [deleteContactId, setDeleteContactId] = useState<string | number | null>(null);
 
   // Estados para Modal de Nombre de Proyecto y Compra Parcial
   const [isProjectNameModalOpen, setIsProjectNameModalOpen] = useState(false);
@@ -603,31 +614,92 @@ const [projectSearch, setProjectSearch] = useState("");
     setShowDeleteConfirm(false);
   };
 
-  const handleSaveContact = () => {
+  const persistContacts = async (updatedContacts: any[]) => {
+    const primary = updatedContacts.find(c => c.isPrimary);
+    const additionals = updatedContacts.filter(c => !c.isPrimary);
+
+    const payload = {
+      primaryContact: primary ? {
+        name: primary.name,
+        email: primary.email || "",
+        phone: primary.phone || null,
+        role: primary.role || null,
+      } : null,
+      additionalContacts: additionals.map(c => ({
+        name: c.name,
+        email: c.email || "",
+        phone: c.phone || null,
+        role: c.role || null,
+      }))
+    };
+
+    try {
+      const res = await fetch(`/api/clients/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": user?.id || "",
+        },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 202) {
+        const data = await res.json().catch(() => ({}));
+        alert(`Solicitud enviada a jefatura. Los cambios se aplicarán cuando sean aprobados.\n\n${data.message || ""}`);
+        // Revertir recargando desde la BD
+        const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
+        if (fresh && !fresh.error && fresh.contacts) {
+          setContacts(fresh.contacts);
+        }
+      } else if (res.ok) {
+        const data = await res.json();
+        if (data.contacts) setContacts(data.contacts);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Error al actualizar los contactos");
+        const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
+        if (fresh && !fresh.error && fresh.contacts) {
+          setContacts(fresh.contacts);
+        }
+      }
+    } catch (e) {
+      console.error("Error al guardar contactos:", e);
+      const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
+      if (fresh && !fresh.error && fresh.contacts) {
+        setContacts(fresh.contacts);
+      }
+    }
+  };
+
+  const handleSaveContact = async () => {
     if (!newContact.name.trim()) return;
+    let updatedContacts = [];
     if (editingContactId !== null) {
-      setContacts(contacts.map(c => c.id === editingContactId ? { ...c, ...newContact } : c));
+      updatedContacts = contacts.map(c => c.id === editingContactId ? { ...c, ...newContact } : c);
       addChangeLog(`Se editó el contacto: ${newContact.name}`);
       setEditingContactId(null);
     } else {
-      setContacts([...contacts, { ...newContact, id: Date.now() }]);
+      updatedContacts = [...contacts, { ...newContact, id: Date.now() }];
       addChangeLog(`Se añadió contacto: ${newContact.name}${newContact.role ? ` (${newContact.role})` : ""}`);
     }
+    setContacts(updatedContacts);
     setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false });
     setShowAddContact(false);
+    await persistContacts(updatedContacts);
   };
 
   const handleEditContact = (contact: typeof contacts[0]) => {
     setEditingContactId(contact.id);
-    setNewContact({ name: contact.name, role: contact.role, email: contact.email, phone: contact.phone, isPrimary: contact.isPrimary });
+    setNewContact({ name: contact.name, role: contact.role || "", email: contact.email || "", phone: contact.phone || "", isPrimary: contact.isPrimary });
     setShowAddContact(true);
   };
 
-  const handleDeleteContact = (id: number) => {
+  const handleDeleteContact = async (id: string | number) => {
     const removed = contacts.find(c => c.id === id);
-    setContacts(contacts.filter(c => c.id !== id));
+    const updatedContacts = contacts.filter(c => c.id !== id);
+    setContacts(updatedContacts);
     if (removed) addChangeLog(`Se eliminó el contacto: ${removed.name}`);
     setDeleteContactId(null);
+    await persistContacts(updatedContacts);
   };
   const formatWhatsApp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
@@ -1154,7 +1226,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           </div>
                           <div>
                             <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Cargo</label>
-                            <input type="text" placeholder="Ej: Gerente de Flota" value={newContact.role} onChange={e => setNewContact({ ...newContact, role: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-corporate-blue outline-none text-sm placeholder:text-slate-600" />
+                            <select
+                              value={newContact.role}
+                              onChange={e => setNewContact({ ...newContact, role: e.target.value })}
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none text-sm"
+                            >
+                              <option value="">Selecciona un cargo</option>
+                              {roleOptions.map(r => (
+                                <option key={r} value={r}>{r}</option>
+                              ))}
+                            </select>
                           </div>
                           <div>
                             <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Correo electrónico</label>

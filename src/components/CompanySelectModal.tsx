@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Search, Building2, Plus, ArrowRight } from "lucide-react";
+import { X, Search, Building2, Plus, ArrowRight, Loader2 } from "lucide-react";
 
 interface CompanySelectModalProps {
   isOpen: boolean;
@@ -10,15 +10,10 @@ interface CompanySelectModalProps {
   onCreateNew: () => void;
 }
 
-const mockCompanies = [
-  { id: 1, name: "Constructora Andes S.A.", rut: "76.543.210-K" },
-  { id: 2, name: "Rent-a-Car Pacífico", rut: "77.123.456-9" },
-  { id: 3, name: "Logística del Sur Ltda.", rut: "78.987.654-3" },
-  { id: 4, name: "Minera Express", rut: "79.111.222-1" },
-];
-
 export function CompanySelectModal({ isOpen, onClose, onSelectCompany, onCreateNew }: CompanySelectModalProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -26,6 +21,14 @@ export function CompanySelectModal({ isOpen, onClose, onSelectCompany, onCreateN
     };
     if (isOpen) {
       window.addEventListener("keydown", handleKeyDown);
+      setLoading(true);
+      fetch("/api/clients")
+        .then(r => r.ok ? r.json() : [])
+        .then(data => {
+          setCompanies(Array.isArray(data) ? data : []);
+        })
+        .catch(err => console.error(err))
+        .finally(() => setLoading(false));
     }
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
@@ -34,9 +37,9 @@ export function CompanySelectModal({ isOpen, onClose, onSelectCompany, onCreateN
 
   if (!isOpen) return null;
 
-  const filteredCompanies = mockCompanies.filter(c => 
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    c.rut.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCompanies = companies.filter(c => 
+    (c.name || "").toLowerCase().includes(searchTerm.toLowerCase()) || 
+    (c.rut || "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -83,7 +86,12 @@ export function CompanySelectModal({ isOpen, onClose, onSelectCompany, onCreateN
           </div>
 
           <div className="space-y-2 mt-4">
-            {filteredCompanies.length > 0 ? (
+            {loading ? (
+              <div className="text-center py-8 text-slate-400 flex flex-col items-center justify-center gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-corporate-blue" />
+                <span>Cargando empresas...</span>
+              </div>
+            ) : filteredCompanies.length > 0 ? (
               filteredCompanies.map(company => (
                 <button
                   key={company.id}
@@ -95,7 +103,7 @@ export function CompanySelectModal({ isOpen, onClose, onSelectCompany, onCreateN
                 >
                   <div>
                     <h3 className="text-white font-medium group-hover:text-corporate-blue transition-colors">{company.name}</h3>
-                    <p className="text-slate-400 text-sm mt-0.5">RUT: {company.rut}</p>
+                    <p className="text-slate-400 text-sm mt-0.5">RUT: {company.rut || "Sin RUT"}</p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-slate-500 group-hover:text-corporate-blue transition-colors opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0" />
                 </button>

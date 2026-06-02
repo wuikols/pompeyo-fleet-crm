@@ -744,14 +744,33 @@ export default function CotizacionesPage() {
       <NewClientModal
         isOpen={isNewClientOpen}
         onClose={() => setIsNewClientOpen(false)}
-        onSave={(client) => {
-          setIsNewClientOpen(false);
-          setPendingClientForProjectName({
-            id: "new-client",
-            name: client.razonSocial,
-            rut: client.rut
-          });
-          setIsProjectNameModalOpen(true);
+        currentUserId={user?.id}
+        currentUserRole={user?.role}
+        onSave={async (clientData) => {
+          try {
+            const payload = user?.id ? { ...clientData, userId: user.id } : clientData;
+            const res = await fetch("/api/clients", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+              const createdClient = await res.json();
+              setIsNewClientOpen(false);
+              setPendingClientForProjectName({
+                id: createdClient.id,
+                name: createdClient.name,
+                rut: createdClient.rut
+              });
+              setIsProjectNameModalOpen(true);
+            } else {
+              const err = await res.json().catch(() => ({}));
+              alert(err.error || "Error al crear el cliente");
+            }
+          } catch (e) {
+            console.error(e);
+            alert("Error de conexión al crear el cliente");
+          }
         }}
       />
 
