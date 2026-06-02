@@ -59,7 +59,7 @@ export async function POST(
     // 4. Enviar email con Resend
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error: sendError } = await resend.emails.send({
-      from: "Pompeyo Empresas y Flotas <onboarding@resend.dev>",
+      from: process.env.RESEND_FROM_EMAIL || "Pompeyo Empresas y Flotas <onboarding@resend.dev>",
       to: recipientEmail,
       subject: `Carpeta de Documentos — ${client.name}`,
       html: `
