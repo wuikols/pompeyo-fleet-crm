@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
     let resolvedAssigneeId = assigneeId ? String(assigneeId) : null;
     if (!resolvedAssigneeId) {
-      resolvedAssigneeId = client.creatorId || (createdById ? String(createdById) : null);
+      resolvedAssigneeId = createdById ? String(createdById) : (client.creatorId || null);
     }
 
     const item = await prisma.scheduleItem.create({

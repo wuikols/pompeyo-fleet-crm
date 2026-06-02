@@ -221,9 +221,9 @@ function TaskCard({
                   onChange={(e) => onReassign(t.id, e.target.value || null)}
                   className="bg-transparent border-none text-white pr-4 py-0 cursor-pointer focus:ring-0 focus:outline-none appearance-none font-medium text-[10px] overflow-hidden text-ellipsis whitespace-nowrap"
                 >
-                  <option value="" className="bg-slate-950 text-slate-400">Sin asignar</option>
+                  <option value="">Sin asignar</option>
                   {users.map((u) => (
-                    <option key={u.id} value={u.id} className="bg-slate-950 text-white">
+                    <option key={u.id} value={u.id}>
                       {u.name}
                     </option>
                   ))}

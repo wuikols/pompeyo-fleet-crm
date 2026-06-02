@@ -700,7 +700,7 @@ async function executeTool(
             createdBy:     actor?.name ?? "AutonIA",
             createdById:   userId || undefined,
             createdByRole: actor?.role ?? "Vendedor",
-            assigneeId:    client?.creatorId || userId || undefined,
+            assigneeId:    userId || client?.creatorId || undefined,
             status:        "pendiente",
           },
         });
