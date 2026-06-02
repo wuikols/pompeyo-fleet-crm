@@ -686,7 +686,7 @@ async function executeTool(
 
         const [actor, client] = await Promise.all([
           prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } }),
-          prisma.client.findUnique({ where: { id: clientId }, select: { name: true } }),
+          prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true } }),
         ]);
         if (!client) return "Cliente no encontrado con ese ID.";
 
@@ -700,6 +700,7 @@ async function executeTool(
             createdBy:     actor?.name ?? "AutonIA",
             createdById:   userId || undefined,
             createdByRole: actor?.role ?? "Vendedor",
+            assigneeId:    client?.creatorId || userId || undefined,
             status:        "pendiente",
           },
         });

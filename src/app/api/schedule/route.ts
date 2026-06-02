@@ -72,6 +72,20 @@ export async function POST(request: Request) {
     if (!clientId || !type || !date) {
       return NextResponse.json({ error: "clientId, type y date son requeridos" }, { status: 400 });
     }
+
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
+      select: { id: true, name: true, creatorId: true },
+    });
+    if (!client) {
+      return NextResponse.json({ error: "Cliente no encontrado." }, { status: 404 });
+    }
+
+    let resolvedAssigneeId = assigneeId ? String(assigneeId) : null;
+    if (!resolvedAssigneeId) {
+      resolvedAssigneeId = client.creatorId || (createdById ? String(createdById) : null);
+    }
+
     const item = await prisma.scheduleItem.create({
       data: {
         clientId,
@@ -83,17 +97,13 @@ export async function POST(request: Request) {
         createdBy: createdBy ? String(createdBy) : null,
         createdById: createdById ? String(createdById) : null,
         createdByRole: createdByRole ? String(createdByRole) : null,
-        assigneeId: assigneeId ? String(assigneeId) : null,
+        assigneeId: resolvedAssigneeId,
         assignedRole: assignedRole ? String(assignedRole) : null,
         status: "pendiente",
       },
     });
     // Notificar
     try {
-      const client = await prisma.client.findUnique({
-        where: { id: item.clientId },
-        select: { id: true, name: true, creatorId: true },
-      });
       const clientName = client?.name || "Cliente";
       const link = `/clientes/${item.clientId}`;
       const when = `${item.date}${item.time ? " " + item.time : ""}`;
