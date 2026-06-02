@@ -217,6 +217,12 @@ function TaskCard({
                 <MapPin className="w-3 h-3" /> {t.location}
               </span>
             )}
+            {t.createdBy && (
+              <span className="inline-flex items-center gap-1">
+                <Users className="w-3 h-3 text-slate-500" />
+                <span>Ingresado por: {t.createdBy}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
