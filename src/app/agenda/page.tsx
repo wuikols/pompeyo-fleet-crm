@@ -5,6 +5,7 @@ import {
   Calendar, Plus, Filter, CheckCircle, Clock, XCircle, Loader2,
   Search, User as UserIcon, Building2, X, Tag, AlertTriangle,
   ChevronLeft, ChevronRight, List, CalendarDays, MapPin, Users,
+  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -119,9 +120,13 @@ function StatCard({ label, value, color }: { label: string; value: number; color
  * TaskCard — shared between list and calendar views
  * ────────────────────────────────────────────────────────────────────────── */
 function TaskCard({
-  t, isManager, onStatus,
+  t, isManager, users, onStatus, onReassign,
 }: {
-  t: Task; isManager: boolean; onStatus: (id: string, s: string) => void;
+  t: Task;
+  isManager: boolean;
+  users: UserLite[];
+  onStatus: (id: string, s: string) => void;
+  onReassign: (id: string, assigneeId: string | null) => void;
 }) {
   const sm = STATUS_META[t.status] || STATUS_META.pendiente;
   const StatusIcon = sm.icon;
@@ -208,10 +213,31 @@ function TaskCard({
                 <Building2 className="w-3 h-3" /> {t.client.name}
               </Link>
             )}
-            <span className="inline-flex items-center gap-1">
-              <UserIcon className="w-3 h-3" />
-              {t.assignee?.name || <span className="italic text-slate-600">Sin asignar</span>}
-            </span>
+            {isManager ? (
+              <div className="relative inline-flex items-center gap-1.5 bg-slate-900/50 hover:bg-slate-900 border border-dark-border/80 hover:border-corporate-blue/40 rounded px-1.5 py-0.5 text-[10px] text-white transition-all max-w-[150px] sm:max-w-[200px]">
+                <UserIcon className="w-3 h-3 text-corporate-blueLight shrink-0" />
+                <select
+                  value={t.assigneeId || ""}
+                  onChange={(e) => onReassign(t.id, e.target.value || null)}
+                  className="bg-transparent border-none text-white pr-4 py-0 cursor-pointer focus:ring-0 focus:outline-none appearance-none font-medium text-[10px] overflow-hidden text-ellipsis whitespace-nowrap"
+                >
+                  <option value="" className="bg-slate-950 text-slate-400">Sin asignar</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id} className="bg-slate-950 text-white">
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1 pointer-events-none shrink-0" />
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1 bg-slate-900/30 border border-dark-border/40 rounded px-1.5 py-0.5 text-[10px]">
+                <UserIcon className="w-3 h-3 text-slate-500 shrink-0" />
+                <span className="text-slate-300 font-medium">
+                  {t.assignee?.name || <span className="italic text-slate-600">Sin asignar</span>}
+                </span>
+              </span>
+            )}
             {t.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3 h-3" /> {t.location}
@@ -352,7 +378,7 @@ function MonthCalendar({
  * DayDetailPanel
  * ────────────────────────────────────────────────────────────────────────── */
 function DayDetailPanel({
-  day, tasks, isManager, users, filterExec, onFilterExec, onStatus,
+  day, tasks, isManager, users, filterExec, onFilterExec, onStatus, onReassign,
 }: {
   day: string | null;
   tasks: Task[];
@@ -361,6 +387,7 @@ function DayDetailPanel({
   filterExec: string;
   onFilterExec: (id: string) => void;
   onStatus: (id: string, s: string) => void;
+  onReassign: (id: string, assigneeId: string | null) => void;
 }) {
   if (!day) {
     return (
@@ -425,7 +452,7 @@ function DayDetailPanel({
                   {meetings
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} onStatus={onStatus} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} />)}
                 </div>
               </section>
             )}
@@ -441,7 +468,7 @@ function DayDetailPanel({
                   {others
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} onStatus={onStatus} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} />)}
                 </div>
               </section>
             )}
@@ -541,6 +568,24 @@ export default function AgendaPage() {
       });
       if (res.ok) fetchTasks();
     } catch {}
+  };
+
+  const handleReassign = async (taskId: string, assigneeId: string | null) => {
+    try {
+      const res = await fetch(`/api/schedule/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assigneeId }),
+      });
+      if (res.ok) {
+        fetchTasks();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        console.error("Error reassigning task:", err.error || "Unknown error");
+      }
+    } catch (e) {
+      console.error("Error reassigning request:", e);
+    }
   };
 
   if (!user) return null;
@@ -656,7 +701,7 @@ export default function AgendaPage() {
           ) : (
             <div className="space-y-2.5">
               {filtered.map((t) => (
-                <TaskCard key={t.id} t={t} isManager={isManager} onStatus={handleStatusChange} />
+                <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={handleStatusChange} onReassign={handleReassign} />
               ))}
             </div>
           )}
@@ -691,6 +736,7 @@ export default function AgendaPage() {
             filterExec={filterExecCal}
             onFilterExec={setFilterExecCal}
             onStatus={handleStatusChange}
+            onReassign={handleReassign}
           />
         </div>
       )}
