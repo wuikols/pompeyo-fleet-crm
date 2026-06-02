@@ -131,7 +131,7 @@ export async function PATCH(
         type: "cambio_datos",
         title: `Cambio rechazado: ${req.client?.name || "Cliente"}`,
         description: `${reviewer.name} rechazó tu solicitud. Motivo: ${rejectionReason.slice(0, 160)}`,
-        link: `/clientes/${req.clientId}?tab=cambios`,
+        link: `/clientes/${req.clientId}`,
         entityType: "clientChangeRequest",
         entityId: id,
       });

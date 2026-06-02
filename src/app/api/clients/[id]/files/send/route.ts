@@ -11,7 +11,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { recipientEmail, recipientName, fileIds } = await req.json();
+    const { recipientEmail, recipientName, fileIds, sellerEmail, sellerName } = await req.json();
 
     if (!recipientEmail) {
       return NextResponse.json({ error: "El correo de destinatario es requerido." }, { status: 400 });
@@ -56,12 +56,28 @@ export async function POST(
     const zipBase64 = zipBuffer.toString("base64");
     const zipName = `Expediente_${client.name.replace(/[^a-zA-Z0-9]/g, "_")}.zip`;
 
+    const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "Pompeyo Empresas y Flotas <onboarding@resend.dev>";
+    let fromEmailAddress = "onboarding@resend.dev";
+    if (FROM_EMAIL.includes("<") && FROM_EMAIL.includes(">")) {
+      const match = FROM_EMAIL.match(/<([^>]+)>/);
+      if (match) {
+        fromEmailAddress = match[1];
+      }
+    } else {
+      fromEmailAddress = FROM_EMAIL.trim();
+    }
+
+    const fromSender = sellerName
+      ? `${sellerName} - Pompeyo <${fromEmailAddress}>`
+      : FROM_EMAIL;
+
     // 4. Enviar email con Resend
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error: sendError } = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL || "Pompeyo Empresas y Flotas <onboarding@resend.dev>",
+      from: fromSender,
       to: recipientEmail,
       subject: `Carpeta de Documentos — ${client.name}`,
+      replyTo: sellerEmail || undefined,
       html: `
         <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto;">
           <div style="background: #004de6; padding: 24px 32px; border-radius: 12px 12px 0 0;">

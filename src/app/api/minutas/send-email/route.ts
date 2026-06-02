@@ -253,17 +253,33 @@ export async function POST(req: Request) {
 
     const subject = `Minuta de Reunión${minutaFolio ? ` ${minutaFolio}` : ""}${quoteProjectFolio ? ` — Ref. ${quoteProjectFolio}` : ""} — Pompeyo Carrasco Empresas y Flotas`;
 
+    let fromEmailAddress = "onboarding@resend.dev";
+    if (FROM_EMAIL.includes("<") && FROM_EMAIL.includes(">")) {
+      const match = FROM_EMAIL.match(/<([^>]+)>/);
+      if (match) {
+        fromEmailAddress = match[1];
+      }
+    } else {
+      fromEmailAddress = FROM_EMAIL.trim();
+    }
+
+    const fromSender = sellerName
+      ? `${sellerName} - Pompeyo <${fromEmailAddress}>`
+      : FROM_EMAIL;
+
     const resend = new Resend(process.env.RESEND_API_KEY);
     const sendOpts: Parameters<typeof resend.emails.send>[0] = {
-      from: FROM_EMAIL,
+      from: fromSender,
       to,
       subject,
       html,
     };
     if (sellerEmail) {
       sendOpts.replyTo = sellerEmail;
-      // CC solo cuando hay dominio verificado (sandbox no permite CC a terceros)
-      if (process.env.RESEND_FROM_EMAIL) sendOpts.cc = [sellerEmail];
+      // CC solo cuando hay dominio verificado y no es el sandbox de Resend
+      if (process.env.RESEND_FROM_EMAIL && !fromEmailAddress.includes("resend.dev")) {
+        sendOpts.cc = [sellerEmail];
+      }
     }
     if (pdfBase64) {
       sendOpts.attachments = [{

@@ -4,7 +4,7 @@ import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, 
 import { useState, useEffect } from "react";
 import { chileData } from "@/lib/chile-data";
 import { formatRut, validateRut, formatPhone, validateEmail, validatePhone } from "@/lib/utils/formatters";
-import { INDUSTRIES } from "@/lib/industries";
+import SiiActivitySelector from "./SiiActivitySelector";
 
 interface NewClientModalProps {
   isOpen: boolean;
@@ -205,6 +205,16 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
       else delete newErrors.rut;
     }
     
+    if (field === "primaryContact.name") {
+      if (!value || !value.trim()) newErrors["primaryContact.name"] = "El nombre del contacto es obligatorio";
+      else delete newErrors["primaryContact.name"];
+    }
+
+    if (field === "primaryContact.role") {
+      if (!value) newErrors["primaryContact.role"] = "El cargo del contacto es obligatorio";
+      else delete newErrors["primaryContact.role"];
+    }
+
     if (field === "primaryContact.email") {
       if (!value) newErrors["primaryContact.email"] = "El correo electrónico es obligatorio";
       else if (!validateEmail(value)) newErrors["primaryContact.email"] = "Correo electrónico inválido";
@@ -212,19 +222,27 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
 
     if (field === "primaryContact.phone") {
-      if (!value) newErrors["primaryContact.phone"] = "El celular/teléfono es obligatorio";
-      else if (!validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      if (value && !validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
       else delete newErrors["primaryContact.phone"];
     }
 
     // Check additional contacts
     if (field.startsWith("additionalContacts")) {
-      const match = field.match(/additionalContacts\.(\d+)\.(email|phone)/);
+      const match = field.match(/additionalContacts\.(\d+)\.(name|role|email|phone)/);
       if (match) {
         const index = parseInt(match[1]);
         const type = match[2];
+        if (type === "name") {
+          if (!value || !value.trim()) newErrors[`additionalContacts.${index}.name`] = "El nombre del contacto es obligatorio";
+          else delete newErrors[`additionalContacts.${index}.name`];
+        }
+        if (type === "role") {
+          if (!value) newErrors[`additionalContacts.${index}.role`] = "El cargo del contacto es obligatorio";
+          else delete newErrors[`additionalContacts.${index}.role`];
+        }
         if (type === "email") {
-          if (!validateEmail(value)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
+          if (!value) newErrors[`additionalContacts.${index}.email`] = "El correo electrónico es obligatorio";
+          else if (!validateEmail(value)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
           else delete newErrors[`additionalContacts.${index}.email`];
         }
         if (type === "phone") {
@@ -242,21 +260,41 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
 
     if (!validateRut(formData.rut)) newErrors.rut = "RUT inválido. Formato: 12.345.678-9";
 
-    // Contacto principal: solo validar formato si se ingresó algo (no es obligatorio)
-    if (formData.primaryContact.email && !validateEmail(formData.primaryContact.email))
+    // Contacto principal obligatorio
+    if (!formData.primaryContact.name || !formData.primaryContact.name.trim()) {
+      newErrors["primaryContact.name"] = "El nombre del contacto es obligatorio";
+    }
+    if (!formData.primaryContact.role) {
+      newErrors["primaryContact.role"] = "El cargo del contacto es obligatorio";
+    }
+    if (!formData.primaryContact.email) {
+      newErrors["primaryContact.email"] = "El correo electrónico es obligatorio";
+    } else if (!validateEmail(formData.primaryContact.email)) {
       newErrors["primaryContact.email"] = "Correo electrónico inválido";
-    if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone))
-      newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
-
-    // Cartera obligatoria al crear si el usuario tiene 2+ carteras
-    if (!isEditMode && availablePortfolios.length >= 2 && !selectedPortfolio) {
-      newErrors.portfolio = "Selecciona una cartera para asignar este cliente";
     }
 
-    // Contactos adicionales: solo validar formato si se ingresó algo
+    if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone)) {
+      newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+    }
+
+
+
+    // Contactos adicionales: obligatorios si se añadieron al formulario
     formData.additionalContacts.forEach((contact, index) => {
-      if (contact.email && !validateEmail(contact.email)) newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
-      if (contact.phone && !validatePhone(contact.phone)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      if (!contact.name || !contact.name.trim()) {
+        newErrors[`additionalContacts.${index}.name`] = "El nombre del contacto es obligatorio";
+      }
+      if (!contact.role) {
+        newErrors[`additionalContacts.${index}.role`] = "El cargo del contacto es obligatorio";
+      }
+      if (!contact.email) {
+        newErrors[`additionalContacts.${index}.email`] = "El correo electrónico es obligatorio";
+      } else if (!validateEmail(contact.email)) {
+        newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
+      }
+      if (contact.phone && !validatePhone(contact.phone)) {
+        newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      }
     });
 
     setErrors(newErrors);
@@ -398,35 +436,11 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300">Industria / Rubro *</label>
-                    {(() => {
-                      const isKnown = (INDUSTRIES as readonly string[]).includes(formData.industry);
-                      const isOther = formData.industry === "Otros" || (formData.industry && !isKnown);
-                      return (
-                        <div className="flex flex-col gap-2">
-                          <select
+                          <SiiActivitySelector
                             required
-                            title="Industria / Rubro"
-                            className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all"
-                            value={isOther ? "Otros" : formData.industry}
-                            onChange={(e) => setFormData({...formData, industry: e.target.value === "Otros" ? "" : e.target.value})}
-                          >
-                            {INDUSTRIES.map((ind) => (
-                              <option key={ind} value={ind}>{ind}</option>
-                            ))}
-                          </select>
-                          {isOther && (
-                            <input
-                              type="text"
-                              required
-                              placeholder="Especifica el rubro..."
-                              className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-500"
-                              value={formData.industry === "Otros" ? "" : formData.industry}
-                              onChange={(e) => setFormData({...formData, industry: e.target.value})}
-                            />
-                          )}
-                        </div>
-                      );
-                    })()}
+                            value={formData.industry}
+                            onChange={(val) => setFormData({...formData, industry: val})}
+                          />
                   </div>
                   
                   <div className="space-y-1.5">
@@ -528,45 +542,29 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                 </div>
 
                 {/* Fila Cartera */}
-                {(isEditMode || availablePortfolios.length >= 1) && (
+                {isEditMode && (currentUserRole === "Administrador" || currentUserRole === "Jefatura") && (
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
                       <Briefcase className="w-4 h-4 text-corporate-blue" />
-                      Cartera asignada {!isEditMode && availablePortfolios.length >= 2 && <span className="text-red-400">*</span>}
+                      Cartera asignada
                     </label>
-                    {!isEditMode && availablePortfolios.length === 1 ? (
-                      <div className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-300 text-sm flex items-center gap-2">
-                        <span className="text-corporate-blueLight font-semibold">{availablePortfolios[0].name}</span>
-                        <span className="text-xs text-slate-500">— se asignará automáticamente</span>
-                      </div>
-                    ) : !isEditMode && availablePortfolios.length === 0 ? (
-                      <div className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-slate-400 text-sm italic">
-                        Tu usuario no tiene carteras propias — el cliente quedará como &quot;Sin asignar&quot;.
-                      </div>
-                    ) : (
-                      <>
-                        <select
-                          title="Cartera asignada"
-                          className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors.portfolio ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-blue'}`}
-                          value={selectedPortfolio}
-                          onChange={(e) => {
-                            setSelectedPortfolio(e.target.value);
-                            if (errors.portfolio) {
-                              const next = { ...errors }; delete next.portfolio; setErrors(next);
-                            }
-                          }}
-                        >
-                          <option value="">{isEditMode ? "Sin asignar" : "Selecciona una cartera…"}</option>
-                          {availablePortfolios.map((p) => (
-                            <option key={p.name} value={p.name}>{p.name}{p.region ? ` — ${p.region}` : ""}</option>
-                          ))}
-                        </select>
-                        {errors.portfolio && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.portfolio}</p>}
-                        {!isEditMode && availablePortfolios.length >= 2 && (
-                          <p className="text-xs text-slate-500">Tienes {availablePortfolios.length} carteras asociadas — indica a cuál pertenece este cliente.</p>
-                        )}
-                      </>
-                    )}
+                    <select
+                      title="Cartera asignada"
+                      className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors.portfolio ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-blue'}`}
+                      value={selectedPortfolio}
+                      onChange={(e) => {
+                        setSelectedPortfolio(e.target.value);
+                        if (errors.portfolio) {
+                          const next = { ...errors }; delete next.portfolio; setErrors(next);
+                        }
+                      }}
+                    >
+                      <option value="">Sin asignar</option>
+                      {availablePortfolios.map((p) => (
+                        <option key={p.name} value={p.name}>{p.name}{p.region ? ` — ${p.region}` : ""}</option>
+                      ))}
+                    </select>
+                    {errors.portfolio && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.portfolio}</p>}
                   </div>
                 )}
 
@@ -638,22 +636,32 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     required
                     type="text" 
                     placeholder="Ej: Carlos Mendoza"
-                    className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all placeholder:text-slate-500"
+                    className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors["primaryContact.name"] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
                     value={formData.primaryContact.name}
-                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, name: e.target.value.toUpperCase() }})}
+                    onChange={(e) => {
+                      setFormData({...formData, primaryContact: { ...formData.primaryContact, name: e.target.value.toUpperCase() }});
+                      if (errors["primaryContact.name"]) validateField("primaryContact.name", e.target.value);
+                    }}
+                    onBlur={() => validateField("primaryContact.name", formData.primaryContact.name)}
                   />
+                  {errors["primaryContact.name"] && <p className="text-xs text-red-400">{errors["primaryContact.name"]}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-slate-300">Cargo *</label>
                   <select 
                     required
-                    className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-orange focus:border-transparent transition-all"
+                    className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors["primaryContact.role"] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
                     value={formData.primaryContact.role}
-                    onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, role: e.target.value }})}
+                    onChange={(e) => {
+                      setFormData({...formData, primaryContact: { ...formData.primaryContact, role: e.target.value }});
+                      validateField("primaryContact.role", e.target.value);
+                    }}
+                    onBlur={() => validateField("primaryContact.role", formData.primaryContact.role)}
                   >
                     <option value="">Selecciona un cargo</option>
                     {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
+                  {errors["primaryContact.role"] && <p className="text-xs text-red-400">{errors["primaryContact.role"]}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
@@ -667,7 +675,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       placeholder="correo@empresa.cl"
                       className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors["primaryContact.email"] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-orange'}`}
                       value={formData.primaryContact.email}
-                      onChange={(e) => setFormData({...formData, primaryContact: { ...formData.primaryContact, email: e.target.value }})}
+                      onChange={(e) => {
+                        setFormData({...formData, primaryContact: { ...formData.primaryContact, email: e.target.value }});
+                        if (errors["primaryContact.email"]) validateField("primaryContact.email", e.target.value);
+                      }}
                       onBlur={() => validateField("primaryContact.email", formData.primaryContact.email)}
                     />
                   </div>
@@ -716,22 +727,32 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     <input 
                       required
                       type="text" 
-                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-slate-500 transition-all placeholder:text-slate-500"
+                      className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors[`additionalContacts.${index}.name`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
                       value={contact.name}
-                      onChange={(e) => updateAdditionalContact(index, 'name', e.target.value.toUpperCase())}
+                      onChange={(e) => {
+                        updateAdditionalContact(index, 'name', e.target.value.toUpperCase());
+                        if (errors[`additionalContacts.${index}.name`]) validateField(`additionalContacts.${index}.name`, e.target.value.toUpperCase());
+                      }}
+                      onBlur={() => validateField(`additionalContacts.${index}.name`, contact.name)}
                     />
+                    {errors[`additionalContacts.${index}.name`] && <p className="text-xs text-red-400">{errors[`additionalContacts.${index}.name`]}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300">Cargo *</label>
                     <select 
                       required
-                      className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-slate-500 transition-all"
+                      className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors[`additionalContacts.${index}.role`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
                       value={contact.role}
-                      onChange={(e) => updateAdditionalContact(index, 'role', e.target.value)}
+                      onChange={(e) => {
+                        updateAdditionalContact(index, 'role', e.target.value);
+                        validateField(`additionalContacts.${index}.role`, e.target.value);
+                      }}
+                      onBlur={() => validateField(`additionalContacts.${index}.role`, contact.role)}
                     >
                       <option value="">Selecciona un cargo</option>
                       {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
                     </select>
+                    {errors[`additionalContacts.${index}.role`] && <p className="text-xs text-red-400">{errors[`additionalContacts.${index}.role`]}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
@@ -744,7 +765,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                         type="email" 
                         className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors[`additionalContacts.${index}.email`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
                         value={contact.email}
-                        onChange={(e) => updateAdditionalContact(index, 'email', e.target.value)}
+                        onChange={(e) => {
+                          updateAdditionalContact(index, 'email', e.target.value);
+                          if (errors[`additionalContacts.${index}.email`]) validateField(`additionalContacts.${index}.email`, e.target.value);
+                        }}
                         onBlur={() => validateField(`additionalContacts.${index}.email`, contact.email)}
                       />
                     </div>
@@ -760,7 +784,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                         type="tel" 
                         className={`w-full bg-slate-800/50 border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all placeholder:text-slate-500 ${errors[`additionalContacts.${index}.phone`] ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-slate-500'}`}
                         value={contact.phone}
-                        onChange={(e) => updateAdditionalContact(index, 'phone', formatPhone(e.target.value))}
+                        onChange={(e) => {
+                          updateAdditionalContact(index, 'phone', formatPhone(e.target.value));
+                          if (errors[`additionalContacts.${index}.phone`]) validateField(`additionalContacts.${index}.phone`, formatPhone(e.target.value));
+                        }}
                         onBlur={() => validateField(`additionalContacts.${index}.phone`, contact.phone)}
                       />
                     </div>

@@ -86,7 +86,7 @@ export async function POST(request: Request) {
         type: "cambio_datos",
         title: `Solicitud de cambio: ${client?.name || "Cliente"}`,
         description: `${requester?.name || "Un vendedor"} solicita modificar ${fields.length} campo(s): ${fields.slice(0, 4).join(", ")}${fields.length > 4 ? "..." : ""}. ${reason ? "Motivo: " + reason.slice(0, 80) : ""}`,
-        link: `/clientes/${clientId}?tab=cambios`,
+        link: "/configuracion?tab=solicitudes",
         entityType: "clientChangeRequest",
         entityId: req.id,
       });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import { Resend } from "resend";
 
 export async function GET(request: Request) {
   try {
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { opportunityId, clientId, userId, type, description, date, assigneeName } = body;
+    const { opportunityId, clientId, userId, type, description, date, assigneeName, notifyAbsentSeller } = body;
 
     if (!type || !description) {
       return NextResponse.json(
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // Notificaciones: avisar al vendedor asignado del cliente (si es distinto del actor)
+    // Notificaciones: avisar al vendedor asignado del cliente (si es distinto del actor o si se solicita explícitamente)
     try {
       const resolvedClientId = activity.clientId || activity.opportunity?.clientId;
       if (resolvedClientId) {
@@ -119,21 +120,107 @@ export async function POST(request: Request) {
         });
         const clientName = client?.name || "Cliente";
         const link = `/clientes/${resolvedClientId}?scrollTo=${activity.id}`;
-        const desc = `${activity.type}: ${activity.description.slice(0, 100)}`;
+        
         // Vendedor asignado
         if (client?.creatorId) {
+          const isAbsentNotification = type === "Cita en Piso" && notifyAbsentSeller;
+          const notifTitle = isAbsentNotification
+            ? `⚠️ ¡Cliente en Sucursal!`
+            : `Nueva gestión en ${clientName}`;
+          const notifDesc = isAbsentNotification
+            ? `El cliente ${clientName} ha llegado a la sucursal buscando una reunión, pero no te encontrabas disponible.`
+            : `${activity.type}: ${activity.description.slice(0, 100)}`;
+
           await createNotification({
             userId: client.creatorId,
-            actorId: user.id,
+            actorId: isAbsentNotification ? null : user.id, // Permitir auto-notificación si es notif de cliente ausente (el actor es recepcionista, el destinatario es el vendedor)
             type: "interaction",
-            title: `Nueva gestión en ${clientName}`,
-            description: desc,
+            title: notifTitle,
+            description: notifDesc,
             link,
             entityType: "activity",
             entityId: activity.id,
           });
+
+          // Enviar copia al correo si se solicitó
+          if (isAbsentNotification) {
+            const sellerUser = await prisma.user.findUnique({
+              where: { id: client.creatorId },
+              select: { name: true, email: true },
+            });
+            if (sellerUser && sellerUser.email) {
+              const resend = new Resend(process.env.RESEND_API_KEY);
+              const base = process.env.NEXT_PUBLIC_BASE_URL || "https://pompeyo.vercel.app";
+              const clientLink = `${base}${link}`;
+              const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "Pompeyo Empresas y Flotas <onboarding@resend.dev>";
+              let fromEmailAddress = "onboarding@resend.dev";
+              if (FROM_EMAIL.includes("<") && FROM_EMAIL.includes(">")) {
+                const match = FROM_EMAIL.match(/<([^>]+)>/);
+                if (match) {
+                  fromEmailAddress = match[1];
+                }
+              } else {
+                fromEmailAddress = FROM_EMAIL.trim();
+              }
+              const fromSender = user.name
+                ? `${user.name} (CRM Pompeyo) <${fromEmailAddress}>`
+                : FROM_EMAIL;
+              
+              const emailHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cliente en Sucursal</title>
+</head>
+<body style="font-family:sans-serif;background-color:#f1f5f9;margin:0;padding:20px;color:#0f172a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 6px rgba(0,0,0,0.05);border:1px solid #e2e8f0;">
+    <tr>
+      <td style="background-color:#004de6;padding:24px;text-align:center;">
+        <h2 style="color:#ffffff;margin:0;font-size:20px;font-weight:700;">⚠️ ¡CLIENTE EN SUCURSAL!</h2>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:32px 24px;">
+        <p style="margin:0 0 16px;font-size:16px;line-height:1.5;">Hola <strong>${sellerUser.name}</strong>,</p>
+        <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#334155;">
+          Te informamos que tu cliente asignado, <strong>${clientName}</strong>, acaba de llegar a la sucursal para una reunión, pero no te encuentras disponible. Se ha registrado una visita en el CRM.
+        </p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:24px;">
+          <tr>
+            <td style="padding:16px;">
+              <p style="margin:0 0 8px;font-size:13px;color:#64748b;"><span style="font-weight:700;color:#334155;">Cliente:</span> ${clientName}</p>
+              <p style="margin:0 0 8px;font-size:13px;color:#64748b;"><span style="font-weight:700;color:#334155;">Registrado por:</span> ${user.name}</p>
+              <p style="margin:0;font-size:13px;color:#64748b;"><span style="font-weight:700;color:#334155;">Comentario:</span> ${description}</p>
+            </td>
+          </tr>
+        </table>
+        <div style="text-align:center;margin-bottom:12px;">
+          <a href="${clientLink}" style="display:inline-block;padding:12px 24px;background-color:#ff5c00;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;font-size:14px;">
+            Ver Ficha en el CRM
+          </a>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="background-color:#1e293b;padding:20px;text-align:center;font-size:11px;color:#94a3b8;line-height:1.5;">
+        Pompeyo Carrasco SpA · CRM de Empresas y Flotas<br/>
+        Este es un correo de alerta del sistema, por favor no respondas directamente.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+              await resend.emails.send({
+                from: fromSender,
+                to: sellerUser.email,
+                subject: `⚠️ ¡Cliente en Sucursal! ${clientName} ha llegado`,
+                html: emailHtml,
+                replyTo: user.email || undefined,
+              });
+            }
+          }
         }
-        // Nota: no se notifica a jefatura por gestiones individuales
       }
     } catch (e) { console.error("Notif interaction error:", e); }
 

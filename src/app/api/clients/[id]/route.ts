@@ -223,7 +223,7 @@ export async function PATCH(
               type: "cambio_datos",
               title: `Solicitud de cambio (${fieldsLabel}): ${client.name}`,
               description: `${actor.name} solicita modificar ${fieldsLabel} de ${client.name}.`,
-              link: `/clientes/${id}?tab=cambios`,
+              link: "/configuracion?tab=solicitudes",
               entityType: "clientChangeRequest",
               entityId: req.id,
             });

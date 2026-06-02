@@ -7,7 +7,7 @@ import { formatRut, validateRut } from "@/lib/rut";
 import { formatChileanPhone } from "@/lib/phone";
 import { validateEmail } from "@/lib/utils/formatters";
 import { CHILE_REGIONES } from "@/lib/chile-geo";
-import { INDUSTRIES } from "@/lib/industries";
+import SiiActivitySelector from "@/components/SiiActivitySelector";
 import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
@@ -751,9 +751,11 @@ export default function NegociosPage() {
                   </div>
                   <div>
                     <label className="text-xs font-medium uppercase tracking-wider mb-1.5 block" style={{ color: "var(--muted-text)" }}>Rubro</label>
-                    <select value={form.newIndustry} onChange={e => setForm({ ...form, newIndustry: e.target.value })} className="w-full rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}>
-                      {INDUSTRIES.map(ind => <option key={ind} value={ind}>{ind}</option>)}
-                    </select>
+                    <SiiActivitySelector
+                      value={form.newIndustry}
+                      onChange={val => setForm({ ...form, newIndustry: val })}
+                      placeholder="Seleccionar rubro del SII..."
+                    />
                   </div>
                   <div>
                     <label className="text-xs font-medium uppercase tracking-wider mb-1.5 block" style={{ color: "var(--muted-text)" }}>Vehículos actuales</label>

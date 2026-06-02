@@ -10,7 +10,7 @@ import {
 import { DOC_TEMPLATES, CATEGORY_COLOR } from "@/lib/docTemplates";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useRef, useEffect, use } from "react";
+import { useState, useRef, useEffect, use, useMemo } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
 import QuoteProjectEditor from "@/components/QuoteProjectEditor";
@@ -320,6 +320,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
+  const [notifyAbsentSeller, setNotifyAbsentSeller] = useState(false);
   const [editingInteractionId, setEditingInteractionId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<{ type: string; description: string }>({ type: "", description: "" });
   
@@ -394,6 +395,10 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const [clientData, setClientData] = useState<any>(mockClient);
 
+  const clientInitialData = useMemo(() => {
+    return { ...clientData, contacts };
+  }, [clientData, contacts]);
+
   // Motor reactivo de oportunidades (Triggers)
   const triggerOpportunityUpdate = async (
     projectsList = savedProjects,
@@ -464,7 +469,7 @@ const [projectSearch, setProjectSearch] = useState("");
           ...data,
           vehiclesCount: data.vehicles ?? 0,
         }));
-        if (data.contacts?.length) setContacts(data.contacts);
+        if (data.contacts) setContacts(data.contacts);
 
         // Asignación inicial al ejecutivo — fuente: BD (data.creator) o assignee de primera oportunidad
         fetch(`/api/opportunities`)
@@ -956,7 +961,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
       const res = await fetch(`/api/clients/${id}/files/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipientEmail: sendEmail.trim(), recipientName: sendName.trim(), fileIds: selectedSendFileIds }),
+        body: JSON.stringify({
+          recipientEmail: sendEmail.trim(),
+          recipientName: sendName.trim(),
+          fileIds: selectedSendFileIds,
+          sellerEmail: user?.email,
+          sellerName: user?.name,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -1721,7 +1732,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 {historialTab === "interacciones" && showNewInteraction && (
                   <div className="mb-5 p-4 bg-dark-surface/60 border border-dark-border rounded-xl animate-in fade-in duration-200">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                      <select value={newInteraction.type} onChange={e => setNewInteraction({ ...newInteraction, type: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
+                      <select value={newInteraction.type} onChange={e => { setNewInteraction({ ...newInteraction, type: e.target.value }); if (e.target.value !== "Cita en Piso") setNotifyAbsentSeller(false); }} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
                         <option>Llamada</option>
                         <option>Correo</option>
                         <option>WhatsApp</option>
@@ -1745,6 +1756,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               type: newInteraction.type,
                               description: newInteraction.description,
                               date: d.toISOString(),
+                              notifyAbsentSeller: newInteraction.type === "Cita en Piso" && notifyAbsentSeller,
                             }),
                           });
                           if (res.ok) {
@@ -1784,10 +1796,24 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           updatedSchedule = [...scheduleItems, { id: scheduleId, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
                           setScheduleItems(updatedSchedule);
                         }
-                        setNewInteraction({ type: "Llamada", description: "", date: "" }); setShowNewInteraction(false);
+                        setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
                         triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
                       }} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-sm font-bold hover:bg-green-500/20 transition-colors">Guardar</button>
                     </div>
+                    {newInteraction.type === "Cita en Piso" && (
+                      <div className="flex items-center gap-2 mb-3 select-none">
+                        <input
+                          type="checkbox"
+                          id="notifyAbsent"
+                          checked={notifyAbsentSeller}
+                          onChange={(e) => setNotifyAbsentSeller(e.target.checked)}
+                          className="w-4 h-4 rounded bg-dark-bg border-dark-border text-corporate-blue focus:ring-2 focus:ring-corporate-blue cursor-pointer"
+                        />
+                        <label htmlFor="notifyAbsent" className="text-xs text-[var(--card-text)] hover:text-[var(--heading-text)] cursor-pointer transition-colors">
+                          El ejecutivo asignado no se encuentra (notificar por correo y campanita)
+                        </label>
+                      </div>
+                    )}
                     <textarea placeholder="Descripción de la interacción..." value={newInteraction.description} onChange={e => setNewInteraction({ ...newInteraction, description: e.target.value })} className="w-full bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue resize-none h-16 placeholder:text-slate-500" />
                   </div>
                 )}
@@ -2063,7 +2089,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
       <NewClientModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        initialData={{ ...clientData, contacts }}
+        initialData={clientInitialData}
         currentUserId={user?.id}
         currentUserRole={user?.role}
         onSave={async (formData: any) => {
@@ -2124,12 +2150,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
               if (fresh && !fresh.error) {
                 setClientData((prev: any) => ({ ...prev, ...fresh, vehiclesCount: fresh.vehicles ?? prev.vehiclesCount }));
-                if (fresh.contacts?.length) setContacts(fresh.contacts);
+                if (fresh.contacts) setContacts(fresh.contacts);
               }
             } else if (res.ok) {
               const data = await res.json();
               setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
-              if (data.contacts?.length) setContacts(data.contacts);
+              if (data.contacts) setContacts(data.contacts);
               setShowClientSavedModal(true);
             }
           } catch { /* sin DB – cambio local ya aplicado */ }

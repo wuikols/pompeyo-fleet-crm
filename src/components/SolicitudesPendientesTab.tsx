@@ -30,6 +30,52 @@ const FIELD_LABELS: Record<string, string> = {
 };
 const translateField = (f: string) => FIELD_LABELS[f] || f;
 
+const formatChangeValue = (field: string, val: unknown, isAfter: boolean) => {
+  if (val == null || val === "") return "—";
+  if (field === "contacts" && Array.isArray(val)) {
+    if (val.length === 0) return "Sin contactos";
+    return (
+      <ul className="space-y-1.5 my-1">
+        {val.map((c: any, idx: number) => {
+          const roleStr = c.role || c.position || "";
+          return (
+            <li key={idx} className="border-b border-dark-border/40 last:border-0 pb-1 last:pb-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className={`font-medium ${isAfter ? "text-corporate-blue" : "text-slate-400 line-through"}`}>
+                  {c.name}
+                </span>
+                {roleStr && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                    isAfter 
+                      ? "bg-corporate-blue/10 text-corporate-blue border border-corporate-blue/20" 
+                      : "bg-slate-800 text-slate-400 line-through"
+                  }`}>
+                    {roleStr}
+                  </span>
+                )}
+                {c.isPrimary && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                    isAfter
+                      ? "bg-corporate-blue/20 text-corporate-blue border-corporate-blue/30"
+                      : "bg-slate-800/50 text-slate-400 border-slate-700/50 line-through"
+                  }`}>
+                    Principal
+                  </span>
+                )}
+              </div>
+              <div className={`text-[11px] space-y-0.5 mt-0.5 ${isAfter ? "text-slate-300" : "text-slate-500 line-through"}`}>
+                {c.email && <div>Email: {c.email}</div>}
+                {c.phone && <div>Tel: {c.phone}</div>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  return String(val);
+};
+
 // ── Tipos ──
 
 type DeletionRequest = {
@@ -402,11 +448,11 @@ export default function SolicitudesPendientesTab() {
                               {fields.map((f) => (
                                 <tr key={f} className="border-t border-dark-border">
                                   <td className="py-1.5 px-3 font-medium text-white">{translateField(f)}</td>
-                                  <td className="py-1.5 px-3 text-slate-400 line-through">
-                                    {parsed[f]?.before != null && parsed[f]?.before !== "" ? String(parsed[f].before) : "—"}
+                                  <td className={`py-1.5 px-3 text-slate-400 ${f !== "contacts" ? "line-through" : ""}`}>
+                                    {formatChangeValue(f, parsed[f]?.before, false)}
                                   </td>
-                                  <td className="py-1.5 px-3 text-corporate-blue font-semibold">
-                                    {parsed[f]?.after != null && parsed[f]?.after !== "" ? String(parsed[f].after) : "—"}
+                                  <td className={`py-1.5 px-3 text-corporate-blue ${f !== "contacts" ? "font-semibold" : ""}`}>
+                                    {formatChangeValue(f, parsed[f]?.after, true)}
                                   </td>
                                 </tr>
                               ))}

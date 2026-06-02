@@ -10,6 +10,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: "Pompeyo Enterprise | CRM B2B Automotriz",
   description: "Plataforma integral de gestión B2B y flotas",
+  icons: {
+    icon: "/favicon-azul.png",
+  },
 };
 
 export default function RootLayout({
