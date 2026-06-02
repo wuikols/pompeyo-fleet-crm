@@ -1117,7 +1117,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           {/* Right Column */}
           <div className="lg:col-span-2 space-y-6">
             {/* Tabs */}
-            <div className="flex gap-2 p-1 bg-slate-900/50 backdrop-blur-md rounded-xl border border-dark-border overflow-x-auto custom-scrollbar">
+            <div className="flex gap-2 p-1 bg-slate-900/50 backdrop-blur-md rounded-xl border border-dark-border overflow-x-auto overflow-y-hidden custom-scrollbar">
               {TABS.map((tab) => (
                 <button
                   key={tab.key}
@@ -1484,7 +1484,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl animate-in fade-in duration-300">
 
                 {/* Barra de sub-tabs */}
-                <div className="flex border-b border-dark-border px-5 overflow-x-auto custom-scrollbar">
+                <div className="flex border-b border-dark-border px-5 overflow-x-auto overflow-y-hidden custom-scrollbar">
                   {([
                     { key: "cotizaciones", label: "Cotizaciones" },
                     { key: "orden_compra", label: "Orden de Compra" },
