@@ -172,8 +172,8 @@ export default function CotizacionesPage() {
         const res = await fetch("/api/users");
         if (res.ok) {
           const data = await res.json();
-          // Filtrar por usuarios activos con rol "Vendedor"
-          const vends = data.filter((u: any) => u.role === "Vendedor" && u.status === "Activo");
+          // Filtrar por todos los usuarios activos
+          const vends = data.filter((u: any) => u.status === "Activo");
           setVendedores(vends);
         }
       } catch (err) {

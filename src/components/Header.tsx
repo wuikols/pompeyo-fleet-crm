@@ -111,6 +111,9 @@ export function Header() {
   // Notificaciones reales desde BD
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [activeToast, setActiveToast] = useState<any | null>(null);
+  const isFirstFetchRef = useRef(true);
+  const prevNotifIds = useRef<Set<string>>(new Set());
 
   const fetchNotifications = useCallback(() => {
     if (!user?.id) return;
@@ -118,11 +121,34 @@ export function Header() {
       .then(r => r.ok ? r.json() : null)
       .then((data) => {
         if (!data) return;
-        setNotifications(data.items || []);
+        const items = data.items || [];
+
+        if (!isFirstFetchRef.current) {
+          const newUnread = items.find((n: any) => !n.read && !prevNotifIds.current.has(n.id));
+          if (newUnread) {
+            setActiveToast(newUnread);
+          }
+        } else {
+          isFirstFetchRef.current = false;
+        }
+
+        const newIds = new Set<string>();
+        items.forEach((n: any) => newIds.add(n.id));
+        prevNotifIds.current = newIds;
+
+        setNotifications(items);
         setUnreadCount(data.unreadCount || 0);
       })
       .catch(() => {});
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!activeToast) return;
+    const timer = setTimeout(() => {
+      setActiveToast(null);
+    }, 10000); // 10 segundos
+    return () => clearTimeout(timer);
+  }, [activeToast]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -172,10 +198,11 @@ export function Header() {
   };
 
   return (
-    <header
-      className="h-16 md:h-20 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between px-4 md:px-8 print:hidden transition-colors duration-300"
-      style={{ background: "var(--sidebar-bg)", borderBottom: "1px solid var(--sidebar-border)" }}
-    >
+    <>
+      <header
+        className="h-16 md:h-20 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between px-4 md:px-8 print:hidden transition-colors duration-300"
+        style={{ background: "var(--sidebar-bg)", borderBottom: "1px solid var(--sidebar-border)" }}
+      >
       {/* Left — menu toggle + page title */}
       <div className="flex items-center gap-3">
         {/* Mobile: open drawer */}
@@ -429,5 +456,65 @@ export function Header() {
 
       </div>
     </header>
+
+    {/* Toast de Notificaciones Flotante */}
+    {activeToast && (
+      <div
+        onClick={() => {
+          handleNotifClick(activeToast);
+          setActiveToast(null);
+        }}
+        className="fixed bottom-6 right-6 z-[9999] max-w-md w-[calc(100vw-3rem)] sm:w-[380px] rounded-2xl shadow-[0_10px_50px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all duration-300 border hover:scale-[1.02] cursor-pointer flex gap-4 p-4 animate-in slide-in-from-bottom-6 fade-in"
+        style={{
+          background: "var(--dropdown-bg)",
+          borderColor: "var(--card-border)",
+          color: "var(--heading-text)",
+        }}
+      >
+        {/* Icono del tipo de notificación */}
+        <div className={`p-2.5 rounded-xl shrink-0 h-fit ${NOTIF_ICONS[activeToast.type]?.bg || "bg-blue-500/10"}`}>
+          {(() => {
+            const Icon = NOTIF_ICONS[activeToast.type]?.icon || Bell;
+            return <Icon className={`w-5 h-5 ${NOTIF_ICONS[activeToast.type]?.color || "text-blue-400"}`} />;
+          })()}
+        </div>
+
+        {/* Contenido del Toast */}
+        <div className="flex-1 min-w-0 pr-4">
+          <h4 className="text-sm font-bold leading-snug" style={{ color: "var(--heading-text)" }}>
+            {activeToast.title}
+          </h4>
+          <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--muted-text)" }}>
+            {activeToast.description}
+          </p>
+          <span className="text-[10px] font-semibold mt-2 block opacity-70" style={{ color: "var(--muted-text)" }}>
+            {formatRelative(activeToast.createdAt)}
+          </span>
+        </div>
+
+        {/* Botón de Cerrar */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveToast(null);
+          }}
+          className="absolute top-3 right-3 p-1 rounded-lg transition-colors"
+          style={{ color: "var(--muted-text)" }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = "var(--heading-text)";
+            e.currentTarget.style.background = "var(--table-row-hover)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = "var(--muted-text)";
+            e.currentTarget.style.background = "transparent";
+          }}
+          title="Cerrar"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    )}
+  </>
   );
 }
