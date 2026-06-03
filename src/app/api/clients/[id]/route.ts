@@ -150,57 +150,61 @@ export async function PATCH(
       if (actor && actor.role === "Vendedor") {
         const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
         
-        let contactsEmailOrPhoneChanged = false;
+        let hasEdits = false;
+        let hasDeletions = false;
         const rutChanged = rut !== undefined && rut !== null && String(rut).trim() !== String(client.rut || "").trim();
 
-        // Comparar contacto primario
-        const existingPrimary = existingContacts.find(c => c.isPrimary);
-        if (primaryContact) {
-          const oldEmail = existingPrimary?.email || "";
-          const oldPhone = existingPrimary?.phone || "";
-          const newEmail = primaryContact.email || "";
-          const newPhone = primaryContact.phone || "";
-          if (oldEmail !== newEmail || oldPhone !== newPhone) {
-            contactsEmailOrPhoneChanged = true;
+        // Construir la lista de contactos entrantes
+        const incomingContacts: any[] = [];
+        if (primaryContact && primaryContact.name) {
+          incomingContacts.push({ ...primaryContact, isPrimary: true });
+        }
+        if (Array.isArray(additionalContacts)) {
+          for (const c of additionalContacts) {
+            if (c && c.name) {
+              incomingContacts.push({ ...c, isPrimary: false });
+            }
           }
-        } else if (existingPrimary) {
-          contactsEmailOrPhoneChanged = true;
         }
 
-        // Comparar contactos adicionales
-        const existingAdditionals = existingContacts.filter(c => !c.isPrimary);
-        const newAdditionals = Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : [];
-        if (existingAdditionals.length !== newAdditionals.length) {
-          contactsEmailOrPhoneChanged = true;
-        } else {
-          for (let idx = 0; idx < newAdditionals.length; idx++) {
-            const oldContact = existingAdditionals[idx];
-            const newContact = newAdditionals[idx];
+        // 1. Detectar eliminaciones: ¿hay algún contacto en la base de datos (con ID válido de DB) que no esté en la lista entrante?
+        const incomingIds = incomingContacts.map(c => c.id).filter(Boolean);
+        for (const existing of existingContacts) {
+          if (!incomingIds.includes(existing.id)) {
+            hasDeletions = true;
+            break;
+          }
+        }
+
+        // 2. Detectar ediciones: para cada contacto en la base de datos, si viene en la lista entrante, ¿cambió alguno de sus campos?
+        for (const existing of existingContacts) {
+          const incoming = incomingContacts.find(c => c.id === existing.id);
+          if (incoming) {
             if (
-              (oldContact?.email || "") !== (newContact?.email || "") ||
-              (oldContact?.phone || "") !== (newContact?.phone || "")
+              existing.name !== incoming.name ||
+              (existing.email || "") !== (incoming.email || "") ||
+              (existing.phone || "") !== (incoming.phone || "") ||
+              (existing.role || "") !== (incoming.role || "") ||
+              existing.isPrimary !== incoming.isPrimary
             ) {
-              contactsEmailOrPhoneChanged = true;
+              hasEdits = true;
               break;
             }
           }
         }
 
-        // Si cambiaron email/teléfono o el RUT, generamos una solicitud de cambio
-        if (contactsEmailOrPhoneChanged || rutChanged) {
+        // Si cambiaron datos sensibles (RUT) o hubo ediciones/eliminaciones de contactos existentes, generamos una solicitud de cambio
+        if (rutChanged || hasEdits || hasDeletions) {
           const changes: Record<string, any> = {};
           
           if (rutChanged) {
             changes.rut = { before: client.rut, after: rut };
           }
           
-          if (contactsEmailOrPhoneChanged) {
+          if (hasEdits || hasDeletions) {
             changes.contacts = {
-              before: existingContacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
-              after: [
-                ...(primaryContact && primaryContact.name ? [{ ...primaryContact, isPrimary: true }] : []),
-                ...(Array.isArray(additionalContacts) ? additionalContacts.filter((c: any) => c && c.name) : []),
-              ],
+              before: existingContacts.map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
+              after: incomingContacts.map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, role: c.role, isPrimary: c.isPrimary })),
             };
           }
 
@@ -209,7 +213,7 @@ export async function PATCH(
               clientId: id,
               requestedById: actorUserId,
               changes: JSON.stringify(changes),
-              reason: body.changeReason || "Cambio en datos de identificación (RUT) o contacto (Email/Teléfono)",
+              reason: body.changeReason || "Cambio en datos de identificación (RUT) o edición/eliminación de contactos registrados",
               status: "pending",
             },
           });
@@ -217,7 +221,7 @@ export async function PATCH(
           // Notificación a jefatura
           try {
             const { notifyManagement } = await import("@/lib/notifications");
-            const fieldsLabel = [rutChanged ? "RUT" : "", contactsEmailOrPhoneChanged ? "Contacto" : ""].filter(Boolean).join(" y ");
+            const fieldsLabel = [rutChanged ? "RUT" : "", (hasEdits || hasDeletions) ? "Contacto" : ""].filter(Boolean).join(" y ");
             await notifyManagement({
               actorId: actorUserId,
               type: "cambio_datos",
@@ -268,7 +272,7 @@ export async function PATCH(
             },
           });
 
-          return NextResponse.json({ pending: true, requestId: req.id, message: "Datos básicos actualizados. El cambio de RUT o datos de contacto requiere aprobación de jefatura." }, { status: 202 });
+          return NextResponse.json({ pending: true, requestId: req.id, message: "Datos básicos actualizados. El cambio de RUT o la edición/eliminación de contactos registrados requiere aprobación de jefatura." }, { status: 202 });
         }
       }
     }
@@ -326,43 +330,66 @@ export async function PATCH(
         },
       });
 
-      // 2. Si vienen contactos en el payload, eliminamos los anteriores y creamos los nuevos
+      // 2. Si vienen contactos en el payload, realizamos una actualización inteligente para preservar los IDs
       if (primaryContact !== undefined || additionalContacts !== undefined) {
-        await tx.contact.deleteMany({
-          where: { clientId: id },
-        });
-
-        const contactsToCreate = [];
+        const incomingContacts = [];
         if (primaryContact && primaryContact.name) {
-          contactsToCreate.push({
-            name: primaryContact.name,
-            email: primaryContact.email || "",
-            phone: primaryContact.phone || null,
-            role: primaryContact.role || null,
-            isPrimary: true,
-            clientId: id,
-          });
+          incomingContacts.push({ ...primaryContact, isPrimary: true });
         }
-
         if (Array.isArray(additionalContacts)) {
-          for (const contact of additionalContacts) {
-            if (contact && contact.name) {
-              contactsToCreate.push({
-                name: contact.name,
-                email: contact.email || "",
-                phone: contact.phone || null,
-                role: contact.role || null,
-                isPrimary: false,
-                clientId: id,
-              });
+          for (const c of additionalContacts) {
+            if (c && c.name) {
+              incomingContacts.push({ ...c, isPrimary: false });
             }
           }
         }
 
-        if (contactsToCreate.length > 0) {
-          await tx.contact.createMany({
-            data: contactsToCreate,
+        const existingContacts = await tx.contact.findMany({
+          where: { clientId: id },
+        });
+
+        const existingIds = existingContacts.map(c => c.id);
+        
+        // Identificar los IDs entrantes que son UUIDs válidos (contienen guiones)
+        const incomingIds = incomingContacts
+          .map(c => c.id)
+          .filter((cid): cid is string => !!cid && typeof cid === "string" && cid.includes("-"));
+
+        // A. Eliminar contactos que están en la base de datos pero no vienen en la petición
+        const idsToDelete = existingIds.filter(eid => !incomingIds.includes(eid));
+        if (idsToDelete.length > 0) {
+          await tx.contact.deleteMany({
+            where: { id: { in: idsToDelete } },
           });
+        }
+
+        // B. Crear nuevos contactos o actualizar existentes
+        for (const c of incomingContacts) {
+          if (c.id && typeof c.id === "string" && c.id.includes("-")) {
+            // Actualizar existente
+            await tx.contact.update({
+              where: { id: c.id },
+              data: {
+                name: c.name,
+                email: c.email || "",
+                phone: c.phone || null,
+                role: c.role || null,
+                isPrimary: c.isPrimary,
+              },
+            });
+          } else {
+            // Crear nuevo
+            await tx.contact.create({
+              data: {
+                clientId: id,
+                name: c.name,
+                email: c.email || "",
+                phone: c.phone || null,
+                role: c.role || null,
+                isPrimary: c.isPrimary,
+              },
+            });
+          }
         }
       }
 

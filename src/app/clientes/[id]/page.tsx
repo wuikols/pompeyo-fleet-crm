@@ -626,12 +626,14 @@ const [projectSearch, setProjectSearch] = useState("");
 
     const payload = {
       primaryContact: primary ? {
+        id: typeof primary.id === "string" && primary.id.includes("-") ? primary.id : undefined,
         name: primary.name,
         email: primary.email || "",
         phone: primary.phone || null,
         role: primary.role || null,
       } : null,
       additionalContacts: additionals.map(c => ({
+        id: typeof c.id === "string" && c.id.includes("-") ? c.id : undefined,
         name: c.name,
         email: c.email || "",
         phone: c.phone || null,
@@ -679,14 +681,26 @@ const [projectSearch, setProjectSearch] = useState("");
   const handleSaveContact = async () => {
     if (!newContact.name.trim()) return;
     let updatedContacts = [];
+    const willBePrimary = newContact.isPrimary;
+
     if (editingContactId !== null) {
       updatedContacts = contacts.map(c => c.id === editingContactId ? { ...c, ...newContact } : c);
       addChangeLog(`Se editó el contacto: ${newContact.name}`);
       setEditingContactId(null);
     } else {
-      updatedContacts = [...contacts, { ...newContact, id: Date.now() }];
+      const tempId = Date.now().toString();
+      updatedContacts = [...contacts, { ...newContact, id: tempId }];
       addChangeLog(`Se añadió contacto: ${newContact.name}${newContact.role ? ` (${newContact.role})` : ""}`);
     }
+
+    if (willBePrimary) {
+      const targetId = editingContactId !== null ? editingContactId : updatedContacts[updatedContacts.length - 1].id;
+      updatedContacts = updatedContacts.map(c => ({
+        ...c,
+        isPrimary: c.id === targetId
+      }));
+    }
+
     setContacts(updatedContacts);
     setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false });
     setShowAddContact(false);
@@ -1211,13 +1225,17 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       <p className="text-sm text-slate-400">
                         {contacts.length === 0 ? "Sin contactos registrados." : `${contacts.length} contacto${contacts.length !== 1 ? "s" : ""} registrado${contacts.length !== 1 ? "s" : ""}.`}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => { setEditingContactId(null); setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false }); setShowAddContact(true); }}
-                        className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Nuevo Contacto
-                      </button>
+                      {contacts.length < 3 ? (
+                        <button
+                          type="button"
+                          onClick={() => { setEditingContactId(null); setNewContact({ name: "", role: "", email: "", phone: "", isPrimary: false }); setShowAddContact(true); }}
+                          className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Nuevo Contacto
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-500 font-semibold italic">Límite de 3 contactos alcanzado</span>
+                      )}
                     </div>
 
                     {showAddContact && (
@@ -2112,9 +2130,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           }));
           if (formData.primaryContact?.name) {
             setContacts([
-              { id: contacts[0]?.id ?? 1, ...formData.primaryContact, isPrimary: true },
+              { id: formData.primaryContact.id || contacts[0]?.id || "1", ...formData.primaryContact, isPrimary: true },
               ...(formData.additionalContacts ?? []).map((c: any, i: number) => ({
-                id: contacts[i + 1]?.id ?? Date.now() + i,
+                id: c.id || contacts[i + 1]?.id || (Date.now() + i).toString(),
                 ...c,
                 isPrimary: false,
               })),

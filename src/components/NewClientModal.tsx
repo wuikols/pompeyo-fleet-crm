@@ -41,17 +41,19 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     renewalValue: initialRenewalValue,
     renewalUnit: initialRenewalUnit,
     primaryContact: {
+      id: sortedContacts[0]?.id || "",
       name: sortedContacts[0]?.name || "",
       email: sortedContacts[0]?.email || "",
       phone: sortedContacts[0]?.phone ? formatPhone(sortedContacts[0].phone) : "",
       role: sortedContacts[0]?.role || ""
     },
     additionalContacts: (sortedContacts.slice(1) || []).map(c => ({
+      id: c.id || "",
       name: c.name || "",
       email: c.email || "",
       phone: c.phone ? formatPhone(c.phone) : "",
       role: c.role || ""
-    })) as { name: string; email: string; phone: string; role: string }[]
+    })) as { id?: string; name: string; email: string; phone: string; role: string }[]
   });
 
   const [vehicleCount, setVehicleCount] = useState<number | "">(
@@ -153,17 +155,19 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         renewalValue: reloadValue,
         renewalUnit: reloadUnit,
         primaryContact: {
+          id: sorted[0]?.id || "",
           name: sorted[0]?.name || "",
           email: sorted[0]?.email || "",
           phone: sorted[0]?.phone ? formatPhone(sorted[0].phone) : "",
           role: sorted[0]?.role || ""
         },
         additionalContacts: (sorted.slice(1) || []).map(c => ({
+          id: c.id || "",
           name: c.name || "",
           email: c.email || "",
           phone: c.phone ? formatPhone(c.phone) : "",
           role: c.role || ""
-        })) as { name: string; email: string; phone: string; role: string }[]
+        })) as { id?: string; name: string; email: string; phone: string; role: string }[]
       });
       setVehicleCount(initialData.vehicles !== undefined ? initialData.vehicles : (initialData.vehiclesCount || ""));
       setSelectedPortfolio(initialData.portfolio || "");
@@ -183,7 +187,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         website: "",
         renewalValue: "",
         renewalUnit: "meses",
-        primaryContact: { name: "", email: "", phone: "", role: "" },
+        primaryContact: { id: "", name: "", email: "", phone: "", role: "" },
         additionalContacts: [],
       });
       setVehicleCount("");
@@ -326,7 +330,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         ...formData,
         additionalContacts: [
           ...formData.additionalContacts,
-          { name: "", email: "", phone: "", role: "" }
+          { id: "", name: "", email: "", phone: "", role: "" }
         ]
       });
     }

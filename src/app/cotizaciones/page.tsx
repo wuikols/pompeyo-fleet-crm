@@ -48,6 +48,7 @@ type QuoteRow = {
   clientId: string;
   clientRut: string;
   date: string;
+  dateISO: string;       // raw ISO date
   amount: number;
   amountFormatted: string;
   vehicles: number;
@@ -99,6 +100,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     clientId: q.clientId,
     clientRut: q.client?.rut || "",
     date: q.date || dateISO.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" }),
+    dateISO: q.dateISO,
     amount: live?.amount ?? 0,
     amountFormatted: fmtCLP(live?.amount ?? 0),
     vehicles: live?.vehicleCount ?? 0,
@@ -119,7 +121,10 @@ export default function CotizacionesPage() {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [filterEstado, setFilterEstado] = useState("");
-  const [filterMes, setFilterMes] = useState("");
+  const [filterStartDate, setFilterStartDate] = useState("");
+  const [filterEndDate, setFilterEndDate] = useState("");
+  const [vendedores, setVendedores] = useState<any[]>([]);
+  const [selectedVendedor, setSelectedVendedor] = useState("");
 
   // Data real desde la API
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
@@ -159,6 +164,25 @@ export default function CotizacionesPage() {
     const interval = setInterval(() => { fetchQuotes(true); }, 10000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  useEffect(() => {
+    const fetchVendedores = async () => {
+      try {
+        const res = await fetch("/api/users");
+        if (res.ok) {
+          const data = await res.json();
+          // Filtrar por usuarios activos con rol "Vendedor"
+          const vends = data.filter((u: any) => u.role === "Vendedor" && u.status === "Activo");
+          setVendedores(vends);
+        }
+      } catch (err) {
+        console.error("Error al cargar vendedores:", err);
+      }
+    };
+    if (user && (user.role === "Administrador" || user.role === "Jefatura")) {
+      fetchVendedores();
+    }
   }, [user]);
 
   const [isCompanySelectOpen, setIsCompanySelectOpen] = useState(false);
@@ -255,9 +279,28 @@ export default function CotizacionesPage() {
       q.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
       q.folio.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesEstado = filterEstado ? q.status === filterEstado : true;
-    const matchesMes = filterMes ? q.date.includes(filterMes) : true;
-    return matchesSearch && matchesEstado && matchesMes;
-  }), [quotes, searchTerm, filterEstado, filterMes]);
+    
+    let matchesFecha = true;
+    if (filterStartDate || filterEndDate) {
+      const qDate = new Date(q.dateISO);
+      const qTime = new Date(qDate.getFullYear(), qDate.getMonth(), qDate.getDate()).getTime();
+      
+      if (filterStartDate) {
+        const start = new Date(filterStartDate);
+        const startTime = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+        if (qTime < startTime) matchesFecha = false;
+      }
+      if (filterEndDate) {
+        const end = new Date(filterEndDate);
+        const endTime = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+        if (qTime > endTime) matchesFecha = false;
+      }
+    }
+
+    const matchesVendedor = selectedVendedor ? q.seller?.id === selectedVendedor : true;
+
+    return matchesSearch && matchesEstado && matchesFecha && matchesVendedor;
+  }), [quotes, searchTerm, filterEstado, filterStartDate, filterEndDate, selectedVendedor]);
 
   const handleOpenQuote = async (quote: QuoteRow) => {
     // Cargar projectData completo desde la API (incluye relaciones)
@@ -535,17 +578,52 @@ export default function CotizacionesPage() {
             />
           </div>
 
-          <select
-            title="Filtrar por mes"
-            value={filterMes}
-            onChange={(e) => setFilterMes(e.target.value)}
-            className="pl-4 pr-8 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm appearance-none cursor-pointer"
-            style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
-          >
-            <option value="">Cualquier Fecha</option>
-            <option value="May">Mayo 2026</option>
-            <option value="Jun">Junio 2026</option>
-          </select>
+          {(user?.role === "Administrador" || user?.role === "Jefatura") && (
+            <select
+              title="Filtrar por vendedor"
+              value={selectedVendedor}
+              onChange={(e) => setSelectedVendedor(e.target.value)}
+              className="pl-4 pr-8 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm appearance-none cursor-pointer min-w-[180px]"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
+            >
+              <option value="">Todos los Vendedores</option>
+              {vendedores.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-slate-400">Desde:</span>
+            <input
+              type="date"
+              title="Fecha Inicio"
+              value={filterStartDate}
+              onChange={(e) => setFilterStartDate(e.target.value)}
+              className="pl-4 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm cursor-pointer"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
+            />
+            <span className="text-xs font-semibold text-slate-400">Hasta:</span>
+            <input
+              type="date"
+              title="Fecha Fin"
+              value={filterEndDate}
+              onChange={(e) => setFilterEndDate(e.target.value)}
+              className="pl-4 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm cursor-pointer"
+              style={{ background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--input-text)' }}
+            />
+            {(filterStartDate || filterEndDate) && (
+              <button
+                type="button"
+                onClick={() => { setFilterStartDate(""); setFilterEndDate(""); }}
+                className="px-3 py-3 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-dark-border text-sm cursor-pointer"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Tabla */}
@@ -558,6 +636,7 @@ export default function CotizacionesPage() {
               >
                 <th className="px-6 py-4">Folio</th>
                 <th className="px-6 py-4">Cliente</th>
+                <th className="px-6 py-4">Vendedor</th>
                 <th className="px-6 py-4">Fecha Emisión</th>
                 <th className="px-6 py-4 text-right">Monto Total</th>
                 <th className="px-6 py-4 text-center">Vehículos</th>
@@ -601,6 +680,9 @@ export default function CotizacionesPage() {
                     >
                       {quote.client}
                     </button>
+                  </td>
+                  <td className="px-6 py-4 font-semibold text-slate-300">
+                    {quote.seller?.name || "Sin asignar"}
                   </td>
                   <td className="px-6 py-4">{quote.date}</td>
                   <td className="px-6 py-4 text-right font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.amountFormatted}</td>
@@ -712,7 +794,7 @@ export default function CotizacionesPage() {
               ))}
               {filteredQuotes.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center" style={{ color: 'var(--muted-text)' }}>
+                  <td colSpan={8} className="px-6 py-12 text-center" style={{ color: 'var(--muted-text)' }}>
                     {loading
                       ? "Cargando cotizaciones..."
                       : quotes.length === 0
