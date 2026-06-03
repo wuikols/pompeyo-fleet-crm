@@ -255,6 +255,7 @@ export default function ClientesPage() {
   const [filterStatus,     setFilterStatus]     = useState("Todos");
   const [filterDateFrom,   setFilterDateFrom]   = useState("");
   const [filterDateTo,     setFilterDateTo]     = useState("");
+  const [dateFilterTarget, setDateFilterTarget] = useState<"createdAt" | "lastActivityDate">("createdAt");
   const [isRefreshing,     setIsRefreshing]     = useState(false);
   const [lastRefresh,      setLastRefresh]      = useState<Date | null>(null);
   const [bulkProcessing,   setBulkProcessing]   = useState(false);
@@ -347,9 +348,14 @@ export default function ClientesPage() {
     }
     // Filtro estado
     if (filterStatus !== "Todos" && c.status !== filterStatus) return false;
-    // Filtro fecha de ingreso
-    if (filterDateFrom && c.createdAt && c.createdAt.slice(0, 10) < filterDateFrom) return false;
-    if (filterDateTo   && c.createdAt && c.createdAt.slice(0, 10) > filterDateTo)   return false;
+    // Filtro fecha (creación o interacción)
+    if (dateFilterTarget === "createdAt") {
+      if (filterDateFrom && c.createdAt && c.createdAt.slice(0, 10) < filterDateFrom) return false;
+      if (filterDateTo   && c.createdAt && c.createdAt.slice(0, 10) > filterDateTo)   return false;
+    } else {
+      if (filterDateFrom && (!c.lastActivityDate || c.lastActivityDate.slice(0, 10) < filterDateFrom)) return false;
+      if (filterDateTo   && (!c.lastActivityDate || c.lastActivityDate.slice(0, 10) > filterDateTo))   return false;
+    }
     return true;
   });
 
@@ -477,21 +483,30 @@ export default function ClientesPage() {
                 style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
             </div>
             <div className="flex items-center gap-2 flex-wrap shrink-0">
-              {/* Filtro de fecha de ingreso — a la izquierda del filtro de vendedores */}
-              <div className="flex items-center gap-1.5">
-                <label className="text-xs" style={{ color: "var(--muted-text)" }}>Desde</label>
+              {/* Filtro de fecha (creación o interacción) */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <select
+                  value={dateFilterTarget}
+                  onChange={e => { setDateFilterTarget(e.target.value as any); setCurrentPage(1); }}
+                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all cursor-pointer font-medium"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+                >
+                  <option value="createdAt">Creación Cliente</option>
+                  <option value="lastActivityDate">Último Contacto</option>
+                </select>
+                <label className="text-xs font-semibold" style={{ color: "var(--muted-text)" }}>Desde</label>
                 <input type="date" value={filterDateFrom} onChange={e => { setFilterDateFrom(e.target.value); setCurrentPage(1); }}
-                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue cursor-pointer"
                   style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
-                <label className="text-xs" style={{ color: "var(--muted-text)" }}>Hasta</label>
+                <label className="text-xs font-semibold" style={{ color: "var(--muted-text)" }}>Hasta</label>
                 <input type="date" value={filterDateTo} onChange={e => { setFilterDateTo(e.target.value); setCurrentPage(1); }}
-                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue cursor-pointer"
                   style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
                 {(filterDateFrom || filterDateTo) && (
                   <button onClick={() => { setFilterDateFrom(""); setFilterDateTo(""); }}
-                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg"
+                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg cursor-pointer"
                     style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
-                    <X className="w-3 h-3" /> Limpiar
+                    <X className="w-3.5 h-3.5" /> Limpiar
                   </button>
                 )}
               </div>
