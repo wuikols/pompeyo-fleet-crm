@@ -442,7 +442,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 RUT: 81.318.700-0<br />
                 Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
                 Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
-                Mesa Central: 600 006 1300 | flotas@pompeyo.cl
+                Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
               </p>
             </div>
 
@@ -458,10 +458,6 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   <div className="flex justify-between">
                     <span>Fecha Validez:</span>
                     <span className="font-semibold text-slate-700">{quote.validity}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Estado:</span>
-                    <span className="font-semibold text-corporate-blue">{quote.status}</span>
                   </div>
                 </div>
               </div>
@@ -480,7 +476,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   <span className="font-medium text-slate-400">RUT:</span> {client?.rut || "N/A"}
                 </div>
                 <div className="text-xs text-slate-600">
-                  <span className="font-medium text-slate-400">Dirección:</span> {client?.address || "Av. Vitacura 4325, Las Condes"}
+                  <span className="font-medium text-slate-400">Dirección:</span> {client?.address || "N/A"}
+                </div>
+                <div className="text-xs text-slate-600">
+                  <span className="font-medium text-slate-400">Comuna:</span> {client?.comuna || "N/A"}
+                </div>
+                <div className="text-xs text-slate-600">
+                  <span className="font-medium text-slate-400">Región:</span> {client?.region || "N/A"}
                 </div>
               </div>
             </div>
@@ -621,7 +623,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 </div>
                 <div className="flex gap-2">
                   <span className="font-semibold text-slate-600 min-w-[120px]">Forma de Pago:</span>
-                  <span>Crédito Directo Pompeyo Carrasco / Leasing Financiero.</span>
+                  <span>{conditions?.formaPago || "Por definir"}</span>
                 </div>
                 <div className="flex gap-2 mt-4 pt-4 border-t border-slate-100 text-slate-500 italic">
                   <span>* {conditions?.comentario || "Precios válidos según disponibilidad de inventario o hasta la fecha de vigencia establecida."}</span>

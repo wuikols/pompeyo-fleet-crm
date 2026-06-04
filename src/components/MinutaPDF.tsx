@@ -297,7 +297,7 @@ export default function MinutaPDF({
               {"Pompeyo Carrasco SpA  ·  RUT: 81.318.700-0\n"}
               {"Casa Matriz: Av. Irarrázaval 965, Ñuñoa, Santiago\n"}
               {"Sucursal Flotas: Avda Salvador 2288, Ñuñoa\n"}
-              {"Mesa Central: 600 006 1300  |  flotas@pompeyo.cl"}
+              {"Mesa Central: 600 006 1300  |  flotastellantis@pompeyo.cl"}
             </Text>
           </View>
 

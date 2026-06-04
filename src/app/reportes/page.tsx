@@ -25,7 +25,7 @@ const clientsData = [
   { RUT: "77.530.110-3", "Razon Social": "Agrícola Los Maitenes Ltda", Giro: "Agrícola y Exportación", Segmento: "Mediana Empresa", Region: "O'Higgins", Telefono: "+56965432109", Email: "flota@maitenes.cl", Estado: "Activo" },
   { RUT: "96.480.900-2", "Razon Social": "Minera Del Pacífico SpA", Giro: "Extracción y Servicios Mineros", Segmento: "Gran Empresa", Region: "Antofagasta", Telefono: "+56954321098", Email: "abastecimiento@mineradelpacifico.cl", Estado: "Activo" },
   { RUT: "79.880.600-4", "Razon Social": "Servicios Logísticos del Sur SpA", Giro: "Logística y Distribución", Segmento: "Gran Empresa", Region: "Biobío", Telefono: "+56943210987", Email: "operaciones@logisticsur.cl", Estado: "En Revisión" },
-  { RUT: "81.318.700-0", "Razon Social": "Pompeyo Carrasco SpA", Giro: "Automotriz y Flotas", Segmento: "Corporativo", Region: "Metropolitana", Telefono: "600 006 1300", Email: "flotas@pompeyo.cl", Estado: "Activo" }
+  { RUT: "81.318.700-0", "Razon Social": "Pompeyo Carrasco SpA", Giro: "Automotriz y Flotas", Segmento: "Corporativo", Region: "Metropolitana", Telefono: "600 006 1300", Email: "flotastellantis@pompeyo.cl", Estado: "Activo" }
 ];
 
 const quotesData = [
@@ -146,7 +146,7 @@ export default function ReportesPage() {
                 <strong>Pompeyo Carrasco SpA</strong><br/>
                 RUT: 81.318.700-0<br/>
                 Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br/>
-                Mesa Central: 600 006 1300 | flotas@pompeyo.cl
+                Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
               </div>
             </div>
             <div class="report-title-box">

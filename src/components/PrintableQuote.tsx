@@ -129,7 +129,7 @@ export default function PrintableQuote({
               RUT: 81.318.700-0<br />
               Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
               Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
-              Mesa Central: 600 006 1300 | flotas@pompeyo.cl
+              Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
             </p>
           </div>
 
@@ -146,10 +146,6 @@ export default function PrintableQuote({
                   <span>Fecha Validez:</span>
                   <span className="font-bold text-slate-800">{quoteValidity}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Estado:</span>
-                  <span className="font-bold text-blue-600 capitalize">{quoteStatus}</span>
-                </div>
               </div>
             </div>
           </div>
@@ -165,7 +161,13 @@ export default function PrintableQuote({
                 <span className="font-medium text-slate-400">RUT:</span> {client?.rut || "N/A"}
               </div>
               <div className="text-[10px] text-slate-600 truncate">
-                <span className="font-medium text-slate-400">Dirección:</span> {client?.address || "Av. Vitacura 4325, Las Condes"}
+                <span className="font-medium text-slate-400">Dirección:</span> {client?.address || "N/A"}
+              </div>
+              <div className="text-[10px] text-slate-600 truncate">
+                <span className="font-medium text-slate-400">Comuna:</span> {client?.comuna || "N/A"}
+              </div>
+              <div className="text-[10px] text-slate-600 truncate">
+                <span className="font-medium text-slate-400">Región:</span> {client?.region || "N/A"}
               </div>
             </div>
           </div>
@@ -180,7 +182,7 @@ export default function PrintableQuote({
                 <span className="font-medium text-slate-400">Celular:</span> {seller?.phone || "+56 9 8877 6655"}
               </div>
               <div className="truncate">
-                <span className="font-medium text-slate-400">Email:</span> {seller?.email || "flotas@pompeyo.cl"}
+                <span className="font-medium text-slate-400">Email:</span> {seller?.email || "flotastellantis@pompeyo.cl"}
               </div>
             </div>
           </div>
@@ -299,7 +301,7 @@ export default function PrintableQuote({
               </div>
               <div className="flex gap-2">
                 <span className="font-bold text-slate-700 min-w-[100px]">Forma de Pago:</span>
-                <span>Crédito Directo Pompeyo Carrasco / Leasing Financiero.</span>
+                <span>{conditions?.formaPago || "Por definir"}</span>
               </div>
               {conditions?.comentario && (
                 <div className="text-[9px] text-slate-400 italic pt-1 border-t border-slate-100">

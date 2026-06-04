@@ -422,7 +422,7 @@ export function QuotePDFDocument({
   conditions,
   sellerName = "Ejecutivo de Flotas",
   sellerPosition = "Jefe de Flotas B2B",
-  sellerEmail = "flotas@pompeyo.cl",
+  sellerEmail = "flotastellantis@pompeyo.cl",
   client,
   logoDataUrl,
   qrDataUrl,
@@ -488,7 +488,7 @@ export function QuotePDFDocument({
                 {"  ·  RUT: 81.318.700-0\n"}
                 {"Casa Matriz: Av. Irarrázaval 965, Ñuñoa, Santiago\n"}
                 {"Sucursal Flotas: Avda Salvador 2288, Ñuñoa\n"}
-                {"600 006 1300  ·  flotas@pompeyo.cl"}
+                {"600 006 1300  ·  flotastellantis@pompeyo.cl"}
               </Text>
             </View>
           </View>
@@ -503,10 +503,6 @@ export function QuotePDFDocument({
             <View style={S.folioMeta}>
               <Text style={S.folioMetaLabel}>Fecha Validez:</Text>
               <Text style={S.folioMetaValue}>{quote.validity}</Text>
-            </View>
-            <View style={S.folioMeta}>
-              <Text style={S.folioMetaLabel}>Estado:</Text>
-              <Text style={S.folioStatus}>{quote.status}</Text>
             </View>
           </View>
         </View>
@@ -535,7 +531,15 @@ export function QuotePDFDocument({
             </View>
             <View style={S.infoRow}>
               <Text style={S.infoLabel}>Dirección:</Text>
-              <Text style={S.infoValue}>{client?.address || "Av. Vitacura 4325, Las Condes"}</Text>
+              <Text style={S.infoValue}>{client?.address || "N/A"}</Text>
+            </View>
+            <View style={S.infoRow}>
+              <Text style={S.infoLabel}>Comuna:</Text>
+              <Text style={S.infoValue}>{client?.comuna || "N/A"}</Text>
+            </View>
+            <View style={S.infoRow}>
+              <Text style={S.infoLabel}>Región:</Text>
+              <Text style={S.infoValue}>{client?.region || "N/A"}</Text>
             </View>
           </View>
 
@@ -693,7 +697,7 @@ export function QuotePDFDocument({
               </View>
               <View style={S.condRow}>
                 <Text style={S.condLabel}>Forma de Pago:</Text>
-                <Text style={S.condValue}>Crédito Directo Pompeyo Carrasco / Leasing Financiero.</Text>
+                <Text style={S.condValue}>{conditions?.formaPago || "Por definir"}</Text>
               </View>
               <Text style={S.condNote}>
                 * {conditions?.comentario || "Precios válidos según disponibilidad de inventario o hasta la fecha de vigencia."}

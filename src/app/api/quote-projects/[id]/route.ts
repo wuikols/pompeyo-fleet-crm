@@ -7,7 +7,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const project = await prisma.quoteProject.findUnique({
       where: { id },
       include: {
-        client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
+        client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, address: true, comuna: true, region: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
         quotes: {
           include: { vehicles: { orderBy: { orden: "asc" } } },
           orderBy: { kind: "asc" },

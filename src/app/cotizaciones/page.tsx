@@ -1016,15 +1016,11 @@ export default function CotizacionesPage() {
             bonoFinanciamiento: 0,
             comentario: "Valores sujetos a stock."
           }}
-          client={{
-            name: printQuoteData.client,
-            rut: printQuoteData.clientRut || "",
-            contacts: [{ phone: "", email: "" }]
-          }}
+          client={printQuoteData.clientObj}
           seller={{
             name: "Maikol Administrador",
             phone: "+56 9 8877 6655",
-            email: "flotas@pompeyo.cl"
+            email: "flotastellantis@pompeyo.cl"
           }}
           triggerPrint={true}
           onPrinted={() => setPrintQuoteData(null)}

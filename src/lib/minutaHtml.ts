@@ -69,7 +69,7 @@ export function buildMinutaInlineHtml(opts: BuildMinutaOpts): string {
           RUT: 81.318.700-0<br/>
           Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br/>
           Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br/>
-          Mesa Central: 600 006 1300 | flotas@pompeyo.cl
+          Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
         </div>
       </div>
       <div style="flex:0 0 auto;">

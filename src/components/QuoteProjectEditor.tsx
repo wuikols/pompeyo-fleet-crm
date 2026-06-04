@@ -72,6 +72,7 @@ interface QuoteState {
     lugarEntrega: string;
     garantia: string;
     comentario: string;
+    formaPago?: string;
   };
   notes: string;
 }
@@ -96,6 +97,7 @@ const DEFAULT_CONDITIONS = {
   lugarEntrega: "Sucursal Flota Professional",
   garantia: "3 años o 100.000 km",
   comentario: "Valores solo disponibles hasta el último día hábil del mes en curso.",
+  formaPago: "Crédito",
 };
 
 const formatMoney = (value: number) =>
@@ -278,6 +280,11 @@ function QuoteColumn({
   const statusDef = QUOTE_STATUSES.find((s) => s.key === quote.status) ?? QUOTE_STATUSES[0];
   const allowAdd = canEditStructure && !isLocked;
   const inputCls = "w-full bg-slate-900/50 border border-dark-border rounded-lg px-2.5 py-1.5 text-white text-sm focus:ring-2 focus:ring-corporate-blue outline-none transition-all disabled:opacity-90 disabled:text-slate-200 disabled:cursor-not-allowed";
+  
+  const isCustomPayment = quote.conditions.formaPago !== "Contado" && 
+                          quote.conditions.formaPago !== "Crédito" && 
+                          quote.conditions.formaPago !== "Por definir";
+  const dropdownValue = isCustomPayment ? "Otro" : (quote.conditions.formaPago || "Crédito");
 
   const updateLine = (id: string, patch: Partial<QuoteVehicleLine>) => {
     onChange(quote.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)));
@@ -613,6 +620,40 @@ function QuoteColumn({
                 onChange={(e) => onConditionsChange({ ...quote.conditions, garantia: e.target.value })}
                 className={inputCls} />
             </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Forma de pago</label>
+              <select
+                value={dropdownValue}
+                disabled={isLocked}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "Otro") {
+                    onConditionsChange({ ...quote.conditions, formaPago: "" });
+                  } else {
+                    onConditionsChange({ ...quote.conditions, formaPago: val });
+                  }
+                }}
+                className={inputCls}
+              >
+                <option value="Contado">Contado</option>
+                <option value="Crédito">Crédito</option>
+                <option value="Por definir">Por definir</option>
+                <option value="Otro">Otro (Escribir...)</option>
+              </select>
+            </div>
+            {dropdownValue === "Otro" && (
+              <div>
+                <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Escriba forma de pago</label>
+                <input
+                  type="text"
+                  value={quote.conditions.formaPago || ""}
+                  disabled={isLocked}
+                  onChange={(e) => onConditionsChange({ ...quote.conditions, formaPago: e.target.value })}
+                  placeholder="Ej: Leasing 36 meses, Contado 50%..."
+                  className={inputCls}
+                />
+              </div>
+            )}
             <div>
               <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Comentario</label>
               <textarea value={quote.conditions.comentario} disabled={isLocked}

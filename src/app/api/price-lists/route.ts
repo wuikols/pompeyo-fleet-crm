@@ -178,6 +178,33 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No se encontraron precios en los archivos. Verifica el formato." }, { status: 400 });
     }
 
+    // Identificar las marcas y sus meses/años máximos que se están cargando
+    const brandDates = new Map<string, { mes: number; anio: number }>();
+    for (const p of allPrices) {
+      const existing = brandDates.get(p.marca);
+      if (!existing) {
+        brandDates.set(p.marca, { mes: p.mes, anio: p.anio });
+      } else {
+        const isNewer = p.anio > existing.anio || (p.anio === existing.anio && p.mes > existing.mes);
+        if (isNewer) {
+          brandDates.set(p.marca, { mes: p.mes, anio: p.anio });
+        }
+      }
+    }
+
+    // Purgar registros de meses anteriores para las marcas que se están importando
+    for (const [marca, date] of brandDates.entries()) {
+      await prisma.vehiclePriceList.deleteMany({
+        where: {
+          marca,
+          OR: [
+            { anio: { lt: date.anio } },
+            { anio: date.anio, mes: { lt: date.mes } }
+          ]
+        }
+      });
+    }
+
     // Upsert en BD (ignorar duplicados por marca+version+mes+anio)
     let saved = 0;
     for (const p of allPrices) {
