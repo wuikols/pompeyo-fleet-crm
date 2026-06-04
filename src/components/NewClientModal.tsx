@@ -549,72 +549,40 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                   </div>
                 </div>
 
-                {/* Fila Ejecutivo Responsable y Convenios */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Ejecutivo Responsable */}
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-corporate-blue" />
-                      Ejecutivo Responsable
-                    </label>
-                    {currentUserRole === "Administrador" || currentUserRole === "Jefatura" ? (
-                      <select
-                        title="Ejecutivo Responsable"
-                        className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all cursor-pointer text-sm"
-                        value={selectedOwnerId}
-                        onChange={(e) => setSelectedOwnerId(e.target.value)}
-                      >
-                        <option value="">Sin asignar / Ejecutivo Huérfano</option>
-                        {users
-                          .filter((u) => u.status === "Activo")
-                          .map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.name} ({u.role}{u.branch ? ` · ${u.branch}` : ""})
-                            </option>
-                          ))}
-                      </select>
+                {/* Fila Convenios */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                    <Briefcase className="w-4 h-4 text-corporate-blue" />
+                    Convenios Comerciales
+                  </label>
+                  <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
+                    {agreements.length === 0 ? (
+                      <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
                     ) : (
-                      <div className="w-full bg-slate-850/50 border border-dark-border/40 rounded-lg px-4 py-2.5 text-slate-300 text-sm font-medium select-none">
-                        {users.find((u) => u.id === selectedOwnerId)?.name || "Sin asignar"}
-                      </div>
+                      agreements.map((agg) => {
+                        const isChecked = selectedAgreementIds.includes(agg.id);
+                        return (
+                          <label key={agg.id} className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none hover:text-white transition-colors">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedAgreementIds([...selectedAgreementIds, agg.id]);
+                                } else {
+                                  setSelectedAgreementIds(selectedAgreementIds.filter((id) => id !== agg.id));
+                                }
+                              }}
+                              className="mt-1 w-3.5 h-3.5 accent-corporate-blue cursor-pointer"
+                            />
+                            <div>
+                              <span className="font-semibold">{agg.name}</span>
+                              {agg.code && <span className="text-xs text-slate-500 font-mono ml-1.5">({agg.code})</span>}
+                            </div>
+                          </label>
+                        );
+                      })
                     )}
-                  </div>
-
-                  {/* Convenios Checklist */}
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
-                      <Briefcase className="w-4 h-4 text-corporate-blue" />
-                      Convenios Comerciales
-                    </label>
-                    <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
-                      {agreements.length === 0 ? (
-                        <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
-                      ) : (
-                        agreements.map((agg) => {
-                          const isChecked = selectedAgreementIds.includes(agg.id);
-                          return (
-                            <label key={agg.id} className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none hover:text-white transition-colors">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setSelectedAgreementIds([...selectedAgreementIds, agg.id]);
-                                  } else {
-                                    setSelectedAgreementIds(selectedAgreementIds.filter((id) => id !== agg.id));
-                                  }
-                                }}
-                                className="mt-1 w-3.5 h-3.5 accent-corporate-blue cursor-pointer"
-                              />
-                              <div>
-                                <span className="font-semibold">{agg.name}</span>
-                                {agg.code && <span className="text-xs text-slate-500 font-mono ml-1.5">({agg.code})</span>}
-                              </div>
-                            </label>
-                          );
-                        })
-                      )}
-                    </div>
                   </div>
                 </div>
 
