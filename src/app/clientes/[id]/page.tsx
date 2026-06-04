@@ -2175,6 +2175,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               setClientData((prev: any) => ({ ...prev, ...data, vehiclesCount: data.vehicles ?? prev.vehiclesCount }));
               if (data.contacts) setContacts(data.contacts);
               setShowClientSavedModal(true);
+            } else {
+              const data = await res.json().catch(() => ({}));
+              alert(`Error al guardar cambios: ${data.error || "Ocurrió un error inesperado"}`);
+              const fresh = await fetch(`/api/clients/${id}`).then(r => r.json()).catch(() => null);
+              if (fresh && !fresh.error) {
+                setClientData((prev: any) => ({ ...prev, ...fresh, vehiclesCount: fresh.vehicles ?? prev.vehiclesCount }));
+                if (fresh.contacts) setContacts(fresh.contacts);
+              }
             }
           } catch { /* sin DB – cambio local ya aplicado */ }
         }}

@@ -529,7 +529,7 @@ export default function ClientesPage() {
               {canBulkActions && <col style={{ width: "3%" }} />}
               <col style={{ width: "21%" }} />{/* Razón Social */}
               <col style={{ width: "7%"  }} />{/* Vendedor ID */}
-              <col style={{ width: "10%" }} />{/* Cartera */}
+              <col style={{ width: "10%" }} />{/* Convenio */}
               <col style={{ width: "9%"  }} />{/* Industria */}
               <col style={{ width: "8%"  }} />{/* Tramo */}
               <col style={{ width: "5%"  }} />{/* Flota */}
@@ -547,7 +547,7 @@ export default function ClientesPage() {
                 )}
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Razón Social / RUT</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>ID</th>
-                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Cartera</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Convenio</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Industria</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Tramo</th>
                 <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>

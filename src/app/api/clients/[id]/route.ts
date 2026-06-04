@@ -135,12 +135,11 @@ export async function PATCH(
     if (actorUserId) {
       actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
       if (actor && actor.role === "Vendedor") {
-        // Un vendedor no puede reasignar ejecutivos ni cambiar convenios
-        if (ownerId !== undefined && ownerId !== client.ownerId) {
+        // Un vendedor no puede reasignar ejecutivos (comparamos valores null y cadenas vacías de manera equivalente)
+        const normalizedPayloadOwnerId = ownerId === "" ? null : (ownerId || null);
+        const normalizedCurrentOwnerId = client.ownerId || null;
+        if (ownerId !== undefined && normalizedPayloadOwnerId !== normalizedCurrentOwnerId) {
           return NextResponse.json({ error: "No tienes permisos para reasignar el ejecutivo de este cliente." }, { status: 403 });
-        }
-        if (agreementIds !== undefined) {
-          return NextResponse.json({ error: "No tienes permisos para modificar los convenios de este cliente." }, { status: 403 });
         }
 
         const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
