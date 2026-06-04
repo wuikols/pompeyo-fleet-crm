@@ -68,6 +68,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   const [agreements, setAgreements] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [selectedAgreementIds, setSelectedAgreementIds] = useState<string[]>([]);
+  const [hasAgreement, setHasAgreement] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(false);
 
   useEffect(() => {
@@ -90,11 +91,13 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
             ? initialData.agreements.map((a: any) => a.agreementId)
             : [];
           setSelectedAgreementIds(initialAgreementIds);
+          setHasAgreement(initialAgreementIds.length > 0);
         } else {
           // Si estamos creando un cliente nuevo:
           // Si es un vendedor, se auto-asigna a sí mismo
           setSelectedOwnerId(currentUserId || "");
           setSelectedAgreementIds([]);
+          setHasAgreement(false);
         }
       })
       .catch((err) => console.error("Error al cargar config de cliente:", err))
@@ -173,6 +176,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         ? initialData.agreements.map((a: any) => a.agreementId)
         : [];
       setSelectedAgreementIds(initialAgreementIds);
+      setHasAgreement(initialAgreementIds.length > 0);
     } else {
       // ── Modo nuevo: limpiar todo al abrir el modal ────────────────────────
       setFormData({
@@ -195,6 +199,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
       setVehicleCount("");
       setSelectedOwnerId(currentUserId || "");
       setSelectedAgreementIds([]);
+      setHasAgreement(false);
       setErrors({});
     }
   }, [isOpen, initialData]);
@@ -320,7 +325,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         vehicleCount,
         fleetRenewalMonths,
         ownerId: selectedOwnerId || null,
-        agreementIds: selectedAgreementIds,
+        agreementIds: hasAgreement ? selectedAgreementIds : [],
       };
       if (onSave) {
         await onSave(clientData);
@@ -550,40 +555,55 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                 </div>
 
                 {/* Fila Convenios */}
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
-                    <Briefcase className="w-4 h-4 text-corporate-blue" />
-                    Convenios Comerciales
+                <div className="space-y-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={hasAgreement}
+                      onChange={(e) => {
+                        setHasAgreement(e.target.checked);
+                        if (!e.target.checked) {
+                          setSelectedAgreementIds([]);
+                        }
+                      }}
+                      className="w-4 h-4 accent-corporate-blue cursor-pointer"
+                    />
+                    ¿Convenio?
                   </label>
-                  <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
-                    {agreements.length === 0 ? (
-                      <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
-                    ) : (
-                      agreements.map((agg) => {
-                        const isChecked = selectedAgreementIds.includes(agg.id);
-                        return (
-                          <label key={agg.id} className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none hover:text-white transition-colors">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedAgreementIds([...selectedAgreementIds, agg.id]);
-                                } else {
-                                  setSelectedAgreementIds(selectedAgreementIds.filter((id) => id !== agg.id));
-                                }
-                              }}
-                              className="mt-1 w-3.5 h-3.5 accent-corporate-blue cursor-pointer"
-                            />
-                            <div>
-                              <span className="font-semibold">{agg.name}</span>
-                              {agg.code && <span className="text-xs text-slate-500 font-mono ml-1.5">({agg.code})</span>}
-                            </div>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
+
+                  {hasAgreement && (
+                    <div className="space-y-1.5 animate-in slide-in-from-top-2 duration-200">
+                      <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
+                        {agreements.length === 0 ? (
+                          <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
+                        ) : (
+                          agreements.map((agg) => {
+                            const isChecked = selectedAgreementIds.includes(agg.id);
+                            return (
+                              <label key={agg.id} className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none hover:text-white transition-colors">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedAgreementIds([...selectedAgreementIds, agg.id]);
+                                    } else {
+                                      setSelectedAgreementIds(selectedAgreementIds.filter((id) => id !== agg.id));
+                                    }
+                                  }}
+                                  className="mt-1 w-3.5 h-3.5 accent-corporate-blue cursor-pointer"
+                                />
+                                <div>
+                                  <span className="font-semibold">{agg.name}</span>
+                                  {agg.code && <span className="text-xs text-slate-500 font-mono ml-1.5">({agg.code})</span>}
+                                </div>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Fila 4: Dirección Comercial Exacta - Otra dirección */}
