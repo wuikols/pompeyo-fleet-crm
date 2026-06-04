@@ -30,12 +30,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (justCompleted) {
       try {
-        const cli = await prisma.client.findUnique({ where: { id: currentNote.clientId }, select: { name: true, creatorId: true } });
+        const cli = await prisma.client.findUnique({ where: { id: currentNote.clientId }, select: { name: true, creatorId: true, ownerId: true } });
         const link = `/clientes/${currentNote.clientId}`;
         const desc = `Nota de Venta ${updatedNote.folio} marcada como completada.`;
-        if (cli?.creatorId) {
+        const targetUserId = cli?.ownerId || cli?.creatorId;
+        if (targetUserId) {
           await createNotification({
-            userId: cli.creatorId,
+            userId: targetUserId,
             type: "nota_venta",
             title: `Venta completada — ${cli?.name || "Cliente"}`,
             description: desc,

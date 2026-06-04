@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
     const client = await prisma.client.findUnique({
       where: { id: clientId },
-      select: { id: true, name: true, creatorId: true },
+      select: { id: true, name: true, creatorId: true, ownerId: true },
     });
     if (!client) {
       return NextResponse.json({ error: "Cliente no encontrado." }, { status: 404 });
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
     let resolvedAssigneeId = assigneeId ? String(assigneeId) : null;
     if (!resolvedAssigneeId) {
-      resolvedAssigneeId = createdById ? String(createdById) : (client.creatorId || null);
+      resolvedAssigneeId = createdById ? String(createdById) : (client.ownerId || client.creatorId || null);
     }
 
     const item = await prisma.scheduleItem.create({
@@ -163,17 +163,20 @@ export async function POST(request: Request) {
         }
       }
       // 3) Sin destinatario explícito → cae al vendedor asignado del cliente (comportamiento anterior)
-      else if (client?.creatorId) {
-        await createNotification({
-          userId: client.creatorId,
-          actorId,
-          type: "schedule",
-          title: `Nueva gestión agendada — ${clientName}`,
-          description: desc,
-          link,
-          entityType: "schedule",
-          entityId: item.id,
-        });
+      else {
+        const targetUserId = client?.ownerId || client?.creatorId;
+        if (targetUserId) {
+          await createNotification({
+            userId: targetUserId,
+            actorId,
+            type: "schedule",
+            title: `Nueva gestión agendada — ${clientName}`,
+            description: desc,
+            link,
+            entityType: "schedule",
+            entityId: item.id,
+          });
+        }
       }
       // Notificar a jefatura/admin solo si es Reunión en terreno o Reunión en sucursal
       const REUNION_TYPES = ["Reunión en terreno", "Reunión en sucursal"];

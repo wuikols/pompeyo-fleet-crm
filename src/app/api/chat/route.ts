@@ -631,7 +631,14 @@ async function executeTool(
       case "get_dashboard_summary": {
         const isManager = userRole === "Administrador" || userRole === "Jefatura";
         const [totalClients, pendingTasks, activeOpps, wonOpps, totalContacts] = await Promise.all([
-          prisma.client.count({ where: isManager ? {} : { creatorId: userId } }),
+          prisma.client.count({
+            where: isManager ? {} : {
+              OR: [
+                { ownerId: userId },
+                { creatorId: userId }
+              ]
+            }
+          }),
           prisma.scheduleItem.count({
             where: { status: "pendiente", ...(userRole === "Vendedor" && userId ? { assigneeId: userId } : {}) },
           }),
@@ -686,7 +693,7 @@ async function executeTool(
 
         const [actor, client] = await Promise.all([
           prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } }),
-          prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true } }),
+          prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true, ownerId: true } }),
         ]);
         if (!client) return "Cliente no encontrado con ese ID.";
 
@@ -700,7 +707,7 @@ async function executeTool(
             createdBy:     actor?.name ?? "AutonIA",
             createdById:   userId || undefined,
             createdByRole: actor?.role ?? "Vendedor",
-            assigneeId:    userId || client?.creatorId || undefined,
+            assigneeId:    userId || client?.ownerId || client?.creatorId || undefined,
             status:        "pendiente",
           },
         });

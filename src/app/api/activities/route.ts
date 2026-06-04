@@ -116,13 +116,14 @@ export async function POST(request: Request) {
       if (resolvedClientId) {
         const client = await prisma.client.findUnique({
           where: { id: resolvedClientId },
-          select: { id: true, name: true, creatorId: true },
+          select: { id: true, name: true, creatorId: true, ownerId: true },
         });
         const clientName = client?.name || "Cliente";
         const link = `/clientes/${resolvedClientId}?scrollTo=${activity.id}`;
         
+        const targetUserId = client?.ownerId || client?.creatorId;
         // Vendedor asignado
-        if (client?.creatorId) {
+        if (targetUserId) {
           const isAbsentNotification = type === "Cita en Piso" && notifyAbsentSeller;
           const notifTitle = isAbsentNotification
             ? `⚠️ ¡Cliente en Sucursal!`
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
             : `${activity.type}: ${activity.description.slice(0, 100)}`;
 
           await createNotification({
-            userId: client.creatorId,
+            userId: targetUserId,
             actorId: isAbsentNotification ? null : user.id, // Permitir auto-notificación si es notif de cliente ausente (el actor es recepcionista, el destinatario es el vendedor)
             type: "interaction",
             title: notifTitle,
@@ -145,7 +146,7 @@ export async function POST(request: Request) {
           // Enviar copia al correo si se solicitó
           if (isAbsentNotification) {
             const sellerUser = await prisma.user.findUnique({
-              where: { id: client.creatorId },
+              where: { id: targetUserId },
               select: { name: true, email: true },
             });
             if (sellerUser && sellerUser.email) {

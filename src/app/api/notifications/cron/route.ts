@@ -40,10 +40,10 @@ export async function GET(request: Request) {
         date: { gte: startStr, lte: endStr },
         status: "pendiente",
       },
-      include: { client: { select: { id: true, name: true, creatorId: true } } },
+      include: { client: { select: { id: true, name: true, creatorId: true, ownerId: true } } },
     });
 
-    // Resolver destinatario por item: assigneeId > assignedRole (todos los del cargo) > client.creatorId
+    // Resolver destinatario por item: assigneeId > assignedRole (todos los del cargo) > client ownerId / creatorId
     type Target = { userId: string; itemId: string };
     const targets: Target[] = [];
     for (const it of items) {
@@ -55,8 +55,11 @@ export async function GET(request: Request) {
           select: { id: true },
         });
         for (const m of matches) targets.push({ userId: m.id, itemId: it.id });
-      } else if (it.client?.creatorId) {
-        targets.push({ userId: it.client.creatorId, itemId: it.id });
+      } else {
+        const targetUserId = it.client?.ownerId || it.client?.creatorId;
+        if (targetUserId) {
+          targets.push({ userId: targetUserId, itemId: it.id });
+        }
       }
     }
     const targetUserIds = Array.from(new Set(targets.map(t => t.userId)));

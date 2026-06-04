@@ -859,8 +859,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const canEdit = useMemo(() => {
     if (!user) return false;
     if (user.role === "Administrador" || user.role === "Jefatura") return true;
-    const clientCreatorId = initialData?.client?.creatorId || client?.creatorId;
-    return !clientCreatorId || clientCreatorId === user.id;
+    const clientOwnerId = initialData?.client?.ownerId || client?.ownerId || initialData?.client?.creatorId || client?.creatorId;
+    return !clientOwnerId || clientOwnerId === user.id;
   }, [user, initialData, client]);
 
   const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");

@@ -42,7 +42,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (userRole === "Vendedor" && userId) {
-      if (current.project.client?.creatorId && current.project.client.creatorId !== userId) {
+      const clientOwner = current.project.client?.ownerId || current.project.client?.creatorId;
+      if (clientOwner && clientOwner !== userId) {
         return NextResponse.json(
           { error: "No tienes permiso para modificar esta cotización." },
           { status: 403 }
@@ -194,11 +195,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const link = `/clientes/${current.project.clientId}`;
         const desc = `Se generó la Orden de Compra ${folioOC} a partir de la cotización ${current.folio}.`;
         try {
-          if (cli?.creatorId) {
+          const targetUserId = cli?.ownerId || cli?.creatorId;
+          if (targetUserId) {
             await createNotification({
-              userId: cli.creatorId,
+              userId: targetUserId,
               type: "orden_compra",
-              title: `Orden de Compra: ${cli.name}`,
+              title: `Orden de Compra: ${cli?.name || "Cliente"}`,
               description: desc,
               link,
               entityType: "purchaseOrder",
@@ -237,7 +239,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (userRole === "Vendedor" && userId) {
-      if (q.project.client?.creatorId && q.project.client.creatorId !== userId) {
+      const clientOwner = q.project.client?.ownerId || q.project.client?.creatorId;
+      if (clientOwner && clientOwner !== userId) {
         return NextResponse.json({ error: "No tienes permiso para eliminar esta cotización." }, { status: 403 });
       }
     }

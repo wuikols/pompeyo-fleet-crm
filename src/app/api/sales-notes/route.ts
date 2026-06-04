@@ -59,12 +59,13 @@ export async function POST(request: Request) {
 
     // Notif Nota de Venta creada
     try {
-      const cli = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true } });
+      const cli = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true, creatorId: true, ownerId: true } });
       const link = `/clientes/${clientId}`;
       const desc = `Se generó la Nota de Venta ${folio}.`;
-      if (cli?.creatorId) {
+      const targetUserId = cli?.ownerId || cli?.creatorId;
+      if (targetUserId) {
         await createNotification({
-          userId: cli.creatorId,
+          userId: targetUserId,
           type: "nota_venta",
           title: `Nota de Venta: ${cli?.name || "Cliente"}`,
           description: desc,
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
       }
       // Notificar a jefatura/admin cuando se genera una Nota de Venta
       await notifyManagement({
-        actorId: cli?.creatorId ?? undefined,
+        actorId: targetUserId ?? undefined,
         type: "nota_venta",
         title: `Nueva Nota de Venta — ${cli?.name || "Cliente"}`,
         description: desc,

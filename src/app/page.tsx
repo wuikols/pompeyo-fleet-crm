@@ -49,7 +49,7 @@ const MONTH_LABELS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "S
 
 type PipelinePeriod = "dia" | "semana" | "mes";
 
-type Client = { id: string; name: string; status: string; createdAt?: string; creatorId?: string };
+type Client = { id: string; name: string; status: string; createdAt?: string; creatorId?: string; ownerId?: string };
 type Opportunity = {
   id: string; amount: number; probability: number; stage: string;
   createdAt: string; updatedAt: string;
@@ -218,7 +218,7 @@ export default function DashboardPage() {
 
     // Determinar qué clientes mostrar
     const filteredClients: Client[] = (isAdminOrJefatura && pipelineSellerFilter)
-      ? clients.filter(c => c.creatorId === pipelineSellerFilter)
+      ? clients.filter(c => (c.ownerId || c.creatorId) === pipelineSellerFilter)
       : clients;
 
     const clientIdSet = new Set(filteredClients.map(c => c.id));
@@ -319,7 +319,7 @@ export default function DashboardPage() {
   // Totales actuales para las tarjetas del pipeline
   const pipelineTotals = useMemo(() => {
     const filteredClients = (isAdminOrJefatura && pipelineSellerFilter)
-      ? clients.filter(c => c.creatorId === pipelineSellerFilter)
+      ? clients.filter(c => (c.ownerId || c.creatorId) === pipelineSellerFilter)
       : clients;
     const clientIdSet = new Set(filteredClients.map(c => c.id));
     const thirtyAgo = Date.now() - 1000 * 60 * 60 * 24 * 30;
