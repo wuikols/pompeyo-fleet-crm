@@ -41,7 +41,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   // Datos del vendedor: preferir el prop seller (creador original) o caer al usuario de la sesión activa
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
   const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
-  const sellerEmail    = seller?.email    || user?.email    || "flotas@pompeyo.cl";
+  const sellerEmail    = seller?.email    || user?.email    || "flotastellantis@pompeyo.cl";
+  const sellerPhoneDisplay = seller?.phone || user?.phone || "+56 9 8877 6655";
   // El QR abre WhatsApp del vendedor con mensaje pre-cargado
   const sellerPhone    = (seller?.phone || user?.phone || "").replace(/\D/g, "");
   const waText         = encodeURIComponent(`Hola ${sellerName}, tengo dudas con la cotización N° ${quote.id}`);
@@ -225,6 +226,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           sellerName={sellerName}
           sellerPosition={sellerPosition}
           sellerEmail={sellerEmail}
+          sellerPhone={sellerPhoneDisplay}
           client={client}
           logoDataUrl={logoDataUrl}
           qrDataUrl={qrDataUrl}
@@ -504,6 +506,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 <div>
                   <span className="font-medium text-slate-400">Email:</span>{" "}
                   {sellerEmail}
+                </div>
+                <div>
+                  <span className="font-medium text-slate-400">Celular:</span>{" "}
+                  {sellerPhoneDisplay}
                 </div>
               </div>
             </div>

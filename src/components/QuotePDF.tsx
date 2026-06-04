@@ -408,6 +408,7 @@ interface QuotePDFProps {
   sellerName?: string;
   sellerPosition?: string;
   sellerEmail?: string;
+  sellerPhone?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client?: any;
   logoDataUrl?: string;
@@ -423,6 +424,7 @@ export function QuotePDFDocument({
   sellerName = "Ejecutivo de Flotas",
   sellerPosition = "Jefe de Flotas B2B",
   sellerEmail = "flotastellantis@pompeyo.cl",
+  sellerPhone = "+56 9 8877 6655",
   client,
   logoDataUrl,
   qrDataUrl,
@@ -553,6 +555,9 @@ export function QuotePDFDocument({
             </View>
             <View style={S.contactLine}>
               <Text style={S.contactLabel}>Email: <Text style={S.contactValue}>{sellerEmail}</Text></Text>
+            </View>
+            <View style={S.contactLine}>
+              <Text style={S.contactLabel}>Celular: <Text style={S.contactValue}>{sellerPhone}</Text></Text>
             </View>
           </View>
 

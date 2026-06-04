@@ -178,11 +178,11 @@ export default function PrintableQuote({
               <div>
                 <span className="font-medium text-slate-400">Ejecutivo:</span> {seller?.name || "Maikol Administrador"}
               </div>
-              <div>
-                <span className="font-medium text-slate-400">Celular:</span> {seller?.phone || "+56 9 8877 6655"}
-              </div>
               <div className="truncate">
                 <span className="font-medium text-slate-400">Email:</span> {seller?.email || "flotastellantis@pompeyo.cl"}
+              </div>
+              <div>
+                <span className="font-medium text-slate-400">Celular:</span> {seller?.phone || "+56 9 8877 6655"}
               </div>
             </div>
           </div>
