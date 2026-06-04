@@ -63,6 +63,36 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
     return () => window.removeEventListener('keydown', handleEsc);
   }, [previewMinuta]);
 
+  // Cargar borrador de localStorage al montar o cambiar de proyecto
+  useEffect(() => {
+    if (typeof window === "undefined" || !clientId) return;
+    const draftKey = `minuta_draft_${clientId}_${selectedProjectId}`;
+    const savedDraft = localStorage.getItem(draftKey);
+    if (savedDraft) {
+      try {
+        const { newMinuta: draftMinuta, editingId: draftEditingId, isCreating: draftIsCreating } = JSON.parse(savedDraft);
+        if (draftIsCreating) {
+          setNewMinuta(draftMinuta);
+          setEditingId(draftEditingId);
+          setIsCreating(true);
+        }
+      } catch (e) {
+        console.error("Error parsing draft from localStorage:", e);
+      }
+    }
+  }, [clientId, selectedProjectId]);
+
+  // Sincronizar borrador a localStorage cuando cambie el estado
+  useEffect(() => {
+    if (typeof window === "undefined" || !clientId) return;
+    const draftKey = `minuta_draft_${clientId}_${selectedProjectId}`;
+    if (isCreating) {
+      localStorage.setItem(draftKey, JSON.stringify({ newMinuta, editingId, isCreating }));
+    } else {
+      localStorage.removeItem(draftKey);
+    }
+  }, [newMinuta, editingId, isCreating, clientId, selectedProjectId]);
+
   const fetchProjects = async () => {
     setLoading(true);
     try {
@@ -104,7 +134,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
     }
   };
 
-  const handleCreateMinuta = async () => {
+  const handleSaveMinuta = async (closeAfterSave = true) => {
     try {
       let res;
       if (editingId) {
@@ -143,18 +173,40 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
         });
       }
       if (res.ok) {
-        setIsCreating(false);
-        setEditingId(null);
-        setNewMinuta({
-          motivo: "", fecha: new Date().toISOString().split('T')[0], horaInicio: "", horaFin: "", modalidad: "Presencial",
-          participantesPompeyo: [authUser?.name || "Ejecutivo Asignado"], participantesCliente: [""], participantesExternos: [""], resumen: "", vehiculosDiscutidos: [], acuerdos: [], proximosPasos: "", observaciones: ""
-        });
+        const saved = await res.json();
+        const parsedSaved = {
+          ...saved,
+          participantesPompeyo: typeof saved.participantesPompeyo === 'string' ? JSON.parse(saved.participantesPompeyo || '[]') : (saved.participantesPompeyo || []),
+          participantesCliente: typeof saved.participantesCliente === 'string' ? JSON.parse(saved.participantesCliente || '[]') : (saved.participantesCliente || []),
+          participantesExternos: typeof saved.participantesExternos === 'string' ? JSON.parse(saved.participantesExternos || '[]') : (saved.participantesExternos || []),
+          vehiculosDiscutidos: typeof saved.vehiculosDiscutidos === 'string' ? JSON.parse(saved.vehiculosDiscutidos || '[]') : (saved.vehiculosDiscutidos || []),
+          acuerdos: typeof saved.acuerdos === 'string' ? JSON.parse(saved.acuerdos || '[]') : (saved.acuerdos || []),
+        };
+
+        if (closeAfterSave) {
+          setIsCreating(false);
+          setEditingId(null);
+          setNewMinuta({
+            motivo: "", fecha: new Date().toISOString().split('T')[0], horaInicio: "", horaFin: "", modalidad: "Presencial",
+            participantesPompeyo: [authUser?.name || "Ejecutivo Asignado"], participantesCliente: [""], participantesExternos: [""], resumen: "", vehiculosDiscutidos: [], acuerdos: [], proximosPasos: "", observaciones: ""
+          });
+          const draftKey = `minuta_draft_${clientId}_${selectedProjectId}`;
+          if (typeof window !== "undefined") localStorage.removeItem(draftKey);
+        } else {
+          setEditingId(parsedSaved.id);
+          setNewMinuta(parsedSaved);
+        }
         onAddChangeLog?.(editingId ? "Se editó una minuta de reunión" : "Se registró una nueva minuta de reunión");
         fetchMinutas();
+        return parsedSaved;
+      } else {
+        alert("Error al guardar la minuta");
       }
     } catch (error) {
       console.error("Error saving minuta:", error);
+      alert("Error de conexión al guardar");
     }
+    return null;
   };
 
   const handleEdit = (minuta: any) => {
@@ -758,45 +810,31 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
               Cancelar
             </button>
 
-            <div className="relative inline-block text-left group">
-              <button className="px-5 py-2.5 text-sm font-bold text-white bg-corporate-blue hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-2 transition-all">
-                Opciones <ChevronDown size={16} />
-              </button>
-              <div className="absolute right-0 bottom-full mb-2 w-64 rounded-xl shadow-2xl bg-[var(--dropdown-bg)] border border-[var(--card-border)] ring-1 ring-black ring-opacity-5 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all z-50 overflow-hidden">
-                <div className="py-1 flex flex-col" role="menu">
-                  <button
-                    onClick={handleCreateMinuta}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)] transition-colors w-full text-left cursor-pointer"
-                  >
-                    <FileText size={16} className="text-corporate-blue" />
-                    <span className="font-medium">{editingId ? "Guardar Cambios" : "Guardar Borrador"}</span>
-                  </button>
-                  <div className="h-px bg-[var(--card-border)] my-1"></div>
-                  <button
-                    onClick={() => setPreviewMinuta(newMinuta)}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)] transition-colors w-full text-left cursor-pointer"
-                  >
-                    <FileText size={16} className="text-corporate-blue" />
-                    <span className="font-medium">Vista Previa del PDF</span>
-                  </button>
-                  <div className="h-px bg-[var(--card-border)] my-1"></div>
-                  <button
-                    onClick={async () => {
-                      await handleCreateMinuta();
-                      if (editingId) {
-                        handleSendMinuta(editingId);
-                      } else {
-                        alert("Para enviar una minuta nueva, primero guárdela como borrador y luego use el botón 'Enviar' en la lista.");
-                      }
-                    }}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-green-500 hover:bg-[var(--dropdown-hover-bg)] hover:text-green-400 [.light-theme_&]:text-green-700 [.light-theme_&]:hover:bg-green-50 [.light-theme_&]:hover:text-green-800 transition-colors w-full text-left cursor-pointer"
-                  >
-                    <Send size={16} className="text-green-600" />
-                    <span className="font-bold">Guardar y Enviar al Cliente</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <button
+              onClick={() => setPreviewMinuta(newMinuta)}
+              className="px-4 py-2 text-sm font-bold text-slate-300 border border-dark-border hover:bg-slate-800 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <Eye size={16} /> Vista Previa
+            </button>
+
+            <button
+              onClick={() => handleSaveMinuta(false)}
+              className="px-4 py-2 text-sm font-bold text-white bg-corporate-blue hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <Check size={16} /> Guardar
+            </button>
+
+            <button
+              onClick={async () => {
+                const saved = await handleSaveMinuta(false);
+                if (saved) {
+                  handleOpenMinutaSendModal(saved);
+                }
+              }}
+              className="px-4 py-2 text-sm font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+            >
+              <Send size={16} /> Enviar al Cliente
+            </button>
           </div>
         </div>
       )}
