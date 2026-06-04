@@ -405,8 +405,8 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" />
                   <XAxis dataKey="mes" stroke="#94a3b8" fontSize={12} />
                   <YAxis stroke="#94a3b8" fontSize={12} tickFormatter={(v) => compactCLP(Number(v))} width={70} />
-                  <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: 8, color: "#f8fafc" }} formatter={(value: any) => CLP(Number(value))} />
-                  <Legend wrapperStyle={{ color: "#cbd5e1", fontSize: 12 }} />
+                  <Tooltip contentStyle={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", borderRadius: 8, color: "var(--heading-text)" }} formatter={(value: any) => CLP(Number(value))} />
+                  <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
                   <Bar dataKey="proyectado" name="Proyectado" fill="#004de6" radius={[4, 4, 0, 0]} />
                   <Line dataKey="real" name="Real (Orden de Compra)" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4 }} />
                 </ComposedChart>
@@ -531,7 +531,7 @@ export default function DashboardPage() {
                   contentStyle={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", borderRadius: 8, color: "var(--heading-text)", fontSize: 12 }}
                   cursor={{ fill: "rgba(148,163,184,0.05)" }}
                 />
-                <Legend wrapperStyle={{ color: "#cbd5e1", fontSize: 12 }} />
+                <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
                 <Bar dataKey="Cliente Nuevo"     fill="#004de6" radius={[3, 3, 0, 0]} maxBarSize={24} />
                 <Bar dataKey="Contactado"         fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={24} />
                 <Bar dataKey="Reunión Agendada"  fill="#ff5c00" radius={[3, 3, 0, 0]} maxBarSize={24} />

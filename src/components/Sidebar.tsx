@@ -19,6 +19,7 @@ import {
   LogOut,
   X,
   Bot,
+  Bell,
 } from "lucide-react";
 
 type NavItem = {

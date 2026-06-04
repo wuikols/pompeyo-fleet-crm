@@ -41,7 +41,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   // Datos del vendedor: preferir el prop seller (creador original) o caer al usuario de la sesión activa
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
   const sellerPosition = seller?.position || user?.position || "Jefe de Flotas B2B";
-  const sellerEmail    = seller?.email    || user?.email    || "flotastellantis@pompeyo.cl";
+  const sellerEmail    = seller?.email    || user?.email    || "flotaspro@pompeyo.cl";
   const sellerPhoneDisplay = seller?.phone || user?.phone || "+56 9 8877 6655";
   // El QR abre WhatsApp del vendedor con mensaje pre-cargado
   const sellerPhone    = (seller?.phone || user?.phone || "").replace(/\D/g, "");
@@ -444,7 +444,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 RUT: 81.318.700-0<br />
                 Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
                 Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
-                Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
+                Mesa Central: 600 006 1300 | flotaspro@pompeyo.cl
               </p>
             </div>
 

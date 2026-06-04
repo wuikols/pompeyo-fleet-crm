@@ -11,23 +11,54 @@ export async function GET(request: NextRequest) {
     const ownerId   = searchParams.get("ownerId");   // vendedor ve su propia cartera
     const sellerId  = searchParams.get("sellerId");  // admin filtra por vendedor específico
 
-    let portfolioNames: string[] | null = null;
     const filterById = ownerId || sellerId;
+    let whereClause: any = undefined;
+
     if (filterById) {
-      const portfolios = await db.portfolio.findMany({
-        where: { ownerId: filterById },
-        select: { name: true },
+      const user = await db.user.findUnique({
+        where: { id: filterById },
+        select: { branch: true }
       });
-      portfolioNames = portfolios.map((p: { name: string }) => p.name);
+
+      const userBranch = user?.branch || "";
+      const isCasaMatriz = userBranch.toLowerCase().includes("casa matriz") || !userBranch;
+
+      whereClause = {
+        OR: [
+          { ownerId: filterById }, // Asignación directa
+          {
+            // O a través de convenios
+            agreements: {
+              some: {
+                agreement: {
+                  visibilities: {
+                    some: {
+                      userId: filterById
+                    }
+                  }
+                }
+              }
+            },
+            // Restricción geográfica de sucursal
+            ...(isCasaMatriz ? {} : {
+              OR: [
+                { region: { contains: userBranch } },
+                { provincia: { contains: userBranch } },
+                { comuna: { contains: userBranch } }
+              ]
+            })
+          }
+        ]
+      };
     }
 
     const clients = await prisma.client.findMany({
-      where: portfolioNames !== null
-        ? { portfolio: { in: portfolioNames } }
-        : undefined,
+      where: whereClause,
       include: {
         contacts: { where: { isPrimary: true }, take: 1 },
         creator: { select: { id: true, name: true, email: true, phone: true } },
+        owner: { select: { id: true, name: true, email: true, phone: true } },
+        agreements: { include: { agreement: true } },
         activities: {
           orderBy: { date: "desc" },
           take: 1,
@@ -50,26 +81,13 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Mapear dueños de carteras en memoria para resolución dinámica
-    const allPortfolios = await db.portfolio.findMany({
-      select: { name: true, ownerId: true },
-    });
-    const portfolioToOwnerMap = new Map(
-      allPortfolios.map((p) => [p.name, p.ownerId])
-    );
-
-    const allUsers = await db.user.findMany({
-      select: { id: true, name: true, email: true, phone: true },
-    });
-    const userMap = new Map(allUsers.map((u) => [u.id, u]));
-
     // Enriquecer cada cliente con datos calculados
     const enriched = clients.map((c: any) => {
       const lastAct = c.activities?.[0];
 
-      // Resolver dinámicamente el ejecutivo asignado basándose en el dueño de la cartera
-      const currentOwnerId = portfolioToOwnerMap.get(c.portfolio) || null;
-      const currentOwner = currentOwnerId ? userMap.get(currentOwnerId) : null;
+      // Resolver el ejecutivo asignado directo
+      const currentOwnerId = c.ownerId || null;
+      const currentOwner = c.owner || null;
 
       // Calcular histórico de compras a partir de QuoteProjects aprobados
       let totalPurchasedVehicles = 0;
@@ -98,6 +116,7 @@ export async function GET(request: NextRequest) {
 
       return {
         ...c,
+        portfolio: c.agreements?.[0]?.agreement?.name || "Sin asignar",
         creatorId: currentOwnerId,
         creator: currentOwner || null,
         contacts: c.contacts,
@@ -142,7 +161,8 @@ export async function POST(request: Request) {
       secondaryAddress,
       website,
       status,
-      portfolio,
+      ownerId,
+      agreementIds = [],
       lastContact,
       fleetRenewalMonths,
       assigneeName,
@@ -165,62 +185,22 @@ export async function POST(request: Request) {
 
     if (existingClient) {
       return NextResponse.json(
-        { error: `El RUT ya está registrado — ${existingClient.name} (Cartera: ${existingClient.portfolio || "Sin asignar"}). Si necesitas trabajar con esta empresa, contacta a tu jefatura para reasignación.` },
+        { error: `El RUT ya está registrado — ${existingClient.name}. Si necesitas trabajar con esta empresa, contacta a tu jefatura para reasignación.` },
         { status: 400 }
       );
     }
 
-    // Resolver el creador del cliente (vendedor asignado por defecto):
-    //  1. userId explícito en el body (usuario logueado al crear)
-    //  2. usuario cuyo nombre coincida con assigneeName (cuando se crea desde pipeline)
-    let resolvedCreatorId: string | null = null;
-    if (userId) {
-      const u = await prisma.user.findUnique({ where: { id: userId } });
-      if (u) resolvedCreatorId = u.id;
+    // Resolver el creador/dueño del cliente:
+    //  1. ownerId explícito en el body
+    //  2. userId (usuario logueado al crear)
+    //  3. usuario cuyo nombre coincida con assigneeName (cuando se crea desde pipeline)
+    let resolvedOwnerId: string | null = ownerId || null;
+    if (!resolvedOwnerId && userId) {
+      resolvedOwnerId = userId;
     }
-    if (!resolvedCreatorId && assigneeName) {
+    if (!resolvedOwnerId && assigneeName) {
       const u = await prisma.user.findFirst({ where: { name: { contains: assigneeName } } });
-      if (u) resolvedCreatorId = u.id;
-    }
-
-    // Auto-asignar cartera: prioridad
-    //  1. portfolio explícito en el body
-    //  2. cartera del ejecutivo asignado (assigneeName) — usado por pipeline
-    //  3. cartera del usuario que crea el cliente (userId) — usado por clientes module
-    let resolvedPortfolio = portfolio;
-    if (!resolvedPortfolio) {
-      let targetUserId: string | null = null;
-      if (assigneeName) {
-        const u = await prisma.user.findFirst({ where: { name: { contains: assigneeName } } });
-        if (u) targetUserId = u.id;
-      }
-      if (!targetUserId && userId) {
-        targetUserId = userId;
-      }
-      if (targetUserId) {
-        const portfolios = await prisma.portfolio.findMany({
-          where: { ownerId: targetUserId },
-          orderBy: { createdAt: "asc" },
-        });
-        const match = portfolios.find((p) => region && p.region === region) ?? portfolios[0];
-        if (match) resolvedPortfolio = match.name;
-      }
-    }
-
-    // Resolver el vendedor asignado por defecto (dueño de la cartera resuelta)
-    let finalCreatorId: string | null = null;
-    if (resolvedPortfolio && resolvedPortfolio !== "Sin asignar") {
-      const pRecord = await prisma.portfolio.findUnique({
-        where: { name: resolvedPortfolio },
-      });
-      if (pRecord && pRecord.ownerId) {
-        finalCreatorId = pRecord.ownerId;
-      }
-    }
-
-    // Si la cartera no tiene dueño asignado, usar el resolvedCreatorId original como fallback
-    if (!finalCreatorId) {
-      finalCreatorId = resolvedCreatorId;
+      if (u) resolvedOwnerId = u.id;
     }
 
     // Construir los contactos para creación anidada
@@ -264,23 +244,36 @@ export async function POST(request: Request) {
         secondaryAddress: secondaryAddress || null,
         website: website || null,
         status: status || "Activo",
-        portfolio: resolvedPortfolio || "Sin asignar",
         lastContact: lastContact || "Hoy",
         fleetRenewalMonths: fleetRenewalMonths !== undefined && fleetRenewalMonths !== null && fleetRenewalMonths !== "" ? Number(fleetRenewalMonths) : null,
-        creatorId: finalCreatorId,
+        creatorId: userId || resolvedOwnerId,
+        ownerId: resolvedOwnerId,
         contacts: {
           create: contactsToCreate,
         },
+        agreements: {
+          create: agreementIds.map((aid: string) => ({
+            agreementId: aid
+          }))
+        }
       },
       include: {
         contacts: true,
         creator: { select: { id: true, name: true, email: true, phone: true } },
+        owner: { select: { id: true, name: true, email: true, phone: true } },
+        agreements: { include: { agreement: true } },
       },
     });
 
-    // Nota: no se notifica a jefatura por creación de clientes
+    // Enriquecer la respuesta para compatibilidad de la UI
+    const responseData = {
+      ...newClient,
+      portfolio: newClient.agreements?.[0]?.agreement?.name || "Sin asignar",
+      creatorId: newClient.ownerId,
+      creator: newClient.owner || null,
+    };
 
-    return NextResponse.json(newClient, { status: 201 });
+    return NextResponse.json(responseData, { status: 201 });
   } catch (error: any) {
     console.error("Error al crear cliente:", error);
     return NextResponse.json(

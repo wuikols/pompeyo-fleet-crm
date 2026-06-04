@@ -407,7 +407,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
                   RUT: 81.318.700-0<br />
                   Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
                   Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
-                   Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
+                   Mesa Central: 600 006 1300 | flotaspro@pompeyo.cl
                 </p>
               </div>
               <div class="text-right">
@@ -762,24 +762,24 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
               <button className="px-5 py-2.5 text-sm font-bold text-white bg-corporate-blue hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-2 transition-all">
                 Opciones <ChevronDown size={16} />
               </button>
-              <div className="absolute right-0 bottom-full mb-2 w-64 rounded-xl shadow-2xl bg-white border border-slate-200 ring-1 ring-black ring-opacity-5 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all z-50 overflow-hidden">
+              <div className="absolute right-0 bottom-full mb-2 w-64 rounded-xl shadow-2xl bg-[var(--dropdown-bg)] border border-[var(--card-border)] ring-1 ring-black ring-opacity-5 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all z-50 overflow-hidden">
                 <div className="py-1 flex flex-col" role="menu">
                   <button
                     onClick={handleCreateMinuta}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-blue-50 hover:text-corporate-blue transition-colors w-full text-left"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)] transition-colors w-full text-left cursor-pointer"
                   >
                     <FileText size={16} className="text-corporate-blue" />
                     <span className="font-medium">{editingId ? "Guardar Cambios" : "Guardar Borrador"}</span>
                   </button>
-                  <div className="h-px bg-slate-200 my-1"></div>
+                  <div className="h-px bg-[var(--card-border)] my-1"></div>
                   <button
                     onClick={() => setPreviewMinuta(newMinuta)}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-blue-50 hover:text-corporate-blue transition-colors w-full text-left"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)] transition-colors w-full text-left cursor-pointer"
                   >
                     <FileText size={16} className="text-corporate-blue" />
                     <span className="font-medium">Vista Previa del PDF</span>
                   </button>
-                  <div className="h-px bg-slate-200 my-1"></div>
+                  <div className="h-px bg-[var(--card-border)] my-1"></div>
                   <button
                     onClick={async () => {
                       await handleCreateMinuta();
@@ -789,7 +789,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
                         alert("Para enviar una minuta nueva, primero guárdela como borrador y luego use el botón 'Enviar' en la lista.");
                       }
                     }}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-green-700 hover:bg-green-100 hover:text-green-800 transition-colors w-full text-left"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-green-500 hover:bg-[var(--dropdown-hover-bg)] hover:text-green-400 [.light-theme_&]:text-green-700 [.light-theme_&]:hover:bg-green-50 [.light-theme_&]:hover:text-green-800 transition-colors w-full text-left cursor-pointer"
                   >
                     <Send size={16} className="text-green-600" />
                     <span className="font-bold">Guardar y Enviar al Cliente</span>
@@ -963,23 +963,23 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
 
       {previewMinuta && typeof window !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl my-auto flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200" style={{ maxHeight: "calc(100vh - 2rem)" }}>
-            <div className="flex justify-between items-center p-4 border-b border-slate-200 bg-slate-50 shrink-0">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <div className="bg-[var(--dropdown-bg)] border border-[var(--card-border)] rounded-2xl shadow-2xl w-full max-w-4xl my-auto flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200" style={{ maxHeight: "calc(100vh - 2rem)" }}>
+            <div className="flex justify-between items-center p-4 border-b border-[var(--card-border)] bg-[var(--table-header-bg)] shrink-0">
+              <h2 className="text-lg font-bold text-[var(--heading-text)] flex items-center gap-2">
                 <FileText size={20} className="text-corporate-blue" />
                 Vista Previa de la Minuta
               </h2>
               <button
                 type="button"
                 onClick={() => setPreviewMinuta(null)}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="text-[var(--muted-text)] hover:text-[var(--heading-text)] transition-colors cursor-pointer"
                 title="Cerrar"
               >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-6 bg-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 bg-[var(--sidebar-hover-bg)]">
               <div
                 id="minuta-preview-content"
                 className="mx-auto shadow-sm"
@@ -988,25 +988,25 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
               />
             </div>
 
-            <div className="p-4 border-t border-slate-200 bg-white flex justify-end gap-3 shrink-0">
+            <div className="p-4 border-t border-[var(--card-border)] bg-[var(--dropdown-bg)] flex justify-end gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => handleDownloadPdf(previewMinuta)}
-                className="px-6 py-2.5 text-sm font-bold text-corporate-blue border border-corporate-blue hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-2"
+                className="px-6 py-2.5 text-sm font-bold text-corporate-blue border border-corporate-blue hover:bg-[var(--table-row-hover)] rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <Download size={18} /> Descargar
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewMinuta(null)}
-                className="px-6 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors ml-auto"
+                className="px-6 py-2.5 text-sm font-medium text-[var(--muted-text)] hover:text-[var(--heading-text)] hover:bg-[var(--table-row-hover)] rounded-lg transition-colors ml-auto cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => { setPreviewMinuta(null); handleOpenMinutaSendModal(previewMinuta); }}
-                className="px-6 py-2.5 text-sm font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors shadow-md flex items-center gap-2"
+                className="px-6 py-2.5 text-sm font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg transition-colors shadow-md flex items-center gap-2 cursor-pointer"
               >
                 <Send size={18} /> Enviar al Cliente
               </button>

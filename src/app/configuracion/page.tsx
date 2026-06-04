@@ -32,7 +32,7 @@ function Toggle({ enabled, onChange }: ToggleProps) {
 
 function ConfiguracionContent() {
   const searchParams = useSearchParams();
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const { user, refresh } = useAuth();
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -429,7 +429,7 @@ function ConfiguracionContent() {
       ? [
           { id: "catalogos", label: "Catálogos", icon: Sliders },
           { id: "usuarios", label: "Usuarios", icon: Users },
-          { id: "carteras", label: "Carteras", icon: FolderKanban },
+          { id: "carteras", label: "Convenios y Asignaciones", icon: FolderKanban },
           { id: "precios", label: "Precios de Lista", icon: Tag },
         ]
       : []),

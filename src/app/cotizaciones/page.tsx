@@ -1020,7 +1020,7 @@ export default function CotizacionesPage() {
           seller={{
             name: "Maikol Administrador",
             phone: "+56 9 8877 6655",
-            email: "flotastellantis@pompeyo.cl"
+            email: "flotaspro@pompeyo.cl"
           }}
           triggerPrint={true}
           onPrinted={() => setPrintQuoteData(null)}

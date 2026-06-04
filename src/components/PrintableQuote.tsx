@@ -129,7 +129,7 @@ export default function PrintableQuote({
               RUT: 81.318.700-0<br />
               Casa Matriz: Avenida Irarrázaval 965, Ñuñoa, Santiago<br />
               Sucursal Flotas: Avda Salvador 2288, Ñuñoa<br />
-              Mesa Central: 600 006 1300 | flotastellantis@pompeyo.cl
+              Mesa Central: 600 006 1300 | flotaspro@pompeyo.cl
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export default function PrintableQuote({
                 <span className="font-medium text-slate-400">Ejecutivo:</span> {seller?.name || "Maikol Administrador"}
               </div>
               <div className="truncate">
-                <span className="font-medium text-slate-400">Email:</span> {seller?.email || "flotastellantis@pompeyo.cl"}
+                <span className="font-medium text-slate-400">Email:</span> {seller?.email || "flotaspro@pompeyo.cl"}
               </div>
               <div>
                 <span className="font-medium text-slate-400">Celular:</span> {seller?.phone || "+56 9 8877 6655"}

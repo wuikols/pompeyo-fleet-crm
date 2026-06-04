@@ -1,57 +1,60 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import {
-  FolderKanban, Plus, Search, Users, ArrowRightLeft, Building2, TrendingUp,
-  Trophy, X, Target, Edit2, Trash2, AlertTriangle,
+  FolderKanban, Plus, Search, Users, ArrowRightLeft, Building2,
+  X, Target, Edit2, Trash2, AlertTriangle, Calendar, History,
+  CheckCircle2, Info
 } from "lucide-react";
-import PortfolioTransferModal from "@/components/PortfolioTransferModal";
+import { useAuth } from "@/context/AuthContext";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
 
-const REGIONS = [
-  "Metropolitana", "Antofagasta", "Atacama", "Valparaíso", "O'Higgins",
-  "Maule", "Biobío", "La Araucanía", "Los Lagos", "Magallanes", "Tarapacá",
-  "Arica y Parinacota", "Coquimbo", "Los Ríos", "Aysén",
-];
-
-const fmtCLP = (v: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", notation: "compact", maximumFractionDigits: 1 }).format(v);
-
-const emptyForm = { name: "", region: "", ownerId: "", targetRevenue: "" };
-
 export default function CarterasTab() {
-  const [portfolios, setPortfolios] = useState<any[]>([]);
+  const { user: authUser } = useAuth();
+  const [activeSubTab, setActiveSubTab] = useState<"agreements" | "batches">("agreements");
+  
+  // Data lists
+  const [agreements, setAgreements] = useState<any[]>([]);
+  const [batches, setBatches] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-
-  const [showFormModal, setShowFormModal] = useState(false);
-  const [editingPortfolio, setEditingPortfolio] = useState<any>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  // Agreements Form Modal
+  const [showAgreementModal, setShowAgreementModal] = useState(false);
+  const [editingAgreement, setEditingAgreement] = useState<any>(null);
+  const [agreementForm, setAgreementForm] = useState({
+    name: "",
+    code: "",
+    description: "",
+    status: "Activo",
+    userIds: [] as string[]
+  });
   const [formSaving, setFormSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const [portfolioToDelete, setPortfolioToDelete] = useState<any>(null);
+  // Deletion state
+  const [agreementToDelete, setAgreementToDelete] = useState<any>(null);
 
-  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
-  const [selectedPortfolio, setSelectedPortfolio] = useState<any>(null);
+  // Batch reversion state
+  const [revertingBatchId, setRevertingBatchId] = useState<string | null>(null);
 
-  // Bulk selection
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
-  const [bulkReassignTo, setBulkReassignTo] = useState("");
-  const [bulkProcessing, setBulkProcessing] = useState(false);
-
-  const fetchPortfolios = async () => {
+  const fetchAgreements = async () => {
     try {
-      const res = await fetch("/api/portfolios");
-      if (res.ok) setPortfolios(await res.json());
+      const res = await fetch("/api/agreements");
+      if (res.ok) setAgreements(await res.json());
     } catch (error) {
-      console.error("Error al cargar carteras:", error);
-    } finally {
-      setLoading(false);
+      console.error("Error al cargar convenios:", error);
+    }
+  };
+
+  const fetchBatches = async () => {
+    try {
+      const res = await fetch("/api/assignments/batches");
+      if (res.ok) setBatches(await res.json());
+    } catch (error) {
+      console.error("Error al cargar lotes de asignación:", error);
     }
   };
 
@@ -64,73 +67,95 @@ export default function CarterasTab() {
     }
   };
 
+  const loadData = async () => {
+    setLoading(true);
+    await Promise.all([fetchAgreements(), fetchBatches(), fetchUsers()]);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    fetchPortfolios();
-    fetchUsers();
+    loadData();
   }, []);
 
-  const filtered = portfolios.filter((p) => {
-    const q = search.toLowerCase();
+  // Filter agreements
+  const filteredAgreements = agreements.filter((a) => {
+    const q = searchQuery.toLowerCase();
     return (
-      p.name.toLowerCase().includes(q) ||
-      p.region.toLowerCase().includes(q) ||
-      (p.owner?.name?.toLowerCase().includes(q) ?? false)
+      a.name.toLowerCase().includes(q) ||
+      (a.code || "").toLowerCase().includes(q) ||
+      (a.description || "").toLowerCase().includes(q)
     );
   });
 
-  const totalVehicles = portfolios.reduce((a, p) => a + p.totalVehicles, 0);
-  const totalClients = portfolios.reduce((a, p) => a + p.clientCount, 0);
-  const unassigned = portfolios.filter((p) => !p.owner).length;
-  const topPerformer = portfolios
-    .filter((p) => p.owner && p.targetRevenue > 0)
-    .sort((a, b) => b.achievedRevenue / b.targetRevenue - a.achievedRevenue / a.targetRevenue)[0];
+  // Filter batches
+  const filteredBatches = batches.filter((b) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      b.name.toLowerCase().includes(q) ||
+      b.reason.toLowerCase().includes(q) ||
+      (b.createdBy?.name || "").toLowerCase().includes(q)
+    );
+  });
 
-  const openCreate = () => {
-    setEditingPortfolio(null);
-    setForm(emptyForm);
-    setFormError("");
-    setShowFormModal(true);
-  };
-
-  const openEdit = (portfolio: any) => {
-    setEditingPortfolio(portfolio);
-    setForm({
-      name: portfolio.name,
-      region: portfolio.region,
-      ownerId: portfolio.ownerId || "",
-      targetRevenue: String(portfolio.targetRevenue || ""),
+  // Open Create Agreement
+  const openCreateAgreement = () => {
+    setEditingAgreement(null);
+    setAgreementForm({
+      name: "",
+      code: "",
+      description: "",
+      status: "Activo",
+      userIds: []
     });
     setFormError("");
-    setShowFormModal(true);
+    setShowAgreementModal(true);
   };
 
-  const handleSubmitForm = async () => {
-    if (!form.name.trim()) { setFormError("El nombre es requerido"); return; }
-    if (!form.region) { setFormError("La región es requerida"); return; }
+  // Open Edit Agreement
+  const openEditAgreement = (agg: any) => {
+    setEditingAgreement(agg);
+    setAgreementForm({
+      name: agg.name,
+      code: agg.code || "",
+      description: agg.description || "",
+      status: agg.status,
+      userIds: agg.visibilities ? agg.visibilities.map((u: any) => u.id) : []
+    });
+    setFormError("");
+    setShowAgreementModal(true);
+  };
+
+  // Submit Agreement Form
+  const handleSubmitAgreement = async () => {
+    if (!agreementForm.name.trim()) {
+      setFormError("El nombre del convenio es requerido");
+      return;
+    }
 
     setFormSaving(true);
     setFormError("");
     try {
-      const url = editingPortfolio ? `/api/portfolios/${editingPortfolio.id}` : "/api/portfolios";
-      const method = editingPortfolio ? "PATCH" : "POST";
+      const url = editingAgreement ? `/api/agreements/${editingAgreement.id}` : "/api/agreements";
+      const method = editingAgreement ? "PATCH" : "POST";
 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: form.name.trim(),
-          region: form.region,
-          ownerId: form.ownerId || null,
-          targetRevenue: parseFloat(form.targetRevenue) || 0,
+          name: agreementForm.name.trim(),
+          code: agreementForm.code.trim() || null,
+          description: agreementForm.description.trim() || null,
+          status: agreementForm.status,
+          userIds: agreementForm.userIds
         }),
       });
 
       if (res.ok) {
-        await fetchPortfolios();
-        setShowFormModal(false);
+        await fetchAgreements();
+        setShowAgreementModal(false);
       } else {
         const err = await res.json();
-        setFormError(err.error || "Error al guardar la cartera");
+        setFormError(err.error || "Error al guardar el convenio");
       }
     } catch (error) {
       setFormError("Error de conexión con el servidor");
@@ -139,47 +164,51 @@ export default function CarterasTab() {
     }
   };
 
-  // Bulk: selección
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-  const visibleIds = filtered.map((p) => p.id);
-  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
-  const someSelected = visibleIds.some((id) => selectedIds.has(id));
-  const toggleSelectAll = () => {
-    setSelectedIds(allSelected ? new Set() : new Set(visibleIds));
-  };
-  const clearSelection = () => setSelectedIds(new Set());
+  // Revert Batch
+  const handleRevertBatch = async (batchId: string, reason: string) => {
+    if (!confirm(`¿Estás seguro de que deseas revertir el lote de asignación: "${reason}"?\nEsta acción devolverá todos los clientes de este lote a sus ejecutivos anteriores.`)) {
+      return;
+    }
 
-  const handleBulkReassign = async () => {
-    if (!bulkReassignTo) return;
-    setBulkProcessing(true);
+    setRevertingBatchId(batchId);
     try {
-      const ids = Array.from(selectedIds);
-      await Promise.all(
-        ids.map((id) =>
-          fetch(`/api/portfolios/${id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ownerId: bulkReassignTo }),
-          })
-        )
-      );
-      await fetchPortfolios();
-      clearSelection();
-      setBulkReassignOpen(false);
-      setBulkReassignTo("");
+      const res = await fetch(`/api/assignments/batches/${batchId}/revert`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authUser?.id && { "x-user-id": authUser.id })
+        }
+      });
+
+      if (res.ok) {
+        await Promise.all([fetchBatches(), fetchAgreements()]);
+        alert("Lote revertido exitosamente.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Error al revertir el lote");
+      }
     } catch {
-      alert("Error reasignando carteras");
+      alert("Error al conectar con el servidor.");
     } finally {
-      setBulkProcessing(false);
+      setRevertingBatchId(null);
     }
   };
+
+  // Toggle user visibility selections
+  const toggleUserSelection = (userId: string) => {
+    setAgreementForm(prev => {
+      const exists = prev.userIds.includes(userId);
+      const nextUserIds = exists 
+        ? prev.userIds.filter(id => id !== userId)
+        : [...prev.userIds, userId];
+      return { ...prev, userIds: nextUserIds };
+    });
+  };
+
+  // Stats calculation
+  const totalClientsInAgreements = agreements.reduce((a, b) => a + (b.clientCount || 0), 0);
+  const activeAgreementsCount = agreements.filter(a => a.status === "Activo").length;
+  const activeBatchesCount = batches.filter(b => b.status === "active").length;
 
   return (
     <div className="space-y-6 animate-in fade-in">
@@ -187,415 +216,405 @@ export default function CarterasTab() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-3">
-            <FolderKanban className="text-corporate-blue w-7 h-7" />
-            Administración de Carteras
+            <Building2 className="text-corporate-blue w-7 h-7" />
+            Convenios y Asignaciones
           </h2>
-          <p className="text-slate-400 mt-1">Gestiona, distribuye y reasigna los clientes entre los ejecutivos</p>
+          <p className="text-slate-400 mt-1">Gestiona acuerdos comerciales compartidos y traspasos de ejecutivos</p>
         </div>
+        {activeSubTab === "agreements" && (
+          <button
+            type="button"
+            onClick={openCreateAgreement}
+            className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2 self-start md:self-auto cursor-pointer"
+          >
+            <Plus className="w-5 h-5" />
+            Nuevo Convenio
+          </button>
+        )}
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
+          <span className="text-slate-400 text-xs font-medium uppercase tracking-wider block mb-1">
+            Clientes en Convenios
+          </span>
+          <span className="text-3xl font-bold text-corporate-blue">{totalClientsInAgreements.toLocaleString()}</span>
+        </div>
+        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
+          <span className="text-slate-400 text-xs font-medium uppercase tracking-wider block mb-1">
+            Convenios Activos
+          </span>
+          <span className="text-3xl font-semibold text-white">
+            {activeAgreementsCount} <span className="text-xs text-slate-500 font-normal">de {agreements.length}</span>
+          </span>
+        </div>
+        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-12 h-12 bg-corporate-orange/10 rounded-bl-full" />
+          <span className="text-corporate-orange text-xs font-medium uppercase tracking-wider block mb-1">
+            Lotes Temporales Activos
+          </span>
+          <span className="text-3xl font-semibold text-white">{activeBatchesCount}</span>
+        </div>
+      </div>
+
+      {/* Sub-Tab Navigation */}
+      <div className="flex border-b border-dark-border gap-2">
         <button
-          type="button"
-          onClick={openCreate}
-          className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2 self-start md:self-auto cursor-pointer"
+          onClick={() => { setActiveSubTab("agreements"); setSearchQuery(""); }}
+          className={`px-4 py-2.5 font-semibold text-sm transition-all border-b-2 cursor-pointer ${
+            activeSubTab === "agreements"
+              ? "border-corporate-blue text-corporate-blue"
+              : "border-transparent text-slate-400 hover:text-slate-200"
+          }`}
         >
-          <Plus className="w-5 h-5" />
-          Nueva Cartera
+          Convenios Comerciales
+        </button>
+        <button
+          onClick={() => { setActiveSubTab("batches"); setSearchQuery(""); }}
+          className={`px-4 py-2.5 font-semibold text-sm transition-all border-b-2 cursor-pointer ${
+            activeSubTab === "batches"
+              ? "border-corporate-blue text-corporate-blue"
+              : "border-transparent text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          Auditoría de Reasignaciones (Lotes)
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
-          <span className="text-slate-400 text-xs font-medium uppercase tracking-wider flex items-center gap-1 mb-1">
-            <FolderKanban className="w-3.5 h-3.5" /> Vehículos Totales
-          </span>
-          <span className="text-3xl font-bold text-corporate-blue">{totalVehicles.toLocaleString()}</span>
-        </div>
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
-          <span className="text-slate-400 text-xs font-medium uppercase tracking-wider flex items-center gap-1 mb-1">
-            <Users className="w-3.5 h-3.5" /> Clientes Totales
-          </span>
-          <span className="text-3xl font-semibold text-white">{totalClients.toLocaleString()}</span>
-        </div>
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-12 h-12 bg-green-500/10 rounded-bl-full" />
-          <span className="text-green-400 text-xs font-medium uppercase tracking-wider flex items-center gap-1 mb-1">
-            <Trophy className="w-3.5 h-3.5" /> Top Performance
-          </span>
-          <span className="text-lg font-semibold text-white">{topPerformer?.owner?.name ?? "—"}</span>
-          {topPerformer && (
-            <span className="text-xs text-slate-400 block mt-0.5">
-              {Math.round((topPerformer.achievedRevenue / topPerformer.targetRevenue) * 100)}% del objetivo
-            </span>
-          )}
-        </div>
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-corporate-orange/30 rounded-xl p-5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-12 h-12 bg-corporate-orange/10 rounded-bl-full" />
-          <span className="text-corporate-orange text-xs font-medium uppercase tracking-wider mb-1 block">Sin Asignar</span>
-          <span className="text-3xl font-semibold text-white">{unassigned}</span>
-          <span className="text-xs text-slate-400 block mt-0.5">carteras sin ejecutivo</span>
-        </div>
-      </div>
-
-      {/* Table */}
+      {/* Search and Filters */}
       <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
         <div className="p-4 border-b border-dark-border flex flex-col sm:flex-row gap-3 justify-between items-center bg-dark-surface/50">
           <div className="relative w-full sm:w-[380px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input
               type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cartera, región o propietario..."
-              className="w-full bg-slate-900/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all placeholder:text-slate-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={activeSubTab === "agreements" ? "Buscar convenio, código..." : "Buscar lote, motivo, creador..."}
+              className="w-full bg-slate-900/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all placeholder:text-slate-500 text-sm"
             />
           </div>
-          <span className="text-sm text-slate-400 shrink-0">{filtered.length} de {portfolios.length} carteras</span>
+          <span className="text-sm text-slate-400 shrink-0">
+            {activeSubTab === "agreements"
+              ? `${filteredAgreements.length} de ${agreements.length} convenios`
+              : `${filteredBatches.length} de ${batches.length} lotes`}
+          </span>
         </div>
 
-        <div className="overflow-x-auto min-h-[300px]">
-          {loading ? (
-            <div className="p-12 text-center text-slate-500">Cargando carteras...</div>
-          ) : (
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-dark-border bg-slate-900/40 text-xs font-medium uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-4 w-12">
-                    <input
-                      type="checkbox"
-                      title="Seleccionar todas"
-                      checked={allSelected}
-                      ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }}
-                      onChange={toggleSelectAll}
-                      className="w-4 h-4 cursor-pointer accent-corporate-blue"
-                    />
-                  </th>
-                  <th className="px-6 py-4">Nombre de Cartera</th>
-                  <th className="px-6 py-4">Propietario</th>
-                  <th className="px-6 py-4 text-center">Clientes</th>
-                  <th className="px-6 py-4 text-center">Flota</th>
-                  <th className="px-6 py-4">Avance Objetivo</th>
-                  <th className="px-6 py-4 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-dark-border text-slate-300">
-                {filtered.map((portfolio) => {
-                  const pct =
-                    portfolio.targetRevenue > 0
-                      ? Math.min(100, Math.round((portfolio.achievedRevenue / portfolio.targetRevenue) * 100))
-                      : 0;
-                  return (
-                    <tr key={portfolio.id} className={`hover:bg-dark-surface/40 transition-colors group ${selectedIds.has(portfolio.id) ? "bulk-row-selected" : ""}`}>
-                      <td className="px-4 py-4 w-12">
-                        <input
-                          type="checkbox"
-                          title={`Seleccionar ${portfolio.name}`}
-                          checked={selectedIds.has(portfolio.id)}
-                          onChange={() => toggleSelect(portfolio.id)}
-                          className="w-4 h-4 cursor-pointer accent-corporate-blue"
-                        />
+        {/* Tab 1: Agreements Content */}
+        {activeSubTab === "agreements" && (
+          <div className="overflow-x-auto min-h-[300px]">
+            {loading ? (
+              <div className="p-12 text-center text-slate-500">Cargando convenios...</div>
+            ) : filteredAgreements.length === 0 ? (
+              <div className="py-16 text-center text-slate-500">
+                <Building2 className="w-10 h-10 mx-auto mb-2 opacity-30 text-corporate-blue" />
+                <p className="font-semibold text-sm">Sin convenios para mostrar</p>
+                {searchQuery && <p className="text-xs mt-1">Prueba redefiniendo los términos de búsqueda</p>}
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-dark-border bg-slate-900/40 text-xs font-medium uppercase tracking-wider text-slate-400">
+                    <th className="px-6 py-4">Nombre de Convenio</th>
+                    <th className="px-6 py-4">Código</th>
+                    <th className="px-6 py-4">Descripción</th>
+                    <th className="px-6 py-4 text-center">Estado</th>
+                    <th className="px-6 py-4 text-center">Clientes</th>
+                    <th className="px-6 py-4">Ejecutivos con Acceso</th>
+                    <th className="px-6 py-4 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-dark-border text-slate-300 text-sm">
+                  {filteredAgreements.map((agg) => (
+                    <tr key={agg.id} className="hover:bg-dark-surface/40 transition-colors group">
+                      <td className="px-6 py-4 font-bold text-white">{agg.name}</td>
+                      <td className="px-6 py-4 font-mono text-xs text-corporate-blue font-bold">{agg.code || "—"}</td>
+                      <td className="px-6 py-4 text-slate-400 max-w-[200px] truncate" title={agg.description}>{agg.description || "—"}</td>
+                      <td className="px-6 py-4 text-center">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${
+                          agg.status === "Activo"
+                            ? "bg-green-500/10 text-green-400 border-green-500/20"
+                            : "bg-slate-800 text-slate-400 border-slate-700"
+                        }`}>
+                          {agg.status}
+                        </span>
                       </td>
+                      <td className="px-6 py-4 text-center font-semibold text-white">{agg.clientCount}</td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-corporate-blue/10 border border-corporate-blue/20 flex items-center justify-center shrink-0">
-                            <FolderKanban className="w-5 h-5 text-corporate-blue" />
-                          </div>
-                          <div>
-                            <Link
-                              href={`/carteras/${portfolio.id}`}
-                              className="font-bold text-white group-hover:text-corporate-blue transition-colors"
-                            >
-                              {portfolio.name}
-                            </Link>
-                            <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                              <Building2 className="w-3 h-3" /> {portfolio.region}
-                            </p>
-                          </div>
+                        <div className="flex flex-wrap gap-1 max-w-[250px]">
+                          {agg.visibilities && agg.visibilities.length > 0 ? (
+                            agg.visibilities.map((u: any) => (
+                              <span key={u.id} className="px-2 py-0.5 rounded bg-slate-850 border border-dark-border text-[11px] text-slate-300" title={`${u.name} (${u.role})`}>
+                                {u.name.split(" ")[0]}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs text-corporate-orange font-semibold flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3" /> Privado de Jefaturas
+                            </span>
+                          )}
                         </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        {portfolio.owner ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-corporate-blue/20 flex items-center justify-center text-corporate-blue font-bold text-xs border border-corporate-blue/30 shrink-0">
-                              {portfolio.owner.name.charAt(0)}
-                            </div>
-                            <div>
-                              <p className="text-white font-medium text-sm">{portfolio.owner.name}</p>
-                              <p className="text-xs text-slate-500">{portfolio.owner.role}</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20">
-                            <Users className="w-3 h-3" /> Sin Asignar
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <span className="text-white font-bold">{portfolio.clientCount.toLocaleString()}</span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <span className="text-white font-bold">{portfolio.totalVehicles.toLocaleString()}</span>
-                        <span className="text-xs text-slate-500 block">vehículos</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        {portfolio.targetRevenue > 0 ? (
-                          <div className="min-w-[120px]">
-                            <div className="flex justify-between text-xs mb-1">
-                              <span className="text-slate-400">{fmtCLP(portfolio.achievedRevenue)}</span>
-                              <span className={`font-bold ${pct >= 80 ? "text-green-400" : pct >= 50 ? "text-orange-400" : "text-red-400"}`}>{pct}%</span>
-                            </div>
-                            <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all ${pct >= 80 ? "bg-green-500" : pct >= 50 ? "bg-orange-500" : "bg-red-500"}`}
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                            <p className="text-[10px] text-slate-500 mt-0.5">Meta: {fmtCLP(portfolio.targetRevenue)}</p>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-600">Sin objetivo</span>
-                        )}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link
-                            href={`/carteras/${portfolio.id}`}
-                            aria-label="Ver detalle"
-                            data-tooltip="Ver detalle"
-                            className="has-tooltip inline-flex items-center justify-center p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-corporate-blue/50 rounded-lg transition-all"
-                          >
-                            <TrendingUp className="w-4 h-4 text-corporate-blue" />
-                          </Link>
                           <button
                             type="button"
-                            aria-label="Editar cartera"
-                            onClick={() => openEdit(portfolio)}
-                            data-tooltip="Editar cartera"
-                            className="has-tooltip inline-flex items-center justify-center p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-all cursor-pointer"
+                            onClick={() => openEditAgreement(agg)}
+                            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-all cursor-pointer text-corporate-blue"
+                            title="Editar convenio"
                           >
-                            <Edit2 className="w-4 h-4 text-corporate-blue" />
+                            <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
-                            aria-label="Reasignar cartera"
-                            onClick={() => { setSelectedPortfolio(portfolio); setIsTransferModalOpen(true); }}
-                            data-tooltip="Reasignar cartera"
-                            className="has-tooltip inline-flex items-center justify-center p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-all cursor-pointer"
-                          >
-                            <ArrowRightLeft className="w-4 h-4 text-corporate-blue" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Eliminar cartera"
-                            onClick={() => setPortfolioToDelete(portfolio)}
-                            data-tooltip="Eliminar cartera"
-                            className="has-tooltip btn-danger-icon"
+                            onClick={() => setAgreementToDelete(agg)}
+                            className="p-2 bg-slate-800 hover:bg-red-500/15 border border-slate-700 hover:border-red-500/30 rounded-lg transition-all cursor-pointer text-red-400"
+                            title="Eliminar convenio"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-          {!loading && search && filtered.length === 0 && (
-            <div className="py-12 text-center text-slate-500">
-              <Search className="w-8 h-8 mx-auto mb-2 opacity-30" />
-              <p>Sin resultados para &ldquo;{search}&rdquo;</p>
-            </div>
-          )}
-        </div>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* Tab 2: Batches Content */}
+        {activeSubTab === "batches" && (
+          <div className="overflow-x-auto min-h-[300px]">
+            {loading ? (
+              <div className="p-12 text-center text-slate-500">Cargando lotes...</div>
+            ) : filteredBatches.length === 0 ? (
+              <div className="py-16 text-center text-slate-500">
+                <History className="w-10 h-10 mx-auto mb-2 opacity-30 text-corporate-blue" />
+                <p className="font-semibold text-sm">Sin registros de reasignación</p>
+                {searchQuery && <p className="text-xs mt-1">Prueba redefiniendo los términos de búsqueda</p>}
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-dark-border bg-slate-900/40 text-xs font-medium uppercase tracking-wider text-slate-400">
+                    <th className="px-6 py-4">Fecha</th>
+                    <th className="px-6 py-4">Lote / Motivo</th>
+                    <th className="px-6 py-4">Autor</th>
+                    <th className="px-6 py-4 text-center">Clientes</th>
+                    <th className="px-6 py-4 text-center">Estado</th>
+                    <th className="px-6 py-4">Expiración</th>
+                    <th className="px-6 py-4 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-dark-border text-slate-300 text-sm">
+                  {filteredBatches.map((batch) => {
+                    const isReverted = batch.status === "reverted";
+                    const isTemporary = !!batch.expiresAt;
+                    const isExpired = isTemporary && new Date(batch.expiresAt) < new Date();
+                    
+                    return (
+                      <tr key={batch.id} className="hover:bg-dark-surface/40 transition-colors">
+                        <td className="px-6 py-4 text-xs text-slate-400">
+                          {new Date(batch.createdAt).toLocaleString("es-CL", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                          })}
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-bold text-white truncate max-w-[250px]">{batch.name}</p>
+                          <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[250px]">{batch.reason}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-medium text-white">{batch.createdBy?.name || "Sistema"}</p>
+                          <p className="text-xs text-slate-500">{batch.createdBy?.email || ""}</p>
+                        </td>
+                        <td className="px-6 py-4 text-center font-bold text-white">{batch.clientCount}</td>
+                        <td className="px-6 py-4 text-center">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${
+                            isReverted
+                              ? "bg-red-500/10 text-red-400 border-red-500/20"
+                              : "bg-green-500/10 text-green-400 border-green-500/20"
+                          }`}>
+                            {isReverted ? "Revertido" : "Activo"}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          {isTemporary ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-corporate-blue/15 text-corporate-blue border border-corporate-blue/30 w-fit">
+                                Temporal
+                              </span>
+                              <span className={`text-xs font-medium ${isExpired && !isReverted ? "text-corporate-orange" : "text-slate-400"}`}>
+                                Vence: {new Date(batch.expiresAt).toLocaleDateString("es-CL")}
+                              </span>
+                              {isExpired && !isReverted && (
+                                <span className="text-[10px] text-corporate-orange flex items-center gap-1 font-semibold">
+                                  <AlertTriangle className="w-3 h-3 shrink-0" /> Expirado (Pendiente revertir)
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-500">Definitivo</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {!isReverted ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRevertBatch(batch.id, batch.reason)}
+                              disabled={revertingBatchId === batch.id}
+                              className="px-3 py-1.5 bg-slate-800 hover:bg-red-500/15 border border-slate-700 hover:border-red-500/30 text-xs font-semibold text-red-400 hover:text-red-300 rounded-lg transition-all flex items-center gap-1.5 ml-auto cursor-pointer disabled:opacity-50"
+                            >
+                              <ArrowRightLeft className="w-3.5 h-3.5" />
+                              {revertingBatchId === batch.id ? "Revirtiendo..." : "Revertir"}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-500 flex items-center justify-end gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-slate-600" /> Reversión registrada
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Transfer Modal */}
-      <PortfolioTransferModal
-        isOpen={isTransferModalOpen}
-        onClose={() => setIsTransferModalOpen(false)}
-        portfolio={selectedPortfolio}
-        onSuccess={() => { setIsTransferModalOpen(false); fetchPortfolios(); }}
-      />
-
-      {/* Create / Edit Modal */}
-      {showFormModal && (
+      {/* Create / Edit Agreement Modal */}
+      {showAgreementModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between mb-6">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 w-full max-w-xl shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between mb-6 shrink-0">
               <h3 className="text-xl font-semibold text-white flex items-center gap-2">
-                <FolderKanban className="w-5 h-5 text-corporate-blue" />
-                {editingPortfolio ? "Editar Cartera" : "Nueva Cartera"}
+                <Building2 className="w-5 h-5 text-corporate-blue" />
+                {editingAgreement ? "Editar Convenio Comercial" : "Nuevo Convenio Comercial"}
               </h3>
-              <button type="button" onClick={() => setShowFormModal(false)} className="text-slate-400 hover:text-white transition-colors cursor-pointer" title="Cerrar">
+              <button type="button" onClick={() => setShowAgreementModal(false)} className="text-slate-400 hover:text-white transition-colors cursor-pointer" title="Cerrar">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 overflow-y-auto custom-scrollbar flex-1 pr-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Nombre del Convenio *</label>
+                  <input
+                    type="text"
+                    value={agreementForm.name}
+                    onChange={(e) => setAgreementForm({ ...agreementForm, name: e.target.value })}
+                    placeholder="Ej: Convenio Caja Los Andes"
+                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Código de Convenio (opcional)</label>
+                  <input
+                    type="text"
+                    value={agreementForm.code}
+                    onChange={(e) => setAgreementForm({ ...agreementForm, code: e.target.value.toUpperCase() })}
+                    placeholder="Ej: CLA-2026"
+                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all text-sm font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Nombre de la Cartera *</label>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ej: Cartera Minería Norte"
-                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Descripción</label>
+                <textarea
+                  value={agreementForm.description}
+                  onChange={(e) => setAgreementForm({ ...agreementForm, description: e.target.value })}
+                  placeholder="Detalles sobre tasas especiales, coberturas o restricciones..."
+                  rows={2}
+                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all text-sm"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Región *</label>
+                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Estado *</label>
                 <select
-                  value={form.region}
-                  onChange={(e) => setForm({ ...form, region: e.target.value })}
-                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                  value={agreementForm.status}
+                  onChange={(e) => setAgreementForm({ ...agreementForm, status: e.target.value })}
+                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all text-sm"
                 >
-                  <option value="">Seleccionar región...</option>
-                  {REGIONS.map((r) => <option key={r}>{r}</option>)}
+                  <option value="Activo">Activo</option>
+                  <option value="Inactivo">Inactivo</option>
                 </select>
               </div>
 
-              <div>
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Ejecutivo Asignado (opcional)</label>
-                <select
-                  value={form.ownerId}
-                  onChange={(e) => setForm({ ...form, ownerId: e.target.value })}
-                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                >
-                  <option value="">Sin asignar</option>
+              {/* Visibilities Checklist */}
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider block flex items-center gap-1.5">
+                  Ejecutivos con Acceso Autorizado (Visibilidad)
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  Selecciona qué ejecutivos y KAMs podrán ver y registrar clientes bajo este convenio. Si no se selecciona ninguno, el convenio quedará restringido a Jefaturas y Administradores.
+                </p>
+                <div className="border border-dark-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-dark-bg max-h-[180px] overflow-y-auto custom-scrollbar">
                   {users
                     .filter((u) => u.status === "Activo")
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
-                    ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block flex items-center gap-1">
-                  <Target className="w-3.5 h-3.5" /> Objetivo de Ingresos (CLP)
-                </label>
-                <input
-                  type="number"
-                  value={form.targetRevenue}
-                  onChange={(e) => setForm({ ...form, targetRevenue: e.target.value })}
-                  placeholder="0"
-                  className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                />
+                    .map((u) => {
+                      const isSelected = agreementForm.userIds.includes(u.id);
+                      return (
+                        <label
+                          key={u.id}
+                          className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-800/40 cursor-pointer transition-colors text-slate-300 hover:text-white"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleUserSelection(u.id)}
+                            className="w-4 h-4 accent-corporate-blue cursor-pointer"
+                          />
+                          <div className="text-xs min-w-0">
+                            <p className="font-semibold truncate">{u.name}</p>
+                            <p className="text-[10px] text-slate-500 truncate">{u.role}{u.branch ? ` · ${u.branch}` : ""}</p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                </div>
               </div>
 
               {formError && <p className="text-sm text-red-400 font-medium">{formError}</p>}
             </div>
 
-            <div className="flex justify-end gap-3 mt-6">
-              <button type="button" onClick={() => setShowFormModal(false)} className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer">
+            <div className="flex justify-end gap-3 mt-6 shrink-0 pt-4 border-t border-dark-border">
+              <button type="button" onClick={() => setShowAgreementModal(false)} className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer">
                 Cancelar
               </button>
               <button
                 type="button"
-                onClick={handleSubmitForm}
+                onClick={handleSubmitAgreement}
                 disabled={formSaving}
-                className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium transition-all disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium transition-all disabled:opacity-50 cursor-pointer text-sm"
               >
-                {formSaving ? "Guardando..." : editingPortfolio ? "Guardar Cambios" : "Crear Cartera"}
+                {formSaving ? "Guardando..." : editingAgreement ? "Guardar Cambios" : "Crear Convenio"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete: solicitud de eliminación individual */}
+      {/* Delete Agreement Modal */}
       <DeletionRequestModal
-        isOpen={!!portfolioToDelete}
-        onClose={() => setPortfolioToDelete(null)}
-        targetType="Portfolio"
-        targetIds={portfolioToDelete ? [portfolioToDelete.id] : []}
-        targetLabel={portfolioToDelete ? `Cartera: ${portfolioToDelete.name}` : ""}
-        onSuccess={() => { setPortfolioToDelete(null); fetchPortfolios(); }}
+        isOpen={!!agreementToDelete}
+        onClose={() => setAgreementToDelete(null)}
+        targetType="Agreement"
+        targetIds={agreementToDelete ? [agreementToDelete.id] : []}
+        targetLabel={agreementToDelete ? `Convenio: ${agreementToDelete.name}` : ""}
+        onSuccess={() => { setAgreementToDelete(null); fetchAgreements(); }}
       />
-
-      {/* Bulk: barra flotante de acciones */}
-      {selectedIds.size > 0 && (
-        <div className="bulk-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] rounded-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-4 duration-200">
-          <span className="text-sm font-semibold" style={{ color: "var(--heading-text)" }}>
-            {selectedIds.size} {selectedIds.size === 1 ? "cartera seleccionada" : "carteras seleccionadas"}
-          </span>
-          <div className="h-6 w-px" style={{ background: "var(--card-border)" }} />
-          <button
-            type="button"
-            onClick={() => setBulkReassignOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer"
-            style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" />
-            Reasignar
-          </button>
-          <button
-            type="button"
-            onClick={() => setBulkDeleteOpen(true)}
-            className="btn-danger"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Eliminar
-          </button>
-          <button
-            type="button"
-            onClick={clearSelection}
-            className="text-xs transition-colors cursor-pointer ml-2"
-            style={{ color: "var(--muted-text)" }}
-          >
-            Cancelar
-          </button>
-        </div>
-      )}
-
-      {/* Bulk Delete: solicitud de eliminación masiva */}
-      <DeletionRequestModal
-        isOpen={bulkDeleteOpen}
-        onClose={() => setBulkDeleteOpen(false)}
-        targetType="Portfolio"
-        targetIds={Array.from(selectedIds)}
-        targetLabel={`${selectedIds.size} ${selectedIds.size === 1 ? "cartera" : "carteras"} seleccionada${selectedIds.size === 1 ? "" : "s"}`}
-        onSuccess={() => { setBulkDeleteOpen(false); clearSelection(); fetchPortfolios(); }}
-      />
-
-      {/* Bulk Reassign Modal */}
-      {bulkReassignOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
-            <h3 className="text-xl font-semibold text-white mb-2 flex items-center gap-2">
-              <ArrowRightLeft className="w-6 h-6 text-corporate-blue" />
-              Reasignar {selectedIds.size} {selectedIds.size === 1 ? "cartera" : "carteras"}
-            </h3>
-            <p className="text-slate-400 mt-3 mb-4">
-              Selecciona el nuevo ejecutivo. Las oportunidades de los clientes en estas carteras se traspasarán automáticamente.
-            </p>
-            <select
-              title="Nuevo ejecutivo"
-              value={bulkReassignTo}
-              onChange={(e) => setBulkReassignTo(e.target.value)}
-              className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue mb-6"
-            >
-              <option value="">Selecciona un ejecutivo...</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
-              ))}
-            </select>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => { setBulkReassignOpen(false); setBulkReassignTo(""); }} className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer">
-                Cancelar
-              </button>
-              <button
-                onClick={handleBulkReassign}
-                disabled={bulkProcessing || !bulkReassignTo}
-                className="px-5 py-2 text-sm font-medium text-white bg-corporate-blue hover:bg-corporate-blueDark rounded-lg transition-all cursor-pointer disabled:opacity-50"
-              >
-                {bulkProcessing ? "Reasignando..." : "Reasignar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

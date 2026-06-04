@@ -3,10 +3,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "dark" | "light";
+type ThemeOption = "dark" | "light" | "system";
 
 interface ThemeContextType {
   theme: Theme;
-  toggleTheme: () => void;
+  themeOption: ThemeOption;
+  setThemeOption: (option: ThemeOption) => void;
   isSidebarCollapsed: boolean;
   toggleSidebar: () => void;
   isMobileSidebarOpen: boolean;
@@ -20,32 +22,54 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [themeOption, setThemeOption] = useState<ThemeOption>("light"); // Default is light (Día)
+  const [theme, setTheme] = useState<Theme>("light");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
 
+  // Check localStorage on mount
   useEffect(() => {
-    // Check localStorage on mount
-    const storedTheme = localStorage.getItem("theme") as Theme;
-    if (storedTheme) {
-      setTheme(storedTheme);
+    const storedOption = localStorage.getItem("theme-option") as ThemeOption;
+    const oldTheme = localStorage.getItem("theme") as ThemeOption;
+    if (storedOption) {
+      setThemeOption(storedOption);
+    } else if (oldTheme) {
+      // Support backward compatibility
+      setThemeOption(oldTheme);
+    } else {
+      setThemeOption("light"); // Default is light
     }
   }, []);
 
+  // Update theme based on selected themeOption and listen to system preference
   useEffect(() => {
-    // Apply theme to document element
+    if (themeOption === "system") {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const handleChange = () => {
+        setTheme(mediaQuery.matches ? "dark" : "light");
+      };
+      
+      handleChange(); // Set initially
+      mediaQuery.addEventListener("change", handleChange);
+      return () => {
+        mediaQuery.removeEventListener("change", handleChange);
+      };
+    } else {
+      setTheme(themeOption);
+    }
+  }, [themeOption]);
+
+  // Persist options and apply classes to DOM
+  useEffect(() => {
     if (theme === "light") {
       document.documentElement.classList.add("light-theme");
     } else {
       document.documentElement.classList.remove("light-theme");
     }
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
+    localStorage.setItem("theme-option", themeOption);
+    localStorage.setItem("theme", theme); // Keep "theme" for backwards compatibility
+  }, [theme, themeOption]);
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed((prev) => !prev);
@@ -63,7 +87,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const closeChat = () => setIsChatOpen(false);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar, closeMobileSidebar, isChatOpen, openChat, closeChat }}>
+    <ThemeContext.Provider value={{
+      theme,
+      themeOption,
+      setThemeOption,
+      isSidebarCollapsed,
+      toggleSidebar,
+      isMobileSidebarOpen,
+      toggleMobileSidebar,
+      closeMobileSidebar,
+      isChatOpen,
+      openChat,
+      closeChat
+    }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -76,4 +112,3 @@ export function useTheme() {
   }
   return context;
 }
-

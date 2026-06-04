@@ -423,7 +423,7 @@ export function QuotePDFDocument({
   conditions,
   sellerName = "Ejecutivo de Flotas",
   sellerPosition = "Jefe de Flotas B2B",
-  sellerEmail = "flotastellantis@pompeyo.cl",
+  sellerEmail = "flotaspro@pompeyo.cl",
   sellerPhone = "+56 9 8877 6655",
   client,
   logoDataUrl,
@@ -490,7 +490,7 @@ export function QuotePDFDocument({
                 {"  ·  RUT: 81.318.700-0\n"}
                 {"Casa Matriz: Av. Irarrázaval 965, Ñuñoa, Santiago\n"}
                 {"Sucursal Flotas: Avda Salvador 2288, Ñuñoa\n"}
-                {"600 006 1300  ·  flotastellantis@pompeyo.cl"}
+                {"600 006 1300  ·  flotaspro@pompeyo.cl"}
               </Text>
             </View>
           </View>

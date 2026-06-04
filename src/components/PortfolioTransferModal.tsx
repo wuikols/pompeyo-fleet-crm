@@ -1,22 +1,47 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, ArrowRightLeft, FolderKanban, Users, CheckCircle2, AlertTriangle } from "lucide-react";
+import { X, ArrowRightLeft, Users, CheckCircle2, AlertTriangle, Calendar } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 interface PortfolioTransferModalProps {
   isOpen: boolean;
   onClose: () => void;
-  portfolio: any;
+  clientIds?: string[];
+  portfolio?: any;
   onSuccess?: () => void;
 }
 
-export default function PortfolioTransferModal({ isOpen, onClose, portfolio, onSuccess }: PortfolioTransferModalProps) {
+export default function PortfolioTransferModal({
+  isOpen,
+  onClose,
+  clientIds: clientIdsProp,
+  portfolio,
+  onSuccess,
+}: PortfolioTransferModalProps) {
+  const { user: authUser } = useAuth();
   const [selectedUser, setSelectedUser] = useState("");
-  const [transferType, setTransferType] = useState("total"); // "total" | "partial"
+  const [reason, setReason] = useState("");
+  const [assignmentType, setAssignmentType] = useState<"DEFINITIVE" | "TEMPORARY">("DEFINITIVE");
+  const [expiresAt, setExpiresAt] = useState("");
+  
   const [users, setUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  // Resolver los IDs de clientes a transferir
+  const getClientIds = (): string[] => {
+    if (clientIdsProp && clientIdsProp.length > 0) {
+      return clientIdsProp;
+    }
+    if (portfolio?.clients && Array.isArray(portfolio.clients)) {
+      return portfolio.clients.map((c: any) => c.id);
+    }
+    return [];
+  };
+
+  const clientIds = getClientIds();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -25,6 +50,12 @@ export default function PortfolioTransferModal({ isOpen, onClose, portfolio, onS
     if (isOpen) {
       window.addEventListener("keydown", handleKeyDown);
       setLoadingUsers(true);
+      setError("");
+      setReason("");
+      setSelectedUser("");
+      setAssignmentType("DEFINITIVE");
+      setExpiresAt("");
+
       fetch("/api/users")
         .then((r) => r.json())
         .then((data) => setUsers(Array.isArray(data) ? data : []))
@@ -36,24 +67,49 @@ export default function PortfolioTransferModal({ isOpen, onClose, portfolio, onS
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || !portfolio) return null;
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedUser) return;
+    if (!selectedUser) {
+      setError("Debes seleccionar un ejecutivo destino");
+      return;
+    }
+    if (!reason.trim()) {
+      setError("Debes ingresar un motivo para la reasignación");
+      return;
+    }
+    if (assignmentType === "TEMPORARY" && !expiresAt) {
+      setError("Debes seleccionar una fecha de vencimiento para la asignación temporal");
+      return;
+    }
+
     setSaving(true);
     setError("");
+
     try {
-      const res = await fetch(`/api/portfolios/${portfolio.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerId: selectedUser }),
+      const res = await fetch("/api/assignments/batches", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authUser?.id && { "x-user-id": authUser.id }),
+        },
+        body: JSON.stringify({
+          clientIds,
+          newOwnerId: selectedUser,
+          reason: reason.trim(),
+          type: assignmentType,
+          expiresAt: assignmentType === "TEMPORARY" ? expiresAt : null,
+          actorUserId: authUser?.id,
+        }),
       });
+
       if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Error al reasignar la cartera");
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Error al procesar la reasignación");
         return;
       }
+
       onSuccess?.();
       onClose();
     } catch {
@@ -64,12 +120,14 @@ export default function PortfolioTransferModal({ isOpen, onClose, portfolio, onS
   };
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div 
-        className="bg-slate-900 border border-dark-border rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      <div
+        className="bg-slate-900 border border-dark-border rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -79,166 +137,166 @@ export default function PortfolioTransferModal({ isOpen, onClose, portfolio, onS
               <ArrowRightLeft className="w-5 h-5 text-corporate-blue" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-white">Reasignar Cartera</h2>
+              <h2 className="text-xl font-semibold text-white">Reasignar Ejecutivo Responsable</h2>
               <p className="text-sm text-slate-400">
-                Transfiere la gestión de clientes a otro ejecutivo
+                Transfiere la responsabilidad de {clientIds.length} {clientIds.length === 1 ? "cliente" : "clientes"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="relative p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/40 hover:bg-corporate-orange/10 border border-slate-700/50 hover:border-corporate-orange/40 transition-all duration-300 group shadow-md hover:shadow-corporate-orange/10 shrink-0 cursor-pointer"
+            className="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/40 border border-slate-700/50 transition-all duration-300 cursor-pointer"
             title="Cerrar"
           >
-            <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
-          <form id="transfer-form" onSubmit={handleSubmit} className="space-y-6">
-            
-            {/* Detalles de la cartera actual */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <FolderKanban className="w-4 h-4 text-corporate-blue" />
-                  <h3 className="font-bold text-white text-lg">{portfolio.name}</h3>
+          <form id="transfer-form" onSubmit={handleSubmit} className="space-y-5">
+            {/* Resumen */}
+            {portfolio && (
+              <div className="bg-slate-800/30 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <span className="text-xs text-slate-500 uppercase font-medium tracking-wider">Convenio / Origen</span>
+                  <p className="font-bold text-white text-base mt-0.5">{portfolio.name}</p>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <Users className="w-4 h-4" />
-                    {portfolio.clientCount ?? 0} Clientes
-                  </span>
-                  <span>•</span>
-                  <span>{(portfolio.totalVehicles ?? 0).toLocaleString()} Vehículos en flota</span>
+                <div className="text-right">
+                  <span className="text-xs text-slate-500 uppercase font-medium tracking-wider">Clientes a mover</span>
+                  <p className="font-semibold text-corporate-blue text-base mt-0.5">{clientIds.length}</p>
                 </div>
-              </div>
-              
-              <div className="flex flex-col items-start md:items-end bg-slate-900 p-3 rounded-lg border border-dark-border w-full md:w-auto">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 mb-1">Propietario Actual</span>
-                {portfolio.owner ? (
-                  <span className="text-white font-medium">{portfolio.owner.name}</span>
-                ) : (
-                  <span className="text-corporate-orange font-medium">Sin Asignar</span>
-                )}
-              </div>
-            </div>
-
-            {/* Tipo de Transferencia */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium uppercase tracking-wider text-slate-400">Tipo de Reasignación</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className={`flex flex-col p-4 rounded-xl border cursor-pointer transition-all ${
-                  transferType === 'total' 
-                    ? 'bg-corporate-blue/10 border-corporate-blue ring-1 ring-corporate-blue' 
-                    : 'bg-dark-surface border-dark-border hover:bg-slate-800'
-                }`}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <input 
-                      type="radio" 
-                      name="transferType" 
-                      value="total" 
-                      checked={transferType === 'total'} 
-                      onChange={() => setTransferType('total')}
-                      className="text-corporate-blue focus:ring-corporate-blue bg-slate-900 border-slate-700 cursor-pointer"
-                    />
-                    <span className={`font-bold ${transferType === 'total' ? 'text-white' : 'text-slate-300'}`}>
-                      Cartera Completa
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 ml-5">
-                    Transfiere los {portfolio.clientCount ?? 0} clientes íntegramente al nuevo ejecutivo.
-                  </p>
-                </label>
-                
-                <label className={`flex flex-col p-4 rounded-xl border cursor-pointer transition-all ${
-                  transferType === 'partial' 
-                    ? 'bg-corporate-blue/10 border-corporate-blue ring-1 ring-corporate-blue' 
-                    : 'bg-dark-surface border-dark-border hover:bg-slate-800'
-                }`}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <input 
-                      type="radio" 
-                      name="transferType" 
-                      value="partial" 
-                      checked={transferType === 'partial'} 
-                      onChange={() => setTransferType('partial')}
-                      className="text-corporate-blue focus:ring-corporate-blue bg-slate-900 border-slate-700 cursor-pointer"
-                    />
-                    <span className={`font-bold ${transferType === 'partial' ? 'text-white' : 'text-slate-300'}`}>
-                      Sub-dividir (Selección manual)
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 ml-5">
-                    Elige específicamente qué clientes transferir al nuevo ejecutivo.
-                  </p>
-                </label>
-              </div>
-            </div>
-
-            {/* Aviso de división parcial */}
-            {transferType === 'partial' && (
-              <div className="bg-corporate-orange/10 border border-corporate-orange/20 rounded-xl p-4 flex gap-3 animate-in fade-in slide-in-from-top-2">
-                <AlertTriangle className="w-5 h-5 text-corporate-orange shrink-0" />
-                <p className="text-sm text-slate-300">
-                  Has seleccionado sub-dividir la cartera. En el siguiente paso se abrirá el selector de clientes para que elijas cuáles {portfolio.clientCount ?? 0} clientes deseas mover.
-                </p>
               </div>
             )}
 
-            {/* Selector de Destinatario */}
-            <div className="space-y-3">
-              <label htmlFor="destination-user" className="text-sm font-medium uppercase tracking-wider text-slate-400">
-                Ejecutivo Destino
+            {/* Ejecutivo Destinatario */}
+            <div className="space-y-2">
+              <label htmlFor="destination-user" className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
+                Nuevo Ejecutivo Responsable *
               </label>
               <select
                 id="destination-user"
-                title="Selecciona el ejecutivo destino"
+                title="Selecciona el nuevo responsable"
                 value={selectedUser}
                 onChange={(e) => setSelectedUser(e.target.value)}
-                className="w-full bg-dark-surface border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all appearance-none cursor-pointer"
+                className="w-full bg-slate-850 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all cursor-pointer"
                 required
               >
                 <option value="">
-                  {loadingUsers ? "Cargando usuarios..." : "Selecciona el nuevo responsable..."}
+                  {loadingUsers ? "Cargando ejecutivos..." : "Selecciona el nuevo responsable..."}
                 </option>
                 {users
-                  .filter((u: any) => u.status === "Activo" && (!portfolio.owner || u.id !== portfolio.owner.id))
+                  .filter((u: any) => u.status === "Activo")
                   .map((u: any) => (
                     <option key={u.id} value={u.id}>
                       {u.name} ({u.role}{u.branch ? ` · ${u.branch}` : ""})
                     </option>
                   ))}
               </select>
-              {error && (
-                <p className="text-sm text-red-400 flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />{error}
-                </p>
-              )}
             </div>
 
+            {/* Motivo de reasignación */}
+            <div className="space-y-2">
+              <label htmlFor="assignment-reason" className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
+                Motivo de la Reasignación *
+              </label>
+              <textarea
+                id="assignment-reason"
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ej. Vacaciones del ejecutivo titular, redistribución de zona, etc."
+                className="w-full bg-slate-850 border border-dark-border rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all placeholder:text-slate-500"
+                required
+              />
+            </div>
+
+            {/* Tipo de Asignación */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
+                Duración de la Asignación *
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAssignmentType("DEFINITIVE")}
+                  className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+                    assignmentType === "DEFINITIVE"
+                      ? "bg-corporate-blue/15 border-corporate-blue text-white ring-1 ring-corporate-blue"
+                      : "bg-slate-850 border-dark-border text-slate-400 hover:bg-slate-800"
+                  }`}
+                >
+                  Definitiva
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssignmentType("TEMPORARY")}
+                  className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+                    assignmentType === "TEMPORARY"
+                      ? "bg-corporate-blue/15 border-corporate-blue text-white ring-1 ring-corporate-blue"
+                      : "bg-slate-850 border-dark-border text-slate-400 hover:bg-slate-800"
+                  }`}
+                >
+                  Temporal
+                </button>
+              </div>
+            </div>
+
+            {/* Fecha de Expiración (Temporal) */}
+            {assignmentType === "TEMPORARY" && (
+              <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
+                <label htmlFor="expires-at" className="text-xs font-semibold uppercase tracking-wider text-slate-400 block flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-corporate-blue" /> Fecha de Expiración *
+                </label>
+                <input
+                  id="expires-at"
+                  type="date"
+                  value={expiresAt}
+                  min={new Date().toISOString().split("T")[0]}
+                  onChange={(e) => setExpiresAt(e.target.value)}
+                  className="w-full bg-slate-850 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all cursor-pointer"
+                  required
+                />
+                <p className="text-xs text-slate-500">
+                  Al expirar, el sistema notificará a la jefatura para extender la asignación o confirmar la reversión.
+                </p>
+              </div>
+            )}
+
+            {/* Advertencia de Oportunidades (Opción B) */}
+            <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-4 flex gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-200 leading-relaxed">
+                <strong>Importante (Pipeline intacto):</strong> Las cotizaciones y negocios activos en curso permanecerán asignados al ejecutivo que los creó originalmente. Solo las nuevas cotizaciones y gestiones se asociarán al nuevo ejecutivo asignado.
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-sm text-red-400 flex items-center gap-1.5 font-medium animate-in fade-in">
+                <AlertTriangle className="w-4 h-4 shrink-0" /> {error}
+              </p>
+            )}
           </form>
         </div>
 
         {/* Footer */}
         <div className="p-6 border-t border-dark-border bg-slate-900/50 flex justify-end gap-3">
-          <button 
+          <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 text-slate-300 hover:text-white font-medium transition-colors cursor-pointer"
+            className="px-5 py-2.5 text-slate-400 hover:text-white font-medium transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             form="transfer-form"
-            disabled={!selectedUser || saving}
+            disabled={saving || !selectedUser || !reason.trim() || (assignmentType === "TEMPORARY" && !expiresAt)}
             className="px-6 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2 cursor-pointer"
           >
-            {saving ? "Guardando..." : transferType === "partial" ? "Siguiente Paso" : "Confirmar Reasignación"}
-            {!saving && (transferType === "partial" ? <ArrowRightLeft className="w-4 h-4" /> : <CheckCircle2 className="w-5 h-5" />)}
+            {saving ? "Procesando..." : "Confirmar Reasignación"}
+            {!saving && <CheckCircle2 className="w-4 h-4" />}
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2 } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
@@ -31,11 +31,12 @@ function formatRelative(iso: string) {
 export function Header() {
   const pathname  = usePathname();
   const router    = useRouter();
-  const { theme, toggleTheme, toggleSidebar, toggleMobileSidebar } = useTheme();
+  const { theme, themeOption, setThemeOption, toggleSidebar, toggleMobileSidebar } = useTheme();
   const { user, logout } = useAuth();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen,        setIsProfileOpen]        = useState(false);
+  const [isThemeMenuOpen,      setIsThemeMenuOpen]      = useState(false);
   const [globalSearch,         setGlobalSearch]         = useState("");
   const [globalResults,        setGlobalResults]        = useState<any[]>([]);
   const [searchLoading,        setSearchLoading]        = useState(false);
@@ -44,14 +45,17 @@ export function Header() {
   const notifRef   = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const searchRef  = useRef<HTMLDivElement>(null);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const closeNotifs  = useCallback(() => setIsNotificationsOpen(false), []);
   const closeProfile = useCallback(() => setIsProfileOpen(false),        []);
+  const closeThemeMenu = useCallback(() => setIsThemeMenuOpen(false),    []);
   const closeSearch  = useCallback(() => { setShowSearchResults(false); setGlobalSearch(""); }, []);
 
   useOnClickOutside(notifRef,   closeNotifs,  isNotificationsOpen);
   useOnClickOutside(profileRef, closeProfile, isProfileOpen);
+  useOnClickOutside(themeMenuRef, closeThemeMenu, isThemeMenuOpen);
   useOnClickOutside(searchRef,  closeSearch,  showSearchResults);
 
   // ── Búsqueda global ──────────────────────────────────────────────────────
@@ -95,6 +99,7 @@ export function Header() {
     "/reportes":     "Reportes",
     "/configuracion":"Configuración",
     "/negocios":     "Negocios",
+    "/notificaciones": "Historial de Notificaciones",
     "/carteras":     "Carteras de Clientes",
     "/contactos":    "Contactos",
     "/entregas":     "Entregas de Vehículos",
@@ -111,7 +116,8 @@ export function Header() {
   // Notificaciones reales desde BD
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [activeToast, setActiveToast] = useState<any | null>(null);
+  const [toastQueue, setToastQueue] = useState<any[]>([]);
+  const [currentToast, setCurrentToast] = useState<any | null>(null);
   const isFirstFetchRef = useRef(true);
   const prevNotifIds = useRef<Set<string>>(new Set());
 
@@ -123,13 +129,19 @@ export function Header() {
         if (!data) return;
         const items = data.items || [];
 
-        if (!isFirstFetchRef.current) {
-          const newUnread = items.find((n: any) => !n.read && !prevNotifIds.current.has(n.id));
-          if (newUnread) {
-            setActiveToast(newUnread);
+        const unreadItems = items.filter((n: any) => !n.read);
+        if (isFirstFetchRef.current) {
+          isFirstFetchRef.current = false;
+          // Queue up to 5 most recent unread/unattended notifications on entry
+          if (unreadItems.length > 0) {
+            setToastQueue(unreadItems.slice(0, 5));
           }
         } else {
-          isFirstFetchRef.current = false;
+          // If a new unread notification arrives, add it to the toast queue
+          const brandNewUnread = items.filter((n: any) => !n.read && !prevNotifIds.current.has(n.id));
+          if (brandNewUnread.length > 0) {
+            setToastQueue(prev => [...prev, ...brandNewUnread]);
+          }
         }
 
         const newIds = new Set<string>();
@@ -142,13 +154,26 @@ export function Header() {
       .catch(() => {});
   }, [user?.id]);
 
+  // Manage displaying the next toast in the queue
   useEffect(() => {
-    if (!activeToast) return;
+    if (currentToast === null && toastQueue.length > 0) {
+      const timer = setTimeout(() => {
+        const next = toastQueue[0];
+        setToastQueue(prev => prev.slice(1));
+        setCurrentToast(next);
+      }, 800); // 800ms delay for a smooth animation transition
+      return () => clearTimeout(timer);
+    }
+  }, [currentToast, toastQueue]);
+
+  // Auto-dismiss current toast after 10 seconds
+  useEffect(() => {
+    if (!currentToast) return;
     const timer = setTimeout(() => {
-      setActiveToast(null);
-    }, 10000); // 10 segundos
+      setCurrentToast(null);
+    }, 10000);
     return () => clearTimeout(timer);
-  }, [activeToast]);
+  }, [currentToast]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -382,23 +407,86 @@ export function Header() {
                   );
                 })}
               </div>
+              {/* Footer / Ver Historial */}
+              <div
+                className="p-3 text-center shrink-0"
+                style={{ borderTop: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    router.push("/notificaciones");
+                    setIsNotificationsOpen(false);
+                  }}
+                  className="text-xs font-semibold text-corporate-blue hover:text-corporate-orange transition-colors cursor-pointer w-full"
+                >
+                  Ver todo el historial
+                </button>
+              </div>
             </div>
           )}
         </div>
 
-        {/* ── Theme Toggle ── */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="p-2 transition-colors rounded-full cursor-pointer hover:opacity-80"
-          style={{ color: "var(--muted-text)" }}
-          title={theme === "dark" ? "Cambiar a Modo Día" : "Cambiar a Modo Noche"}
-        >
-          {theme === "dark"
-            ? <Sun  className="w-5 h-5 text-yellow-400" />
-            : <Moon className="w-5 h-5 text-slate-600"  />
-          }
-        </button>
+        {/* ── Theme Switcher Dropdown ── */}
+        <div className="relative flex items-center" ref={themeMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsThemeMenuOpen((v) => !v)}
+            className="p-2 transition-colors rounded-full cursor-pointer hover:bg-slate-800/50 outline-none flex items-center justify-center"
+            style={{ color: "var(--muted-text)" }}
+            title="Seleccionar tema"
+          >
+            {themeOption === "light" && <Sun className="w-5 h-5 text-yellow-500 animate-in fade-in duration-200" />}
+            {themeOption === "dark" && <Moon className="w-5 h-5 text-indigo-400 animate-in fade-in duration-200" />}
+            {themeOption === "system" && <Monitor className="w-5 h-5 text-emerald-400 animate-in fade-in duration-200" />}
+          </button>
+
+          {isThemeMenuOpen && (
+            <div
+              className="absolute right-0 mt-3 top-full w-40 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
+              style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
+            >
+              <div className="p-1 flex flex-col gap-0.5" role="menu">
+                <button
+                  type="button"
+                  onClick={() => { setThemeOption("light"); setIsThemeMenuOpen(false); }}
+                  className={`flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors w-full text-left cursor-pointer ${
+                    themeOption === "light"
+                      ? "bg-corporate-blue/10 text-corporate-blue font-semibold"
+                      : "text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)]"
+                  }`}
+                >
+                  <Sun className="w-4 h-4 text-yellow-500 shrink-0" />
+                  Día (Claro)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setThemeOption("dark"); setIsThemeMenuOpen(false); }}
+                  className={`flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors w-full text-left cursor-pointer ${
+                    themeOption === "dark"
+                      ? "bg-corporate-blue/10 text-corporate-blue font-semibold"
+                      : "text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)]"
+                  }`}
+                >
+                  <Moon className="w-4 h-4 text-indigo-400 shrink-0" />
+                  Noche (Oscuro)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setThemeOption("system"); setIsThemeMenuOpen(false); }}
+                  className={`flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors w-full text-left cursor-pointer ${
+                    themeOption === "system"
+                      ? "bg-corporate-blue/10 text-corporate-blue font-semibold"
+                      : "text-[var(--dropdown-text)] hover:bg-[var(--dropdown-hover-bg)] hover:text-[var(--heading-text)]"
+                  }`}
+                >
+                  <Monitor className="w-4 h-4 text-emerald-400 shrink-0" />
+                  Sistema
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* ── Perfil ── */}
         <div className="relative" ref={profileRef}>
@@ -457,64 +545,67 @@ export function Header() {
       </div>
     </header>
 
-    {/* Toast de Notificaciones Flotante */}
-    {activeToast && (
-      <div
-        onClick={() => {
-          handleNotifClick(activeToast);
-          setActiveToast(null);
-        }}
-        className="fixed bottom-6 right-6 z-[9999] max-w-md w-[calc(100vw-3rem)] sm:w-[380px] rounded-2xl shadow-[0_10px_50px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all duration-300 border hover:scale-[1.02] cursor-pointer flex gap-4 p-4 animate-in slide-in-from-bottom-6 fade-in"
-        style={{
-          background: "var(--dropdown-bg)",
-          borderColor: "var(--card-border)",
-          color: "var(--heading-text)",
-        }}
-      >
-        {/* Icono del tipo de notificación */}
-        <div className={`p-2.5 rounded-xl shrink-0 h-fit ${NOTIF_ICONS[activeToast.type]?.bg || "bg-blue-500/10"}`}>
-          {(() => {
-            const Icon = NOTIF_ICONS[activeToast.type]?.icon || Bell;
-            return <Icon className={`w-5 h-5 ${NOTIF_ICONS[activeToast.type]?.color || "text-blue-400"}`} />;
-          })()}
-        </div>
-
-        {/* Contenido del Toast */}
-        <div className="flex-1 min-w-0 pr-4">
-          <h4 className="text-sm font-bold leading-snug" style={{ color: "var(--heading-text)" }}>
-            {activeToast.title}
-          </h4>
-          <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--muted-text)" }}>
-            {activeToast.description}
-          </p>
-          <span className="text-[10px] font-semibold mt-2 block opacity-70" style={{ color: "var(--muted-text)" }}>
-            {formatRelative(activeToast.createdAt)}
-          </span>
-        </div>
-
-        {/* Botón de Cerrar */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setActiveToast(null);
+    {/* Toasts de Notificaciones Flotantes */}
+    <div className="fixed bottom-6 right-6 z-[9999] pointer-events-none">
+      {currentToast && (
+        <div
+          key={currentToast.id}
+          onClick={() => {
+            handleNotifClick(currentToast);
+            setCurrentToast(null);
           }}
-          className="absolute top-3 right-3 p-1 rounded-lg transition-colors"
-          style={{ color: "var(--muted-text)" }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = "var(--heading-text)";
-            e.currentTarget.style.background = "var(--table-row-hover)";
+          className="pointer-events-auto max-w-md w-[calc(100vw-3rem)] sm:w-[380px] rounded-2xl shadow-[0_10px_50px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all duration-300 border hover:scale-[1.02] cursor-pointer flex gap-4 p-4 animate-in slide-in-from-bottom-6 fade-in relative"
+          style={{
+            background: "var(--dropdown-bg)",
+            borderColor: "var(--card-border)",
+            color: "var(--heading-text)",
           }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = "var(--muted-text)";
-            e.currentTarget.style.background = "transparent";
-          }}
-          title="Cerrar"
         >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-    )}
+          {/* Icono del tipo de notificación */}
+          <div className={`p-2.5 rounded-xl shrink-0 h-fit ${NOTIF_ICONS[currentToast.type]?.bg || "bg-blue-500/10"}`}>
+            {(() => {
+              const Icon = NOTIF_ICONS[currentToast.type]?.icon || Bell;
+              return <Icon className={`w-5 h-5 ${NOTIF_ICONS[currentToast.type]?.color || "text-blue-400"}`} />;
+            })()}
+          </div>
+
+          {/* Contenido del Toast */}
+          <div className="flex-1 min-w-0 pr-4">
+            <h4 className="text-sm font-bold leading-snug" style={{ color: "var(--heading-text)" }}>
+              {currentToast.title}
+            </h4>
+            <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--muted-text)" }}>
+              {currentToast.description}
+            </p>
+            <span className="text-[10px] font-semibold mt-2 block opacity-70" style={{ color: "var(--muted-text)" }}>
+              {formatRelative(currentToast.createdAt)}
+            </span>
+          </div>
+
+          {/* Botón de Cerrar */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCurrentToast(null);
+            }}
+            className="absolute top-3 right-3 p-1 rounded-lg transition-colors cursor-pointer"
+            style={{ color: "var(--muted-text)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = "var(--heading-text)";
+              e.currentTarget.style.background = "var(--table-row-hover)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = "var(--muted-text)";
+              e.currentTarget.style.background = "transparent";
+            }}
+            title="Cerrar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </div>
   </>
   );
 }

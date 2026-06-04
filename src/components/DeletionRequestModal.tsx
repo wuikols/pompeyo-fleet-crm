@@ -5,7 +5,7 @@ import { AlertTriangle, ShieldCheck, Trash2, X, RotateCcw } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 
-type TargetType = "Client" | "Portfolio" | "User";
+type TargetType = "Client" | "Portfolio" | "User" | "Agreement";
 
 interface DeletionRequestModalProps {
   isOpen: boolean;
@@ -137,6 +137,7 @@ export default function DeletionRequestModal({
     Client: targetIds.length === 1 ? "cliente" : "clientes",
     Portfolio: targetIds.length === 1 ? "cartera" : "carteras",
     User: targetIds.length === 1 ? "usuario" : "usuarios",
+    Agreement: targetIds.length === 1 ? "convenio" : "convenios",
   };
   const typeNoun = targetLabelTypeMap[targetType];
 
@@ -219,6 +220,9 @@ export default function DeletionRequestModal({
               )}
               {targetType === "User" && (
                 <p>Las oportunidades y actividades asociadas a {targetIds.length === 1 ? "este usuario" : "estos usuarios"} quedarán sin asignar.</p>
+              )}
+              {targetType === "Agreement" && (
+                <p>Los clientes asociados a {targetIds.length === 1 ? "este convenio" : "estos convenios"} ya no pertenecerán al mismo. Las visibilidades asociadas serán eliminadas.</p>
               )}
               <p className="mt-1">
                 {isApprover

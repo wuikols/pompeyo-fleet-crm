@@ -63,45 +63,43 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
 
   const isEditMode = !!initialData;
 
-  // ── Cartera (Portfolio) ──
-  // - Crear: cartera(s) propias del usuario logueado (auto si 1, pregunta si >=2)
-  // - Editar: todas las carteras (para que jefatura/admin pueda re-asignar)
-  const [availablePortfolios, setAvailablePortfolios] = useState<{ name: string; region?: string }[]>([]);
-  const [selectedPortfolio, setSelectedPortfolio] = useState<string>(initialData?.portfolio || "");
+  // ── Ejecutivo Responsable y Convenios ──
+  const [users, setUsers] = useState<any[]>([]);
+  const [agreements, setAgreements] = useState<any[]>([]);
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
+  const [selectedAgreementIds, setSelectedAgreementIds] = useState<string[]>([]);
+  const [loadingConfig, setLoadingConfig] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    // Reglas de visibilidad:
-    //  - Vendedor (crear o editar): solo SUS carteras
-    //  - Jefatura / Administrador: todas las carteras
-    //  - Sin rol identificado en modo crear: cae a "sus" carteras por id
-    const isVendedor = currentUserRole === "Vendedor";
-    const url = isVendedor && currentUserId
-      ? `/api/portfolios?ownerId=${currentUserId}`
-      : currentUserRole === "Administrador" || currentUserRole === "Jefatura"
-        ? "/api/portfolios"
-        : currentUserId
-          ? `/api/portfolios?ownerId=${currentUserId}`
-          : null;
-    if (!url) {
-      setAvailablePortfolios([]);
-      return;
-    }
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: any[]) => {
-        const list = Array.isArray(data) ? data : [];
-        setAvailablePortfolios(list);
-        if (!isEditMode) {
-          // Crear: si solo tiene 1 cartera, asignar silenciosamente
-          if (list.length === 1) setSelectedPortfolio(list[0].name);
-          else if (list.length === 0) setSelectedPortfolio("");
-          else if (!selectedPortfolio) setSelectedPortfolio(""); // forzar elección
+    setLoadingConfig(true);
+    
+    // Cargar convenios y usuarios en paralelo
+    Promise.all([
+      fetch("/api/agreements").then((r) => (r.ok ? r.json() : [])),
+      fetch("/api/users").then((r) => (r.ok ? r.json() : [])),
+    ])
+      .then(([aggsData, usersData]) => {
+        setAgreements(Array.isArray(aggsData) ? aggsData : []);
+        setUsers(Array.isArray(usersData) ? usersData : []);
+        
+        // Inicializar Ejecutivo Responsable
+        if (isEditMode) {
+          setSelectedOwnerId(initialData?.ownerId || initialData?.creatorId || "");
+          const initialAgreementIds = initialData?.agreements
+            ? initialData.agreements.map((a: any) => a.agreementId)
+            : [];
+          setSelectedAgreementIds(initialAgreementIds);
+        } else {
+          // Si estamos creando un cliente nuevo:
+          // Si es un vendedor, se auto-asigna a sí mismo
+          setSelectedOwnerId(currentUserId || "");
+          setSelectedAgreementIds([]);
         }
       })
-      .catch(() => setAvailablePortfolios([]));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isEditMode, currentUserId, currentUserRole]);
+      .catch((err) => console.error("Error al cargar config de cliente:", err))
+      .finally(() => setLoadingConfig(false));
+  }, [isOpen, isEditMode, initialData, currentUserId]);
 
   // Auto-calculate fleetSize + size based on vehicleCount
   // Rangos: Pequeña/Tramo 1: 1-5, Mediana/Tramo 2: 6-98, Gran Empresa/Tramo 3: 99+
@@ -170,7 +168,11 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         })) as { id?: string; name: string; email: string; phone: string; role: string }[]
       });
       setVehicleCount(initialData.vehicles !== undefined ? initialData.vehicles : (initialData.vehiclesCount || ""));
-      setSelectedPortfolio(initialData.portfolio || "");
+      setSelectedOwnerId(initialData.ownerId || initialData.creatorId || "");
+      const initialAgreementIds = initialData.agreements
+        ? initialData.agreements.map((a: any) => a.agreementId)
+        : [];
+      setSelectedAgreementIds(initialAgreementIds);
     } else {
       // ── Modo nuevo: limpiar todo al abrir el modal ────────────────────────
       setFormData({
@@ -191,7 +193,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         additionalContacts: [],
       });
       setVehicleCount("");
-      setSelectedPortfolio("");
+      setSelectedOwnerId(currentUserId || "");
+      setSelectedAgreementIds([]);
       setErrors({});
     }
   }, [isOpen, initialData]);
@@ -316,7 +319,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         ...formData,
         vehicleCount,
         fleetRenewalMonths,
-        portfolio: selectedPortfolio || undefined,
+        ownerId: selectedOwnerId || null,
+        agreementIds: selectedAgreementIds,
       };
       if (onSave) {
         await onSave(clientData);
@@ -545,32 +549,74 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                   </div>
                 </div>
 
-                {/* Fila Cartera */}
-                {isEditMode && (currentUserRole === "Administrador" || currentUserRole === "Jefatura") && (
+                {/* Fila Ejecutivo Responsable y Convenios */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Ejecutivo Responsable */}
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-corporate-blue" />
+                      Ejecutivo Responsable
+                    </label>
+                    {currentUserRole === "Administrador" || currentUserRole === "Jefatura" ? (
+                      <select
+                        title="Ejecutivo Responsable"
+                        className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all cursor-pointer text-sm"
+                        value={selectedOwnerId}
+                        onChange={(e) => setSelectedOwnerId(e.target.value)}
+                      >
+                        <option value="">Sin asignar / Ejecutivo Huérfano</option>
+                        {users
+                          .filter((u) => u.status === "Activo")
+                          .map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.name} ({u.role}{u.branch ? ` · ${u.branch}` : ""})
+                            </option>
+                          ))}
+                      </select>
+                    ) : (
+                      <div className="w-full bg-slate-850/50 border border-dark-border/40 rounded-lg px-4 py-2.5 text-slate-300 text-sm font-medium select-none">
+                        {users.find((u) => u.id === selectedOwnerId)?.name || "Sin asignar"}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Convenios Checklist */}
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-slate-300 flex items-center gap-1.5">
                       <Briefcase className="w-4 h-4 text-corporate-blue" />
-                      Cartera asignada
+                      Convenios Comerciales
                     </label>
-                    <select
-                      title="Cartera asignada"
-                      className={`w-full bg-slate-800/50 border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:border-transparent transition-all ${errors.portfolio ? 'border-red-500 focus:ring-red-500' : 'border-dark-border focus:ring-corporate-blue'}`}
-                      value={selectedPortfolio}
-                      onChange={(e) => {
-                        setSelectedPortfolio(e.target.value);
-                        if (errors.portfolio) {
-                          const next = { ...errors }; delete next.portfolio; setErrors(next);
-                        }
-                      }}
-                    >
-                      <option value="">Sin asignar</option>
-                      {availablePortfolios.map((p) => (
-                        <option key={p.name} value={p.name}>{p.name}{p.region ? ` — ${p.region}` : ""}</option>
-                      ))}
-                    </select>
-                    {errors.portfolio && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.portfolio}</p>}
+                    <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
+                      {agreements.length === 0 ? (
+                        <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
+                      ) : (
+                        agreements.map((agg) => {
+                          const isChecked = selectedAgreementIds.includes(agg.id);
+                          return (
+                            <label key={agg.id} className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none hover:text-white transition-colors">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedAgreementIds([...selectedAgreementIds, agg.id]);
+                                  } else {
+                                    setSelectedAgreementIds(selectedAgreementIds.filter((id) => id !== agg.id));
+                                  }
+                                }}
+                                className="mt-1 w-3.5 h-3.5 accent-corporate-blue cursor-pointer"
+                              />
+                              <div>
+                                <span className="font-semibold">{agg.name}</span>
+                                {agg.code && <span className="text-xs text-slate-500 font-mono ml-1.5">({agg.code})</span>}
+                              </div>
+                            </label>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
-                )}
+                </div>
 
                 {/* Fila 4: Dirección Comercial Exacta - Otra dirección */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

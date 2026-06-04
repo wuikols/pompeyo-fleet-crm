@@ -36,7 +36,10 @@ export async function GET(request: Request) {
     const endStr   = endWindow.toISOString().slice(0, 10);
 
     const items = await prisma.scheduleItem.findMany({
-      where: { date: { gte: startStr, lte: endStr } },
+      where: {
+        date: { gte: startStr, lte: endStr },
+        status: "pendiente",
+      },
       include: { client: { select: { id: true, name: true, creatorId: true } } },
     });
 
@@ -89,36 +92,43 @@ export async function GET(request: Request) {
       (targetsByItem[t.itemId] ||= []).push(t.userId);
     }
 
+    // Teniendo en cuenta la zona horaria de Chile (-04:00 en invierno, -03:00 en verano)
+    // El mes de junio es invierno, por lo que usamos -04:00 para la conversión exacta
+    const tzOffset = "-04:00";
+
     for (const item of items) {
       const userIds = targetsByItem[item.id] || [];
       if (userIds.length === 0) continue;
-      const itemDate = new Date(item.date + "T" + (item.time || "09:00") + ":00");
-      const itemDay  = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+      
+      const eventTime = new Date(`${item.date}T${item.time || "09:00"}:00${tzOffset}`);
+      const itemDay  = new Date(eventTime.getFullYear(), eventTime.getMonth(), eventTime.getDate());
       const diffDays = Math.round((itemDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
       for (const userId of userIds) {
         const prefs = prefsByUser[userId];
         if (!prefs) continue;
 
-        // Recordatorio
-        if (prefs.scheduleReminder && diffDays === prefs.scheduleReminderDays) {
+        // Recordatorio (se calcula el momento exacto en el que debe aparecer)
+        if (prefs.scheduleReminder && diffDays <= prefs.scheduleReminderDays) {
           const key = `${userId}|${item.id}|schedule_reminder`;
           if (!existingKey.has(key)) {
+            const targetReminderTime = new Date(eventTime.getTime() - prefs.scheduleReminderDays * 24 * 60 * 60 * 1000);
             await createNotification({
               userId,
               type: "schedule_reminder",
-              title: `Recordatorio: ${item.type} en ${diffDays === 0 ? "hoy" : diffDays === 1 ? "1 día" : diffDays + " días"}`,
+              title: `Recordatorio: ${item.type} en ${prefs.scheduleReminderDays === 0 ? "hoy" : prefs.scheduleReminderDays === 1 ? "1 día" : prefs.scheduleReminderDays + " días"}`,
               description: `${item.client?.name || "Cliente"} — ${item.date}${item.time ? " " + item.time : ""} · ${item.description.slice(0, 100)}`,
               link: `/clientes/${item.clientId}`,
               entityType: "schedule",
               entityId: item.id,
+              createdAt: targetReminderTime,
             });
             remindersCreated++;
           }
         }
 
-        // Vencido
-        if (prefs.scheduleOverdue && diffDays < 0) {
+        // Vencido (aparece a partir de la fecha y hora del evento)
+        if (prefs.scheduleOverdue && diffDays <= 0) {
           const key = `${userId}|${item.id}|schedule_overdue`;
           if (!existingKey.has(key)) {
             await createNotification({
@@ -129,6 +139,7 @@ export async function GET(request: Request) {
               link: `/clientes/${item.clientId}`,
               entityType: "schedule",
               entityId: item.id,
+              createdAt: eventTime,
             });
             overdueCreated++;
           }

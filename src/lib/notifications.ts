@@ -50,6 +50,7 @@ export async function createNotification(opts: {
   link?: string | null;
   entityType?: string | null;
   entityId?: string | null;
+  createdAt?: Date | string | null;
 }) {
   if (!opts.userId) return null;
   if (opts.actorId && opts.actorId === opts.userId) return null;
@@ -64,6 +65,7 @@ export async function createNotification(opts: {
         link: opts.link ?? null,
         entityType: opts.entityType ?? null,
         entityId: opts.entityId ?? null,
+        ...(opts.createdAt ? { createdAt: new Date(opts.createdAt) } : {}),
       },
     });
   } catch (e) {

@@ -12,6 +12,8 @@ export async function GET(
       include: {
         contacts: true,
         creator: { select: { id: true, name: true, email: true, phone: true } },
+        owner: { select: { id: true, name: true, email: true, phone: true } },
+        agreements: { include: { agreement: true } },
       },
     });
 
@@ -68,29 +70,12 @@ export async function GET(
       });
     }
 
-    let dynamicCreator = null;
-    let dynamicCreatorId = null;
-    if (client.portfolio && client.portfolio !== "Sin asignar") {
-      const pRecord = await prisma.portfolio.findUnique({
-        where: { name: client.portfolio },
-        select: { ownerId: true },
-      });
-      if (pRecord && pRecord.ownerId) {
-        dynamicCreatorId = pRecord.ownerId;
-        dynamicCreator = await prisma.user.findUnique({
-          where: { id: pRecord.ownerId },
-          select: { id: true, name: true, email: true, phone: true },
-        });
-      }
-    }
-
-    if (!dynamicCreatorId) {
-      dynamicCreatorId = client.creatorId;
-      dynamicCreator = client.creator;
-    }
+    const dynamicCreatorId = client.ownerId || client.creatorId;
+    const dynamicCreator = client.owner || client.creator;
 
     return NextResponse.json({
       ...client,
+      portfolio: client.agreements?.[0]?.agreement?.name || "Sin asignar",
       creatorId: dynamicCreatorId,
       creator: dynamicCreator,
       purchases
@@ -125,7 +110,8 @@ export async function PATCH(
       secondaryAddress,
       website,
       status,
-      portfolio,
+      ownerId,
+      agreementIds,
       lastContact,
       fleetRenewalMonths,
       primaryContact,
@@ -145,9 +131,18 @@ export async function PATCH(
 
     // ── Flujo de aprobación: si el actor es Vendedor → crear ClientChangeRequest pending SOLO para email/phone ──
     const actorUserId = request.headers.get("x-user-id") || body.actorUserId || null;
+    let actor: any = null;
     if (actorUserId) {
-      const actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
+      actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
       if (actor && actor.role === "Vendedor") {
+        // Un vendedor no puede reasignar ejecutivos ni cambiar convenios
+        if (ownerId !== undefined && ownerId !== client.ownerId) {
+          return NextResponse.json({ error: "No tienes permisos para reasignar el ejecutivo de este cliente." }, { status: 403 });
+        }
+        if (agreementIds !== undefined) {
+          return NextResponse.json({ error: "No tienes permisos para modificar los convenios de este cliente." }, { status: 403 });
+        }
+
         const existingContacts = await prisma.contact.findMany({ where: { clientId: id } });
         
         let hasEdits = false;
@@ -233,21 +228,7 @@ export async function PATCH(
             });
           } catch {}
 
-          // Resolver el vendedor asignado por defecto (dueño de la cartera resuelta) si cambió la cartera
-          let finalCreatorId = undefined;
-          if (portfolio !== undefined) {
-            if (portfolio && portfolio !== "Sin asignar") {
-              const pRecord = await prisma.portfolio.findUnique({
-                where: { name: portfolio },
-                select: { ownerId: true }
-              });
-              finalCreatorId = pRecord?.ownerId || null;
-            } else {
-              finalCreatorId = null;
-            }
-          }
-
-          // Actualizar los datos básicos (Grupo B) inmediatamente, EXCLUYENDO el RUT
+          // Actualizar los datos básicos inmediatamente, EXCLUYENDO el RUT
           await prisma.client.update({
             where: { id },
             data: {
@@ -263,8 +244,6 @@ export async function PATCH(
               secondaryAddress: secondaryAddress !== undefined ? secondaryAddress : undefined,
               website: website !== undefined ? website : undefined,
               status: status !== undefined ? status : undefined,
-              portfolio: portfolio !== undefined ? portfolio : undefined,
-              ...(finalCreatorId !== undefined && { creatorId: finalCreatorId }),
               lastContact: lastContact !== undefined ? lastContact : undefined,
               fleetRenewalMonths: fleetRenewalMonths !== undefined
                 ? (fleetRenewalMonths === null || fleetRenewalMonths === "" ? null : Number(fleetRenewalMonths))
@@ -291,20 +270,47 @@ export async function PATCH(
 
     // Usar transacción para actualizar cliente y recrear contactos si vienen
     const updatedClient = await prisma.$transaction(async (tx) => {
-      let finalCreatorId = undefined;
-      if (portfolio !== undefined) {
-        if (portfolio && portfolio !== "Sin asignar") {
-          const pRecord = await tx.portfolio.findUnique({
-            where: { name: portfolio },
-            select: { ownerId: true }
+      // 1. Registrar auditoría de reasignación de ejecutivo si cambió
+      if (ownerId !== undefined && ownerId !== client.ownerId) {
+        await tx.assignmentHistory.create({
+          data: {
+            clientId: id,
+            previousOwnerId: client.ownerId,
+            newOwnerId: ownerId || null,
+            changedById: actorUserId || actor?.id || client.creatorId || "system",
+            reason: body.changeReason || "Reasignación manual individual de ejecutivo responsable",
+            type: "DEFINITIVE",
+          },
+        });
+      }
+
+      // 2. Sincronizar convenios
+      if (agreementIds !== undefined && Array.isArray(agreementIds)) {
+        await tx.clientAgreement.deleteMany({
+          where: {
+            clientId: id,
+            NOT: { agreementId: { in: agreementIds } },
+          },
+        });
+
+        for (const aid of agreementIds) {
+          await tx.clientAgreement.upsert({
+            where: {
+              clientId_agreementId: {
+                clientId: id,
+                agreementId: aid,
+              },
+            },
+            update: {},
+            create: {
+              clientId: id,
+              agreementId: aid,
+            },
           });
-          finalCreatorId = pRecord?.ownerId || null;
-        } else {
-          finalCreatorId = null;
         }
       }
 
-      // 1. Actualizar datos del cliente
+      // 3. Actualizar datos del cliente
       const updated = await tx.client.update({
         where: { id },
         data: {
@@ -321,8 +327,7 @@ export async function PATCH(
           secondaryAddress: secondaryAddress !== undefined ? secondaryAddress : undefined,
           website: website !== undefined ? website : undefined,
           status: status !== undefined ? status : undefined,
-          portfolio: portfolio !== undefined ? portfolio : undefined,
-          ...(finalCreatorId !== undefined && { creatorId: finalCreatorId }),
+          ...(ownerId !== undefined && { ownerId: ownerId || null }),
           lastContact: lastContact !== undefined ? lastContact : undefined,
           fleetRenewalMonths: fleetRenewalMonths !== undefined
             ? (fleetRenewalMonths === null || fleetRenewalMonths === "" ? null : Number(fleetRenewalMonths))
@@ -330,7 +335,7 @@ export async function PATCH(
         },
       });
 
-      // 2. Si vienen contactos en el payload, realizamos una actualización inteligente para preservar los IDs
+      // 4. Si vienen contactos en el payload, realizamos una actualización inteligente
       if (primaryContact !== undefined || additionalContacts !== undefined) {
         const incomingContacts = [];
         if (primaryContact && primaryContact.name) {
@@ -349,13 +354,11 @@ export async function PATCH(
         });
 
         const existingIds = existingContacts.map(c => c.id);
-        
-        // Identificar los IDs entrantes que son UUIDs válidos (contienen guiones)
         const incomingIds = incomingContacts
           .map(c => c.id)
           .filter((cid): cid is string => !!cid && typeof cid === "string" && cid.includes("-"));
 
-        // A. Eliminar contactos que están en la base de datos pero no vienen en la petición
+        // A. Eliminar contactos obsoletos
         const idsToDelete = existingIds.filter(eid => !incomingIds.includes(eid));
         if (idsToDelete.length > 0) {
           await tx.contact.deleteMany({
@@ -363,10 +366,9 @@ export async function PATCH(
           });
         }
 
-        // B. Crear nuevos contactos o actualizar existentes
+        // B. Crear/actualizar contactos
         for (const c of incomingContacts) {
           if (c.id && typeof c.id === "string" && c.id.includes("-")) {
-            // Actualizar existente
             await tx.contact.update({
               where: { id: c.id },
               data: {
@@ -378,7 +380,6 @@ export async function PATCH(
               },
             });
           } else {
-            // Crear nuevo
             await tx.contact.create({
               data: {
                 clientId: id,
@@ -398,32 +399,18 @@ export async function PATCH(
         include: {
           contacts: true,
           creator: { select: { id: true, name: true, email: true, phone: true } },
+          owner: { select: { id: true, name: true, email: true, phone: true } },
+          agreements: { include: { agreement: true } },
         },
       });
     });
 
-    let dynamicCreator = null;
-    let dynamicCreatorId = null;
-    if (updatedClient && updatedClient.portfolio && updatedClient.portfolio !== "Sin asignar") {
-      const pRecord = await prisma.portfolio.findUnique({
-        where: { name: updatedClient.portfolio },
-        select: { ownerId: true }
-      });
-      if (pRecord && pRecord.ownerId) {
-        dynamicCreatorId = pRecord.ownerId;
-        dynamicCreator = await prisma.user.findUnique({
-          where: { id: pRecord.ownerId },
-          select: { id: true, name: true, email: true, phone: true }
-        });
-      }
-    }
-    if (!dynamicCreatorId && updatedClient) {
-      dynamicCreatorId = updatedClient.creatorId;
-      dynamicCreator = updatedClient.creator;
-    }
+    const dynamicCreatorId = updatedClient?.ownerId || updatedClient?.creatorId || null;
+    const dynamicCreator = updatedClient?.owner || updatedClient?.creator || null;
 
     return NextResponse.json({
       ...updatedClient,
+      portfolio: updatedClient?.agreements?.[0]?.agreement?.name || "Sin asignar",
       creatorId: dynamicCreatorId,
       creator: dynamicCreator
     });

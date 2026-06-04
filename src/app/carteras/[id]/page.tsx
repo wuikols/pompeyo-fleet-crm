@@ -24,27 +24,15 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
 
   const [portfolio, setPortfolio] = useState<any>(null);
   const [clients, setClients] = useState<any[]>([]);
-  const [portfolioOptions, setPortfolioOptions] = useState<{ name: string }[]>([]);
-  const [usersList, setUsersList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
-
-  // Reasignación individual de cliente
-  const [reassignClient, setReassignClient] = useState<any>(null);
-  const [reassignTarget, setReassignTarget] = useState<"portfolio" | "user">("portfolio");
-  const [reassignPortfolio, setReassignPortfolio] = useState("");
-  const [reassignUser, setReassignUser] = useState("");
-  const [reassignProcessing, setReassignProcessing] = useState(false);
-  const [reassignError, setReassignError] = useState("");
+  const [clientIdsToReassign, setClientIdsToReassign] = useState<string[]>([]);
 
   // Bulk state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
-  const [bulkReassignPortfolio, setBulkReassignPortfolio] = useState("");
-  const [bulkProcessing, setBulkProcessing] = useState(false);
 
   const fetchPortfolio = async () => {
     setLoading(true);
@@ -64,62 +52,13 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     fetchPortfolio();
-    // Cargar carteras destino para reasignación (excluyendo la actual)
-    fetch("/api/portfolios")
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => setPortfolioOptions(Array.isArray(data) ? data : []))
-      .catch(() => {});
-    // Cargar usuarios para reasignar a vendedor
-    fetch("/api/users")
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => setUsersList(Array.isArray(data) ? data : []))
-      .catch(() => {});
+    // Destino options loaded by the transfer modal directly
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const openReassign = (client: any) => {
-    setReassignClient(client);
-    setReassignTarget("portfolio");
-    setReassignPortfolio("");
-    setReassignUser("");
-    setReassignError("");
-  };
-
-  const closeReassign = () => {
-    setReassignClient(null);
-    setReassignError("");
-  };
-
-  const handleReassignSubmit = async () => {
-    if (!reassignClient) return;
-    const body: Record<string, string> = {};
-    if (reassignTarget === "portfolio") {
-      if (!reassignPortfolio) { setReassignError("Selecciona una cartera destino"); return; }
-      body.portfolioName = reassignPortfolio;
-    } else {
-      if (!reassignUser) { setReassignError("Selecciona un vendedor destino"); return; }
-      body.userId = reassignUser;
-    }
-    setReassignProcessing(true);
-    setReassignError("");
-    try {
-      const res = await fetch(`/api/clients/${reassignClient.id}/reassign`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-role": user?.role || "" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setReassignError(err.error || "Error al reasignar el cliente");
-        return;
-      }
-      await fetchPortfolio();
-      closeReassign();
-    } catch {
-      setReassignError("Error de conexión con el servidor");
-    } finally {
-      setReassignProcessing(false);
-    }
+  const handleOpenRowReassign = (clientId: string) => {
+    setClientIdsToReassign([clientId]);
+    setIsTransferModalOpen(true);
   };
 
   // Filtros
@@ -147,30 +86,7 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
   const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(visibleIds));
   const clearSelection = () => setSelectedIds(new Set());
 
-  const handleBulkReassign = async () => {
-    if (!bulkReassignPortfolio) return;
-    setBulkProcessing(true);
-    try {
-      const ids = Array.from(selectedIds);
-      await Promise.all(
-        ids.map((cid) =>
-          fetch(`/api/clients/${cid}/reassign`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-user-role": user?.role || "" },
-            body: JSON.stringify({ portfolioName: bulkReassignPortfolio }),
-          })
-        )
-      );
-      await fetchPortfolio();
-      clearSelection();
-      setBulkReassignOpen(false);
-      setBulkReassignPortfolio("");
-    } catch {
-      alert("Error reasignando clientes");
-    } finally {
-      setBulkProcessing(false);
-    }
-  };
+  // handleBulkReassign removed (handled by PortfolioTransferModal)
 
   if (loading) {
     return (
@@ -355,7 +271,7 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
                           <>
                             <button
                               type="button"
-                              onClick={() => openReassign(client)}
+                              onClick={() => handleOpenRowReassign(client.id)}
                               aria-label="Reasignar cliente"
                               data-tooltip="Reasignar cliente"
                               className="has-tooltip inline-flex items-center justify-center p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-all cursor-pointer"
@@ -385,9 +301,16 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
       {/* Transfer Cartera Modal (reasigna cartera completa a otro ejecutivo) */}
       <PortfolioTransferModal
         isOpen={isTransferModalOpen}
-        onClose={() => setIsTransferModalOpen(false)}
-        portfolio={{ ...portfolio, clientCount: clients.length, totalVehicles }}
-        onSuccess={() => { setIsTransferModalOpen(false); fetchPortfolio(); }}
+        onClose={() => {
+          setIsTransferModalOpen(false);
+          setClientIdsToReassign([]);
+        }}
+        clientIds={clientIdsToReassign}
+        onSuccess={() => {
+          setIsTransferModalOpen(false);
+          setClientIdsToReassign([]);
+          fetchPortfolio();
+        }}
       />
 
       {/* Bulk: barra flotante */}
@@ -399,12 +322,15 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
           <div className="h-6 w-px" style={{ background: "var(--card-border)" }} />
           <button
             type="button"
-            onClick={() => setBulkReassignOpen(true)}
+            onClick={() => {
+              setClientIdsToReassign(Array.from(selectedIds));
+              setIsTransferModalOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer"
             style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
           >
             <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" />
-            Reasignar a otra cartera
+            Reasignar ejecutivos
           </button>
           <button
             type="button"
@@ -435,142 +361,7 @@ export default function CarteraDetailPage({ params }: { params: Promise<{ id: st
         onSuccess={() => { setBulkDeleteOpen(false); clearSelection(); fetchPortfolio(); }}
       />
 
-      {/* Reasignación individual de cliente */}
-      {reassignClient && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="rounded-2xl p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
-            <h3 className="text-xl font-semibold mb-2 flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-              <ArrowRightLeft className="w-6 h-6 text-corporate-blue" />
-              Reasignar cliente
-            </h3>
-            <p className="mt-1 mb-4 text-sm" style={{ color: "var(--muted-text)" }}>
-              <span className="font-semibold" style={{ color: "var(--heading-text)" }}>{reassignClient.name}</span>
-              {reassignClient.rut && <span className="font-mono ml-2">({reassignClient.rut})</span>}
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 mb-4 p-1 rounded-lg" style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)" }}>
-              <button
-                type="button"
-                onClick={() => setReassignTarget("portfolio")}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-all cursor-pointer ${reassignTarget === "portfolio" ? "bg-corporate-blue text-white" : ""}`}
-                style={reassignTarget === "portfolio" ? {} : { color: "var(--muted-text)" }}
-              >
-                A otra cartera
-              </button>
-              <button
-                type="button"
-                onClick={() => setReassignTarget("user")}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-all cursor-pointer ${reassignTarget === "user" ? "bg-corporate-blue text-white" : ""}`}
-                style={reassignTarget === "user" ? {} : { color: "var(--muted-text)" }}
-              >
-                A un vendedor
-              </button>
-            </div>
-
-            {reassignTarget === "portfolio" ? (
-              <div className="mb-4">
-                <label className="text-xs font-medium uppercase tracking-wider mb-1.5 block" style={{ color: "var(--muted-text)" }}>Cartera destino</label>
-                <select
-                  title="Cartera destino"
-                  value={reassignPortfolio}
-                  onChange={(e) => setReassignPortfolio(e.target.value)}
-                  className="w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                  style={{ background: "var(--input-bg)", color: "var(--input-text)", border: "1px solid var(--input-border)" }}
-                >
-                  <option value="">Selecciona una cartera...</option>
-                  {portfolioOptions
-                    .filter((p) => p.name !== portfolio.name)
-                    .map((p) => (
-                      <option key={p.name} value={p.name}>{p.name}</option>
-                    ))}
-                </select>
-                <p className="text-xs mt-2" style={{ color: "var(--muted-text)" }}>
-                  Las oportunidades del cliente se traspasarán al dueño de la nueva cartera.
-                </p>
-              </div>
-            ) : (
-              <div className="mb-4">
-                <label className="text-xs font-medium uppercase tracking-wider mb-1.5 block" style={{ color: "var(--muted-text)" }}>Vendedor destino</label>
-                <select
-                  title="Vendedor destino"
-                  value={reassignUser}
-                  onChange={(e) => setReassignUser(e.target.value)}
-                  className="w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-                  style={{ background: "var(--input-bg)", color: "var(--input-text)", border: "1px solid var(--input-border)" }}
-                >
-                  <option value="">Selecciona un vendedor...</option>
-                  {usersList
-                    .filter((u) => u.status === "Activo")
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
-                    ))}
-                </select>
-                <p className="text-xs mt-2" style={{ color: "var(--muted-text)" }}>
-                  El cliente se moverá a la primera cartera del vendedor (prefiriendo coincidencia de región). El vendedor debe tener al menos una cartera creada.
-                </p>
-              </div>
-            )}
-
-            {reassignError && (
-              <p className="text-sm text-red-400 font-medium mb-3">{reassignError}</p>
-            )}
-
-            <div className="flex justify-end gap-3">
-              <button onClick={closeReassign} className="px-4 py-2 text-sm transition-colors cursor-pointer" style={{ color: "var(--muted-text)" }}>
-                Cancelar
-              </button>
-              <button
-                onClick={handleReassignSubmit}
-                disabled={reassignProcessing}
-                className="px-5 py-2 text-sm font-medium text-white bg-corporate-blue hover:bg-corporate-blueDark rounded-lg transition-all cursor-pointer disabled:opacity-50"
-              >
-                {reassignProcessing ? "Reasignando..." : "Reasignar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Bulk Reassign Modal */}
-      {bulkReassignOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="rounded-2xl p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200" style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
-            <h3 className="text-xl font-semibold mb-2 flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-              <ArrowRightLeft className="w-6 h-6 text-corporate-blue" />
-              Reasignar {selectedIds.size} {selectedIds.size === 1 ? "cliente" : "clientes"}
-            </h3>
-            <p className="mt-3 mb-4" style={{ color: "var(--muted-text)" }}>
-              Mover los clientes seleccionados a otra cartera. Las oportunidades se reasignarán al dueño de la nueva cartera.
-            </p>
-            <select
-              title="Nueva cartera"
-              value={bulkReassignPortfolio}
-              onChange={(e) => setBulkReassignPortfolio(e.target.value)}
-              className="w-full rounded-lg px-4 py-2.5 mb-6 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-              style={{ background: "var(--input-bg)", color: "var(--input-text)", border: "1px solid var(--input-border)" }}
-            >
-              <option value="">Selecciona una cartera...</option>
-              {portfolioOptions
-                .filter((p) => p.name !== portfolio.name)
-                .map((p) => (
-                  <option key={p.name} value={p.name}>{p.name}</option>
-                ))}
-            </select>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => { setBulkReassignOpen(false); setBulkReassignPortfolio(""); }} className="px-4 py-2 text-sm transition-colors cursor-pointer" style={{ color: "var(--muted-text)" }}>
-                Cancelar
-              </button>
-              <button
-                onClick={handleBulkReassign}
-                disabled={bulkProcessing || !bulkReassignPortfolio}
-                className="px-5 py-2 text-sm font-medium text-white bg-corporate-blue hover:bg-corporate-blueDark rounded-lg transition-all cursor-pointer disabled:opacity-50"
-              >
-                {bulkProcessing ? "Reasignando..." : "Reasignar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Old modals removed */}
     </div>
   );
 }

@@ -33,6 +33,16 @@ async function generateBackupSnapshot(targetType: string, targetIds: string[]): 
     const records = await prisma.portfolio.findMany({ where: { id: { in: targetIds } } });
     return JSON.stringify({ targetType, generatedAt: new Date().toISOString(), records }, null, 2);
   }
+  if (targetType === "Agreement") {
+    const records = await prisma.agreement.findMany({
+      where: { id: { in: targetIds } },
+      include: {
+        clients: { include: { client: { select: { id: true, name: true } } } },
+        visibilities: { include: { user: { select: { id: true, name: true } } } }
+      }
+    });
+    return JSON.stringify({ targetType, generatedAt: new Date().toISOString(), records }, null, 2);
+  }
   if (targetType === "User") {
     const records = await prisma.user.findMany({
       where: { id: { in: targetIds } },
@@ -60,6 +70,8 @@ async function executeDeletion(targetType: string, targetIds: string[]) {
       await prisma.client.updateMany({ where: { portfolio: { in: names } }, data: { portfolio: "Sin asignar" } });
     }
     await prisma.portfolio.deleteMany({ where: { id: { in: targetIds } } });
+  } else if (targetType === "Agreement") {
+    await prisma.agreement.deleteMany({ where: { id: { in: targetIds } } });
   } else if (targetType === "User") {
     await prisma.user.deleteMany({ where: { id: { in: targetIds } } });
   }

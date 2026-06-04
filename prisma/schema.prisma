@@ -33,9 +33,15 @@ model User {
   opportunities         Opportunity[] @relation("Assignee")
   activities            Activity[]
   clientsCreated        Client[]      @relation("ClientCreator")
+  clientsOwned          Client[]      @relation("ClientOwner")
   notifications         Notification[]
   loginEvents           LoginEvent[]
   permOverrides         UserPermission[]
+  createdBatches        AssignmentBatch[]    @relation("BatchCreator")
+  historyAsPrevious     AssignmentHistory[]  @relation("HistoryPreviousOwner")
+  historyAsNew          AssignmentHistory[]  @relation("HistoryNewOwner")
+  historyAsModifier     AssignmentHistory[]  @relation("HistoryModifier")
+  agreementVisibilities AgreementVisibility[]
 }
 
 model ClientChangeRequest {
@@ -118,6 +124,8 @@ model Client {
   fleetRenewalMonths Int?        // Intervalo de renovación de flota en meses
   creatorId        String?
   creator          User?         @relation("ClientCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  ownerId          String?
+  owner            User?         @relation("ClientOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
   contacts         Contact[]
@@ -131,6 +139,8 @@ model Client {
   scheduleItems    ScheduleItem[]
   changeRequests   ClientChangeRequest[]
   files            ClientFile[]
+  agreements       ClientAgreement[]
+  assignmentHistory AssignmentHistory[]
 }
 
 model ClientFile {
@@ -553,4 +563,75 @@ model AiChatConfig {
   autoReply    Boolean  @default(true)
   updatedAt    DateTime @updatedAt @default(now())
 }
+
+model Agreement {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String?
+  description String?
+  status      String   @default("Activo") // "Activo" | "Inactivo"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clients      ClientAgreement[]
+  visibilities AgreementVisibility[]
+}
+
+model ClientAgreement {
+  clientId    String
+  client      Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  agreementId String
+  agreement   Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([clientId, agreementId])
+  @@index([clientId])
+  @@index([agreementId])
+}
+
+model AgreementVisibility {
+  agreementId String
+  agreement   Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([agreementId, userId])
+  @@index([agreementId])
+  @@index([userId])
+}
+
+model AssignmentBatch {
+  id           String              @id @default(uuid())
+  name         String
+  reason       String
+  criteriaJson String?             // Filtros aplicados para agrupar clientes
+  createdById  String
+  createdBy    User                @relation("BatchCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime            @default(now())
+  status       String              @default("active") // "active" | "reverted"
+  expiresAt    DateTime?           // Fecha de expiración de asignación temporal (opcional)
+  histories    AssignmentHistory[]
+}
+
+model AssignmentHistory {
+  id              String           @id @default(uuid())
+  clientId        String
+  client          Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  previousOwnerId String?
+  previousOwner   User?            @relation("HistoryPreviousOwner", fields: [previousOwnerId], references: [id], onDelete: SetNull)
+  newOwnerId      String?
+  newOwner        User?            @relation("HistoryNewOwner", fields: [newOwnerId], references: [id], onDelete: SetNull)
+  changedById     String
+  changedBy       User             @relation("HistoryModifier", fields: [changedById], references: [id], onDelete: Cascade)
+  reason          String?
+  type            String           @default("DEFINITIVE") // "DEFINITIVE" | "TEMPORARY"
+  batchId         String?
+  batch           AssignmentBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now())
+
+  @@index([clientId])
+  @@index([batchId])
+}
+
 

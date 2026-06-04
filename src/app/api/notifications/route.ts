@@ -13,13 +13,18 @@ export async function GET(request: Request) {
     const items = await prisma.notification.findMany({
       where: {
         userId,
+        createdAt: { lte: new Date() },
         ...(onlyUnread ? { read: false } : {}),
       },
       orderBy: { createdAt: "desc" },
       take: limit,
     });
     const unreadCount = await prisma.notification.count({
-      where: { userId, read: false },
+      where: {
+        userId,
+        read: false,
+        createdAt: { lte: new Date() },
+      },
     });
     return NextResponse.json({ items, unreadCount });
   } catch (e: any) {
@@ -35,7 +40,11 @@ export async function PATCH(request: Request) {
     const { userId } = body;
     if (!userId) return NextResponse.json({ error: "userId requerido" }, { status: 400 });
     await prisma.notification.updateMany({
-      where: { userId, read: false },
+      where: {
+        userId,
+        read: false,
+        createdAt: { lte: new Date() },
+      },
       data: { read: true },
     });
     return NextResponse.json({ success: true });
