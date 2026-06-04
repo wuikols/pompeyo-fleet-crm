@@ -120,7 +120,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
         let meetingType = "Reunión en sucursal";
         if (targetModalidad === "Videollamada" || targetModalidad === "Virtual") {
-          meetingType = "Reunión virtual";
+          meetingType = "Reunión Online";
         } else if (targetModalidad === "Terreno") {
           meetingType = "Reunión en terreno";
         }
@@ -159,7 +159,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           const mod = restData.modalidad || "Presencial";
           let meetingType = "Reunión en sucursal";
           if (mod === "Videollamada" || mod === "Virtual") {
-            meetingType = "Reunión virtual";
+            meetingType = "Reunión Online";
           } else if (mod === "Terreno") {
             meetingType = "Reunión en terreno";
           }

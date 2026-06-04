@@ -18,7 +18,6 @@ import { useAuth } from "@/context/AuthContext";
 const MEETING_TYPES = [
   "Reunión en sucursal",
   "Reunión en terreno",
-  "Reunión virtual",
   "Reunión en piso",
   "Visita a terreno",
   "Reunión Online",
@@ -26,6 +25,7 @@ const MEETING_TYPES = [
 
 const INTERACTION_TYPES = [
   "Llamada",
+  "Correo",
   "Envío de cotización",
   "Seguimiento de OC",
   "Entrega de Vehículo",
@@ -45,11 +45,11 @@ const STATUS_META: Record<string, { label: string; color: string; icon: any }> =
 const TYPE_COLOR: Record<string, string> = {
   "Reunión en sucursal": "bg-blue-500/15 text-blue-400 border-blue-500/20",
   "Reunión en terreno":  "bg-violet-500/15 text-violet-400 border-violet-500/20",
-  "Reunión virtual":     "bg-cyan-500/15 text-cyan-400 border-cyan-500/20",
   "Reunión en piso":     "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
   "Visita a terreno":    "bg-violet-500/15 text-violet-400 border-violet-500/20",
   "Reunión Online":      "bg-sky-500/15 text-sky-400 border-sky-500/20",
   "Llamada":             "bg-green-500/15 text-green-400 border-green-500/20",
+  "Correo":              "bg-purple-500/15 text-purple-400 border-purple-500/20",
   "Envío de cotización": "bg-amber-500/15 text-amber-400 border-amber-500/20",
   "Seguimiento de OC":   "bg-orange-500/15 text-orange-400 border-orange-500/20",
   "Entrega de Vehículo": "bg-teal-500/15 text-teal-400 border-teal-500/20",

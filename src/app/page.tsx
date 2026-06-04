@@ -68,7 +68,7 @@ type QuoteProject = {
   client?: { id: string; name: string } | null;
 };
 
-const MEETING_TYPES = new Set(["Reunión", "Visita", "Reunión presencial", "Reunión virtual", "Reunión Presencial", "Reunión Virtual"]);
+const MEETING_TYPES = new Set(["Reunión", "Visita", "Reunión presencial", "Reunión Online", "Reunión Presencial"]);
 
 export default function DashboardPage() {
   const router = useRouter();

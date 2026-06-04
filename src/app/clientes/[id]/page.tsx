@@ -2459,13 +2459,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     <optgroup label="── Reuniones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
                       <option value="Reunión en sucursal" style={{ color: 'var(--heading-text)' }}>Reunión en sucursal</option>
                       <option value="Reunión en terreno" style={{ color: 'var(--heading-text)' }}>Reunión en terreno</option>
-                      <option value="Reunión virtual" style={{ color: 'var(--heading-text)' }}>Reunión virtual</option>
                       <option value="Reunión en piso" style={{ color: 'var(--heading-text)' }}>Reunión en piso</option>
                       <option value="Visita a terreno" style={{ color: 'var(--heading-text)' }}>Visita a terreno</option>
                       <option value="Reunión Online" style={{ color: 'var(--heading-text)' }}>Reunión Online</option>
                     </optgroup>
                     <optgroup label="── Tareas e interacciones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
                       <option value="Llamada" style={{ color: 'var(--heading-text)' }}>Llamada</option>
+                      <option value="Correo" style={{ color: 'var(--heading-text)' }}>Correo</option>
                       <option value="Envío de cotización" style={{ color: 'var(--heading-text)' }}>Envío de cotización</option>
                       <option value="Seguimiento de OC" style={{ color: 'var(--heading-text)' }}>Seguimiento de OC</option>
                       <option value="Entrega de Vehículo" style={{ color: 'var(--heading-text)' }}>Entrega de Vehículo</option>

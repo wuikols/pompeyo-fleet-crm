@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 function mapModalidadToMeetingType(modalidad?: string): string {
   const mod = modalidad || "Presencial";
   if (mod === "Videollamada" || mod === "Virtual") {
-    return "Reunión virtual";
+    return "Reunión Online";
   }
   if (mod === "Terreno") {
     return "Reunión en terreno";
