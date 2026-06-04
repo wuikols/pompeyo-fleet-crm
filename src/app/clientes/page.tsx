@@ -7,12 +7,13 @@ import {
   User, Filter, Car,
   ChevronLeft, ChevronRight as ChevronRightIcon,
   ChevronDown, CalendarDays, Phone, Mail, MessageSquare,
-  Clock, Send, Loader2, Calendar, MapPin,
+  Clock, Send, Loader2, Calendar, MapPin, Briefcase,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
 import PortfolioTransferModal from "@/components/PortfolioTransferModal";
+import BulkAgreementModal from "@/components/BulkAgreementModal";
 import { useAuth } from "@/context/AuthContext";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -263,6 +264,7 @@ export default function ClientesPage() {
   const [selectedIds,      setSelectedIds]      = useState<Set<string>>(new Set());
   const [bulkDeleteOpen,   setBulkDeleteOpen]   = useState(false);
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
+  const [bulkAgreementOpen, setBulkAgreementOpen] = useState(false);
   const [expandedRow,      setExpandedRow]      = useState<string | null>(null);
   const [togglingId,       setTogglingId]       = useState<string | null>(null);
 
@@ -854,7 +856,10 @@ export default function ClientesPage() {
             Marcar Inactivos
           </button>
           <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-            <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar cartera
+            <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar ejecutivo
+          </button>
+          <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+            <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar convenios
           </button>
           <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger">
             <Trash2 className="w-3.5 h-3.5" /> Eliminar
@@ -871,6 +876,17 @@ export default function ClientesPage() {
         clientIds={Array.from(selectedIds)}
         onSuccess={() => {
           setBulkReassignOpen(false);
+          clearSelection();
+          fetchClients();
+        }}
+      />
+
+      <BulkAgreementModal
+        isOpen={bulkAgreementOpen}
+        onClose={() => setBulkAgreementOpen(false)}
+        clientIds={Array.from(selectedIds)}
+        onSuccess={() => {
+          setBulkAgreementOpen(false);
           clearSelection();
           fetchClients();
         }}
