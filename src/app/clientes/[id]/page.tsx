@@ -433,7 +433,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
 
-  const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+  const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
 
   // Lista de usuarios y cargos (para que jefatura/admin pueda asignar tareas)
   const [allUsers, setAllUsers] = useState<any[]>([]);
@@ -642,7 +642,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const filteredInteractions = interactions.filter((h: any) => {
     const matchType = filterHistorialType === "todos" || h.type === filterHistorialType;
-    const matchDate = filterHistorialDate ? h.date.includes(filterHistorialDate) : true;
+    const matchDate = filterHistorialDate ? h.dateIso.includes(filterHistorialDate) : true;
     return matchType && matchDate;
   });
 
@@ -1805,8 +1805,24 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option value="Correo">Correos</option>
                         <option value="WhatsApp">WhatsApp</option>
                         <option value="Cita en Piso">Cita en Piso</option>
+                        <option value="Minuta">Minutas</option>
                       </select>
-                      <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5">
+                      <input
+                        type="date"
+                        value={filterHistorialDate}
+                        onChange={(e) => setFilterHistorialDate(e.target.value)}
+                        className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
+                      />
+                      {filterHistorialDate && (
+                        <button
+                          onClick={() => setFilterHistorialDate("")}
+                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg text-xs"
+                          title="Limpiar fecha"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
                         <Plus className="w-3.5 h-3.5" /> Registrar
                       </button>
                     </div>
@@ -2092,7 +2108,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       ))}
                     </div>
                     <button
-                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
+                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
                       className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Añadir Gestión
@@ -2403,7 +2419,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           fetchInteractions();
           fetchSchedule();
 
-          setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+          setNewEvent({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
         };
         return (
@@ -2440,13 +2456,22 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     className="w-full rounded-lg px-3 py-2 text-sm outline-none"
                     style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
                   >
-                    <option>Llamada</option>
-                    <option>Reunión en Piso</option>
-                    <option>Reunión en Terreno</option>
-                    <option>Visita Técnica</option>
-                    <option>Entrega de Vehículo</option>
-                    <option>Firma de Contrato</option>
-                    <option>Seguimiento de Cotización</option>
+                    <optgroup label="── Reuniones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
+                      <option value="Reunión en sucursal" style={{ color: 'var(--heading-text)' }}>Reunión en sucursal</option>
+                      <option value="Reunión en terreno" style={{ color: 'var(--heading-text)' }}>Reunión en terreno</option>
+                      <option value="Reunión virtual" style={{ color: 'var(--heading-text)' }}>Reunión virtual</option>
+                      <option value="Reunión en piso" style={{ color: 'var(--heading-text)' }}>Reunión en piso</option>
+                      <option value="Visita a terreno" style={{ color: 'var(--heading-text)' }}>Visita a terreno</option>
+                      <option value="Reunión Online" style={{ color: 'var(--heading-text)' }}>Reunión Online</option>
+                    </optgroup>
+                    <optgroup label="── Tareas e interacciones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
+                      <option value="Llamada" style={{ color: 'var(--heading-text)' }}>Llamada</option>
+                      <option value="Envío de cotización" style={{ color: 'var(--heading-text)' }}>Envío de cotización</option>
+                      <option value="Seguimiento de OC" style={{ color: 'var(--heading-text)' }}>Seguimiento de OC</option>
+                      <option value="Entrega de Vehículo" style={{ color: 'var(--heading-text)' }}>Entrega de Vehículo</option>
+                      <option value="Firma de Contrato" style={{ color: 'var(--heading-text)' }}>Firma de Contrato</option>
+                      <option value="Otro" style={{ color: 'var(--heading-text)' }}>Otro</option>
+                    </optgroup>
                   </select>
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -2521,10 +2546,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     <button
                       onClick={confirmGestion}
                       disabled={!newEvent.description.trim() || !newEvent.date}
-                      className="flex-1 px-4 py-2 text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40"
-                      style={{ background: '#004DE6' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#0041c7'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#004DE6'; }}
+                      className="flex-1 px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Confirmar Gestión
                     </button>

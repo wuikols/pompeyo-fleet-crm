@@ -21,6 +21,7 @@ const MEETING_TYPES = [
   "Reunión virtual",
   "Reunión en piso",
   "Visita a terreno",
+  "Reunión Online",
 ];
 
 const INTERACTION_TYPES = [
@@ -47,6 +48,7 @@ const TYPE_COLOR: Record<string, string> = {
   "Reunión virtual":     "bg-cyan-500/15 text-cyan-400 border-cyan-500/20",
   "Reunión en piso":     "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
   "Visita a terreno":    "bg-violet-500/15 text-violet-400 border-violet-500/20",
+  "Reunión Online":      "bg-sky-500/15 text-sky-400 border-sky-500/20",
   "Llamada":             "bg-green-500/15 text-green-400 border-green-500/20",
   "Envío de cotización": "bg-amber-500/15 text-amber-400 border-amber-500/20",
   "Seguimiento de OC":   "bg-orange-500/15 text-orange-400 border-orange-500/20",
