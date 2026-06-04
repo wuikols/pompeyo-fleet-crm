@@ -54,7 +54,7 @@ interface QuoteVehicleLine {
   traccion?: string | null;
   cantidad: number;
   precioUnitarioNet: number;     // Neto unitario CLP
-  descuentoPct: number;          // % de descuento (sobre neto)
+  descuentoPct: number | string; // % de descuento (sobre neto)
   observaciones?: string | null;
   sourceVehicleId?: string | null;
 }
@@ -167,7 +167,8 @@ function emptyVehicleLine(): QuoteVehicleLine {
 
 function computeTotals(vehicles: QuoteVehicleLine[]) {
   const totalNeto = vehicles.reduce((acc, v) => {
-    const linea = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - (v.descuentoPct || 0) / 100);
+    const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
+    const linea = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - parsedDesc / 100);
     return acc + linea;
   }, 0);
   const totalImpuesto = Math.round(totalNeto * 0.19);
@@ -381,7 +382,8 @@ function QuoteColumn({
           </div>
         ) : (
           quote.vehicles.map((v, idx) => {
-            const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - (v.descuentoPct || 0) / 100);
+            const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
+            const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - parsedDesc / 100);
             return (
               <div key={v.id} className={`p-4 rounded-xl flex flex-col gap-3 group border transition-all duration-300 relative ${
                 isFinal 
@@ -568,7 +570,7 @@ function QuoteColumn({
                   <div className="col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
                     <input type="text" value={v.descuentoPct || ""} disabled={isLocked}
-                      onChange={(e) => updateLine(v.id, { descuentoPct: parseFloat(e.target.value.replace(/,/g, ".")) || 0 })}
+                      onChange={(e) => updateLine(v.id, { descuentoPct: e.target.value })}
                       className={inputCls} placeholder="0" />
                   </div>
                 </div>
@@ -716,7 +718,7 @@ interface GenerateFinalModalProps {
 }
 
 function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: GenerateFinalModalProps) {
-  const [picked, setPicked] = useState<Record<string, { selected: boolean; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>>({});
+  const [picked, setPicked] = useState<Record<string, { selected: boolean; cantidad: number; precioUnitarioNet: number; descuentoPct: number | string }>>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -740,7 +742,8 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
   const totalNeto = preliminar.vehicles.reduce((acc, v) => {
     const p = picked[v.id];
     if (!p?.selected) return acc;
-    return acc + p.cantidad * p.precioUnitarioNet * (1 - p.descuentoPct / 100);
+    const parsedDesc = parseFloat(String(p.descuentoPct || 0).replace(/,/g, '.')) || 0;
+    return acc + p.cantidad * p.precioUnitarioNet * (1 - parsedDesc / 100);
   }, 0);
 
   const handleConfirm = async () => {
@@ -750,7 +753,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
         sourceVehicleId: v.id,
         cantidad: picked[v.id].cantidad,
         precioUnitarioNet: picked[v.id].precioUnitarioNet,
-        descuentoPct: picked[v.id].descuentoPct,
+        descuentoPct: parseFloat(String(picked[v.id].descuentoPct || 0).replace(/,/g, '.')) || 0,
       }));
     setSubmitting(true);
     try {
@@ -814,7 +817,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                     <div>
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
                       <input type="text" value={sel.descuentoPct || ""}
-                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, descuentoPct: parseFloat(e.target.value.replace(/,/g, ".")) || 0 } })}
+                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, descuentoPct: e.target.value } })}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
                   </div>
@@ -946,7 +949,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             traccion: v.traccion,
             cantidad: v.cantidad,
             precioUnitarioNet: v.precioUnitarioNet,
-            descuentoPct: v.descuentoPct,
+            descuentoPct: parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0,
             observaciones: v.observaciones,
             vehicleSiiId: v.vehicleSiiId,
           })),
@@ -1029,7 +1032,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     if (!q) return [];
     return q.vehicles.map((v) => {
       const lista = v.precioUnitarioNet || 0;
-      const descuentoTotal$ = Math.round(lista * (v.descuentoPct || 0) / 100);
+      const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
+      const descuentoTotal$ = Math.round(lista * parsedDesc / 100);
       const valorUniNeto = lista - descuentoTotal$;
       const precioFinalBruto = Math.round(valorUniNeto * 1.19);
       return {
@@ -1040,7 +1044,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         valorUniNeto, precioFinalBruto,
         totalLineaNeto: valorUniNeto * (v.cantidad || 1),
         totalLineaBruto: precioFinalBruto * (v.cantidad || 1),
-        descuentoDealerPct: v.descuentoPct || 0,
+        descuentoDealerPct: parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0,
         descuentoMarcaPct: 0,
         tipoVehiculo: v.tipo || "",
         color: "",
