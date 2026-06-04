@@ -2,6 +2,17 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 // notifyManagement removido: jefatura solo recibe notificaciones de solicitudes de usuarios
 
+function mapModalidadToMeetingType(modalidad?: string): string {
+  const mod = modalidad || "Presencial";
+  if (mod === "Videollamada" || mod === "Virtual") {
+    return "Reunión virtual";
+  }
+  if (mod === "Terreno") {
+    return "Reunión en terreno";
+  }
+  return "Reunión en sucursal";
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -47,12 +58,46 @@ export async function POST(request: Request) {
     }
     const folio = `MIN-${String(nextNum).padStart(3, '0')}`;
 
+    // Auto-crear reunión si no se proporcionó una vinculada
+    let finalScheduleItemId = scheduleItemId || null;
+    if (!finalScheduleItemId) {
+      try {
+        let resolvedAssigneeId = null;
+        const opp = await prisma.opportunity.findFirst({
+          where: { clientId, stage: { not: "CERRADA_PERDIDA" } },
+          orderBy: { createdAt: 'desc' }
+        });
+        if (opp && opp.assigneeId) {
+          resolvedAssigneeId = opp.assigneeId;
+        } else {
+          const fallbackUser = await prisma.user.findFirst();
+          if (fallbackUser) resolvedAssigneeId = fallbackUser.id;
+        }
+
+        const meetingType = mapModalidadToMeetingType(modalidad);
+        const newMeeting = await prisma.scheduleItem.create({
+          data: {
+            clientId,
+            type: meetingType,
+            date: fecha,
+            time: horaInicio || "09:00",
+            description: motivo || "Reunión de cotización",
+            status: "pendiente",
+            assigneeId: resolvedAssigneeId,
+          }
+        });
+        finalScheduleItemId = newMeeting.id;
+      } catch (e) {
+        console.error("Error auto-creating meeting for minuta:", e);
+      }
+    }
+
     const minuta = await prisma.minuta.create({
       data: {
         folio,
         clientId,
         quoteProjectId,
-        scheduleItemId: scheduleItemId || undefined,
+        scheduleItemId: finalScheduleItemId,
         motivo,
         fecha,
         horaInicio,
@@ -78,3 +123,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+

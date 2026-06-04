@@ -255,6 +255,78 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
     };
   }, [id, isQuoteEditorOpen]);
 
+  const fetchInteractions = () => {
+    const fmtEsCl = (iso: string) => {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    };
+
+    Promise.all([
+      fetch(`/api/activities?clientId=${id}`).then(r => r.ok ? r.json() : []),
+      fetch(`/api/minutas?clientId=${id}`).then(r => r.ok ? r.json() : [])
+    ])
+      .then(([acts, mins]) => {
+        const mappedActs = (Array.isArray(acts) ? acts : []).map(a => ({
+          id: a.id,
+          type: a.type,
+          description: a.description,
+          dateIso: a.date || a.createdAt || new Date().toISOString(),
+          date: a.date ? fmtEsCl(a.date) : "",
+          user: a.user?.name || "Usuario",
+        }));
+
+        const mappedMins = (Array.isArray(mins) ? mins : []).map(m => {
+          let creatorName = "Usuario";
+          try {
+            const pPompeyo = typeof m.participantesPompeyo === 'string' ? JSON.parse(m.participantesPompeyo || '[]') : (m.participantesPompeyo || []);
+            if (pPompeyo[0]) creatorName = pPompeyo[0];
+          } catch (e) {
+            console.error("Error parsing participantesPompeyo:", e);
+          }
+
+          const dateIso = m.createdAt || (m.fecha ? new Date(m.fecha + "T12:00:00").toISOString() : new Date().toISOString());
+
+          return {
+            id: `minuta-${m.id}`,
+            type: "Minuta",
+            description: `📋 [Minuta ${m.folio}] Motivo: ${m.motivo || 'N/A'}. Modalidad: ${m.modalidad || 'Presencial'}. Resumen: ${m.resumen || 'Sin resumen.'}`,
+            dateIso,
+            date: dateIso ? fmtEsCl(dateIso) : m.fecha,
+            user: creatorName,
+            minutaId: m.id,
+          };
+        });
+
+        const merged = [...mappedActs, ...mappedMins].sort((a, b) => {
+          return new Date(b.dateIso).getTime() - new Date(a.dateIso).getTime();
+        });
+
+        setInteractions(merged);
+      })
+      .catch((err) => console.error("Error combining activities and minutas:", err));
+  };
+
+  const fetchSchedule = () => {
+    fetch(`/api/schedule?clientId=${id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((items: any[]) => {
+        if (!Array.isArray(items)) return;
+        const mapped = items.map(s => ({
+          id: s.id,
+          type: s.type,
+          date: s.date,
+          time: s.time || "",
+          description: s.description,
+          location: s.location || "",
+          status: "Agendado",
+          minutaId: s.minuta?.id ?? null,
+        }));
+        setScheduleItems(mapped);
+      })
+      .catch((err) => console.error("Error fetching schedule items:", err));
+  };
+
   // Cargar interacciones / changelog / agenda desde la BD (visibles para todos los usuarios)
   useEffect(() => {
     if (!id) return;
@@ -264,20 +336,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     };
 
-    fetch(`/api/activities?clientId=${id}`)
-      .then(r => r.ok ? r.json() : [])
-      .then((acts: any[]) => {
-        if (!Array.isArray(acts) || acts.length === 0) return;
-        const mapped = acts.map(a => ({
-          id: a.id,
-          type: a.type,
-          description: a.description,
-          date: a.date ? fmtEsCl(a.date) : "",
-          user: a.user?.name || "Usuario",
-        }));
-        setInteractions(mapped);
-      })
-      .catch(() => {});
+    fetchInteractions();
+    fetchSchedule();
 
     fetch(`/api/changelog?clientId=${id}`)
       .then(r => r.ok ? r.json() : [])
@@ -292,31 +352,36 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         setChangeLogs(mapped);
       })
       .catch(() => {});
-
-    fetch(`/api/schedule?clientId=${id}`)
-      .then(r => r.ok ? r.json() : [])
-      .then((items: any[]) => {
-        if (!Array.isArray(items) || items.length === 0) return;
-        const mapped = items.map(s => ({
-          id: s.id,
-          type: s.type,
-          date: s.date,
-          time: s.time || "",
-          description: s.description,
-          location: s.location || "",
-          status: "Agendado",
-          minutaId: s.minuta?.id ?? null,
-        }));
-        setScheduleItems(mapped);
-      })
-      .catch(() => {});
   }, [id]);
+
+  // Navegación directa por query params (?tab=X&subtab=Y)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    const subtab = params.get("subtab");
+    const createMinutaForScheduleItemId = params.get("createMinutaForScheduleItemId");
+    if (tab) {
+      setActiveTab(tab);
+      if (subtab) {
+        setHistorialTab(subtab as any);
+      }
+    }
+    if (createMinutaForScheduleItemId) {
+      setInitialScheduleItemIdForMinuta(createMinutaForScheduleItemId);
+      // Clean up URL parameter
+      const newUrl = window.location.pathname + window.location.search
+        .replace(/[?&]createMinutaForScheduleItemId=[^&]+/, '')
+        .replace(/^&/, '?');
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, []);
 
 const [projectSearch, setProjectSearch] = useState("");
   const [projectStatusFilter, setProjectStatusFilter] = useState("todos");
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
 
   const [historialTab, setHistorialTab] = useState<"interacciones" | "agendamiento" | "minutas" | "cambios">("interacciones");
+  const [initialScheduleItemIdForMinuta, setInitialScheduleItemIdForMinuta] = useState<string | null>(null);
 
   const [showNewInteraction, setShowNewInteraction] = useState(false);
   const [newInteraction, setNewInteraction] = useState({ type: "Llamada", description: "", date: "" });
@@ -1778,21 +1843,17 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             }),
                           });
                           if (res.ok) {
-                            const created = await res.json();
-                            createdId = created.id;
+                            fetchInteractions();
                           }
-                        } catch { /* la fuente de verdad es BD; UI sigue con id temporal */ }
+                        } catch (e) {
+                          console.error("Error creating activity:", e);
+                        }
 
-                        const updatedInteractions = [{ id: createdId, type: newInteraction.type, date: dateStr, description: newInteraction.description, user: user?.name ?? "Usuario" }, ...interactions];
-                        setInteractions(updatedInteractions);
-
-                        let updatedSchedule = scheduleItems;
                         if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
-                          let scheduleId: string | number = Date.now() + 1;
                           try {
                             const ymd = d.toISOString().slice(0, 10);
                             const hm  = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-                            const sres = await fetch("/api/schedule", {
+                            await fetch("/api/schedule", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({
@@ -1806,16 +1867,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 createdByRole: user?.role || undefined,
                               }),
                             });
-                            if (sres.ok) {
-                              const created = await sres.json();
-                              scheduleId = created.id;
-                            }
-                          } catch { /* BD es la fuente; UI sigue con id temporal */ }
-                          updatedSchedule = [...scheduleItems, { id: scheduleId, type: newInteraction.type, date: dateStr, description: newInteraction.description, status: "Agendado" }];
-                          setScheduleItems(updatedSchedule);
+                          } catch (e) {
+                            console.error("Error creating schedule item:", e);
+                          }
+                          fetchSchedule();
                         }
                         setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
-                        triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
                       }} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-sm font-bold hover:bg-green-500/20 transition-colors">Guardar</button>
                     </div>
                     {newInteraction.type === "Cita en Piso" && (
@@ -1842,16 +1899,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       const isEditing = editingInteractionId === h.id;
                       return (
                       <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
-                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Piso" ? "bg-yellow-400" : "bg-corporate-orange"}`} />
+                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Piso" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
-                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Piso" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
+                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Piso" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
-                              {!isEditing && (
+                              {!isEditing && h.type !== "Minuta" && (
                                 <button
                                   onClick={() => { setEditingInteractionId(h.id); setEditDraft({ type: h.type, description: h.description }); }}
-                                  className="text-[10px] text-corporate-blue hover:text-corporate-blueDark font-semibold transition-colors"
+                                  className="text-[10px] text-corporate-blue hover:text-corporate-blueDark font-semibold transition-colors cursor-pointer"
                                   title="Editar interacción"
                                 >
                                   Editar
@@ -1866,10 +1923,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 onChange={(e) => setEditDraft({ ...editDraft, type: e.target.value })}
                                 className="w-full bg-dark-surface border border-dark-border rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
                               >
-                                <option>Llamada</option>
-                                <option>Correo</option>
-                                <option>WhatsApp</option>
-                                <option>Cita en Piso</option>
+                                  <option>Llamada</option>
+                                  <option>Correo</option>
+                                  <option>WhatsApp</option>
+                                  <option>Cita en Piso</option>
                               </select>
                               <textarea
                                 value={editDraft.description}
@@ -1898,7 +1955,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                       });
                                       if (res.ok) {
                                         setInteractions((prev: any[]) => prev.map((x) => x.id === h.id ? { ...x, type: editDraft.type, description: editDraft.description } : x));
-                                        // recargar changelog para reflejar auditoría
                                         fetch(`/api/changelog?clientId=${id}`)
                                           .then(r => r.ok ? r.json() : [])
                                           .then((logs: any[]) => {
@@ -1920,7 +1976,21 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               </div>
                             </div>
                           ) : (
-                            <p className="text-sm text-slate-300 mb-2">{h.description}</p>
+                            <div className="flex justify-between items-start mb-2">
+                              <p className="text-sm text-slate-300 flex-1">{h.description}</p>
+                              {h.minutaId && (
+                                <button
+                                  onClick={() => {
+                                    const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${h.minutaId}`;
+                                    window.history.replaceState({}, '', newUrl);
+                                    setHistorialTab("minutas");
+                                  }}
+                                  className="ml-4 text-xs font-bold text-corporate-blueLight hover:underline shrink-0 cursor-pointer"
+                                >
+                                  Ver Minuta
+                                </button>
+                              )}
+                            </div>
                           )}
                           <p className="text-xs font-medium text-slate-500">Registrado por: <span className="text-slate-400">{h.user}</span></p>
                         </div>
@@ -2068,14 +2138,31 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
                                   <Clock className="w-3 h-3" />{item.date}
                                 </span>
-                                {item.type.includes("Reunión") && item.minutaId && (
-                                  <button
-                                    onClick={() => setHistorialTab("minutas")}
-                                    className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                    style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
-                                  >
-                                    <FileText className="w-2.5 h-2.5" /> Ver Minuta
-                                  </button>
+                                {item.type.includes("Reunión") && (
+                                  item.minutaId ? (
+                                    <button
+                                      onClick={() => {
+                                        const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${item.minutaId}`;
+                                        window.history.replaceState({}, '', newUrl);
+                                        setHistorialTab("minutas");
+                                      }}
+                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                      style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
+                                    >
+                                      <FileText className="w-2.5 h-2.5" /> Ver Minuta
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => {
+                                        setInitialScheduleItemIdForMinuta(item.id);
+                                        setHistorialTab("minutas");
+                                      }}
+                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                      style={{ background: "rgba(16,185,129,0.08)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)" }}
+                                    >
+                                      <Plus className="w-2.5 h-2.5" /> Crear Minuta
+                                    </button>
+                                  )
                                 )}
                               </div>
                             </div>
@@ -2096,7 +2183,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             {/* ── Sub-Tab: Minutas ── */}
             {activeTab === "historial" && historialTab === "minutas" && (
               <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
-                <MinutasTab clientId={id} contacts={contacts} clientName={clientData.name} onAddChangeLog={addChangeLog} />
+                <MinutasTab 
+                  clientId={id} 
+                  contacts={contacts} 
+                  clientName={clientData.name} 
+                  onAddChangeLog={addChangeLog} 
+                  initialScheduleItemId={initialScheduleItemIdForMinuta || undefined}
+                  onClearInitialScheduleItemId={() => setInitialScheduleItemIdForMinuta(null)}
+                />
               </div>
             )}
 
@@ -2305,27 +2399,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             }
           } catch { /* BD es la fuente; UI sigue con id temporal */ }
 
-          const updatedSchedule = [...scheduleItems, {
-            id: scheduleId,
-            type: newEvent.type,
-            date: dateStr,
-            description: newEvent.description,
-            status: "Agendado",
-          }];
-          setScheduleItems(updatedSchedule);
-
-          const updatedInteractions = [{
-            id: apiId,
-            type: newEvent.type,
-            date: dateStr,
-            description: `[Agendado] ${newEvent.description}`,
-            user: user?.name ?? "Usuario",
-          }, ...interactions];
-          setInteractions(updatedInteractions);
+          // Re-fetch activities and schedule items to get the actual database IDs and relations
+          fetchInteractions();
+          fetchSchedule();
 
           setNewEvent({ type: "Reunión en Piso", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
-          triggerOpportunityUpdate(savedProjects, minuta, updatedInteractions, updatedSchedule);
         };
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

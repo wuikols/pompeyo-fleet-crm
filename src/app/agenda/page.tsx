@@ -5,7 +5,7 @@ import {
   Calendar, Plus, Filter, CheckCircle, Clock, XCircle, Loader2,
   Search, User as UserIcon, Building2, X, Tag, AlertTriangle,
   ChevronLeft, ChevronRight, List, CalendarDays, MapPin, Users,
-  ChevronDown,
+  ChevronDown, FileText,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -70,6 +70,7 @@ type Task = {
   clientId: string;
   client?: { id: string; name: string; rut: string | null } | null;
   assignee?: { id: string; name: string; email: string; role: string } | null;
+  minuta?: { id: string } | null;
 };
 
 type UserLite   = { id: string; name: string; email: string; role: string; status?: string };
@@ -212,6 +213,25 @@ function TaskCard({
               <Link href={`/clientes/${t.client.id}`} className="inline-flex items-center gap-1 hover:text-corporate-blueLight transition-colors">
                 <Building2 className="w-3 h-3" /> {t.client.name}
               </Link>
+            )}
+            {isMeeting && t.client && (
+              t.minuta?.id ? (
+                <Link
+                  href={`/clientes/${t.client.id}?tab=historial&subtab=minutas&minutaId=${t.minuta.id}`}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                  style={{ background: "rgba(139, 92, 246, 0.08)", color: "#a78bfa", border: "1px solid rgba(139, 92, 246, 0.2)" }}
+                >
+                  <FileText className="w-2.5 h-2.5" /> Ver Minuta
+                </Link>
+              ) : (
+                <Link
+                  href={`/clientes/${t.client.id}?tab=historial&subtab=minutas&createMinutaForScheduleItemId=${t.id}`}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                  style={{ background: "rgba(16, 185, 129, 0.08)", color: "#10b981", border: "1px solid rgba(16, 185, 129, 0.2)" }}
+                >
+                  <Plus className="w-2.5 h-2.5" /> Crear Minuta
+                </Link>
+              )
             )}
             {isManager ? (
               <div className="relative inline-flex items-center gap-1.5 bg-slate-900/50 hover:bg-slate-900 border border-dark-border/80 hover:border-corporate-blue/40 rounded px-1.5 py-0.5 text-[10px] text-white transition-all max-w-[150px] sm:max-w-[200px]">

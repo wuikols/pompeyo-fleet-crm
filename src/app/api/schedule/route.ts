@@ -207,12 +207,19 @@ export async function POST(request: Request) {
             nextNum = parseInt(match[1], 10) + 1;
           }
         }
+        let modality = "Presencial";
+        if (String(type).toLowerCase().includes("virtual")) {
+          modality = "Videollamada";
+        } else if (String(type).toLowerCase().includes("terreno")) {
+          modality = "Terreno";
+        }
+
         await prisma.minuta.create({
           data: {
             folio: `MIN-${String(nextNum).padStart(3, "0")}`,
             fecha: String(date),
             horaInicio: time ? String(time) : undefined,
-            modalidad: String(type).includes("Terreno") ? "Terreno" : "Presencial",
+            modalidad: modality,
             clientId: String(clientId),
             scheduleItemId: item.id,
             status: "borrador",

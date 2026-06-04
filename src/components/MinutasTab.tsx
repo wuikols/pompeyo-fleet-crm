@@ -9,10 +9,25 @@ import { buildMinutaInlineHtml } from "@/lib/minutaHtml";
 import { projectFolio } from "@/lib/quote-helpers";
 import type { MinutaPDFProps } from "@/components/MinutaPDF";
 
-export default function MinutasTab({ clientId, contacts = [], clientName = "", onAddChangeLog }: { clientId: string, contacts?: any[], clientName?: string, onAddChangeLog?: (msg: string) => void }) {
+export default function MinutasTab({ 
+  clientId, 
+  contacts = [], 
+  clientName = "", 
+  onAddChangeLog,
+  initialScheduleItemId,
+  onClearInitialScheduleItemId
+}: { 
+  clientId: string; 
+  contacts?: any[]; 
+  clientName?: string; 
+  onAddChangeLog?: (msg: string) => void;
+  initialScheduleItemId?: string;
+  onClearInitialScheduleItemId?: () => void;
+}) {
   const { user: authUser } = useAuth();
   const [projects, setProjects] = useState<any[]>([]);
   const [minutas, setMinutas] = useState<any[]>([]);
+  const [clientMeetings, setClientMeetings] = useState<any[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
@@ -39,19 +54,75 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
     vehiculosDiscutidos: [],
     acuerdos: [],
     proximosPasos: "",
-    observaciones: ""
+    observaciones: "",
+    scheduleItemId: ""
   });
   useEffect(() => {
     fetchProjects();
   }, [clientId]);
 
   useEffect(() => {
-    if (selectedProjectId) {
-      fetchMinutas();
-    } else {
-      setMinutas([]);
+    fetchMinutas();
+  }, [clientId, selectedProjectId]);
+
+  // Load client meetings
+  const fetchClientMeetings = async () => {
+    try {
+      const res = await fetch(`/api/schedule?clientId=${clientId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setClientMeetings(data);
+      }
+    } catch (error) {
+      console.error("Error fetching client meetings:", error);
     }
-  }, [selectedProjectId]);
+  };
+
+  useEffect(() => {
+    fetchClientMeetings();
+  }, [clientId]);
+
+  // Handle initialScheduleItemId prop
+  useEffect(() => {
+    if (initialScheduleItemId && clientMeetings.length > 0) {
+      const meeting = clientMeetings.find(m => m.id === initialScheduleItemId);
+      if (meeting) {
+        setNewMinuta((prev: any) => ({
+          ...prev,
+          scheduleItemId: meeting.id,
+          motivo: meeting.description || prev.motivo,
+          fecha: meeting.date || prev.fecha,
+          horaInicio: meeting.time || prev.horaInicio,
+          modalidad: meeting.type.includes("virtual") || meeting.type.includes("Virtual")
+            ? "Videollamada"
+            : meeting.type.includes("terreno") || meeting.type.includes("Terreno")
+              ? "Terreno"
+              : "Presencial"
+        }));
+        setIsCreating(true);
+        onClearInitialScheduleItemId?.();
+      }
+    }
+  }, [initialScheduleItemId, clientMeetings]);
+
+  // Auto-open/edit minuta if URL has minutaId query parameter
+  useEffect(() => {
+    if (minutas.length > 0) {
+      const params = new URLSearchParams(window.location.search);
+      const minutaIdParam = params.get("minutaId");
+      if (minutaIdParam) {
+        const found = minutas.find(m => m.id === minutaIdParam);
+        if (found) {
+          handleEdit(found);
+          // Clear query param so it doesn't trigger on every state change
+          const newUrl = window.location.pathname + window.location.search
+            .replace(/[?&]minutaId=[^&]+/, '')
+            .replace(/^&/, '?');
+          window.history.replaceState({}, '', newUrl);
+        }
+      }
+    }
+  }, [minutas]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -114,7 +185,10 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
   const fetchMinutas = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/minutas?quoteProjectId=${selectedProjectId}`);
+      const url = selectedProjectId 
+        ? `/api/minutas?clientId=${clientId}&quoteProjectId=${selectedProjectId}`
+        : `/api/minutas?clientId=${clientId}`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         const parsedData = data.map((m: any) => ({
@@ -146,7 +220,8 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
             modalidad: newMinuta.modalidad, participantesPompeyo: newMinuta.participantesPompeyo.filter(Boolean),
             participantesCliente: newMinuta.participantesCliente.filter((p: string) => p && !p.startsWith("Participante ")), 
             participantesExternos: newMinuta.participantesExternos.filter(Boolean),
-            resumen: newMinuta.resumen, vehiculosDiscutidos: newMinuta.vehiculosDiscutidos, acuerdos: newMinuta.acuerdos, proximosPasos: newMinuta.proximosPasos, observaciones: newMinuta.observaciones
+            resumen: newMinuta.resumen, vehiculosDiscutidos: newMinuta.vehiculosDiscutidos, acuerdos: newMinuta.acuerdos, proximosPasos: newMinuta.proximosPasos, observaciones: newMinuta.observaciones,
+            scheduleItemId: newMinuta.scheduleItemId || null
           }),
         });
       } else {
@@ -156,6 +231,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           body: JSON.stringify({ 
             clientId, 
             quoteProjectId: selectedProjectId || null,
+            scheduleItemId: newMinuta.scheduleItemId || null,
             motivo: newMinuta.motivo || "Nueva ronda de negociación",
             fecha: newMinuta.fecha,
             horaInicio: newMinuta.horaInicio,
@@ -188,7 +264,8 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           setEditingId(null);
           setNewMinuta({
             motivo: "", fecha: new Date().toISOString().split('T')[0], horaInicio: "", horaFin: "", modalidad: "Presencial",
-            participantesPompeyo: [authUser?.name || "Ejecutivo Asignado"], participantesCliente: [""], participantesExternos: [""], resumen: "", vehiculosDiscutidos: [], acuerdos: [], proximosPasos: "", observaciones: ""
+            participantesPompeyo: [authUser?.name || "Ejecutivo Asignado"], participantesCliente: [""], participantesExternos: [""], resumen: "", vehiculosDiscutidos: [], acuerdos: [], proximosPasos: "", observaciones: "",
+            scheduleItemId: ""
           });
           const draftKey = `minuta_draft_${clientId}_${selectedProjectId}`;
           if (typeof window !== "undefined") localStorage.removeItem(draftKey);
@@ -198,6 +275,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
         }
         onAddChangeLog?.(editingId ? "Se editó una minuta de reunión" : "Se registró una nueva minuta de reunión");
         fetchMinutas();
+        fetchClientMeetings();
         return parsedSaved;
       } else {
         alert("Error al guardar la minuta");
@@ -217,6 +295,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
       participantesExternos: minuta.participantesExternos || [""],
       vehiculosDiscutidos: minuta.vehiculosDiscutidos || [],
       acuerdos: minuta.acuerdos || [],
+      scheduleItemId: minuta.scheduleItemId || ""
     });
     setEditingId(minuta.id);
     setIsCreating(true);
@@ -234,6 +313,7 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
       });
       if (res.ok) {
         fetchMinutas();
+        fetchClientMeetings();
       } else {
         alert("Error al eliminar la minuta");
       }
@@ -612,6 +692,52 @@ export default function MinutasTab({ clientId, contacts = [], clientName = "", o
           <h3 className="text-lg font-bold text-white border-b border-dark-border pb-2">{editingId ? "Editar Minuta" : "Crear Nueva Minuta"}</h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-300 mb-1">Vincular a Reunión Programada</label>
+              <select
+                className="w-full bg-slate-900/50 border border-dark-border rounded-lg shadow-sm focus:ring-2 focus:ring-corporate-blue focus:border-corporate-blue text-white px-3 py-2"
+                value={newMinuta.scheduleItemId || ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val) {
+                    const meeting = clientMeetings.find(m => m.id === val);
+                    if (meeting) {
+                      setNewMinuta({
+                        ...newMinuta,
+                        scheduleItemId: val,
+                        motivo: meeting.description || newMinuta.motivo,
+                        fecha: meeting.date || newMinuta.fecha,
+                        horaInicio: meeting.time || newMinuta.horaInicio,
+                        modalidad: meeting.type.includes("virtual") || meeting.type.includes("Virtual")
+                          ? "Videollamada"
+                          : meeting.type.includes("terreno") || meeting.type.includes("Terreno")
+                            ? "Terreno"
+                            : "Presencial"
+                      });
+                    }
+                  } else {
+                    setNewMinuta({
+                      ...newMinuta,
+                      scheduleItemId: ""
+                    });
+                  }
+                }}
+              >
+                <option value="">-- Crear nueva reunión asociada automáticamente --</option>
+                {clientMeetings
+                  .filter(m => m.type.toLowerCase().includes("reunión") && (!m.minuta || m.minuta.id === editingId))
+                  .map(m => (
+                    <option key={m.id} value={m.id}>
+                      [{m.date}] {m.type}: {m.description.slice(0, 50)}...
+                    </option>
+                  ))
+                }
+              </select>
+              <p className="text-xs text-slate-400 mt-1">
+                Al vincular a una reunión existente, la minuta heredará su fecha, hora, motivo y modalidad de la misma.
+              </p>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1">Motivo de la Reunión</label>
               <input type="text" className="w-full bg-slate-900/50 border border-dark-border rounded-lg shadow-sm focus:ring-2 focus:ring-corporate-blue focus:border-corporate-blue text-white placeholder-slate-500 px-3 py-2" value={newMinuta.motivo} onChange={e => setNewMinuta({...newMinuta, motivo: e.target.value})} placeholder="Ej. Negociación Flota 2026" />

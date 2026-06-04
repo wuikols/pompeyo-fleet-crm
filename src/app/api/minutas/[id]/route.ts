@@ -98,10 +98,84 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
+    // Check if we need to auto-create a schedule item on update
+    if (restData.scheduleItemId === "new" || (restData.hasOwnProperty("scheduleItemId") && !restData.scheduleItemId)) {
+      try {
+        let resolvedAssigneeId = null;
+        const opp = await prisma.opportunity.findFirst({
+          where: { clientId: currentMinuta.clientId, stage: { not: "CERRADA_PERDIDA" } },
+          orderBy: { createdAt: 'desc' }
+        });
+        if (opp && opp.assigneeId) {
+          resolvedAssigneeId = opp.assigneeId;
+        } else {
+          const fallbackUser = await prisma.user.findFirst();
+          if (fallbackUser) resolvedAssigneeId = fallbackUser.id;
+        }
+
+        const targetModalidad = restData.modalidad !== undefined ? restData.modalidad : currentMinuta.modalidad;
+        const targetFecha = restData.fecha !== undefined ? restData.fecha : currentMinuta.fecha;
+        const targetHora = restData.horaInicio !== undefined ? restData.horaInicio : currentMinuta.horaInicio;
+        const targetMotivo = restData.motivo !== undefined ? restData.motivo : currentMinuta.motivo;
+
+        let meetingType = "Reunión en sucursal";
+        if (targetModalidad === "Videollamada" || targetModalidad === "Virtual") {
+          meetingType = "Reunión virtual";
+        } else if (targetModalidad === "Terreno") {
+          meetingType = "Reunión en terreno";
+        }
+
+        const newMeeting = await prisma.scheduleItem.create({
+          data: {
+            clientId: currentMinuta.clientId,
+            type: meetingType,
+            date: targetFecha,
+            time: targetHora || "09:00",
+            description: targetMotivo || "Reunión de cotización",
+            status: "pendiente",
+            assigneeId: resolvedAssigneeId,
+          }
+        });
+        updateData.scheduleItemId = newMeeting.id;
+      } catch (e) {
+        console.error("Error auto-creating meeting for minuta patch:", e);
+        delete updateData.scheduleItemId;
+      }
+    }
+
     const updatedMinuta = await prisma.minuta.update({
       where: { id },
       data: updateData,
     });
+
+    // Sincronizar reunión asociada
+    if (updatedMinuta.scheduleItemId) {
+      try {
+        const scheduleUpdate: any = {};
+        if (restData.fecha !== undefined) scheduleUpdate.date = restData.fecha;
+        if (restData.horaInicio !== undefined) scheduleUpdate.time = restData.horaInicio || "09:00";
+        if (restData.motivo !== undefined) scheduleUpdate.description = restData.motivo;
+        if (restData.modalidad !== undefined) {
+          const mod = restData.modalidad || "Presencial";
+          let meetingType = "Reunión en sucursal";
+          if (mod === "Videollamada" || mod === "Virtual") {
+            meetingType = "Reunión virtual";
+          } else if (mod === "Terreno") {
+            meetingType = "Reunión en terreno";
+          }
+          scheduleUpdate.type = meetingType;
+        }
+
+        if (Object.keys(scheduleUpdate).length > 0) {
+          await prisma.scheduleItem.update({
+            where: { id: updatedMinuta.scheduleItemId },
+            data: scheduleUpdate,
+          });
+        }
+      } catch (e) {
+        console.error("Error syncing schedule item with minuta update:", e);
+      }
+    }
 
     if (logUserId && !status) {
        // Log modification (only if not a status 'enviada' change which is logged above)
