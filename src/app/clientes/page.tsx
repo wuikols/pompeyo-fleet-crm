@@ -524,8 +524,8 @@ export default function ClientesPage() {
         </div>
 
         {/* Tabla */}
-        <div className="w-full overflow-hidden">
-          <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse" }}>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 1200 }}>
             {/* Todos los anchos en % → siempre suman 100% → sin hueco blanco */}
             <colgroup>
               {canBulkActions && <col style={{ width: "3%" }} />}

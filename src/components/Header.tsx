@@ -420,7 +420,7 @@ export function Header() {
 
           {isNotificationsOpen && (
             <div
-              className="absolute right-0 mt-3 w-[calc(100vw-2rem)] sm:w-96 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
+              className="fixed top-16 left-4 right-4 mt-2 w-auto sm:absolute sm:top-auto sm:left-auto sm:right-0 sm:w-96 sm:mt-3 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200 z-50"
               style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}
             >
               {/* Header */}

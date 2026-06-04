@@ -135,6 +135,9 @@ export default function NegociosPage() {
   const [filterDateFrom,  setFilterDateFrom]  = useState<string>("");
   const [filterDateTo,    setFilterDateTo]    = useState<string>("");
   const [searchOpps,      setSearchOpps]      = useState<string>("");
+  const [currentPage,     setCurrentPage]     = useState(1);
+  const [pageSize,        setPageSize]        = useState<number | "custom">(10);
+  const [customPageSize,  setCustomPageSize]  = useState<string>("25");
 
   const router    = useRouter();
   const { user: authUser } = useAuth();
@@ -174,6 +177,10 @@ export default function NegociosPage() {
     const interval = setInterval(() => fetchOpportunities(true), 30000);
     return () => clearInterval(interval);
   }, [fetchOpportunities]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedStage, pageSize, customPageSize, searchOpps, filterExecutive, filterDateFrom, filterDateTo]);
 
   const closeModal = useCallback(() => {
     setShowModal(false); setFormError(""); setRutError(""); setEmailError("");
@@ -309,6 +316,12 @@ export default function NegociosPage() {
   const currentCol = filteredColumns[selectedStage];
   const ALL_SIDEBAR_STAGES = [...VISIBLE_STAGES, "FRACASADO"];
 
+  const actualPageSize = pageSize === "custom" ? (parseInt(customPageSize, 10) || 10) : pageSize;
+  const totalItems = currentCol?.items ?? [];
+  const startIndex = (currentPage - 1) * actualPageSize;
+  const paginatedItems = totalItems.slice(startIndex, startIndex + actualPageSize);
+  const totalPages = Math.max(1, Math.ceil(totalItems.length / actualPageSize));
+
   // Ejecutivos únicos para el filtro (admin)
   const allExecutives = [...new Set(
     Object.values(columns).flatMap(c => c.items.map(i => i.assignee)).filter(Boolean)
@@ -400,10 +413,10 @@ export default function NegociosPage() {
       </div>
 
       {/* ── Layout: Sidebar + Panel ── */}
-      <div className="flex gap-5 min-h-[500px]">
+      <div className="flex flex-col lg:flex-row gap-5 min-h-[500px]">
 
         {/* ── Sidebar de etapas ── */}
-        <div className="w-56 shrink-0 flex flex-col gap-1.5">
+        <div className="w-full lg:w-56 shrink-0 flex flex-col gap-1.5">
           <p className="text-xs font-semibold uppercase tracking-wider px-3 mb-1" style={{ color: "var(--muted-text)" }}>Etapas del embudo</p>
           {ALL_SIDEBAR_STAGES.map(stageId => {
             const meta    = stageId === "FRACASADO" ? { title: "Fracasado", subtitle: "" } : STAGE_META[stageId];
@@ -486,7 +499,8 @@ export default function NegociosPage() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="overflow-x-auto">
             <table className="w-full text-left" style={{ borderCollapse: "collapse", minWidth: 900 }}>
               <thead>
                 <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
@@ -503,7 +517,7 @@ export default function NegociosPage() {
                 </tr>
               </thead>
               <tbody>
-                {currentCol.items.map(item => {
+                {paginatedItems.map(item => {
                   const isWon  = selectedStage === "ORDEN_COMPRA";
                   const isFail = selectedStage === "FRACASADO";
                   return (
@@ -610,6 +624,93 @@ export default function NegociosPage() {
               </tbody>
             </table>
             </div>
+
+            {/* Controles de paginación */}
+            {totalItems.length > 0 && (
+              <div className="px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t" style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
+                <div className="flex items-center gap-3 text-xs" style={{ color: "var(--muted-text)" }}>
+                  <span>Mostrar:</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "custom") {
+                        setPageSize("custom");
+                      } else {
+                        setPageSize(Number(val));
+                      }
+                    }}
+                    className="py-1 px-2 text-xs rounded border outline-none focus:ring-1 focus:ring-corporate-blue"
+                    style={{ background: "var(--input-bg)", borderColor: "var(--input-border)", color: "var(--input-text)" }}
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={15}>15</option>
+                    <option value={20}>20</option>
+                    <option value="custom">Personalizado</option>
+                  </select>
+
+                  {pageSize === "custom" && (
+                    <input
+                      type="number"
+                      min="1"
+                      value={customPageSize}
+                      onChange={(e) => setCustomPageSize(e.target.value)}
+                      className="w-16 py-1 px-2 text-xs rounded border outline-none focus:ring-1 focus:ring-corporate-blue text-center"
+                      style={{ background: "var(--input-bg)", borderColor: "var(--input-border)", color: "var(--input-text)" }}
+                      placeholder="Cant."
+                    />
+                  )}
+
+                  <span className="ml-2 font-medium">
+                    Mostrando {startIndex + 1}-{Math.min(startIndex + actualPageSize, totalItems.length)} de {totalItems.length} negocios
+                  </span>
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="p-1.5 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed border"
+                      style={{ color: "var(--muted-text)", borderColor: "var(--card-border)" }}
+                      title="Anterior"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    
+                    {Array.from({ length: totalPages }).map((_, i) => {
+                      const p = i + 1;
+                      const isCurrent = p === currentPage;
+                      return (
+                        <button
+                          key={p}
+                          onClick={() => setCurrentPage(p)}
+                          className={`w-7 h-7 rounded text-xs font-bold transition-all border ${
+                            isCurrent 
+                              ? "bg-corporate-blue text-white border-corporate-blue" 
+                              : "text-slate-400 hover:text-slate-200 border-dark-border"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="p-1.5 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed border"
+                      style={{ color: "var(--muted-text)", borderColor: "var(--card-border)" }}
+                      title="Siguiente"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            </>
           )}
         </div>
       </div>

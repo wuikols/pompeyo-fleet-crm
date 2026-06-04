@@ -628,7 +628,7 @@ export default function CotizacionesPage() {
 
         {/* Tabla */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+          <table className="w-full text-left text-sm border-collapse" style={{ minWidth: 1100 }}>
             <thead>
               <tr
                 className="text-sm font-medium uppercase tracking-wider"
