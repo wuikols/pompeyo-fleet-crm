@@ -34,8 +34,18 @@ export async function POST(request: Request) {
     } = body;
 
     // Generar Folio
-    const count = await prisma.minuta.count();
-    const folio = `MIN-${String(count + 1).padStart(3, '0')}`;
+    const lastMinuta = await prisma.minuta.findFirst({
+      orderBy: { folio: 'desc' },
+      select: { folio: true }
+    });
+    let nextNum = 1;
+    if (lastMinuta && lastMinuta.folio.startsWith("MIN-")) {
+      const match = lastMinuta.folio.match(/MIN-(\d+)/);
+      if (match) {
+        nextNum = parseInt(match[1], 10) + 1;
+      }
+    }
+    const folio = `MIN-${String(nextNum).padStart(3, '0')}`;
 
     const minuta = await prisma.minuta.create({
       data: {

@@ -196,10 +196,20 @@ export async function POST(request: Request) {
     // Auto-crear minuta en blanco para tipos de reunión
     if (String(type).includes("Reunión")) {
       try {
-        const count = await prisma.minuta.count();
+        const lastMinuta = await prisma.minuta.findFirst({
+          orderBy: { folio: 'desc' },
+          select: { folio: true }
+        });
+        let nextNum = 1;
+        if (lastMinuta && lastMinuta.folio.startsWith("MIN-")) {
+          const match = lastMinuta.folio.match(/MIN-(\d+)/);
+          if (match) {
+            nextNum = parseInt(match[1], 10) + 1;
+          }
+        }
         await prisma.minuta.create({
           data: {
-            folio: `MIN-${String(count + 1).padStart(3, "0")}`,
+            folio: `MIN-${String(nextNum).padStart(3, "0")}`,
             fecha: String(date),
             horaInicio: time ? String(time) : undefined,
             modalidad: String(type).includes("Terreno") ? "Terreno" : "Presencial",
