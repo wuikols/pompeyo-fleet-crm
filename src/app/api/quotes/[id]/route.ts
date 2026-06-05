@@ -111,6 +111,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
                 cantidad: v.cantidad,
                 precioUnitarioNet: v.precioUnitarioNet,
                 descuentoPct: v.descuentoPct ?? 0,
+                precioLista: v.precioLista ?? 0,
+                bonoStellantis: v.bonoStellantis ?? 0,
+                bonoRed: v.bonoRed ?? 0,
+                bonoFi: v.bonoFi ?? 0,
                 observaciones: v.observaciones ?? null,
               },
             })
@@ -134,6 +138,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               cantidad: v.cantidad ?? 1,
               precioUnitarioNet: v.precioUnitarioNet ?? 0,
               descuentoPct: v.descuentoPct ?? 0,
+              precioLista: v.precioLista ?? 0,
+              bonoStellantis: v.bonoStellantis ?? 0,
+              bonoRed: v.bonoRed ?? 0,
+              bonoFi: v.bonoFi ?? 0,
               observaciones: v.observaciones ?? null,
               orden: idx,
             })),
@@ -149,7 +157,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const vs = await prisma.quoteVehicle.findMany({ where: { quoteId: id } });
       countUpd = vs.reduce((a, v) => a + (v.cantidad || 0), 0);
       amountUpd = vs.reduce(
-        (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0) * (1 - (v.descuentoPct || 0) / 100),
+        (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0),
         0
       );
     }

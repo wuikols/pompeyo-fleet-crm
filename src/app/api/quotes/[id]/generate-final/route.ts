@@ -87,6 +87,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
                 cantidad,
                 precioUnitarioNet: precio,
                 descuentoPct: desc,
+                precioLista: src.precioLista,
+                bonoStellantis: src.bonoStellantis,
+                bonoRed: src.bonoRed,
+                bonoFi: src.bonoFi,
                 observaciones: sel.observaciones ?? src.observaciones,
                 sourceVehicleId: src.id,
                 orden: idx,
@@ -99,7 +103,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       // Recalcular totales de la FINAL recién creada
       const amount = created.vehicles.reduce(
-        (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0) * (1 - (v.descuentoPct || 0) / 100),
+        (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0),
         0
       );
       const vehicleCount = created.vehicles.reduce((a, v) => a + (v.cantidad || 0), 0);

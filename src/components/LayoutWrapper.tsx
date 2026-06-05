@@ -18,40 +18,7 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
 
   const isPublicRoute = pathname === "/login" || pathname.startsWith("/q/");
 
-  // Auto-logout after 10 minutes of inactivity
-  useEffect(() => {
-    if (!user || isPublicRoute) return;
 
-    const INACTIVITY_TIMEOUT = 10 * 60 * 1000; // 10 minutos
-    let timeoutId: NodeJS.Timeout;
-
-    const resetTimer = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(handleLogout, INACTIVITY_TIMEOUT);
-    };
-
-    const handleLogout = () => {
-      console.log("Sesión expirada por inactividad.");
-      logout();
-      router.replace("/login");
-    };
-
-    const events = ["mousedown", "mousemove", "keypress", "scroll", "touchstart", "click"];
-    
-    events.forEach(event => {
-      window.addEventListener(event, resetTimer);
-    });
-
-    // Start initial timer
-    resetTimer();
-
-    return () => {
-      clearTimeout(timeoutId);
-      events.forEach(event => {
-        window.removeEventListener(event, resetTimer);
-      });
-    };
-  }, [user, isPublicRoute, logout, router]);
 
   useEffect(() => {
     if (!isLoading && !user && !isPublicRoute) {

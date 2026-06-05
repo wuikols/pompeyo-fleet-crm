@@ -374,6 +374,10 @@ model QuoteVehicle {
   cantidad          Int     @default(1)
   precioUnitarioNet Float   @default(0)                 // Neto unitario CLP
   descuentoPct      Float   @default(0)
+  precioLista       Float   @default(0)
+  bonoStellantis    Float   @default(0)
+  bonoRed           Float   @default(0)
+  bonoFi            Float   @default(0)
   observaciones     String?
   // Trazabilidad preliminar → final
   sourceVehicleId   String? // ID del QuoteVehicle de la preliminar del que se heredó (solo en la final)

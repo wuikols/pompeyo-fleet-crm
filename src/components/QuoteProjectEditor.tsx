@@ -57,6 +57,10 @@ interface QuoteVehicleLine {
   descuentoPct: number | string; // % de descuento (sobre neto)
   observaciones?: string | null;
   sourceVehicleId?: string | null;
+  precioLista: number;
+  bonoStellantis: number;
+  bonoRed: number;
+  bonoFi: number;
 }
 
 interface QuoteState {
@@ -148,6 +152,10 @@ function quoteFromApi(q: any): QuoteState {
       cantidad: v.cantidad ?? 1,
       precioUnitarioNet: v.precioUnitarioNet ?? 0,
       descuentoPct: v.descuentoPct ?? 0,
+      precioLista: v.precioLista ?? 0,
+      bonoStellantis: v.bonoStellantis ?? 0,
+      bonoRed: v.bonoRed ?? 0,
+      bonoFi: v.bonoFi ?? 0,
       observaciones: v.observaciones,
       sourceVehicleId: v.sourceVehicleId,
     })),
@@ -162,13 +170,16 @@ function emptyVehicleLine(): QuoteVehicleLine {
     cantidad: 1,
     precioUnitarioNet: 0,
     descuentoPct: 0,
+    precioLista: 0,
+    bonoStellantis: 0,
+    bonoRed: 0,
+    bonoFi: 0,
   };
 }
 
 function computeTotals(vehicles: QuoteVehicleLine[]) {
   const totalNeto = vehicles.reduce((acc, v) => {
-    const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
-    const linea = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - parsedDesc / 100);
+    const linea = (v.precioUnitarioNet || 0) * (v.cantidad || 0);
     return acc + linea;
   }, 0);
   const totalImpuesto = Math.round(totalNeto * 0.19);
@@ -254,7 +265,7 @@ function QuoteColumn({
 
   const selectMarca = useCallback((vehicleId: string, marca: string) => {
     onChange(quote?.vehicles.map((v) =>
-      v.id === vehicleId ? { ...v, marca, modelo: "", version: "", precioUnitarioNet: 0, descuentoPct: 0 } : v
+      v.id === vehicleId ? { ...v, marca, modelo: "", version: "", precioLista: 0, bonoStellantis: 0, bonoRed: 0, bonoFi: 0, precioUnitarioNet: 0, descuentoPct: 0 } : v
     ) ?? []);
     setOpenDropdown(null);
   }, [onChange, quote]);
@@ -262,7 +273,7 @@ function QuoteColumn({
   const selectModelo = useCallback((vehicleId: string, entry: any) => {
     onChange(quote?.vehicles.map((v) =>
       v.id === vehicleId
-        ? { ...v, marca: entry.marca, modelo: entry.version, version: entry.version, precioUnitarioNet: entry.precioSinIva }
+        ? { ...v, marca: entry.marca, modelo: entry.version, version: entry.version, precioLista: entry.precioSinIva, bonoStellantis: 0, bonoRed: 0, bonoFi: 0, precioUnitarioNet: entry.precioSinIva, descuentoPct: 0 }
         : v
     ) ?? []);
     setOpenDropdown(null);
@@ -288,7 +299,16 @@ function QuoteColumn({
   const dropdownValue = isCustomPayment ? "Otro" : (quote.conditions.formaPago || "Crédito");
 
   const updateLine = (id: string, patch: Partial<QuoteVehicleLine>) => {
-    onChange(quote.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v)));
+    onChange(quote.vehicles.map((v) => {
+      if (v.id !== id) return v;
+      const updated = { ...v, ...patch };
+      const pLista = updated.precioLista || 0;
+      const bStellantis = updated.bonoStellantis || 0;
+      const bRed = updated.bonoRed || 0;
+      const bFi = updated.bonoFi || 0;
+      updated.precioUnitarioNet = pLista - (bStellantis + bRed) - bFi;
+      return updated;
+    }));
   };
 
   const removeLine = (id: string) => {
@@ -382,8 +402,8 @@ function QuoteColumn({
           </div>
         ) : (
           quote.vehicles.map((v, idx) => {
-            const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
-            const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0) * (1 - parsedDesc / 100);
+            const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0);
+            const lineBruto = Math.round(v.precioUnitarioNet * 1.19) * (v.cantidad || 0);
             return (
               <div key={v.id} className={`p-4 rounded-xl flex flex-col gap-3 group border transition-all duration-300 relative ${
                 isFinal 
@@ -401,9 +421,18 @@ function QuoteColumn({
                   )}
                 </div>
 
+                {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
                 <div className="grid grid-cols-12 gap-2">
-                  {/* ── MARCA — combobox con búsqueda ── */}
-                  <div className="col-span-5 relative">
+                  {/* Cant. */}
+                  <div className="col-span-1">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
+                    <input type="text" value={v.cantidad || ""} disabled={isLocked}
+                      onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
+                      className={inputCls} placeholder="1" />
+                  </div>
+
+                  {/* Marca */}
+                  <div className="col-span-3 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
                     <button
                       type="button"
@@ -415,24 +444,22 @@ function QuoteColumn({
                       }}
                       className={`${inputCls} text-left flex items-center justify-between gap-1`}
                     >
-                      <span className={v.marca ? "text-white" : "text-slate-500"}>{v.marca || "Seleccionar marca..."}</span>
+                      <span className={v.marca ? "text-white truncate text-xs" : "text-slate-500"}>{v.marca || "Marca..."}</span>
                       <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     </button>
                     {openDropdown?.vehicleId === v.id && openDropdown.field === "marca" && (
                       <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl shadow-2xl flex flex-col"
                         style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", maxHeight: 260 }}>
-                        {/* Buscador fijo en la parte superior */}
                         <div className="px-3 py-2 shrink-0" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--dropdown-bg)" }}>
                           <input
                             ref={brandInputRef}
                             type="text"
                             value={brandSearch}
                             onChange={e => setBrandSearch(e.target.value)}
-                            placeholder="Escribir para buscar marca..."
+                            placeholder="Buscar marca..."
                             className="w-full bg-transparent text-xs outline-none placeholder:text-slate-500"
                             style={{ color: "var(--input-text)" }}
                             onKeyDown={e => {
-                              // Enter con texto libre que no coincide con ninguna marca → marca personalizada
                               if (e.key === "Enter") {
                                 const filtered = priceBrands.filter(b => b.toLowerCase().includes(brandSearch.toLowerCase()));
                                 const pick = filtered[0] || brandSearch.trim();
@@ -442,8 +469,7 @@ function QuoteColumn({
                             }}
                           />
                         </div>
-                        {/* Lista filtrada */}
-                        <div className="overflow-y-auto" style={{ maxHeight: 200 }}>
+                        <div className="overflow-y-auto animate-in fade-in duration-200" style={{ maxHeight: 200 }}>
                           {priceBrands
                             .filter(b => b.toLowerCase().includes(brandSearch.toLowerCase()))
                             .map(b => (
@@ -462,19 +488,16 @@ function QuoteColumn({
                               className="w-full text-left px-3 py-2 text-xs hover:bg-slate-600/30 transition-colors cursor-pointer flex items-center gap-2 italic"
                               style={{ color: "var(--muted-text)" }}>
                               <span className="w-2 h-2 rounded-full bg-slate-500 shrink-0" />
-                              Usar "{brandSearch.trim()}" como marca personalizada
+                              Usar "{brandSearch.trim()}"
                             </button>
-                          )}
-                          {priceBrands.filter(b => b.toLowerCase().includes(brandSearch.toLowerCase())).length === 0 && !brandSearch.trim() && (
-                            <p className="px-3 py-3 text-xs text-slate-500">Sin marcas en lista de precios.</p>
                           )}
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* ── MODELO — combobox con búsqueda ── */}
-                  <div className="col-span-5 relative">
+                  {/* Modelo */}
+                  <div className="col-span-6 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
                     <button
                       type="button"
@@ -492,7 +515,6 @@ function QuoteColumn({
                     {openDropdown?.vehicleId === v.id && openDropdown.field === "modelo" && (
                       <div ref={dropdownRef} className="absolute z-50 left-0 right-0 top-full mt-1 rounded-xl shadow-2xl flex flex-col"
                         style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", maxHeight: 300, minWidth: 280 }}>
-                        {/* Buscador de modelos */}
                         <div className="px-3 py-2 shrink-0" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--dropdown-bg)" }}>
                           <input
                             ref={modelInputRef}
@@ -514,8 +536,7 @@ function QuoteColumn({
                             }}
                           />
                         </div>
-                        {/* Lista filtrada de modelos */}
-                        <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
+                        <div className="overflow-y-auto animate-in fade-in duration-200" style={{ maxHeight: 240 }}>
                           {!v.marca ? (
                             <p className="px-3 py-3 text-xs text-slate-500">Selecciona primero una marca.</p>
                           ) : modelsForMarca(v.marca).filter(e =>
@@ -542,7 +563,7 @@ function QuoteColumn({
                     )}
                   </div>
 
-                  {/* ── AÑO ── */}
+                  {/* Año */}
                   <div className="col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Año</label>
                     <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
@@ -551,33 +572,104 @@ function QuoteColumn({
                   </div>
                 </div>
 
+                {/* FILA 2: Comerciales - Inputs en Pesos $ (P. Lista, Bono Stellantis, Bono RED, Descuento Total) */}
                 <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                  {/* P. Lista */}
                   <div className="col-span-3">
-                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
-                    <input type="text" value={v.cantidad || ""} disabled={isLocked}
-                      onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
-                      className={inputCls} placeholder="1" />
-                  </div>
-                  <div className="col-span-6">
-                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Unitario Neto</label>
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. Lista</label>
                     <div className="relative">
-                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
-                      <input type="text" value={formatMonto(v.precioUnitarioNet)} disabled={isLocked}
-                        onChange={(e) => updateLine(v.id, { precioUnitarioNet: parseMonto(e.target.value) })}
-                        className={`${inputCls} pl-5`} placeholder="10.000.000" />
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(v.precioLista)} disabled={isLocked}
+                        onChange={(e) => updateLine(v.id, { precioLista: parseMonto(e.target.value) })}
+                        className={`${inputCls} pl-5 text-xs`} placeholder="0" />
                     </div>
                   </div>
+
+                  {/* Bono Stellantis */}
                   <div className="col-span-3">
-                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
-                    <input type="text" value={v.descuentoPct || ""} disabled={isLocked}
-                      onChange={(e) => updateLine(v.id, { descuentoPct: e.target.value })}
-                      className={inputCls} placeholder="0" />
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono Stellantis</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(v.bonoStellantis)} disabled={isLocked}
+                        onChange={(e) => updateLine(v.id, { bonoStellantis: parseMonto(e.target.value) })}
+                        className={`${inputCls} pl-5 text-xs`} placeholder="0" />
+                    </div>
+                  </div>
+
+                  {/* Bono RED */}
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono RED</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(v.bonoRed)} disabled={isLocked}
+                        onChange={(e) => updateLine(v.id, { bonoRed: parseMonto(e.target.value) })}
+                        className={`${inputCls} pl-5 text-xs`} placeholder="0" />
+                    </div>
+                  </div>
+
+                  {/* Descuento Total */}
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dscto Flota</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto((v.bonoStellantis || 0) + (v.bonoRed || 0))} disabled
+                        className={`${inputCls} pl-5 bg-slate-900/30 text-slate-400 text-xs`} />
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-dark-border/40 text-xs">
-                  <span className="text-slate-500">Total línea neto</span>
-                  <span className="font-semibold text-corporate-blueLight">{formatMoney(lineNeto)}</span>
+                {/* FILA 3: Comerciales - Bono F&I, Precio U. Neto, Precio U. Bruto, Total Neto, Total Bruto */}
+                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                  {/* Bono F&I */}
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(v.bonoFi)} disabled={isLocked}
+                        onChange={(e) => updateLine(v.id, { bonoFi: parseMonto(e.target.value) })}
+                        className={`${inputCls} pl-5 text-xs`} placeholder="0" />
+                    </div>
+                  </div>
+
+                  {/* Precio U. Neto */}
+                  <div className="col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Neto</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(v.precioUnitarioNet)} disabled
+                        className={`${inputCls} pl-5 bg-slate-900/30 text-slate-300 font-semibold text-xs`} />
+                    </div>
+                  </div>
+
+                  {/* Precio U. Bruto */}
+                  <div className="col-span-2">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Bruto</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(Math.round(v.precioUnitarioNet * 1.19))} disabled
+                        className={`${inputCls} pl-5 bg-slate-900/30 text-slate-300 text-xs`} />
+                    </div>
+                  </div>
+
+                  {/* Total Neto */}
+                  <div className="col-span-2">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Neto</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(lineNeto)} disabled
+                        className={`${inputCls} pl-5 bg-slate-900/30 text-corporate-blueLight font-semibold text-xs`} />
+                    </div>
+                  </div>
+
+                  {/* Total Bruto */}
+                  <div className="col-span-2">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Bruto</label>
+                    <div className="relative">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                      <input type="text" value={formatMonto(lineBruto)} disabled
+                        className={`${inputCls} pl-5 bg-slate-900/30 text-slate-300 text-xs`} />
+                    </div>
+                  </div>
                 </div>
               </div>
             );
@@ -714,11 +806,29 @@ interface GenerateFinalModalProps {
   isOpen: boolean;
   preliminar: QuoteState | null;
   onClose: () => void;
-  onConfirm: (selections: Array<{ sourceVehicleId: string; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>) => Promise<void>;
+  onConfirm: (selections: Array<{
+    sourceVehicleId: string;
+    cantidad: number;
+    precioUnitarioNet: number;
+    descuentoPct: number;
+    precioLista: number;
+    bonoStellantis: number;
+    bonoRed: number;
+    bonoFi: number;
+  }>) => Promise<void>;
 }
 
 function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: GenerateFinalModalProps) {
-  const [picked, setPicked] = useState<Record<string, { selected: boolean; cantidad: number; precioUnitarioNet: number; descuentoPct: number | string }>>({});
+  const [picked, setPicked] = useState<Record<string, {
+    selected: boolean;
+    cantidad: number;
+    precioUnitarioNet: number;
+    descuentoPct: number | string;
+    precioLista: number;
+    bonoStellantis: number;
+    bonoRed: number;
+    bonoFi: number;
+  }>>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -730,6 +840,10 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
           cantidad: v.cantidad,
           precioUnitarioNet: v.precioUnitarioNet,
           descuentoPct: v.descuentoPct,
+          precioLista: v.precioLista,
+          bonoStellantis: v.bonoStellantis,
+          bonoRed: v.bonoRed,
+          bonoFi: v.bonoFi,
         };
       });
       setPicked(init);
@@ -742,8 +856,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
   const totalNeto = preliminar.vehicles.reduce((acc, v) => {
     const p = picked[v.id];
     if (!p?.selected) return acc;
-    const parsedDesc = parseFloat(String(p.descuentoPct || 0).replace(/,/g, '.')) || 0;
-    return acc + p.cantidad * p.precioUnitarioNet * (1 - parsedDesc / 100);
+    return acc + p.cantidad * p.precioUnitarioNet;
   }, 0);
 
   const handleConfirm = async () => {
@@ -754,6 +867,10 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
         cantidad: picked[v.id].cantidad,
         precioUnitarioNet: picked[v.id].precioUnitarioNet,
         descuentoPct: parseFloat(String(picked[v.id].descuentoPct || 0).replace(/,/g, '.')) || 0,
+        precioLista: picked[v.id].precioLista,
+        bonoStellantis: picked[v.id].bonoStellantis,
+        bonoRed: picked[v.id].bonoRed,
+        bonoFi: picked[v.id].bonoFi,
       }));
     setSubmitting(true);
     try {
@@ -783,7 +900,16 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
             <p className="text-center text-slate-500 text-sm py-8">La preliminar no tiene vehículos.</p>
           )}
           {preliminar.vehicles.map((v) => {
-            const sel = picked[v.id] ?? { selected: false, cantidad: v.cantidad, precioUnitarioNet: v.precioUnitarioNet, descuentoPct: v.descuentoPct };
+            const sel = picked[v.id] ?? {
+              selected: false,
+              cantidad: v.cantidad,
+              precioUnitarioNet: v.precioUnitarioNet,
+              descuentoPct: v.descuentoPct,
+              precioLista: v.precioLista,
+              bonoStellantis: v.bonoStellantis,
+              bonoRed: v.bonoRed,
+              bonoFi: v.bonoFi,
+            };
             return (
               <label key={v.id} className={`block border rounded-xl p-3 cursor-pointer transition-colors ${
                 sel.selected ? "border-corporate-orange/50 bg-corporate-orange/5" : "border-dark-border bg-dark-surface/40 hover:border-slate-600"
@@ -801,24 +927,58 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                 </div>
 
                 {sel.selected && (
-                  <div className="grid grid-cols-3 gap-2 mt-3 pl-7">
-                    <div>
+                  <div className="grid grid-cols-12 gap-2 mt-3 pl-7">
+                    <div className="col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cantidad</label>
                       <input type="text" value={sel.cantidad || ""}
                         onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 } })}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div>
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Neto</label>
-                      <input type="text" value={formatMonto(sel.precioUnitarioNet)}
-                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, precioUnitarioNet: parseMonto(e.target.value) } })}
+                    <div className="col-span-3">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Lista</label>
+                      <input type="text" value={formatMonto(sel.precioLista)}
+                        onChange={(e) => {
+                          const pLista = parseMonto(e.target.value);
+                          const net = pLista - ((sel.bonoStellantis || 0) + (sel.bonoRed || 0)) - (sel.bonoFi || 0);
+                          setPicked({ ...picked, [v.id]: { ...sel, precioLista: pLista, precioUnitarioNet: net } });
+                        }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div>
-                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Desc. %</label>
-                      <input type="text" value={sel.descuentoPct || ""}
-                        onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, descuentoPct: e.target.value } })}
+                    <div className="col-span-2">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. Stellantis</label>
+                      <input type="text" value={formatMonto(sel.bonoStellantis)}
+                        onChange={(e) => {
+                          const bStel = parseMonto(e.target.value);
+                          const net = (sel.precioLista || 0) - (bStel + (sel.bonoRed || 0)) - (sel.bonoFi || 0);
+                          setPicked({ ...picked, [v.id]: { ...sel, bonoStellantis: bStel, precioUnitarioNet: net } });
+                        }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. RED</label>
+                      <input type="text" value={formatMonto(sel.bonoRed)}
+                        onChange={(e) => {
+                          const bRed = parseMonto(e.target.value);
+                          const net = (sel.precioLista || 0) - ((sel.bonoStellantis || 0) + bRed) - (sel.bonoFi || 0);
+                          setPicked({ ...picked, [v.id]: { ...sel, bonoRed: bRed, precioUnitarioNet: net } });
+                        }}
+                        className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                    <div className="col-span-3">
+                      <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
+                      <input type="text" value={formatMonto(sel.bonoFi)}
+                        onChange={(e) => {
+                          const bFi = parseMonto(e.target.value);
+                          const net = (sel.precioLista || 0) - ((sel.bonoStellantis || 0) + (sel.bonoRed || 0)) - bFi;
+                          setPicked({ ...picked, [v.id]: { ...sel, bonoFi: bFi, precioUnitarioNet: net } });
+                        }}
+                        className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
+                    </div>
+                    <div className="col-span-6 mt-1 text-[11px] text-slate-400">
+                      Precio U. Neto: <span className="font-semibold text-white">${formatMonto(sel.precioUnitarioNet)}</span>
+                    </div>
+                    <div className="col-span-6 mt-1 text-[11px] text-slate-400 text-right">
+                      Total Neto: <span className="font-semibold text-corporate-blueLight">${formatMonto(sel.precioUnitarioNet * (sel.cantidad || 0))}</span>
                     </div>
                   </div>
                 )}
@@ -950,6 +1110,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             cantidad: v.cantidad,
             precioUnitarioNet: v.precioUnitarioNet,
             descuentoPct: parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0,
+            precioLista: v.precioLista || 0,
+            bonoStellantis: v.bonoStellantis || 0,
+            bonoRed: v.bonoRed || 0,
+            bonoFi: v.bonoFi || 0,
             observaciones: v.observaciones,
             vehicleSiiId: v.vehicleSiiId,
           })),
@@ -989,7 +1153,16 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   };
 
   // ── Generar FINAL ───────────────────────────────────────────────────────
-  const handleGenerateFinal = async (selections: Array<{ sourceVehicleId: string; cantidad: number; precioUnitarioNet: number; descuentoPct: number }>) => {
+  const handleGenerateFinal = async (selections: Array<{
+    sourceVehicleId: string;
+    cantidad: number;
+    precioUnitarioNet: number;
+    descuentoPct: number;
+    precioLista: number;
+    bonoStellantis: number;
+    bonoRed: number;
+    bonoFi: number;
+  }>) => {
     if (!preliminar) return;
     try {
       const res = await fetch(`/api/quotes/${preliminar.id}/generate-final`, {
@@ -1031,20 +1204,25 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     const q = preliminar;
     if (!q) return [];
     return q.vehicles.map((v) => {
-      const lista = v.precioUnitarioNet || 0;
-      const parsedDesc = parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0;
-      const descuentoTotal$ = Math.round(lista * parsedDesc / 100);
-      const valorUniNeto = lista - descuentoTotal$;
+      const lista = v.precioLista || 0;
+      const bStellantis = v.bonoStellantis || 0;
+      const bRed = v.bonoRed || 0;
+      const bFi = v.bonoFi || 0;
+      const descuentoTotal$ = bStellantis + bRed;
+      const valorUniNeto = v.precioUnitarioNet || (lista - descuentoTotal$ - bFi);
       const precioFinalBruto = Math.round(valorUniNeto * 1.19);
       return {
         ...v,
         precioLista: lista,
-        descuentoDealer$: descuentoTotal$, descuentoMarca$: 0, descuentoTotal$,
-        bonoFinanciamiento: 0,
-        valorUniNeto, precioFinalBruto,
+        descuentoDealer$: descuentoTotal$,
+        descuentoMarca$: 0,
+        descuentoTotal$,
+        bonoFinanciamiento: bFi,
+        valorUniNeto,
+        precioFinalBruto,
         totalLineaNeto: valorUniNeto * (v.cantidad || 1),
         totalLineaBruto: precioFinalBruto * (v.cantidad || 1),
-        descuentoDealerPct: parseFloat(String(v.descuentoPct || 0).replace(/,/g, '.')) || 0,
+        descuentoDealerPct: lista > 0 ? (descuentoTotal$ / lista) * 100 : 0,
         descuentoMarcaPct: 0,
         tipoVehiculo: v.tipo || "",
         color: "",
