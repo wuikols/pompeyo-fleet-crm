@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 // ── Detectar marca desde nombre de archivo ──────────────────────────────────
 function detectMarca(fileName: string): string {
   const name = fileName.toLowerCase();
+  if (name.includes("descuento") || name.includes("descuentos") || name.includes("b2b")) return "_DESCUENTOS";
   if (name.includes("opel")) return "Opel";
   if (name.includes("peugeot")) return "Peugeot";
   if (name.includes("citro")) return "Citroën";
@@ -12,7 +13,6 @@ function detectMarca(fileName: string): string {
   if (name.includes("fiat")) return "Fiat";
   if (name.includes("jeep")) return "Jeep";
   if (name.includes("ram")) return "RAM";
-  if (name.includes("descuento") || name.includes("descuentos")) return "_DESCUENTOS";
   return "Otra";
 }
 
@@ -56,10 +56,10 @@ function parsePriceFile(
       const version = row[2];
       const codigoRef = row[0];
 
-      // Solo filas con precios numéricos reales y versión de texto
+      // Solo filas con precios numéricos reales y versión de texto (filtro para descartar porcentajes de descuento de B2B u otros datos incorrectos)
       if (
-        typeof precioSinIva !== "number" || precioSinIva <= 0 ||
-        typeof precioConIva !== "number" || precioConIva <= 0 ||
+        typeof precioSinIva !== "number" || precioSinIva < 100000 ||
+        typeof precioConIva !== "number" || precioConIva < 100000 ||
         typeof version !== "string" || version.trim() === "" ||
         version.toUpperCase() === version.toLowerCase() // skip rows with all-caps section headers
       ) continue;
