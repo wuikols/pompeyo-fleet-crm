@@ -528,14 +528,14 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             <h5 className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3 break-after-avoid">
               Detalle de Flota Cotizada
             </h5>
-            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm" style={{ overflow: "hidden" }}>
               <table className="w-full text-left text-[10px] border-collapse" style={{ tableLayout: "fixed" }}>
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-normal text-[9px]">
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "5%" }}>Cant</th>
                     <th className="px-1 py-1.5 text-left" style={{ width: "22%" }}>Descripción</th>
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "10%" }}>P. Lista</th>
-                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>Descuento</th>
+                    <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>Dscto.</th>
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "9%" }}>Bono F&amp;I</th>
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Unit. Neto</th>
                     <th className="px-0.5 py-1.5 text-left" style={{ width: "11%" }}>Unit. Bruto</th>

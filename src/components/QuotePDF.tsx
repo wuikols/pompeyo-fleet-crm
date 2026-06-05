@@ -441,7 +441,7 @@ export function QuotePDFDocument({
       <Text style={[S.th, S.cCant]}>Cant</Text>
       <Text style={[S.th, S.cDesc]}>Descripción</Text>
       <Text style={[S.th, S.cLista]}>P. Lista</Text>
-      <Text style={[S.th, S.cDesc2]}>Descuento</Text>
+      <Text style={[S.th, S.cDesc2]}>Dscto.</Text>
       <Text style={[S.th, S.cBono]}>Bono F&I</Text>
       <Text style={[S.th, S.cUniNet]}>Unit. Neto</Text>
       <Text style={[S.th, S.cUniBru]}>Unit. Bruto</Text>
@@ -456,7 +456,7 @@ export function QuotePDFDocument({
       <Text style={[S.th, S.cCant]}>Cant</Text>
       <Text style={[S.th, S.cDesc]}>Descripción</Text>
       <Text style={[S.th, S.cLista]}>P. Lista</Text>
-      <Text style={[S.th, S.cDesc2]}>Descuento</Text>
+      <Text style={[S.th, S.cDesc2]}>Dscto.</Text>
       <Text style={[S.th, S.cBono]}>Bono F&I</Text>
       <Text style={[S.th, S.cUniNet]}>Unit. Neto</Text>
       <Text style={[S.th, S.cUniBru]}>Unit. Bruto</Text>
