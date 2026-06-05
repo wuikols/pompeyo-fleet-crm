@@ -271,11 +271,25 @@ function QuoteColumn({
   }, [onChange, quote]);
 
   const selectModelo = useCallback((vehicleId: string, entry: any) => {
-    onChange(quote?.vehicles.map((v) =>
-      v.id === vehicleId
-        ? { ...v, marca: entry.marca, modelo: entry.version, version: entry.version, precioLista: entry.precioSinIva, bonoStellantis: 0, bonoRed: 0, bonoFi: 0, precioUnitarioNet: entry.precioSinIva, descuentoPct: 0 }
-        : v
-    ) ?? []);
+    onChange(quote?.vehicles.map((v) => {
+      if (v.id !== vehicleId) return v;
+      const bStellantis = entry.bonoStellantis || 0;
+      const bRed = entry.bonoRed || 0;
+      const bFi = (quote?.conditions?.formaPago === "Crédito") ? (entry.bonoFi || 0) : 0;
+      const pLista = entry.precioSinIva || 0;
+      return {
+        ...v,
+        marca: entry.marca,
+        modelo: entry.version,
+        version: entry.version,
+        precioLista: pLista,
+        bonoStellantis: bStellantis,
+        bonoRed: bRed,
+        bonoFi: bFi,
+        precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
+        descuentoPct: 0
+      };
+    }) ?? []);
     setOpenDropdown(null);
   }, [onChange, quote]);
   // ────────────────────────────────────────────────────────────────────────
@@ -721,11 +735,32 @@ function QuoteColumn({
                 disabled={isLocked}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === "Otro") {
-                    onConditionsChange({ ...quote.conditions, formaPago: "" });
-                  } else {
-                    onConditionsChange({ ...quote.conditions, formaPago: val });
-                  }
+                  const newFormaPago = val === "Otro" ? "" : val;
+                  onConditionsChange({ ...quote.conditions, formaPago: newFormaPago });
+                  
+                  // Recalcular bonos de los vehículos de forma automática
+                  const updated = quote.vehicles.map((v) => {
+                    const entry = allPriceEntries.find(
+                      (pe) =>
+                        pe.marca.toLowerCase() === v.marca.toLowerCase() &&
+                        pe.version.toLowerCase() === v.modelo.toLowerCase()
+                    );
+                    if (!entry) return v;
+                    
+                    const bStellantis = entry.bonoStellantis || 0;
+                    const bRed = entry.bonoRed || 0;
+                    const bFi = newFormaPago === "Crédito" ? (entry.bonoFi || 0) : 0;
+                    const pLista = v.precioLista || 0;
+                    
+                    return {
+                      ...v,
+                      bonoStellantis: bStellantis,
+                      bonoRed: bRed,
+                      bonoFi: bFi,
+                      precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
+                    };
+                  });
+                  onChange(updated);
                 }}
                 className={inputCls}
               >
@@ -742,7 +777,34 @@ function QuoteColumn({
                   type="text"
                   value={quote.conditions.formaPago || ""}
                   disabled={isLocked}
-                  onChange={(e) => onConditionsChange({ ...quote.conditions, formaPago: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onConditionsChange({ ...quote.conditions, formaPago: val });
+                    
+                    // Recalcular bonos (F&I es 0 para otros medios de pago, a menos que escriba Crédito textualmente)
+                    const updated = quote.vehicles.map((v) => {
+                      const entry = allPriceEntries.find(
+                        (pe) =>
+                          pe.marca.toLowerCase() === v.marca.toLowerCase() &&
+                          pe.version.toLowerCase() === v.modelo.toLowerCase()
+                      );
+                      if (!entry) return v;
+                      
+                      const bStellantis = entry.bonoStellantis || 0;
+                      const bRed = entry.bonoRed || 0;
+                      const bFi = val.trim().toLowerCase() === "crédito" || val.trim().toLowerCase() === "credito" ? (entry.bonoFi || 0) : 0;
+                      const pLista = v.precioLista || 0;
+                      
+                      return {
+                        ...v,
+                        bonoStellantis: bStellantis,
+                        bonoRed: bRed,
+                        bonoFi: bFi,
+                        precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
+                      };
+                    });
+                    onChange(updated);
+                  }}
                   placeholder="Ej: Leasing 36 meses, Contado 50%..."
                   className={inputCls}
                 />

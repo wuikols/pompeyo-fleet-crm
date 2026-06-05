@@ -487,6 +487,9 @@ model VehiclePriceList {
   tramo1Pct    Float    @default(0)
   tramo2Pct    Float    @default(0)
   gcPct        Float    @default(0)
+  bonoStellantis Float  @default(0)
+  bonoRed        Float  @default(0)
+  bonoFi         Float  @default(0)
   fileName     String?
   createdAt    DateTime @default(now())
 

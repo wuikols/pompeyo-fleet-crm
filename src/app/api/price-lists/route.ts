@@ -36,7 +36,22 @@ function parsePriceFile(
   wb: XLSX.WorkBook,
   marca: string,
   fileName: string
-): Array<{ marca: string; version: string; codigoRef: string; precioConIva: number; precioSinIva: number; mes: number; anio: number; tramo1Pct: number; tramo2Pct: number; gcPct: number; fileName: string }> {
+): Array<{
+  marca: string;
+  version: string;
+  codigoRef: string;
+  precioConIva: number;
+  precioSinIva: number;
+  mes: number;
+  anio: number;
+  tramo1Pct: number;
+  tramo2Pct: number;
+  gcPct: number;
+  bonoStellantis: number;
+  bonoRed: number;
+  bonoFi: number;
+  fileName: string;
+}> {
   const results: any[] = [];
 
   // Hojas relevantes (excluir MESES, TASA, BONO, etc.)
@@ -49,6 +64,8 @@ function parsePriceFile(
     const ws = wb.Sheets[sheetName];
     const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
     const { mes, anio } = parseMesAnio(rows);
+    const sheetUpper = sheetName.toUpperCase();
+    const isComercial = sheetUpper.includes("COMERCIAL");
 
     for (const row of rows) {
       const precioSinIva = row[7];
@@ -73,6 +90,20 @@ function parsePriceFile(
         versionLower === "sin iva"
       ) continue;
 
+      let bonoRed = 0;
+      let bonoStellantis = 0;
+      let bonoFi = 0;
+
+      if (isComercial) {
+        bonoRed = typeof row[11] === "number" ? Math.round(row[11]) : 0;
+        bonoStellantis = typeof row[12] === "number" ? Math.round(row[12]) : 0;
+        bonoFi = typeof row[20] === "number" ? Math.round(row[20]) : 0;
+      } else {
+        bonoRed = typeof row[10] === "number" ? Math.round(row[10]) : 0;
+        bonoStellantis = typeof row[11] === "number" ? Math.round(row[11]) : 0;
+        bonoFi = typeof row[17] === "number" ? Math.round(row[17]) : 0;
+      }
+
       results.push({
         marca,
         version: version.trim(),
@@ -84,6 +115,9 @@ function parsePriceFile(
         tramo1Pct: 0,
         tramo2Pct: 0,
         gcPct: 0,
+        bonoStellantis,
+        bonoRed,
+        bonoFi,
         fileName,
       });
     }
@@ -217,6 +251,9 @@ export async function POST(request: NextRequest) {
           tramo1Pct: p.tramo1Pct,
           tramo2Pct: p.tramo2Pct,
           gcPct: p.gcPct,
+          bonoStellantis: p.bonoStellantis,
+          bonoRed: p.bonoRed,
+          bonoFi: p.bonoFi,
           fileName: p.fileName,
         },
       });
