@@ -376,25 +376,6 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold text-white tracking-tight">Panel de Control Ejecutivo</h1>
-          <p className="text-slate-400 mt-1 capitalize">Resumen comercial B2B — {periodLabel}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {lastUpdated && (
-            <span className="text-xs text-slate-500 hidden md:inline-flex items-center gap-1.5">
-              <RefreshCw className="w-3 h-3" />
-              Actualizado {lastUpdated.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
-            </span>
-          )}
-          <button onClick={() => fetchAll()} className="p-2 rounded-lg border border-dark-border text-slate-400 hover:text-white hover:border-corporate-blue transition-colors" title="Actualizar">
-            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </div>
-
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
       <div className="flex gap-1 border-b border-dark-border">
         {([
