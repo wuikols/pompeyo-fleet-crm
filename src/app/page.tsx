@@ -25,6 +25,8 @@ import {
   Bar,
 } from "recharts";
 import NewClientModal from "@/components/NewClientModal";
+import NegociosTab from "@/components/NegociosTab";
+import ProyeccionTab from "@/components/ProyeccionTab";
 import { useAuth } from "@/context/AuthContext";
 
 const MONTH_LABELS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -69,6 +71,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const isAdminOrJefatura = user?.role === "Administrador" || user?.role === "Jefatura";
 
+  const [activeTab, setActiveTab] = useState<"panel" | "negocios" | "proyeccion">("panel");
   const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
   const [clients,    setClients]    = useState<Client[]>([]);
   const [opps,       setOpps]       = useState<Opportunity[]>([]);
@@ -392,6 +395,36 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* ── Tabs ─────────────────────────────────────────────────────── */}
+      <div className="flex gap-1 border-b border-dark-border">
+        {([
+          { key: "panel",      label: "Panel general" },
+          { key: "negocios",   label: "Negocios" },
+          { key: "proyeccion", label: "Proyección" },
+        ] as const).map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-5 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px ${
+              activeTab === tab.key
+                ? "border-corporate-blue text-white"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Tab: Negocios ─────────────────────────────────────────────── */}
+      {activeTab === "negocios" && <NegociosTab />}
+
+      {/* ── Tab: Proyección ───────────────────────────────────────────── */}
+      {activeTab === "proyeccion" && <ProyeccionTab />}
+
+      {/* ── Tab: Panel general ────────────────────────────────────────── */}
+      {activeTab === "panel" && <>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
         {kpiCards.map((kpi, index) => (
@@ -546,6 +579,8 @@ export default function DashboardPage() {
         </div>
 
       </div>
+
+      </> /* fin Tab: Panel general */}
 
       <NewClientModal
         isOpen={isNewClientModalOpen}

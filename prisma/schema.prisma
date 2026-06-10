@@ -336,6 +336,7 @@ model QuoteProject {
   date            String                                 // Fecha display (creación)
   dateISO         DateTime  @default(now())
   closedAt        DateTime?                              // Cuando se cierra por aprobación/rechazo
+  projectedUnits  Int?                                   // Unidades que el vendedor proyecta que comprará el cliente
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

@@ -67,7 +67,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { clientId, name, date } = body;
+    const { clientId, name, date, projectedUnits } = body;
 
     if (!clientId || !name) {
       return NextResponse.json({ error: "clientId y name son requeridos" }, { status: 400 });
@@ -86,6 +86,7 @@ export async function POST(request: Request) {
           date: dateStr,
           stage: "preliminar",
           clientId,
+          projectedUnits: typeof projectedUnits === "number" && projectedUnits > 0 ? projectedUnits : null,
           quotes: {
             create: {
               folio,

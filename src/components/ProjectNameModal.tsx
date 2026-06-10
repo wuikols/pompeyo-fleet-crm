@@ -6,12 +6,13 @@ import { X, FolderOpen, ChevronRight } from "lucide-react";
 interface ProjectNameModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (projectName: string) => void;
+  onConfirm: (projectName: string, projectedUnits: number | null) => void;
   clientName?: string;
 }
 
 export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientName }: ProjectNameModalProps) {
   const [projectName, setProjectName] = useState("");
+  const [projectedUnits, setProjectedUnits] = useState<string>("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -22,13 +23,13 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
         "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
       ];
       const monthYear = `${months[now.getMonth()]} ${now.getFullYear()}`;
-      const defaultName = clientName 
+      const defaultName = clientName
         ? `Proyecto ${clientName} - ${monthYear}`
         : `Proyecto de Flota - ${monthYear}`;
-      
+
       setProjectName(defaultName);
-      
-      // Auto focus input
+      setProjectedUnits("");
+
       setTimeout(() => {
         if (inputRef.current) {
           inputRef.current.focus();
@@ -55,16 +56,17 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (projectName.trim()) {
-      onConfirm(projectName.trim());
+      const units = projectedUnits.trim() !== "" ? parseInt(projectedUnits, 10) : null;
+      onConfirm(projectName.trim(), units && units > 0 ? units : null);
     }
   };
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-955/80 backdrop-blur-md animate-in fade-in duration-300"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div 
+      <div
         className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-md shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -76,10 +78,10 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
               Nombre del Proyecto
             </h2>
             <p className="text-sm text-slate-400 mt-1">
-              Asigne un nombre descriptivo para este proyecto de cotización.
+              Asigne un nombre y la proyección de compra para este proyecto.
             </p>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="relative p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/40 hover:bg-corporate-orange/10 border border-slate-700/50 hover:border-corporate-orange/40 transition-all duration-300 group shadow-md shrink-0 cursor-pointer"
             title="Cerrar"
@@ -95,29 +97,48 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
               <label htmlFor="projectName" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
                 Nombre del Proyecto
               </label>
-              <input 
+              <input
                 ref={inputRef}
-                type="text" 
+                type="text"
                 id="projectName"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Ej: Proyecto Flota KIA Frontier..." 
+                placeholder="Ej: Proyecto Flota KIA Frontier..."
                 className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-600 text-sm"
                 required
               />
+            </div>
+
+            <div>
+              <label htmlFor="projectedUnits" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                ¿Cuántas unidades proyectas que comprará el cliente?
+                <span className="ml-2 normal-case font-normal text-slate-500">(opcional)</span>
+              </label>
+              <input
+                type="number"
+                id="projectedUnits"
+                value={projectedUnits}
+                onChange={(e) => setProjectedUnits(e.target.value)}
+                placeholder="Ej: 5"
+                min="1"
+                className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-600 text-sm"
+              />
+              <p className="mt-1.5 text-xs text-slate-500">
+                Este dato se usará para calcular la precisión de tus proyecciones de venta.
+              </p>
             </div>
           </div>
 
           {/* Footer */}
           <div className="p-6 border-t border-dark-border bg-slate-900/50 flex justify-end gap-3">
-            <button 
+            <button
               type="button"
               onClick={onClose}
               className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition-all text-sm cursor-pointer border border-dark-border"
             >
               Cancelar
             </button>
-            <button 
+            <button
               type="submit"
               className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 text-sm cursor-pointer shadow-[0_0_15px_rgba(0,77,230,0.3)]"
             >
