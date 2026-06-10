@@ -474,8 +474,8 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
         {/* Gráfico — ocupa 2/3 */}
-        <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ height: "380px" }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 shrink-0">
             <div>
               <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -484,7 +484,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="h-72 w-full">
+          <div className="flex-1 w-full min-h-0">
             {scoped.clients.length === 0 ? (
               <div className="h-full w-full bg-dark-surface/50 rounded-xl border border-dashed border-dark-border flex flex-col items-center justify-center text-slate-500 gap-2">
                 <Building2 className="w-8 h-8" />
