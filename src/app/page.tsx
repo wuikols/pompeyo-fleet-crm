@@ -420,7 +420,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
         {/* Gráfico — ocupa 2/3 */}
-        <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ height: "380px" }}>
+        <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ minHeight: "300px", height: "calc(100vh - 420px)" }}>
           <div className="flex flex-col gap-3 mb-4 shrink-0">
             <div className="flex items-center justify-between">
               <div>
@@ -501,7 +501,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Actividades — ocupa 1/3 */}
-        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ height: "380px" }}>
+        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ minHeight: "300px", height: "calc(100vh - 420px)" }}>
           <div className="flex flex-col gap-2 mb-3 shrink-0">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-white">Actividades</h2>
