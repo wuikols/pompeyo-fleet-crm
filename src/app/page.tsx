@@ -331,15 +331,27 @@ export default function DashboardPage() {
     });
   }, [period, rangeStart, rangeEnd, selectedMonth, scoped]);
 
-  // ── Actividades próximas ──────────────────────────────────────────────
+  // ── Filtro de actividades (solo admin/jefatura puede cambiar) ────────
+  const [actSellerFilter, setActSellerFilter] = useState<string>("");
+
+  // ── Actividades ordenadas más reciente → más antigua ─────────────────
   const upcomingActivities = useMemo(() => {
-    const now = Date.now();
-    return scoped.activities
-      .filter(a => { const t = new Date(a.date).getTime(); return !isNaN(t) && t >= now - 1000 * 60 * 60 * 6; })
+    let acts = scoped.activities;
+    // Admin/jefatura puede filtrar por ejecutivo en actividades
+    if (isAdminOrJefatura && actSellerFilter) {
+      acts = acts.filter(a => {
+        const cid = a.client?.id || a.opportunity?.client?.id;
+        if (!cid) return false;
+        const client = clients.find(c => c.id === cid);
+        return client && (client.ownerId || client.creatorId) === actSellerFilter;
+      });
+    }
+    return acts
+      .filter(a => !isNaN(new Date(a.date).getTime()))
       .slice()
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .slice(0, 6);
-  }, [scoped.activities]);
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 20);
+  }, [scoped.activities, isAdminOrJefatura, actSellerFilter, clients]);
 
   const formatActDate = (iso: string) => {
     const d = new Date(iso);
@@ -377,73 +389,7 @@ export default function DashboardPage() {
           <button onClick={() => fetchAll()} className="p-2 rounded-lg border border-dark-border text-slate-400 hover:text-white hover:border-corporate-blue transition-colors" title="Actualizar">
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
           </button>
-          <button onClick={() => router.push("/negocios")} className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all">
-            Nueva Oportunidad
-          </button>
         </div>
-      </div>
-
-      {/* Filtros: período + ejecutivo */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
-          {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className="px-4 py-1.5 text-xs font-semibold transition-all"
-              style={{
-                background: period === p ? "#004de6" : "var(--card-bg)",
-                color:      period === p ? "#ffffff" : "var(--muted-text)",
-              }}
-            >
-              {p === "dia" ? "Día" : p === "semana" ? "Semana" : p === "mes" ? "Mes" : "Rango"}
-            </button>
-          ))}
-        </div>
-        {period === "mes" && (
-          <select
-            value={selectedMonth}
-            onChange={e => setSelectedMonth(e.target.value)}
-            className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all capitalize"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
-          >
-            {availableMonths.map(m => (
-              <option key={m.value} value={m.value}>{m.label}</option>
-            ))}
-          </select>
-        )}
-        {period === "rango" && (
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={rangeStart}
-              onChange={e => setRangeStart(e.target.value)}
-              className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-              style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
-            />
-            <span className="text-xs" style={{ color: "var(--muted-text)" }}>hasta</span>
-            <input
-              type="date"
-              value={rangeEnd}
-              onChange={e => setRangeEnd(e.target.value)}
-              className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-              style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
-            />
-          </div>
-        )}
-        {isAdminOrJefatura && sellers.length > 0 && (
-          <select
-            value={sellerFilter}
-            onChange={e => setSellerFilter(e.target.value)}
-            className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
-          >
-            <option value="">Todo el equipo</option>
-            {sellers.map(s => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </select>
-        )}
       </div>
 
       {/* KPI Cards */}
@@ -475,12 +421,55 @@ export default function DashboardPage() {
 
         {/* Gráfico — ocupa 2/3 */}
         <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ height: "380px" }}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 shrink-0">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {isAdminOrJefatura ? "Equipo completo o por ejecutivo" : "Tu cartera de clientes"}
-              </p>
+          <div className="flex flex-col gap-3 mb-4 shrink-0">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
+                <p className="text-xs text-slate-500 mt-0.5 capitalize">{periodLabel}</p>
+              </div>
+            </div>
+            {/* Filtros del gráfico */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
+                {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
+                  <button key={p} onClick={() => setPeriod(p)}
+                    className="px-3 py-1 text-xs font-semibold transition-all"
+                    style={{ background: period === p ? "#004de6" : "var(--card-bg)", color: period === p ? "#ffffff" : "var(--muted-text)" }}
+                  >
+                    {p === "dia" ? "Día" : p === "semana" ? "Semana" : p === "mes" ? "Mes" : "Rango"}
+                  </button>
+                ))}
+              </div>
+              {period === "mes" && (
+                <select value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}
+                  className="text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-corporate-blue capitalize"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+                >
+                  {availableMonths.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              )}
+              {period === "rango" && (
+                <div className="flex items-center gap-1">
+                  <input type="date" value={rangeStart} onChange={e => setRangeStart(e.target.value)}
+                    className="text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                    style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+                  />
+                  <span className="text-xs" style={{ color: "var(--muted-text)" }}>—</span>
+                  <input type="date" value={rangeEnd} onChange={e => setRangeEnd(e.target.value)}
+                    className="text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                    style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+                  />
+                </div>
+              )}
+              {isAdminOrJefatura && sellers.length > 0 && (
+                <select value={sellerFilter} onChange={e => setSellerFilter(e.target.value)}
+                  className="text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                  style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+                >
+                  <option value="">Todo el equipo</option>
+                  {sellers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              )}
             </div>
           </div>
 
@@ -511,31 +500,41 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Próximas Actividades — ocupa 1/3 */}
-        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white">Próximas Actividades</h2>
-            <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+        {/* Actividades — ocupa 1/3 */}
+        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col" style={{ height: "380px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">Actividades</h2>
+              <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+            </div>
+            {isAdminOrJefatura && sellers.length > 0 && (
+              <select value={actSellerFilter} onChange={e => setActSellerFilter(e.target.value)}
+                className="text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-corporate-blue w-full"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+              >
+                <option value="">Todo el equipo</option>
+                {sellers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            )}
           </div>
-          <div className="flex flex-col gap-1 overflow-y-auto flex-1">
+          <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0">
             {upcomingActivities.length === 0 ? (
-              <div className="py-10 px-3 text-center flex-1 flex flex-col items-center justify-center">
-                <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">Sin actividades programadas</p>
-                <p className="text-xs text-slate-500 mt-1">Agenda gestiones desde la ficha de un cliente o desde Agenda.</p>
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <Calendar className="w-8 h-8 text-slate-600 mb-2" />
+                <p className="text-sm text-slate-400">Sin actividades registradas</p>
               </div>
             ) : upcomingActivities.map(act => {
               const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
               const clientId   = act.client?.id   || act.opportunity?.client?.id;
               const content = (
-                <div className="flex items-start gap-3 p-3 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
-                  <div className="w-9 h-9 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
-                    <Calendar className="w-4 h-4 text-corporate-orange" />
+                <div className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-3.5 h-3.5 text-corporate-orange" />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-sm font-semibold text-white truncate">{act.type} · {clientName}</h4>
-                    <p className="text-xs text-slate-400 mt-0.5">{formatActDate(act.date)}</p>
-                    {act.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{act.description}</p>}
+                    <h4 className="text-xs font-semibold text-white truncate">{act.type} · {clientName}</h4>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{formatActDate(act.date)}</p>
+                    {act.description && <p className="text-[11px] text-slate-500 mt-0.5 truncate">{act.description}</p>}
                   </div>
                 </div>
               );
