@@ -413,7 +413,8 @@ export default function DashboardPage() {
       {/* Título del panel */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--heading-text)" }}>
+          <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-3" style={{ color: "var(--heading-text)" }}>
+            <LayoutDashboard className="w-8 h-8 text-corporate-blue shrink-0" />
             Panel de Control Ejecutivo
           </h1>
           <p className="text-sm mt-0.5 capitalize" style={{ color: "var(--muted-text)" }}>

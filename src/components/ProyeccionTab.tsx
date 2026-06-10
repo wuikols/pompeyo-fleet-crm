@@ -183,22 +183,23 @@ export default function ProyeccionTab() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h2 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-corporate-blue" />
+          <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-3" style={{ color: "var(--heading-text)" }}>
+            <TrendingUp className="w-8 h-8 text-corporate-blue shrink-0" />
             Proyección de Ventas
-          </h2>
-          <p className="text-slate-400 mt-0.5 text-sm capitalize">{periodLabel[period]}</p>
+          </h1>
+          <p className="mt-1 text-sm capitalize" style={{ color: "var(--muted-text)" }}>{periodLabel[period]}</p>
         </div>
         <div className="flex items-center gap-2">
           {lastUpdated && (
-            <span className="text-xs text-slate-500 hidden md:inline-flex items-center gap-1.5">
+            <span className="text-xs hidden md:inline-flex items-center gap-1.5" style={{ color: "var(--muted-text)" }}>
               <RefreshCw className="w-3 h-3" />
               {lastUpdated.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
           <button
             onClick={fetchData}
-            className="p-2 rounded-lg border border-dark-border text-slate-400 hover:text-white hover:border-corporate-blue transition-colors"
+            className="p-2 rounded-lg border border-dark-border transition-colors"
+            style={{ color: "var(--muted-text)" }}
             title="Actualizar"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -247,20 +248,26 @@ export default function ProyeccionTab() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {[
-          { label: "Pipeline Bruto", value: kpis.cotizados, sub: "unidades cotizadas", icon: BarChart2, color: "text-blue-400", bg: "bg-blue-500/10" },
-          { label: "Proyectado Vendedor", value: kpis.proyectados, sub: "unidades esperadas", icon: Target, color: "text-indigo-400", bg: "bg-indigo-500/10" },
-          { label: "Compra Real", value: kpis.reales, sub: "unidades vendidas", icon: ShoppingCart, color: "text-green-400", bg: "bg-green-500/10" },
-          { label: "Precisión Promedio", value: kpis.precision !== null ? `${kpis.precision}%` : "—", sub: kpis.proyConReal > 0 ? `${kpis.proyConReal} proyecto(s) con cierre` : "Sin datos aún", icon: TrendingUp, color: precisionColor(kpis.precision), bg: "bg-amber-500/10" },
+          { label: "Pipeline Bruto",      value: kpis.cotizados,   sub: "unidades cotizadas",  icon: BarChart2,   iconColor: "#3b82f6", bg: "rgba(59,130,246,0.12)",  valColor: "#3b82f6" },
+          { label: "Proyectado Vendedor", value: kpis.proyectados, sub: "unidades esperadas",  icon: Target,      iconColor: "#6366f1", bg: "rgba(99,102,241,0.12)",   valColor: "#6366f1" },
+          { label: "Compra Real",         value: kpis.reales,      sub: "unidades vendidas",   icon: ShoppingCart,iconColor: "#22c55e", bg: "rgba(34,197,94,0.12)",    valColor: "#22c55e" },
+          { label: "Precisión Promedio",  value: kpis.precision !== null ? `${kpis.precision}%` : "—",
+            sub: kpis.proyConReal > 0 ? `${kpis.proyConReal} proyecto(s) con cierre` : "Sin datos aún",
+            icon: TrendingUp,
+            iconColor: kpis.precision === null ? "#94a3b8" : kpis.precision >= 80 ? "#22c55e" : kpis.precision >= 60 ? "#eab308" : "#ef4444",
+            bg: "rgba(245,158,11,0.12)",
+            valColor: kpis.precision === null ? "var(--muted-text)" : kpis.precision >= 80 ? "#22c55e" : kpis.precision >= 60 ? "#eab308" : "#ef4444",
+          },
         ].map((kpi, i) => (
           <div key={i} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
             <div className="flex items-center justify-between mb-3">
-              <div className={`p-2.5 rounded-xl ${kpi.bg}`}>
-                <kpi.icon className={`w-5 h-5 ${kpi.color}`} />
+              <div className="p-2.5 rounded-xl" style={{ background: kpi.bg }}>
+                <kpi.icon className="w-5 h-5" style={{ color: kpi.iconColor }} />
               </div>
             </div>
-            <p className="text-slate-400 text-sm">{kpi.label}</p>
-            <p className={`text-3xl font-bold mt-1 ${kpi.color}`}>{kpi.value}</p>
-            <p className="text-xs text-slate-500 mt-1">{kpi.sub}</p>
+            <p className="text-sm" style={{ color: "var(--muted-text)" }}>{kpi.label}</p>
+            <p className="text-3xl font-bold mt-1" style={{ color: kpi.valColor }}>{kpi.value}</p>
+            <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>{kpi.sub}</p>
           </div>
         ))}
       </div>
@@ -268,22 +275,22 @@ export default function ProyeccionTab() {
       {/* Tabla de proyectos */}
       <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
         <div className="px-6 py-4 border-b border-dark-border">
-          <h3 className="font-semibold text-white">Detalle de Proyectos</h3>
-          <p className="text-xs text-slate-500 mt-0.5">{filtered.length} proyecto(s) en el período</p>
+          <h3 className="font-semibold" style={{ color: "var(--heading-text)" }}>Detalle de Proyectos</h3>
+          <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>{filtered.length} proyecto(s) en el período</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-dark-border">
                 {["Proyecto", "Cliente", "Cotizados", "Proyectados", "Reales", "Precisión", "Estado"].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500 text-sm">
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm" style={{ color: "var(--muted-text)" }}>
                     No hay proyectos en el período seleccionado
                   </td>
                 </tr>
@@ -306,36 +313,39 @@ export default function ProyeccionTab() {
                   preliminar: "Preliminar", compra_real: "Compra Real",
                   aprobada: "Aprobada", rechazada: "Rechazada", vencida: "Vencida",
                 };
-                const stageBadge: Record<string, string> = {
-                  preliminar:  "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300",
-                  compra_real: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
-                  aprobada:    "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300",
-                  rechazada:   "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
-                  vencida:     "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300",
+                type StageBadge = { bg: string; color: string };
+                const stageBadge: Record<string, StageBadge> = {
+                  preliminar:  { bg: "rgba(100,116,139,0.15)", color: "var(--muted-text)" },
+                  compra_real: { bg: "rgba(59,130,246,0.15)",  color: "#3b82f6" },
+                  aprobada:    { bg: "rgba(34,197,94,0.15)",   color: "#16a34a" },
+                  rechazada:   { bg: "rgba(239,68,68,0.15)",   color: "#ef4444" },
+                  vencida:     { bg: "rgba(234,179,8,0.15)",   color: "#ca8a04" },
                 };
+                const badge = stageBadge[p.stage] ?? { bg: "rgba(100,116,139,0.15)", color: "var(--muted-text)" };
+                const precColor = (v: number | null) => v === null ? "var(--muted-text)" : v >= 80 ? "#16a34a" : v >= 60 ? "#ca8a04" : "#ef4444";
 
                 return (
-                  <tr key={p.id} className="border-b border-dark-border/50 hover:bg-white/3 transition-colors">
-                    <td className="px-4 py-3 text-white font-medium max-w-48 truncate">{p.name}</td>
-                    <td className="px-4 py-3 text-slate-300">{p.client?.name ?? "—"}</td>
-                    <td className="px-4 py-3 text-blue-300 font-semibold">{cotizados}</td>
+                  <tr key={p.id} className="border-b border-dark-border/50 transition-colors" style={{ }} onMouseEnter={e => (e.currentTarget.style.background = "var(--sidebar-hover-bg)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                    <td className="px-4 py-3 font-medium max-w-48 truncate" style={{ color: "var(--heading-text)" }}>{p.name}</td>
+                    <td className="px-4 py-3" style={{ color: "var(--foreground)" }}>{p.client?.name ?? "—"}</td>
+                    <td className="px-4 py-3 font-semibold" style={{ color: "#3b82f6" }}>{cotizados}</td>
                     <td className="px-4 py-3">
                       {proyectados !== null
-                        ? <span className="text-indigo-300 font-semibold">{proyectados}</span>
-                        : <span className="text-slate-600 text-xs">Sin dato</span>}
+                        ? <span className="font-semibold" style={{ color: "#6366f1" }}>{proyectados}</span>
+                        : <span className="text-xs" style={{ color: "var(--muted-text)" }}>Sin dato</span>}
                     </td>
                     <td className="px-4 py-3">
                       {reales !== null
-                        ? <span className="text-green-300 font-semibold">{reales}</span>
-                        : <span className="text-slate-600 text-xs">Pendiente</span>}
+                        ? <span className="font-semibold" style={{ color: "#16a34a" }}>{reales}</span>
+                        : <span className="text-xs" style={{ color: "var(--muted-text)" }}>Pendiente</span>}
                     </td>
                     <td className="px-4 py-3">
                       {precision !== null
-                        ? <span className={`font-bold ${precisionColor(precision)}`}>{precision}%</span>
-                        : <span className="text-slate-600 text-xs">—</span>}
+                        ? <span className="font-bold" style={{ color: precColor(precision) }}>{precision}%</span>
+                        : <span className="text-xs" style={{ color: "var(--muted-text)" }}>—</span>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${stageBadge[p.stage] ?? "bg-slate-700 text-slate-300"}`}>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ background: badge.bg, color: badge.color }}>
                         {stageLabel[p.stage] ?? p.stage}
                       </span>
                     </td>
@@ -351,16 +361,20 @@ export default function ProyeccionTab() {
       {isAdminOrJefatura && sellerRanking.length > 0 && (
         <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
           <div className="px-6 py-4 border-b border-dark-border">
-            <h3 className="font-semibold text-white">Precisión por Vendedor</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Calculado sobre proyectos con compra real registrada</p>
+            <h3 className="font-semibold" style={{ color: "var(--heading-text)" }}>Precisión por Vendedor</h3>
+            <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>Calculado sobre proyectos con compra real registrada</p>
           </div>
           <div className="divide-y divide-dark-border/50">
-            {sellerRanking.map((row, i) => (
+            {sellerRanking.map((row, i) => {
+              const pc = row.precision;
+              const pColor = pc === null ? "var(--muted-text)" : pc >= 80 ? "#16a34a" : pc >= 60 ? "#ca8a04" : "#ef4444";
+              const barColor = pc === null ? "#94a3b8" : pc >= 80 ? "#22c55e" : pc >= 60 ? "#eab308" : "#ef4444";
+              return (
               <div key={i} className="px-6 py-4 flex items-center gap-4">
-                <span className="text-slate-500 text-sm w-5 text-center">{i + 1}</span>
+                <span className="text-sm w-5 text-center" style={{ color: "var(--muted-text)" }}>{i + 1}</span>
                 <div className="flex-1">
-                  <p className="text-white font-medium text-sm">{row.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="font-medium text-sm" style={{ color: "var(--heading-text)" }}>{row.name}</p>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>
                     Proyectó {row.proyectados} · Vendió {row.reales}
                     {row.proyConReal > 0 && ` · ${row.proyConReal} proyecto(s) cerrado(s)`}
                   </p>
@@ -368,22 +382,21 @@ export default function ProyeccionTab() {
                 <div className="text-right">
                   {row.precision !== null ? (
                     <>
-                      <span className={`text-2xl font-bold ${precisionColor(row.precision)}`}>{row.precision}%</span>
-                      <div className="mt-1 h-1.5 w-28 bg-slate-700 rounded-full overflow-hidden">
+                      <span className="text-2xl font-bold" style={{ color: pColor }}>{row.precision}%</span>
+                      <div className="mt-1 h-1.5 w-28 rounded-full overflow-hidden" style={{ background: "var(--card-border)" }}>
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            row.precision >= 80 ? "bg-green-400" : row.precision >= 60 ? "bg-yellow-400" : "bg-red-400"
-                          }`}
-                          style={{ width: `${row.precision}%` }}
+                          className="h-full rounded-full transition-all"
+                          style={{ width: `${row.precision}%`, background: barColor }}
                         />
                       </div>
                     </>
                   ) : (
-                    <span className="text-slate-500 text-sm">Sin cierres</span>
+                    <span className="text-sm" style={{ color: "var(--muted-text)" }}>Sin cierres</span>
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
