@@ -79,11 +79,25 @@ export default function DashboardPage() {
   const [isLoading,   setIsLoading]   = useState(true);
 
   // ── Filtros globales del panel ────────────────────────────────────────
-  // Por defecto la medición comienza en el mes en curso
-  const [period,       setPeriod]       = useState<Period>("mes");
+  const [period,       setPeriod]       = useState<Period>("dia");
   const [rangeStart,   setRangeStart]   = useState<string>(toInputDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [rangeEnd,     setRangeEnd]     = useState<string>(toInputDate(new Date()));
   const [sellerFilter, setSellerFilter] = useState<string>("");
+  // Mes seleccionado para el modo "mes" (año-mes, ej: "2026-06")
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
+  });
+  // Últimos 12 meses disponibles para el selector
+  const availableMonths = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
+      const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const label = d.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+      return { value, label };
+    });
+  }, []);
 
   // Fetch sellers list (admin/jefatura only)
   useEffect(() => {
@@ -150,11 +164,12 @@ export default function DashboardPage() {
       const end   = new Date(rangeEnd + "T00:00:00"); end.setDate(end.getDate() + 1);
       return { start: start.getTime(), end: end.getTime() };
     }
-    // mes (default)
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const end   = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    // mes: usa el mes seleccionado
+    const [sy, sm] = selectedMonth.split("-").map(Number);
+    const start = new Date(sy, sm - 1, 1);
+    const end   = new Date(sy, sm, 1);
     return { start: start.getTime(), end: end.getTime() };
-  }, [period, rangeStart, rangeEnd]);
+  }, [period, rangeStart, rangeEnd, selectedMonth]);
 
   // ── Alcance por rol / ejecutivo ───────────────────────────────────────
   // Vendedor: solo su propia cartera. Jefatura/Admin: todo o por ejecutivo.
@@ -265,10 +280,13 @@ export default function DashboardPage() {
         return { label: d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" }), start: d.getTime(), end: next.getTime() };
       });
     } else {
-      periods = Array.from({ length: 12 }, (_, i) => {
-        const d   = new Date(now.getFullYear(), now.getMonth() - (11 - i), 1);
-        const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-        return { label: MONTH_LABELS[d.getMonth()], start: d.getTime(), end: next.getTime() };
+      // Modo mes: días del mes seleccionado
+      const [sy, sm] = selectedMonth.split("-").map(Number);
+      const daysInMonth = new Date(sy, sm, 0).getDate();
+      periods = Array.from({ length: daysInMonth }, (_, i) => {
+        const d    = new Date(sy, sm - 1, i + 1);
+        const next = new Date(sy, sm - 1, i + 2);
+        return { label: String(i + 1), start: d.getTime(), end: next.getTime() };
       });
     }
 
@@ -305,7 +323,7 @@ export default function DashboardPage() {
         "Cotizaciones Generadas":  cotizacionesSet.size,
       };
     });
-  }, [period, rangeStart, rangeEnd, scoped]);
+  }, [period, rangeStart, rangeEnd, selectedMonth, scoped]);
 
   // ── Actividades próximas ──────────────────────────────────────────────
   const upcomingActivities = useMemo(() => {
@@ -330,7 +348,7 @@ export default function DashboardPage() {
   };
 
   const periodLabel = period === "mes"
-    ? new Date().toLocaleDateString("es-CL", { month: "long", year: "numeric" })
+    ? (() => { const [sy, sm] = selectedMonth.split("-").map(Number); return new Date(sy, sm - 1, 1).toLocaleDateString("es-CL", { month: "long", year: "numeric" }); })()
     : period === "dia" ? "hoy"
     : period === "semana" ? "semana en curso"
     : `${rangeStart} a ${rangeEnd}`;
@@ -376,6 +394,18 @@ export default function DashboardPage() {
             </button>
           ))}
         </div>
+        {period === "mes" && (
+          <select
+            value={selectedMonth}
+            onChange={e => setSelectedMonth(e.target.value)}
+            className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all capitalize"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+          >
+            {availableMonths.map(m => (
+              <option key={m.value} value={m.value}>{m.label}</option>
+            ))}
+          </select>
+        )}
         {period === "rango" && (
           <div className="flex items-center gap-2">
             <input
