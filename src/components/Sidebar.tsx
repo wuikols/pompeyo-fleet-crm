@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Building2,
   FileText,
-  KanbanSquare,
   Calendar,
   CarFront,
   Wrench,
@@ -46,7 +45,6 @@ const navGroups: NavGroup[] = [
   {
     label: "COMERCIAL",
     items: [
-      { name: "Negocios",                href: "/negocios",    icon: KanbanSquare,  requiredAttribution: "view_pipeline"  },
       { name: "Clientes Corporativos",   href: "/clientes",    icon: Building2,     requiredAttribution: "view_clients"   },
       { name: "Cotizaciones",          href: "/cotizaciones", icon: FileText,      requiredAttribution: "view_quotes"    },
       { name: "Agenda y Tareas",       href: "/agenda",      icon: Calendar,      requiredAttribution: "view_agenda"    },
