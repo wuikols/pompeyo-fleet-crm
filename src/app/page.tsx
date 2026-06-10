@@ -13,6 +13,9 @@ import {
   CalendarCheck,
   FileText,
   Percent,
+  LayoutDashboard,
+  KanbanSquare,
+  TrendingUp,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -377,21 +380,22 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 border-b border-dark-border">
+      <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
         {([
-          { key: "panel",      label: "Panel general" },
-          { key: "negocios",   label: "Negocios" },
-          { key: "proyeccion", label: "Proyección" },
+          { key: "panel",      label: "Panel general", icon: LayoutDashboard },
+          { key: "negocios",   label: "Negocios",      icon: KanbanSquare },
+          { key: "proyeccion", label: "Proyección",    icon: TrendingUp },
         ] as const).map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-5 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
               activeTab === tab.key
-                ? "border-corporate-blue text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
+                ? "bg-corporate-blue text-white shadow-[0_0_12px_rgba(0,77,230,0.4)]"
+                : "text-slate-400 hover:text-white hover:bg-white/5"
             }`}
           >
+            <tab.icon className="w-4 h-4 shrink-0" />
             {tab.label}
           </button>
         ))}
@@ -405,6 +409,29 @@ export default function DashboardPage() {
 
       {/* ── Tab: Panel general ────────────────────────────────────────── */}
       {activeTab === "panel" && <>
+
+      {/* Título del panel */}
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--heading-text)" }}>
+            Panel de Control Ejecutivo
+          </h1>
+          <p className="text-sm mt-0.5 capitalize" style={{ color: "var(--muted-text)" }}>
+            Resumen comercial B2B — {periodLabel}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {lastUpdated && (
+            <span className="text-xs hidden md:inline-flex items-center gap-1.5" style={{ color: "var(--muted-text)" }}>
+              <RefreshCw className="w-3 h-3" />
+              Actualizado {lastUpdated.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
+          <button onClick={() => fetchAll()} className="p-2 rounded-lg border border-dark-border text-slate-400 hover:text-white hover:border-corporate-blue transition-colors" title="Actualizar">
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          </button>
+        </div>
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
