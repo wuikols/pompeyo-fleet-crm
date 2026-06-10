@@ -1,7 +1,8 @@
 "use client";
 
-import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle, Globe } from "lucide-react";
-import { useState, useEffect } from "react";
+import { X, Building2, User, Phone, Mail, MapPin, Briefcase, Plus, Trash2, Car, AlertCircle, Globe, Search, ExternalLink } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { chileData } from "@/lib/chile-data";
 import { formatRut, validateRut, formatPhone, validateEmail, validatePhone } from "@/lib/utils/formatters";
 import SiiActivitySelector from "./SiiActivitySelector";
@@ -16,6 +17,7 @@ interface NewClientModalProps {
 }
 
 export default function NewClientModal({ isOpen, onClose, initialData, onSave, currentUserId, currentUserRole }: NewClientModalProps) {
+  const router = useRouter();
   const initialRenewal = initialData?.fleetRenewalMonths ?? null;
   const initialRenewalValue = initialRenewal
     ? (initialRenewal % 12 === 0 ? String(initialRenewal / 12) : String(initialRenewal))
@@ -60,6 +62,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     initialData?.vehicles !== undefined ? initialData.vehicles : (initialData?.vehiclesCount || "")
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // ── Búsqueda automática por RUT ──
+  const [rutSearchResult, setRutSearchResult] = useState<{ id: string; name: string; status: string } | null | "loading">(null);
+  const rutDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isEditMode = !!initialData;
 
@@ -116,6 +122,28 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
   }, [vehicleCount]);
 
+  // Búsqueda por RUT con debounce (solo en modo creación)
+  useEffect(() => {
+    if (isEditMode) return;
+    if (rutDebounceRef.current) clearTimeout(rutDebounceRef.current);
+    const rut = formData.rut;
+    if (!rut || !validateRut(rut)) {
+      setRutSearchResult(null);
+      return;
+    }
+    setRutSearchResult("loading");
+    rutDebounceRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/clients?rut=${encodeURIComponent(rut)}`);
+        const data = await res.json();
+        setRutSearchResult(Array.isArray(data) && data.length > 0 ? data[0] : null);
+      } catch {
+        setRutSearchResult(null);
+      }
+    }, 500);
+    return () => { if (rutDebounceRef.current) clearTimeout(rutDebounceRef.current); };
+  }, [formData.rut, isEditMode]);
+
   // Escape key listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -133,6 +161,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   useEffect(() => {
     if (!isOpen) {
       setErrors({});
+      setRutSearchResult(null);
     } else if (initialData) {
       // ── Modo edición: cargar datos del cliente existente ─────────────────
       const reload = initialData.fleetRenewalMonths ?? null;
@@ -431,6 +460,27 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       onBlur={() => validateField("rut", formData.rut)}
                     />
                     {errors.rut && <p className="text-xs text-red-400 flex items-center gap-1"><AlertCircle className="w-3 h-3"/>{errors.rut}</p>}
+                    {!errors.rut && rutSearchResult === "loading" && (
+                      <p className="text-xs text-slate-400 flex items-center gap-1">
+                        <Search className="w-3 h-3 animate-pulse" /> Buscando en base de datos...
+                      </p>
+                    )}
+                    {!errors.rut && rutSearchResult && rutSearchResult !== "loading" && (
+                      <div className="mt-1 flex items-start gap-2 bg-yellow-500/10 border border-yellow-500/40 rounded-lg px-3 py-2">
+                        <AlertCircle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-yellow-300">Este RUT ya está registrado</p>
+                          <p className="text-xs text-yellow-200/80 truncate">{rutSearchResult.name}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { onClose(); router.push(`/clientes/${rutSearchResult.id}`); }}
+                          className="text-xs text-yellow-300 hover:text-yellow-100 font-medium flex items-center gap-1 shrink-0 transition-colors"
+                        >
+                          Ver <ExternalLink className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
                     <label className="text-sm font-medium text-slate-300">Razón Social *</label>
@@ -856,9 +906,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
             >
               Cancelar
             </button>
-            <button 
+            <button
               type="submit"
-              className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2"
+              disabled={!isEditMode && !!rutSearchResult && rutSearchResult !== "loading"}
+              className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
             >
               {isEditMode ? "Guardar Cambios" : "Crear Cliente"}
             </button>

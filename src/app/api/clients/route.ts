@@ -10,6 +10,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const ownerId   = searchParams.get("ownerId");   // vendedor ve su propia cartera
     const sellerId  = searchParams.get("sellerId");  // admin filtra por vendedor específico
+    const rutQuery  = searchParams.get("rut");       // búsqueda puntual por RUT
+
+    // Búsqueda por RUT exacto — retorna solo ese cliente (o vacío)
+    if (rutQuery) {
+      const client = await prisma.client.findFirst({
+        where: { rut: rutQuery },
+        select: { id: true, rut: true, name: true, status: true },
+      });
+      return NextResponse.json(client ? [client] : []);
+    }
 
     const filterById = ownerId || sellerId;
     let whereClause: any = undefined;
