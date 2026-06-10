@@ -205,7 +205,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .catch(() => {});
   };
 
-  const handleConfirmProjectName = async (projectName: string, projectedUnits: number | null) => {
+  const handleConfirmProjectName = async (projectName: string, projectedUnits: number | null, observations: string) => {
     try {
       const today = new Date();
       const dateStr = today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
@@ -223,6 +223,22 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
         const created = await res.json();
         await fetchProjects();
         addChangeLog(`Se añadió nuevo proyecto: "${projectName}"`);
+
+        // Guardar observaciones como interacción si el usuario escribió algo
+        if (observations) {
+          await fetch("/api/activities", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              clientId: id,
+              type: "Nota",
+              description: `[Proyecto: ${projectName}] ${observations}`,
+              date: new Date().toISOString(),
+              userId: user?.id,
+            }),
+          });
+        }
+
         setSelectedProjectData(created);
         setIsQuoteEditorOpen(true);
       }

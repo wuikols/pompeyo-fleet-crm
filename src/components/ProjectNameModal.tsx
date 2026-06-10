@@ -6,13 +6,14 @@ import { X, FolderOpen, ChevronRight } from "lucide-react";
 interface ProjectNameModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (projectName: string, projectedUnits: number | null) => void;
+  onConfirm: (projectName: string, projectedUnits: number | null, observations: string) => void;
   clientName?: string;
 }
 
 export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientName }: ProjectNameModalProps) {
   const [projectName, setProjectName] = useState("");
   const [projectedUnits, setProjectedUnits] = useState<string>("");
+  const [observations, setObservations] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
 
       setProjectName(defaultName);
       setProjectedUnits("");
+      setObservations("");
 
       setTimeout(() => {
         if (inputRef.current) {
@@ -57,7 +59,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
     e.preventDefault();
     if (projectName.trim()) {
       const units = projectedUnits.trim() !== "" ? parseInt(projectedUnits, 10) : null;
-      onConfirm(projectName.trim(), units && units > 0 ? units : null);
+      onConfirm(projectName.trim(), units && units > 0 ? units : null, observations.trim());
     }
   };
 
@@ -125,6 +127,24 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
               />
               <p className="mt-1.5 text-xs text-slate-500">
                 Este dato se usará para calcular la precisión de tus proyecciones de venta.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="observations" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                Observaciones
+                <span className="ml-2 normal-case font-normal text-slate-500">(opcional)</span>
+              </label>
+              <textarea
+                id="observations"
+                value={observations}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Ej: Cliente interesado en modelos SUV, requiere financiamiento..."
+                rows={3}
+                className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-600 text-sm resize-none"
+              />
+              <p className="mt-1.5 text-xs text-slate-500">
+                Se registrará como interacción en el perfil del cliente.
               </p>
             </div>
           </div>

@@ -307,11 +307,11 @@ export default function ProyeccionTab() {
                   aprobada: "Aprobada", rechazada: "Rechazada", vencida: "Vencida",
                 };
                 const stageBadge: Record<string, string> = {
-                  preliminar: "bg-slate-700 text-slate-300",
-                  compra_real: "bg-blue-500/20 text-blue-300",
-                  aprobada: "bg-green-500/20 text-green-300",
-                  rechazada: "bg-red-500/20 text-red-300",
-                  vencida: "bg-yellow-500/20 text-yellow-300",
+                  preliminar:  "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300",
+                  compra_real: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+                  aprobada:    "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300",
+                  rechazada:   "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+                  vencida:     "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300",
                 };
 
                 return (
