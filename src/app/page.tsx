@@ -434,77 +434,82 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* ── PIPELINE DE CLIENTES (primer gráfico) ─────────────────────── */}
-      <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {isAdminOrJefatura ? "Equipo completo o por ejecutivo" : "Tu cartera de clientes"}
-            </p>
+      {/* ── PIPELINE + ACTIVIDADES (lado a lado) ─────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        {/* Gráfico — ocupa 2/3 */}
+        <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {isAdminOrJefatura ? "Equipo completo o por ejecutivo" : "Tu cartera de clientes"}
+              </p>
+            </div>
+          </div>
+
+          <div className="h-72 w-full">
+            {scoped.clients.length === 0 ? (
+              <div className="h-full w-full bg-dark-surface/50 rounded-xl border border-dashed border-dark-border flex flex-col items-center justify-center text-slate-500 gap-2">
+                <Building2 className="w-8 h-8" />
+                <p className="text-sm font-medium">Aún no hay clientes registrados</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={pipelineChartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" />
+                  <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} interval="preserveStartEnd" />
+                  <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} width={30} />
+                  <Tooltip
+                    contentStyle={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", borderRadius: 8, color: "var(--heading-text)", fontSize: 12 }}
+                    cursor={{ fill: "rgba(148,163,184,0.05)" }}
+                  />
+                  <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
+                  <Bar dataKey="Nuevos Clientes"        fill="#004de6" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                  <Bar dataKey="Contactados"            fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                  <Bar dataKey="Reuniones"              fill="#ff5c00" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                  <Bar dataKey="Cotizaciones Generadas" fill="#a855f7" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
-        <div className="h-72 w-full">
-          {scoped.clients.length === 0 ? (
-            <div className="h-full w-full bg-dark-surface/50 rounded-xl border border-dashed border-dark-border flex flex-col items-center justify-center text-slate-500 gap-2">
-              <Building2 className="w-8 h-8" />
-              <p className="text-sm font-medium">Aún no hay clientes registrados</p>
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pipelineChartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" />
-                <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} interval="preserveStartEnd" />
-                <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} width={30} />
-                <Tooltip
-                  contentStyle={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", borderRadius: 8, color: "var(--heading-text)", fontSize: 12 }}
-                  cursor={{ fill: "rgba(148,163,184,0.05)" }}
-                />
-                <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
-                <Bar dataKey="Nuevos Clientes"        fill="#004de6" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Contactados"            fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Reuniones"              fill="#ff5c00" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Cotizaciones Generadas" fill="#a855f7" radius={[3, 3, 0, 0]} maxBarSize={24} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
-
-      {/* Próximas Actividades */}
-      <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-white">Próximas Actividades</h2>
-          <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-          {upcomingActivities.length === 0 ? (
-            <div className="py-10 px-3 text-center md:col-span-2 lg:col-span-3">
-              <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-              <p className="text-sm text-slate-400">Sin actividades programadas</p>
-              <p className="text-xs text-slate-500 mt-1">Agenda gestiones desde la ficha de un cliente o desde Agenda.</p>
-            </div>
-          ) : upcomingActivities.map(act => {
-            const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
-            const clientId   = act.client?.id   || act.opportunity?.client?.id;
-            const content = (
-              <div className="flex items-start gap-4 p-3 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
-                <div className="w-10 h-10 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
-                  <Calendar className="w-5 h-5 text-corporate-orange" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-white truncate">{act.type} · {clientName}</h4>
-                  <p className="text-xs text-slate-400 mt-1">{formatActDate(act.date)}</p>
-                  {act.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{act.description}</p>}
-                </div>
+        {/* Próximas Actividades — ocupa 1/3 */}
+        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-white">Próximas Actividades</h2>
+            <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+          </div>
+          <div className="flex flex-col gap-1 overflow-y-auto flex-1">
+            {upcomingActivities.length === 0 ? (
+              <div className="py-10 px-3 text-center flex-1 flex flex-col items-center justify-center">
+                <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                <p className="text-sm text-slate-400">Sin actividades programadas</p>
+                <p className="text-xs text-slate-500 mt-1">Agenda gestiones desde la ficha de un cliente o desde Agenda.</p>
               </div>
-            );
-            return clientId
-              ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
-              : <div key={act.id}>{content}</div>;
-          })}
+            ) : upcomingActivities.map(act => {
+              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
+              const clientId   = act.client?.id   || act.opportunity?.client?.id;
+              const content = (
+                <div className="flex items-start gap-3 p-3 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
+                  <div className="w-9 h-9 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4 text-corporate-orange" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-semibold text-white truncate">{act.type} · {clientName}</h4>
+                    <p className="text-xs text-slate-400 mt-0.5">{formatActDate(act.date)}</p>
+                    {act.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{act.description}</p>}
+                  </div>
+                </div>
+              );
+              return clientId
+                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
+                : <div key={act.id}>{content}</div>;
+            })}
+          </div>
         </div>
+
       </div>
 
       <NewClientModal
