@@ -272,8 +272,11 @@ export default function ProyeccionTab() {
         ))}
       </div>
 
-      {/* Tabla de proyectos */}
-      <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
+      {/* Tabla + Ranking lado a lado */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+      {/* Tabla de proyectos — ocupa 2/3 */}
+      <div className="xl:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
         <div className="px-6 py-4 border-b border-dark-border">
           <h3 className="font-semibold" style={{ color: "var(--heading-text)" }}>Detalle de Proyectos</h3>
           <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>{filtered.length} proyecto(s) en el período</p>
@@ -357,9 +360,10 @@ export default function ProyeccionTab() {
         </div>
       </div>
 
-      {/* Ranking vendedores (admin/jefatura) */}
-      {isAdminOrJefatura && sellerRanking.length > 0 && (
-        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden">
+      {/* Ranking vendedores — ocupa 1/3, siempre presente para mantener el grid */}
+      <div className="flex flex-col">
+      {isAdminOrJefatura && sellerRanking.length > 0 ? (
+        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass overflow-hidden h-full">
           <div className="px-6 py-4 border-b border-dark-border">
             <h3 className="font-semibold" style={{ color: "var(--heading-text)" }}>Precisión por Vendedor</h3>
             <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)" }}>Calculado sobre proyectos con compra real registrada</p>
@@ -399,7 +403,14 @@ export default function ProyeccionTab() {
             })}
           </div>
         </div>
-      )}
+      ) : isAdminOrJefatura ? (
+        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 flex items-center justify-center">
+          <p className="text-sm text-center" style={{ color: "var(--muted-text)" }}>Sin datos de precisión en el período</p>
+        </div>
+      ) : null}
+      </div>
+
+      </div>{/* fin grid tabla+ranking */}
     </div>
   );
 }
