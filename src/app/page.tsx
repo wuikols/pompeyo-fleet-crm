@@ -257,17 +257,23 @@ export default function DashboardPage() {
     let periods: ChartPeriod[] = [];
 
     if (period === "dia") {
-      periods = Array.from({ length: 14 }, (_, i) => {
-        const d = new Date(now); d.setDate(now.getDate() - (13 - i)); d.setHours(0, 0, 0, 0);
-        const next = new Date(d); next.setDate(d.getDate() + 1);
-        return { label: d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" }), start: d.getTime(), end: next.getTime() };
+      // Horas del día actual (bloques de 2h: 00-02, 02-04 … 22-24)
+      const today = new Date(now); today.setHours(0, 0, 0, 0);
+      periods = Array.from({ length: 12 }, (_, i) => {
+        const start = new Date(today); start.setHours(i * 2);
+        const end   = new Date(today); end.setHours((i + 1) * 2);
+        const h = String(i * 2).padStart(2, "0");
+        return { label: `${h}h`, start: start.getTime(), end: end.getTime() };
       });
     } else if (period === "semana") {
-      periods = Array.from({ length: 12 }, (_, i) => {
-        const d = new Date(now); d.setDate(now.getDate() - (11 - i) * 7); d.setHours(0, 0, 0, 0);
-        const wStart = new Date(d); wStart.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-        const wEnd = new Date(wStart); wEnd.setDate(wStart.getDate() + 7);
-        return { label: `S-${wStart.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`, start: wStart.getTime(), end: wEnd.getTime() };
+      // Lunes a domingo de la semana actual
+      const monday = new Date(now); monday.setHours(0, 0, 0, 0);
+      monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      const DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+      periods = Array.from({ length: 7 }, (_, i) => {
+        const d    = new Date(monday); d.setDate(monday.getDate() + i);
+        const next = new Date(monday); next.setDate(monday.getDate() + i + 1);
+        return { label: DAY_LABELS[i], start: d.getTime(), end: next.getTime() };
       });
     } else if (period === "rango") {
       // Días dentro del rango seleccionado (máx. 60 barras)
