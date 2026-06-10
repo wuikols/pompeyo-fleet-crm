@@ -5,22 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Building2,
-  Wallet,
   Car,
-  TrendingUp,
-  Clock,
-  AlertCircle,
-  BarChart3,
   Calendar,
   RefreshCw,
   Users,
   UserCheck,
   CalendarCheck,
   FileText,
+  Percent,
 } from "lucide-react";
 import {
   ResponsiveContainer,
-  ComposedChart,
   BarChart,
   CartesianGrid,
   XAxis,
@@ -28,26 +23,13 @@ import {
   Tooltip,
   Legend,
   Bar,
-  Line,
 } from "recharts";
 import NewClientModal from "@/components/NewClientModal";
 import { useAuth } from "@/context/AuthContext";
 
-const CLP = (value: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(value || 0);
-
-const compactCLP = (value: number) => {
-  if (!value) return "$0";
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(1)}MM`;
-  if (abs >= 1_000_000)     return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000)         return `$${(value / 1_000).toFixed(0)}K`;
-  return `$${value}`;
-};
-
 const MONTH_LABELS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-type PipelinePeriod = "dia" | "semana" | "mes";
+type Period = "dia" | "semana" | "mes" | "rango";
 
 type Client = { id: string; name: string; status: string; createdAt?: string; creatorId?: string; ownerId?: string };
 type Opportunity = {
@@ -68,7 +50,19 @@ type QuoteProject = {
   client?: { id: string; name: string } | null;
 };
 
-const MEETING_TYPES = new Set(["Reunión", "Visita", "Reunión presencial", "Reunión Online", "Reunión Presencial"]);
+// Tipos de gestión que cuentan como reunión (incluye nombres nuevos y legados)
+const MEETING_TYPES = new Set([
+  "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine",
+  "Reunión", "Visita", "Reunión presencial", "Reunión Online", "Reunión Presencial",
+  "Reunión en sucursal", "Reunión en terreno", "Reunión en piso", "Visita a terreno",
+]);
+
+const toInputDate = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -84,9 +78,12 @@ export default function DashboardPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isLoading,   setIsLoading]   = useState(true);
 
-  // Pipeline chart state
-  const [pipelinePeriod,       setPipelinePeriod]       = useState<PipelinePeriod>("mes");
-  const [pipelineSellerFilter, setPipelineSellerFilter] = useState<string>("");
+  // ── Filtros globales del panel ────────────────────────────────────────
+  // Por defecto la medición comienza en el mes en curso
+  const [period,       setPeriod]       = useState<Period>("mes");
+  const [rangeStart,   setRangeStart]   = useState<string>(toInputDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [rangeEnd,     setRangeEnd]     = useState<string>(toInputDate(new Date()));
+  const [sellerFilter, setSellerFilter] = useState<string>("");
 
   // Fetch sellers list (admin/jefatura only)
   useEffect(() => {
@@ -134,117 +131,138 @@ export default function DashboardPage() {
     };
   }, [fetchAll]);
 
-  // ── KPIs ─────────────────────────────────────────────────────────────
+  // ── Límites del período seleccionado ──────────────────────────────────
+  const periodBounds = useMemo(() => {
+    const now = new Date();
+    if (period === "dia") {
+      const start = new Date(now); start.setHours(0, 0, 0, 0);
+      const end = new Date(start); end.setDate(start.getDate() + 1);
+      return { start: start.getTime(), end: end.getTime() };
+    }
+    if (period === "semana") {
+      const start = new Date(now); start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // lunes
+      const end = new Date(start); end.setDate(start.getDate() + 7);
+      return { start: start.getTime(), end: end.getTime() };
+    }
+    if (period === "rango") {
+      const start = new Date(rangeStart + "T00:00:00");
+      const end   = new Date(rangeEnd + "T00:00:00"); end.setDate(end.getDate() + 1);
+      return { start: start.getTime(), end: end.getTime() };
+    }
+    // mes (default)
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end   = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return { start: start.getTime(), end: end.getTime() };
+  }, [period, rangeStart, rangeEnd]);
+
+  // ── Alcance por rol / ejecutivo ───────────────────────────────────────
+  // Vendedor: solo su propia cartera. Jefatura/Admin: todo o por ejecutivo.
+  const scoped = useMemo(() => {
+    const scopedClients: Client[] = (isAdminOrJefatura && sellerFilter)
+      ? clients.filter(c => (c.ownerId || c.creatorId) === sellerFilter)
+      : clients;
+    const clientIdSet = new Set(scopedClients.map(c => c.id));
+    const restrict = !isAdminOrJefatura || !!sellerFilter;
+
+    const scopedActivities = restrict
+      ? activities.filter(a => {
+          const cid = a.client?.id || a.opportunity?.client?.id;
+          return cid && clientIdSet.has(cid);
+        })
+      : activities;
+    const scopedQuotes = restrict
+      ? quotes.filter(q => q.client?.id && clientIdSet.has(q.client.id))
+      : quotes;
+    const scopedOpps = restrict
+      ? opps.filter(o => o.client?.id && clientIdSet.has(o.client.id))
+      : opps;
+
+    return { clients: scopedClients, activities: scopedActivities, quotes: scopedQuotes, opps: scopedOpps, clientIdSet };
+  }, [clients, activities, quotes, opps, isAdminOrJefatura, sellerFilter]);
+
+  // ── KPIs del período ──────────────────────────────────────────────────
   const kpis = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const todayEnd = new Date(today); todayEnd.setDate(today.getDate() + 1);
+    const { start, end } = periodBounds;
+    const inBounds = (iso?: string) => {
+      if (!iso) return false;
+      const t = new Date(iso).getTime();
+      return !isNaN(t) && t >= start && t < end;
+    };
 
-    // Gestión de oportunidades del día
-    const todayOppsValue = opps
-      .filter(o => {
-        const t = new Date(o.updatedAt).getTime();
-        return t >= today.getTime() && t < todayEnd.getTime() && o.stage !== "FRACASADO";
-      })
-      .reduce((s, o) => s + (o.amount || 0), 0);
+    // 1. Nuevos Clientes Ingresados = clientes creados en el período
+    const nuevos = scoped.clients.filter(c => inBounds(c.createdAt)).length;
 
-    // Vehículos en facturación = quoteProjects en stage "venta" o status "aprobada"
-    const vehiclesBilling = quotes
+    // 2. Clientes Contactados = clientes con al menos 1 interacción en el período
+    const contactadosSet = new Set<string>();
+    // 4. Reuniones (agendadas y realizadas) en el período
+    let reunionesAgendadas = 0;
+    let reunionesRealizadas = 0;
+    const now = Date.now();
+    scoped.activities.forEach(a => {
+      const t = new Date(a.date).getTime();
+      if (isNaN(t) || t < start || t >= end) return;
+      const cid = a.client?.id || a.opportunity?.client?.id;
+      if (cid) contactadosSet.add(cid);
+      if (MEETING_TYPES.has(a.type)) {
+        if (t > now) reunionesAgendadas++;
+        else reunionesRealizadas++;
+      }
+    });
+    const contactados = contactadosSet.size;
+
+    // 3. Contactabilidad = Contactados / Nuevos Ingresados (%)
+    const contactabilidad = nuevos > 0 ? (contactados / nuevos) * 100 : 0;
+
+    // 5. Cotizaciones Generadas = cotizaciones creadas en el período
+    const cotizaciones = scoped.quotes.filter(q => inBounds(q.createdAt || q.dateISO)).length;
+
+    // 6. Vehículos en Facturación = unidades de cotizaciones aprobadas (estado actual)
+    const vehiculos = scoped.quotes
       .filter(q => q.status === "aprobada")
       .reduce((s, q) => s + (q.vehicleCount || 0), 0);
 
-    // Prospectos activos = clientes con al menos 1 actividad en los últimos 30 días
-    const thirtyDaysAgo = Date.now() - 1000 * 60 * 60 * 24 * 30;
-    const activeClientIds = new Set(
-      activities
-        .filter(a => new Date(a.date).getTime() >= thirtyDaysAgo)
-        .map(a => a.client?.id || a.opportunity?.client?.id)
-        .filter(Boolean)
-    );
-    const prospects = activeClientIds.size;
-
-    // Conversión = clientes que completaron venta (stage ORDEN_COMPRA) / reuniones realizadas
-    const wonOpps       = opps.filter(o => o.stage === "ORDEN_COMPRA");
-    const finishedOpps  = opps.filter(o => o.stage === "ORDEN_COMPRA" || o.stage === "FRACASADO");
-    const conversion    = finishedOpps.length > 0 ? (wonOpps.length / finishedOpps.length) * 100 : 0;
-
-    // Tiempo prom. cierre
-    const closeDurations = wonOpps
-      .map(o => Math.max(0, Math.round((new Date(o.updatedAt).getTime() - new Date(o.createdAt).getTime()) / (1000 * 60 * 60 * 24))))
-      .filter(d => d > 0);
-    const avgClose = closeDurations.length > 0
-      ? Math.round(closeDurations.reduce((s, d) => s + d, 0) / closeDurations.length)
-      : 0;
-
-    // Cotizaciones vencidas = status "vencida" o enviadas hace >30 días sin cerrar en mes actual
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
-    const overdueQuotes = quotes.filter(q => {
-      if (q.status === "vencida") return true;
-      if ((q.status === "preliminar" || q.status === "enviada") && q.dateISO) {
-        const sent = new Date(q.dateISO).getTime();
-        return sent < monthStart; // de meses anteriores sin cerrar
-      }
-      return false;
-    }).length;
-
-    return { todayOppsValue, vehiclesBilling, prospects, conversion, avgClose, overdueQuotes };
-  }, [opps, quotes, activities]);
+    return { nuevos, contactados, contactabilidad, reunionesAgendadas, reunionesRealizadas, cotizaciones, vehiculos };
+  }, [scoped, periodBounds]);
 
   const kpiCards = [
-    { title: "Oportunidades Hoy", value: kpis.todayOppsValue > 0 ? compactCLP(kpis.todayOppsValue) : `${opps.filter(o => o.stage !== "FRACASADO").length} activas`, tooltip: CLP(kpis.todayOppsValue), icon: Wallet, color: "text-corporate-blue", bg: "bg-corporate-blue/10" },
-    { title: "Vehículos en Facturación", value: `${kpis.vehiclesBilling} ${kpis.vehiclesBilling === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10" },
-    { title: "Prospectos Activos", value: String(kpis.prospects), icon: Building2, color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
-    { title: "Conversión", value: `${kpis.conversion.toFixed(1)}%`, icon: TrendingUp, color: "text-purple-400", bg: "bg-purple-400/10" },
-    { title: "Tiempo Prom. Cierre", value: kpis.avgClose > 0 ? `${kpis.avgClose} Días` : "—", icon: Clock, color: "text-blue-400", bg: "bg-blue-400/10" },
-    { title: "Cotizaciones Vencidas", value: String(kpis.overdueQuotes), icon: AlertCircle, color: "text-red-400", bg: "bg-red-400/10" },
+    { title: "Nuevos Clientes Ingresados", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10" },
+    { title: "Clientes Contactados", value: String(kpis.contactados), icon: UserCheck, color: "text-green-400", bg: "bg-green-400/10" },
+    { title: "Contactabilidad", value: `${kpis.contactabilidad.toFixed(1)}%`, icon: Percent, color: "text-purple-400", bg: "bg-purple-400/10" },
+    { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: { agendadas: kpis.reunionesAgendadas, realizadas: kpis.reunionesRealizadas } },
+    { title: "Cotizaciones Generadas", value: String(kpis.cotizaciones), icon: FileText, color: "text-blue-400", bg: "bg-blue-400/10" },
+    { title: "Vehículos en Facturación", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10" },
   ];
-
-  // ── Forecast vs Real (mes a mes) ──────────────────────────────────────
-  const forecastChartData = useMemo(() => {
-    const year = new Date().getFullYear();
-    const base = MONTH_LABELS.map((label, idx) => ({ mes: label, monthIdx: idx, proyectado: 0, real: 0 }));
-    opps.forEach(o => {
-      const d = new Date(o.createdAt);
-      if (d.getFullYear() !== year) return;
-      const m = d.getMonth();
-      if (o.stage !== "FRACASADO") base[m].proyectado += (o.amount || 0) * ((o.probability || 0) / 100);
-      if (o.stage === "ORDEN_COMPRA") base[m].real += o.amount || 0;
-    });
-    return base;
-  }, [opps]);
 
   // ── Pipeline de clientes por período ─────────────────────────────────
   const pipelineChartData = useMemo(() => {
     const now = new Date();
 
-    // Determinar qué clientes mostrar
-    const filteredClients: Client[] = (isAdminOrJefatura && pipelineSellerFilter)
-      ? clients.filter(c => (c.ownerId || c.creatorId) === pipelineSellerFilter)
-      : clients;
+    type ChartPeriod = { label: string; start: number; end: number };
+    let periods: ChartPeriod[] = [];
 
-    const clientIdSet = new Set(filteredClients.map(c => c.id));
-
-    const filteredActivities = activities.filter(a => {
-      const cid = a.client?.id || a.opportunity?.client?.id;
-      return cid && clientIdSet.has(cid);
-    });
-    const filteredQuotes = quotes.filter(q => q.client?.id && clientIdSet.has(q.client.id));
-
-    // Generar períodos
-    type Period = { label: string; start: number; end: number };
-    let periods: Period[] = [];
-
-    if (pipelinePeriod === "dia") {
+    if (period === "dia") {
       periods = Array.from({ length: 14 }, (_, i) => {
         const d = new Date(now); d.setDate(now.getDate() - (13 - i)); d.setHours(0, 0, 0, 0);
         const next = new Date(d); next.setDate(d.getDate() + 1);
         return { label: d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" }), start: d.getTime(), end: next.getTime() };
       });
-    } else if (pipelinePeriod === "semana") {
+    } else if (period === "semana") {
       periods = Array.from({ length: 12 }, (_, i) => {
         const d = new Date(now); d.setDate(now.getDate() - (11 - i) * 7); d.setHours(0, 0, 0, 0);
         const wStart = new Date(d); wStart.setDate(d.getDate() - ((d.getDay() + 6) % 7));
         const wEnd = new Date(wStart); wEnd.setDate(wStart.getDate() + 7);
         return { label: `S-${wStart.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`, start: wStart.getTime(), end: wEnd.getTime() };
+      });
+    } else if (period === "rango") {
+      // Días dentro del rango seleccionado (máx. 60 barras)
+      const start = new Date(rangeStart + "T00:00:00");
+      const end   = new Date(rangeEnd + "T00:00:00");
+      const days  = Math.min(60, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1));
+      periods = Array.from({ length: days }, (_, i) => {
+        const d = new Date(start); d.setDate(start.getDate() + i);
+        const next = new Date(d); next.setDate(d.getDate() + 1);
+        return { label: d.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" }), start: d.getTime(), end: next.getTime() };
       });
     } else {
       periods = Array.from({ length: 12 }, (_, i) => {
@@ -255,16 +273,14 @@ export default function DashboardPage() {
     }
 
     return periods.map(({ label, start, end }) => {
-      // Nuevos = clientes creados en ese período
-      const nuevos = filteredClients.filter(c => {
+      const nuevos = scoped.clients.filter(c => {
         const t = new Date(c.createdAt || 0).getTime();
         return t >= start && t < end;
       }).length;
 
-      // Contactados = clientes con actividad en ese período
       const contactadosSet = new Set<string>();
       const reunionesSet   = new Set<string>();
-      filteredActivities.forEach(a => {
+      scoped.activities.forEach(a => {
         const t = new Date(a.date).getTime();
         if (t >= start && t < end) {
           const cid = a.client?.id || a.opportunity?.client?.id;
@@ -275,32 +291,31 @@ export default function DashboardPage() {
         }
       });
 
-      // Cotización activa = clientes con cotización creada en ese período
       const cotizacionesSet = new Set<string>();
-      filteredQuotes.forEach(q => {
+      scoped.quotes.forEach(q => {
         const t = new Date(q.createdAt || q.dateISO || 0).getTime();
         if (t >= start && t < end && q.client?.id) cotizacionesSet.add(q.client.id);
       });
 
       return {
         label,
-        "Cliente Nuevo":         nuevos,
-        "Contactado":            contactadosSet.size,
-        "Reunión Agendada":      reunionesSet.size,
-        "Cotización Activa":     cotizacionesSet.size,
+        "Nuevos Clientes":         nuevos,
+        "Contactados":             contactadosSet.size,
+        "Reuniones":               reunionesSet.size,
+        "Cotizaciones Generadas":  cotizacionesSet.size,
       };
     });
-  }, [pipelinePeriod, clients, activities, quotes, isAdminOrJefatura, pipelineSellerFilter]);
+  }, [period, rangeStart, rangeEnd, scoped]);
 
   // ── Actividades próximas ──────────────────────────────────────────────
   const upcomingActivities = useMemo(() => {
     const now = Date.now();
-    return activities
+    return scoped.activities
       .filter(a => { const t = new Date(a.date).getTime(); return !isNaN(t) && t >= now - 1000 * 60 * 60 * 6; })
       .slice()
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
       .slice(0, 6);
-  }, [activities]);
+  }, [scoped.activities]);
 
   const formatActDate = (iso: string) => {
     const d = new Date(iso);
@@ -314,36 +329,11 @@ export default function DashboardPage() {
     return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" }) + `, ${hh} hrs`;
   };
 
-  const periodLabel = new Date().toLocaleDateString("es-CL", { month: "long", year: "numeric" });
-
-  // Totales actuales para las tarjetas del pipeline
-  const pipelineTotals = useMemo(() => {
-    const filteredClients = (isAdminOrJefatura && pipelineSellerFilter)
-      ? clients.filter(c => (c.ownerId || c.creatorId) === pipelineSellerFilter)
-      : clients;
-    const clientIdSet = new Set(filteredClients.map(c => c.id));
-    const thirtyAgo = Date.now() - 1000 * 60 * 60 * 24 * 30;
-
-    const contactadosSet = new Set<string>();
-    const reunionesSet   = new Set<string>();
-    activities.filter(a => new Date(a.date).getTime() >= thirtyAgo).forEach(a => {
-      const cid = a.client?.id || a.opportunity?.client?.id;
-      if (cid && clientIdSet.has(cid)) {
-        contactadosSet.add(cid);
-        if (MEETING_TYPES.has(a.type)) reunionesSet.add(cid);
-      }
-    });
-    const cotizacionesSet = new Set(
-      quotes.filter(q => q.client?.id && clientIdSet.has(q.client.id) && ["preliminar", "aprobada"].includes(q.status || ""))
-        .map(q => q.client!.id)
-    );
-    return {
-      nuevos: filteredClients.length,
-      contactados: contactadosSet.size,
-      reuniones: reunionesSet.size,
-      cotizaciones: cotizacionesSet.size,
-    };
-  }, [clients, activities, quotes, isAdminOrJefatura, pipelineSellerFilter]);
+  const periodLabel = period === "mes"
+    ? new Date().toLocaleDateString("es-CL", { month: "long", year: "numeric" })
+    : period === "dia" ? "hoy"
+    : period === "semana" ? "semana en curso"
+    : `${rangeStart} a ${rangeEnd}`;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -369,6 +359,57 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Filtros: período + ejecutivo */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
+          {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
+            <button
+              key={p}
+              onClick={() => setPeriod(p)}
+              className="px-4 py-1.5 text-xs font-semibold transition-all"
+              style={{
+                background: period === p ? "#004de6" : "var(--card-bg)",
+                color:      period === p ? "#ffffff" : "var(--muted-text)",
+              }}
+            >
+              {p === "dia" ? "Día" : p === "semana" ? "Semana" : p === "mes" ? "Mes" : "Rango"}
+            </button>
+          ))}
+        </div>
+        {period === "rango" && (
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={rangeStart}
+              onChange={e => setRangeStart(e.target.value)}
+              className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+              style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+            />
+            <span className="text-xs" style={{ color: "var(--muted-text)" }}>hasta</span>
+            <input
+              type="date"
+              value={rangeEnd}
+              onChange={e => setRangeEnd(e.target.value)}
+              className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+              style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+            />
+          </div>
+        )}
+        {isAdminOrJefatura && sellers.length > 0 && (
+          <select
+            value={sellerFilter}
+            onChange={e => setSellerFilter(e.target.value)}
+            className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+            style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+          >
+            <option value="">Todo el equipo</option>
+            {sellers.map(s => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        )}
+      </div>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
         {kpiCards.map((kpi, index) => (
@@ -379,80 +420,22 @@ export default function DashboardPage() {
               </div>
             </div>
             <h3 className="text-slate-400 text-sm font-medium">{kpi.title}</h3>
-            <p className="text-2xl font-semibold text-slate-100 mt-1" title={(kpi as any).tooltip}>
-              {kpi.value}
-            </p>
+            {(kpi as any).split ? (
+              <div className="mt-1 flex items-baseline gap-3">
+                <span className="text-2xl font-semibold text-slate-100">{(kpi as any).split.agendadas}</span>
+                <span className="text-[11px] font-medium text-corporate-orange uppercase">Agendadas</span>
+                <span className="text-2xl font-semibold text-slate-100">{(kpi as any).split.realizadas}</span>
+                <span className="text-[11px] font-medium text-green-400 uppercase">Realizadas</span>
+              </div>
+            ) : (
+              <p className="text-2xl font-semibold text-slate-100 mt-1">{kpi.value}</p>
+            )}
           </div>
         ))}
       </div>
 
-      {/* Forecast vs Real + Actividades */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-white">Proyección vs Real · {new Date().getFullYear()}</h2>
-          </div>
-          <div className="h-72 w-full">
-            {opps.length === 0 ? (
-              <div className="h-full w-full bg-dark-surface/50 rounded-xl border border-dashed border-dark-border flex flex-col items-center justify-center text-slate-500 gap-2">
-                <BarChart3 className="w-8 h-8" />
-                <p className="text-sm font-medium">Aún no hay oportunidades registradas</p>
-                <p className="text-xs">Crea una oportunidad y los datos aparecerán aquí.</p>
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={forecastChartData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis dataKey="mes" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} tickFormatter={(v) => compactCLP(Number(v))} width={70} />
-                  <Tooltip contentStyle={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)", borderRadius: 8, color: "var(--heading-text)" }} formatter={(value: any) => CLP(Number(value))} />
-                  <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
-                  <Bar dataKey="proyectado" name="Proyectado" fill="#004de6" radius={[4, 4, 0, 0]} />
-                  <Line dataKey="real" name="Real (Orden de Compra)" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4 }} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-white">Próximas Actividades</h2>
-            <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
-          </div>
-          <div className="space-y-2">
-            {upcomingActivities.length === 0 ? (
-              <div className="py-10 px-3 text-center">
-                <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">Sin actividades programadas</p>
-                <p className="text-xs text-slate-500 mt-1">Agenda gestiones desde la ficha de un cliente o desde Agenda.</p>
-              </div>
-            ) : upcomingActivities.map(act => {
-              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
-              const clientId   = act.client?.id   || act.opportunity?.client?.id;
-              const content = (
-                <div className="flex items-start gap-4 p-3 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
-                  <div className="w-10 h-10 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
-                    <Calendar className="w-5 h-5 text-corporate-orange" />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-semibold text-white truncate">{act.type} · {clientName}</h4>
-                    <p className="text-xs text-slate-400 mt-1">{formatActDate(act.date)}</p>
-                    {act.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{act.description}</p>}
-                  </div>
-                </div>
-              );
-              return clientId
-                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
-                : <div key={act.id}>{content}</div>;
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* ── PIPELINE DE CLIENTES ──────────────────────────────────────── */}
+      {/* ── PIPELINE DE CLIENTES (primer gráfico) ─────────────────────── */}
       <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 className="text-lg font-semibold text-white">Evolución del Pipeline de Clientes</h2>
@@ -460,63 +443,10 @@ export default function DashboardPage() {
               {isAdminOrJefatura ? "Equipo completo o por ejecutivo" : "Tu cartera de clientes"}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Filtro vendedor (solo admins) */}
-            {isAdminOrJefatura && sellers.length > 0 && (
-              <select
-                value={pipelineSellerFilter}
-                onChange={e => setPipelineSellerFilter(e.target.value)}
-                className="text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
-              >
-                <option value="">Todo el equipo</option>
-                {sellers.map(s => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            )}
-            {/* Selector período */}
-            <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
-              {(["dia", "semana", "mes"] as PipelinePeriod[]).map(p => (
-                <button
-                  key={p}
-                  onClick={() => setPipelinePeriod(p)}
-                  className="px-4 py-1.5 text-xs font-semibold transition-all"
-                  style={{
-                    background: pipelinePeriod === p ? "#004de6" : "var(--card-bg)",
-                    color:      pipelinePeriod === p ? "#ffffff" : "var(--muted-text)",
-                  }}
-                >
-                  {p === "dia" ? "Día" : p === "semana" ? "Semana" : "Mes"}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
-        {/* Tarjetas resumen (últimos 30 días) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-          {[
-            { label: "Clientes Nuevos",    value: pipelineTotals.nuevos,       icon: Users,        color: "text-corporate-blue",   bg: "bg-corporate-blue/10"   },
-            { label: "Contactados",         value: pipelineTotals.contactados,  icon: UserCheck,    color: "text-green-400",         bg: "bg-green-400/10"        },
-            { label: "Reunión Agendada",    value: pipelineTotals.reuniones,    icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
-            { label: "Cotización Activa",   value: pipelineTotals.cotizaciones, icon: FileText,     color: "text-purple-400",        bg: "bg-purple-400/10"       },
-          ].map((c, i) => (
-            <div key={i} className="flex items-center gap-3 p-4 rounded-xl border" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-              <div className={`p-2.5 rounded-xl ${c.bg} shrink-0`}>
-                <c.icon className={`w-5 h-5 ${c.color}`} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium" style={{ color: "var(--muted-text)" }}>{c.label}</p>
-                <p className="text-2xl font-bold" style={{ color: "var(--heading-text)" }}>{c.value}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Gráfico */}
         <div className="h-72 w-full">
-          {clients.length === 0 ? (
+          {scoped.clients.length === 0 ? (
             <div className="h-full w-full bg-dark-surface/50 rounded-xl border border-dashed border-dark-border flex flex-col items-center justify-center text-slate-500 gap-2">
               <Building2 className="w-8 h-8" />
               <p className="text-sm font-medium">Aún no hay clientes registrados</p>
@@ -532,13 +462,48 @@ export default function DashboardPage() {
                   cursor={{ fill: "rgba(148,163,184,0.05)" }}
                 />
                 <Legend wrapperStyle={{ color: "var(--muted-text)", fontSize: 12 }} />
-                <Bar dataKey="Cliente Nuevo"     fill="#004de6" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Contactado"         fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Reunión Agendada"  fill="#ff5c00" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Cotización Activa" fill="#a855f7" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="Nuevos Clientes"        fill="#004de6" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="Contactados"            fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="Reuniones"              fill="#ff5c00" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="Cotizaciones Generadas" fill="#a855f7" radius={[3, 3, 0, 0]} maxBarSize={24} />
               </BarChart>
             </ResponsiveContainer>
           )}
+        </div>
+      </div>
+
+      {/* Próximas Actividades */}
+      <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-6 shadow-glass">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-white">Próximas Actividades</h2>
+          <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+          {upcomingActivities.length === 0 ? (
+            <div className="py-10 px-3 text-center md:col-span-2 lg:col-span-3">
+              <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+              <p className="text-sm text-slate-400">Sin actividades programadas</p>
+              <p className="text-xs text-slate-500 mt-1">Agenda gestiones desde la ficha de un cliente o desde Agenda.</p>
+            </div>
+          ) : upcomingActivities.map(act => {
+            const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
+            const clientId   = act.client?.id   || act.opportunity?.client?.id;
+            const content = (
+              <div className="flex items-start gap-4 p-3 rounded-xl hover:bg-dark-surface/80 transition-colors border border-transparent hover:border-dark-border cursor-pointer">
+                <div className="w-10 h-10 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
+                  <Calendar className="w-5 h-5 text-corporate-orange" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-white truncate">{act.type} · {clientName}</h4>
+                  <p className="text-xs text-slate-400 mt-1">{formatActDate(act.date)}</p>
+                  {act.description && <p className="text-xs text-slate-500 mt-0.5 truncate">{act.description}</p>}
+                </div>
+              </div>
+            );
+            return clientId
+              ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
+              : <div key={act.id}>{content}</div>;
+          })}
         </div>
       </div>
 

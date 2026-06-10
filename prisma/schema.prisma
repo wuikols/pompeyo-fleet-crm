@@ -42,6 +42,26 @@ model User {
   historyAsNew          AssignmentHistory[]  @relation("HistoryNewOwner")
   historyAsModifier     AssignmentHistory[]  @relation("HistoryModifier")
   agreementVisibilities AgreementVisibility[]
+  supportTickets        SupportTicket[]
+}
+
+// ─── Ticket de Soporte (sugerencias, solicitudes, modificaciones al CRM) ───
+model SupportTicket {
+  id            String    @id @default(uuid())
+  category      String    // "Sugerencia" | "Solicitud" | "Modificación" | "Otro"
+  subject       String
+  description   String
+  status        String    @default("abierto") // "abierto" | "en_proceso" | "resuelto"
+  response      String?   // Respuesta del administrador (visible para el solicitante)
+  respondedById String?
+  respondedAt   DateTime?
+  createdById   String
+  createdBy     User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdById])
 }
 
 model ClientChangeRequest {
@@ -217,7 +237,7 @@ model Opportunity {
   contact     String?    // Nombre del contacto asociado de la oportunidad
   description String?    // Descripción del negocio: "10 Hilux", "Renovación flota RM 2026"
   companyName String?    // Nombre libre de empresa cuando no hay cliente vinculado en BD
-  stage       String     // "PROSPECTO" | "REUNION_REALIZADA" | "COTIZACION_ENVIADA" | "NEGOCIACION" | "ORDEN_COMPRA" | "FRACASADO"
+  stage       String     // "PROSPECTO" | "REUNION_REALIZADA" | "COTIZACION_ENVIADA" | "ORDEN_COMPRA" | "FRACASADO"
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   

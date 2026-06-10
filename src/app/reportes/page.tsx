@@ -37,7 +37,7 @@ const quotesData = [
 ];
 
 const pipelineData = [
-  { Oportunidad: "Lote Maxus T90 - Transportes Andina", Cliente: "Transportes Andina SpA", Etapa: "Negociación", Valor: 166005000, Probabilidad: "90%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-15" },
+  { Oportunidad: "Lote Maxus T90 - Transportes Andina", Cliente: "Transportes Andina SpA", Etapa: "Cotizaciones Generadas", Valor: 166005000, Probabilidad: "90%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-15" },
   { Oportunidad: "Hilux Fleet - Constructora San José", Cliente: "Constructora San José SpA", Etapa: "Cotización Enviada", Valor: 81753000, Probabilidad: "60%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-16" },
   { Oportunidad: "Renovación H100 - Los Maitenes", Cliente: "Agrícola Los Maitenes Ltda", Etapa: "Reunión Agendada", Valor: 179928000, Probabilidad: "40%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-12" },
   { Oportunidad: "Partner Fleet Minera - Del Pacífico", Cliente: "Minera Del Pacífico SpA", Etapa: "Cierre Ganado", Valor: 269892000, Probabilidad: "100%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-14" },

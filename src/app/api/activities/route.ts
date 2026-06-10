@@ -124,7 +124,7 @@ export async function POST(request: Request) {
         const targetUserId = client?.ownerId || client?.creatorId;
         // Vendedor asignado
         if (targetUserId) {
-          const isAbsentNotification = type === "Cita en Piso" && notifyAbsentSeller;
+          const isAbsentNotification = type === "Cita en Sucursal" && notifyAbsentSeller;
           const notifTitle = isAbsentNotification
             ? `⚠️ ¡Cliente en Sucursal!`
             : `Nueva gestión en ${clientName}`;

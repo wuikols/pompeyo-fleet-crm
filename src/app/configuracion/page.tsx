@@ -12,6 +12,7 @@ import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import PreciosListaTab from "@/components/PreciosListaTab";
 import IaConfigTab from "@/components/IaConfigTab";
 import PermissionsTab from "@/components/PermissionsTab";
+import SupportTicketsTab from "@/components/SupportTicketsTab";
 
 interface ToggleProps {
   enabled: boolean;
@@ -436,6 +437,7 @@ function ConfiguracionContent() {
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
     ...(isAdmin ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
     ...(isAdmin ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
+    ...(isAdmin ? [{ id: "soporte", label: "Tickets de Soporte", icon: Bell }] : []),
   ];
 
   return (
@@ -927,6 +929,12 @@ function ConfiguracionContent() {
           {activeTab === "permisos" && isAdmin && (
             <div className="animate-in fade-in">
               <PermissionsTab />
+            </div>
+          )}
+
+          {activeTab === "soporte" && isAdmin && (
+            <div className="animate-in fade-in">
+              <SupportTicketsTab />
             </div>
           )}
 

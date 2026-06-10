@@ -16,20 +16,13 @@ import { useAuth } from "@/context/AuthContext";
 
 /* Tipos de tarea — Reuniones separadas de interacciones/gestiones */
 const MEETING_TYPES = [
-  "Reunión en sucursal",
-  "Reunión en terreno",
-  "Reunión en piso",
-  "Visita a terreno",
-  "Reunión Online",
+  "Reunión Terreno",
+  "Reunión Sucursal",
+  "Reunión OnLine",
 ];
 
 const INTERACTION_TYPES = [
-  "Llamada",
-  "Correo",
-  "Envío de cotización",
-  "Seguimiento de OC",
-  "Entrega de Vehículo",
-  "Firma de Contrato",
+  "Llamada, WP, Mail",
   "Otro",
 ];
 
@@ -43,6 +36,12 @@ const STATUS_META: Record<string, { label: string; color: string; icon: any }> =
 
 /* Color por tipo de tarea */
 const TYPE_COLOR: Record<string, string> = {
+  "Reunión Terreno":     "bg-violet-500/15 text-violet-400 border-violet-500/20",
+  "Reunión Sucursal":    "bg-blue-500/15 text-blue-400 border-blue-500/20",
+  "Reunión OnLine":      "bg-sky-500/15 text-sky-400 border-sky-500/20",
+  "Llamada, WP, Mail":   "bg-green-500/15 text-green-400 border-green-500/20",
+  "Otro":                "bg-slate-500/15 text-slate-400 border-slate-500/20",
+  // Legados (datos históricos previos a la migración)
   "Reunión en sucursal": "bg-blue-500/15 text-blue-400 border-blue-500/20",
   "Reunión en terreno":  "bg-violet-500/15 text-violet-400 border-violet-500/20",
   "Reunión en piso":     "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
@@ -50,10 +49,6 @@ const TYPE_COLOR: Record<string, string> = {
   "Reunión Online":      "bg-sky-500/15 text-sky-400 border-sky-500/20",
   "Llamada":             "bg-green-500/15 text-green-400 border-green-500/20",
   "Correo":              "bg-purple-500/15 text-purple-400 border-purple-500/20",
-  "Envío de cotización": "bg-amber-500/15 text-amber-400 border-amber-500/20",
-  "Seguimiento de OC":   "bg-orange-500/15 text-orange-400 border-orange-500/20",
-  "Entrega de Vehículo": "bg-teal-500/15 text-teal-400 border-teal-500/20",
-  "Firma de Contrato":   "bg-rose-500/15 text-rose-400 border-rose-500/20",
 };
 
 type Task = {
@@ -123,13 +118,14 @@ function StatCard({ label, value, color }: { label: string; value: number; color
  * TaskCard — shared between list and calendar views
  * ────────────────────────────────────────────────────────────────────────── */
 function TaskCard({
-  t, isManager, users, onStatus, onReassign,
+  t, isManager, users, onStatus, onReassign, onReschedule,
 }: {
   t: Task;
   isManager: boolean;
   users: UserLite[];
   onStatus: (id: string, s: string) => void;
   onReassign: (id: string, assigneeId: string | null) => void;
+  onReschedule?: (t: Task) => void;
 }) {
   const sm = STATUS_META[t.status] || STATUS_META.pendiente;
   const StatusIcon = sm.icon;
@@ -186,6 +182,14 @@ function TaskCard({
 
             {t.status === "pendiente" && (
               <div className="flex items-center gap-1 shrink-0">
+                {onReschedule && (
+                  <button
+                    onClick={() => onReschedule(t)}
+                    className="px-2 py-1 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 rounded-lg text-[10px] font-semibold border border-orange-500/20 inline-flex items-center gap-1"
+                  >
+                    <Clock className="w-3 h-3" /> Reagendar
+                  </button>
+                )}
                 <button
                   onClick={() => onStatus(t.id, "completada")}
                   className="px-2 py-1 bg-green-500/10 hover:bg-green-500/20 text-green-400 rounded-lg text-[10px] font-semibold border border-green-500/20 inline-flex items-center gap-1"
@@ -400,7 +404,7 @@ function MonthCalendar({
  * DayDetailPanel
  * ────────────────────────────────────────────────────────────────────────── */
 function DayDetailPanel({
-  day, tasks, isManager, users, filterExec, onFilterExec, onStatus, onReassign,
+  day, tasks, isManager, users, filterExec, onFilterExec, onStatus, onReassign, onReschedule,
 }: {
   day: string | null;
   tasks: Task[];
@@ -410,6 +414,7 @@ function DayDetailPanel({
   onFilterExec: (id: string) => void;
   onStatus: (id: string, s: string) => void;
   onReassign: (id: string, assigneeId: string | null) => void;
+  onReschedule?: (t: Task) => void;
 }) {
   if (!day) {
     return (
@@ -474,7 +479,7 @@ function DayDetailPanel({
                   {meetings
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
                 </div>
               </section>
             )}
@@ -490,7 +495,7 @@ function DayDetailPanel({
                   {others
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
                 </div>
               </section>
             )}
@@ -590,6 +595,41 @@ export default function AgendaPage() {
       });
       if (res.ok) fetchTasks();
     } catch {}
+  };
+
+  // Reagendar: cambia fecha/hora del mismo evento sin crear uno nuevo
+  const [rescheduleTarget, setRescheduleTarget] = useState<Task | null>(null);
+  const [rescheduleDraft,  setRescheduleDraft]  = useState<{ date: string; time: string }>({ date: "", time: "" });
+  const openReschedule = (t: Task) => {
+    setRescheduleTarget(t);
+    setRescheduleDraft({ date: t.date || "", time: t.time || "" });
+  };
+  const confirmReschedule = async () => {
+    if (!rescheduleTarget || !rescheduleDraft.date) return;
+    try {
+      const res = await fetch(`/api/schedule/${rescheduleTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: rescheduleDraft.date, time: rescheduleDraft.time || null, status: "pendiente" }),
+      });
+      if (res.ok) {
+        // Registrar el reagendamiento en la auditoría del cliente
+        if (rescheduleTarget.clientId) {
+          fetch("/api/changelog", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              clientId: rescheduleTarget.clientId,
+              action: `Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`,
+              userName: user?.name || "Sistema",
+            }),
+          }).catch(() => {});
+        }
+        fetchTasks();
+      }
+    } catch {}
+    setRescheduleTarget(null);
+    setRescheduleDraft({ date: "", time: "" });
   };
 
   const handleReassign = async (taskId: string, assigneeId: string | null) => {
@@ -723,7 +763,7 @@ export default function AgendaPage() {
           ) : (
             <div className="space-y-2.5">
               {filtered.map((t) => (
-                <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={handleStatusChange} onReassign={handleReassign} />
+                <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={handleStatusChange} onReassign={handleReassign} onReschedule={openReschedule} />
               ))}
             </div>
           )}
@@ -759,7 +799,69 @@ export default function AgendaPage() {
             onFilterExec={setFilterExecCal}
             onStatus={handleStatusChange}
             onReassign={handleReassign}
+            onReschedule={openReschedule}
           />
+        </div>
+      )}
+
+      {/* ── Modal: Reagendar gestión (mismo evento, sin duplicar) ── */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setRescheduleTarget(null)} />
+          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                <Clock className="w-4 h-4 text-corporate-orange" /> Reagendar Gestión
+              </h3>
+              <button onClick={() => setRescheduleTarget(null)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="p-3 rounded-xl" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
+                <p className="text-xs font-bold" style={{ color: '#004DE6' }}>{rescheduleTarget.type}</p>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--heading-text)' }}>{rescheduleTarget.description}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--muted-text)' }}>
+                  Actual: {rescheduleTarget.date}{rescheduleTarget.time ? ` · ${rescheduleTarget.time}` : ""}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={rescheduleDraft.date}
+                  onChange={e => setRescheduleDraft({ ...rescheduleDraft, date: e.target.value })}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+                <input
+                  type="time"
+                  value={rescheduleDraft.time}
+                  onChange={e => setRescheduleDraft({ ...rescheduleDraft, time: e.target.value })}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+              </div>
+              <p className="text-[10px]" style={{ color: 'var(--muted-text)' }}>
+                Se actualiza el mismo evento del calendario, sin crear uno nuevo. El cambio queda registrado en la auditoría.
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={confirmReschedule}
+                  disabled={!rescheduleDraft.date}
+                  className="flex-1 px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Confirmar Reagendamiento
+                </button>
+                <button
+                  onClick={() => setRescheduleTarget(null)}
+                  className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                  style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

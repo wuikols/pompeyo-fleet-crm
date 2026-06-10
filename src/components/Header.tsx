@@ -1,18 +1,19 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 
 const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
-  interaction: { icon: CheckCircle2, color: "text-blue-400", bg: "bg-blue-400/10" },
-  schedule:    { icon: Calendar,     color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
-  reassign:    { icon: AlertCircle,  color: "text-green-400", bg: "bg-green-400/10" },
-  client:      { icon: Building2,    color: "text-purple-400", bg: "bg-purple-400/10" },
-  task:        { icon: UserPlus,     color: "text-cyan-400", bg: "bg-cyan-400/10" },
+  interaction: { icon: CheckCircle2, color: "text-blue-400",           bg: "bg-blue-400/10" },
+  schedule:    { icon: Calendar,     color: "text-corporate-orange",    bg: "bg-corporate-orange/10" },
+  reassign:    { icon: AlertCircle,  color: "text-green-400",           bg: "bg-green-400/10" },
+  client:      { icon: Building2,    color: "text-purple-400",          bg: "bg-purple-400/10" },
+  task:        { icon: UserPlus,     color: "text-cyan-400",            bg: "bg-cyan-400/10" },
+  soporte:     { icon: LifeBuoy,     color: "text-amber-400",           bg: "bg-amber-400/10" },
 };
 
 function formatRelative(iso: string) {

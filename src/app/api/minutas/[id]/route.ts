@@ -87,11 +87,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             });
           }
 
-          // Optional: Update stage to NEGOCIACION if it's currently earlier
-          if (opportunity.stage === "NUEVA" || opportunity.stage === "CALIFICACION") {
+          // Optional: Update stage to COTIZACION_ENVIADA if it's currently earlier
+          if (opportunity.stage === "PROSPECTO" || opportunity.stage === "REUNION_REALIZADA") {
              await prisma.opportunity.update({
                where: { id: opportunity.id },
-               data: { stage: "NEGOCIACION" }
+               data: { stage: "COTIZACION_ENVIADA" }
              });
           }
         }
@@ -118,11 +118,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const targetHora = restData.horaInicio !== undefined ? restData.horaInicio : currentMinuta.horaInicio;
         const targetMotivo = restData.motivo !== undefined ? restData.motivo : currentMinuta.motivo;
 
-        let meetingType = "Reunión en sucursal";
+        let meetingType = "Reunión Sucursal";
         if (targetModalidad === "Videollamada" || targetModalidad === "Virtual") {
-          meetingType = "Reunión Online";
+          meetingType = "Reunión OnLine";
         } else if (targetModalidad === "Terreno") {
-          meetingType = "Reunión en terreno";
+          meetingType = "Reunión Terreno";
         }
 
         const newMeeting = await prisma.scheduleItem.create({
@@ -157,11 +157,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         if (restData.motivo !== undefined) scheduleUpdate.description = restData.motivo;
         if (restData.modalidad !== undefined) {
           const mod = restData.modalidad || "Presencial";
-          let meetingType = "Reunión en sucursal";
+          let meetingType = "Reunión Sucursal";
           if (mod === "Videollamada" || mod === "Virtual") {
-            meetingType = "Reunión Online";
+            meetingType = "Reunión OnLine";
           } else if (mod === "Terreno") {
-            meetingType = "Reunión en terreno";
+            meetingType = "Reunión Terreno";
           }
           scheduleUpdate.type = meetingType;
         }

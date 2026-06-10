@@ -18,8 +18,8 @@ DESPUÉS DE ACTUAR: Cuando completes una acción, confirma brevemente con los da
 Datos del sistema:
 - Tramos de flota: Tramo 1 (1 a 5 vehículos), Tramo 2 (6 a 98 vehículos), Grandes Cuentas (99 o más).
 - Marcas: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT.
-- Etapas de negocio: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION, ORDEN_COMPRA, FRACASADO.
-- Tipos de gestión: Llamada, Reunión en Piso, Reunión en Terreno, WhatsApp, Correo, Visita Técnica.
+- Etapas de negocio: PROSPECTO (Nuevos Clientes Ingresados), REUNION_REALIZADA (Clientes Contactados), COTIZACION_ENVIADA (Cotizaciones Generadas), ORDEN_COMPRA (Ventas), FRACASADO (Perdidas).
+- Tipos de gestión: Reunión Terreno, Reunión Sucursal, Reunión OnLine, Llamada/WP/Mail, Otro.
 
 Responde siempre en español.`;
 
@@ -105,7 +105,7 @@ const TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          stage: { type: "string", description: "Etapa opcional: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION, ORDEN_COMPRA" },
+          stage: { type: "string", description: "Etapa opcional: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, ORDEN_COMPRA" },
           limit: { type: "number", description: "Máximo de resultados (por defecto 15)" },
         },
       },
@@ -122,7 +122,7 @@ const TOOLS = [
           clientId:    { type: "string", description: "ID del cliente. Obtener con search_clients." },
           description: { type: "string", description: "Descripción del negocio (ej: '5 Berlingo electricos para renovación flota')" },
           amount:      { type: "number", description: "Monto estimado en CLP (ej: 15000000). Usar 0 si no se sabe." },
-          stage:       { type: "string", description: "Etapa inicial: PROSPECTO (default), REUNION_REALIZADA, COTIZACION_ENVIADA, NEGOCIACION" },
+          stage:       { type: "string", description: "Etapa inicial: PROSPECTO (default), REUNION_REALIZADA, COTIZACION_ENVIADA" },
           probability: { type: "number", description: "Probabilidad de cierre 0-100 (por defecto 10)" },
           closeDate:   { type: "string", description: "Fecha estimada de cierre en formato DD MMM YYYY (ej: '30 Jun 2026'). Opcional." },
         },
@@ -311,11 +311,10 @@ async function executeTool(
         if (!client) return "Cliente no encontrado.";
 
         const STAGE: Record<string, string> = {
-          PROSPECTO: "Generación de Oportunidad",
-          REUNION_REALIZADA: "Contacto y Calificación",
-          COTIZACION_ENVIADA: "En Cotización",
-          NEGOCIACION: "Negociación",
-          ORDEN_COMPRA: "Orden de Compra",
+          PROSPECTO: "Nuevos Clientes Ingresados",
+          REUNION_REALIZADA: "Clientes Contactados",
+          COTIZACION_ENVIADA: "Cotizaciones Generadas",
+          ORDEN_COMPRA: "Ventas",
         };
 
         return JSON.stringify({
@@ -474,11 +473,10 @@ async function executeTool(
         if (!opps.length) return "No hay oportunidades con ese criterio.";
 
         const STAGE: Record<string, string> = {
-          PROSPECTO:          "Generación de Oportunidad",
-          REUNION_REALIZADA:  "Contacto y Calificación",
-          COTIZACION_ENVIADA: "En Cotización",
-          NEGOCIACION:        "Negociación",
-          ORDEN_COMPRA:       "Orden de Compra",
+          PROSPECTO:          "Nuevos Clientes Ingresados",
+          REUNION_REALIZADA:  "Clientes Contactados",
+          COTIZACION_ENVIADA: "Cotizaciones Generadas",
+          ORDEN_COMPRA:       "Ventas",
         };
         return JSON.stringify(opps.map(o => ({
           id: o.id,

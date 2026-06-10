@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// Tipos de actividad que disparan el avance a "Contacto y Calificación"
-const CONTACT_ACTIVITY_TYPES = ["Reunión", "Llamada", "Cita en Piso"];
+// Tipos de actividad que disparan el avance a "Clientes Contactados"
+const CONTACT_ACTIVITY_TYPES = [
+  "Reunión", "Llamada", "Cita en Sucursal",
+  "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
+];
 
 export async function GET() {
   try {
@@ -45,7 +48,7 @@ export async function GET() {
 
     // ── Disparador 2: Contacto y Calificación ────────────────────────────────
     // Oportunidades en PROSPECTO que ya tienen una actividad de tipo
-    // Reunión / Llamada / Cita en Piso → avanzan a REUNION_REALIZADA
+    // Reunión / Llamada / Cita en Sucursal → avanzan a REUNION_REALIZADA
     const prospectoConActividad = await prisma.opportunity.findMany({
       where: {
         stage: "PROSPECTO",
@@ -63,10 +66,10 @@ export async function GET() {
       });
     }
 
-    // ── Disparador 3, 4, 5: Avance por cotizaciones (QuoteProject) ─────────
+    // ── Disparador 3, 4: Avance por cotizaciones (QuoteProject) ────────────
     // Cada cliente con QuoteProject activo determina la etapa de su oportunidad:
-    //  - Cotización aprobada → ORDEN_COMPRA (100%)
-    //  - Cotización en negociación → NEGOCIACION (80%)
+    //  - Cotización aprobada → ORDEN_COMPRA / Ventas (100%)
+    //  - Cotización en compra real → COTIZACION_ENVIADA (80%)
     //  - Cotización borrador/enviada/pendiente → COTIZACION_ENVIADA (60%)
     // Se respeta FRACASADO (no se reactiva automáticamente).
     const clientsWithQuotes = await prisma.client.findMany({
@@ -97,7 +100,7 @@ export async function GET() {
         nextStage = "ORDEN_COMPRA";
         nextProb = 100;
       } else if (projectStages.includes("compra_real")) {
-        nextStage = "NEGOCIACION";
+        nextStage = "COTIZACION_ENVIADA";
         nextProb = 80;
       } else if (projectStages.includes("preliminar")) {
         nextStage = "COTIZACION_ENVIADA";
@@ -106,7 +109,7 @@ export async function GET() {
       if (!nextStage) continue;
 
       // Solo avanzar hacia adelante: si ya está en una etapa más avanzada, no retroceder
-      const STAGE_ORDER = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "NEGOCIACION", "ORDEN_COMPRA"];
+      const STAGE_ORDER = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA"];
       const currentStage = c.opportunities[0].stage;
       const currentIdx = STAGE_ORDER.indexOf(currentStage);
       const nextIdx = STAGE_ORDER.indexOf(nextStage);

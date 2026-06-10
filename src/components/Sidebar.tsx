@@ -20,6 +20,7 @@ import {
   X,
   Bot,
   Bell,
+  LifeBuoy,
 } from "lucide-react";
 
 type NavItem = {
@@ -67,6 +68,7 @@ const navGroups: NavGroup[] = [
   {
     label: "SISTEMA",
     items: [
+      { name: "Soporte",       href: "/soporte",       icon: LifeBuoy, requiredAttribution: "view_support" },
       { name: "Configuración", href: "/configuracion", icon: Settings, requiredAttribution: "view_config" },
     ],
   },
@@ -82,6 +84,7 @@ const mockUserAttributions = [
   "view_postsale",
   "view_documents",
   "view_reports",
+  "view_support",
   "view_config",
 ];
 

@@ -433,7 +433,27 @@ const [projectSearch, setProjectSearch] = useState("");
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
 
-  const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+  const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+
+  // Reagendar: cambia fecha/hora del mismo evento sin crear uno nuevo
+  const [rescheduleTarget, setRescheduleTarget] = useState<any | null>(null);
+  const [rescheduleDraft,  setRescheduleDraft]  = useState<{ date: string; time: string }>({ date: "", time: "" });
+  const confirmReschedule = async () => {
+    if (!rescheduleTarget || !rescheduleDraft.date) return;
+    try {
+      const res = await fetch(`/api/schedule/${rescheduleTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: rescheduleDraft.date, time: rescheduleDraft.time || null, status: "pendiente" }),
+      });
+      if (res.ok) {
+        addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`);
+        fetchSchedule();
+      }
+    } catch { /* la BD es la fuente */ }
+    setRescheduleTarget(null);
+    setRescheduleDraft({ date: "", time: "" });
+  };
 
   // Lista de usuarios y cargos (para que jefatura/admin pueda asignar tareas)
   const [allUsers, setAllUsers] = useState<any[]>([]);
@@ -496,7 +516,7 @@ const [projectSearch, setProjectSearch] = useState("");
         newProbability = 100;
         if (totalProjectAmount > 0) newAmount = totalProjectAmount;
       } else if (hasNegociacionOrMinuta) {
-        newStage = "NEGOCIACION";
+        newStage = "COTIZACION_ENVIADA";
         newProbability = 80;
         if (totalProjectAmount > 0) newAmount = totalProjectAmount;
       } else if (hasAnyProject) {
@@ -1804,7 +1824,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option value="Llamada">Llamadas</option>
                         <option value="Correo">Correos</option>
                         <option value="WhatsApp">WhatsApp</option>
-                        <option value="Cita en Piso">Cita en Piso</option>
+                        <option value="Cita en Sucursal">Cita en Sucursal</option>
                         <option value="Minuta">Minutas</option>
                       </select>
                       <input
@@ -1831,11 +1851,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 {historialTab === "interacciones" && showNewInteraction && (
                   <div className="mb-5 p-4 bg-dark-surface/60 border border-dark-border rounded-xl animate-in fade-in duration-200">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                      <select value={newInteraction.type} onChange={e => { setNewInteraction({ ...newInteraction, type: e.target.value }); if (e.target.value !== "Cita en Piso") setNotifyAbsentSeller(false); }} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
+                      <select value={newInteraction.type} onChange={e => { setNewInteraction({ ...newInteraction, type: e.target.value }); if (e.target.value !== "Cita en Sucursal") setNotifyAbsentSeller(false); }} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
                         <option>Llamada</option>
                         <option>Correo</option>
                         <option>WhatsApp</option>
-                        <option>Cita en Piso</option>
+                        <option>Cita en Sucursal</option>
                       </select>
                       <input type="datetime-local" value={newInteraction.date} onChange={e => setNewInteraction({ ...newInteraction, date: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue" />
                       <button onClick={async () => {
@@ -1855,7 +1875,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               type: newInteraction.type,
                               description: newInteraction.description,
                               date: d.toISOString(),
-                              notifyAbsentSeller: newInteraction.type === "Cita en Piso" && notifyAbsentSeller,
+                              notifyAbsentSeller: newInteraction.type === "Cita en Sucursal" && notifyAbsentSeller,
                             }),
                           });
                           if (res.ok) {
@@ -1891,7 +1911,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
                       }} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-sm font-bold hover:bg-green-500/20 transition-colors">Guardar</button>
                     </div>
-                    {newInteraction.type === "Cita en Piso" && (
+                    {newInteraction.type === "Cita en Sucursal" && (
                       <div className="flex items-center gap-2 mb-3 select-none">
                         <input
                           type="checkbox"
@@ -1915,10 +1935,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       const isEditing = editingInteractionId === h.id;
                       return (
                       <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
-                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Piso" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : "bg-corporate-orange"}`} />
+                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Sucursal" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
-                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Piso" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
+                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Sucursal" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
                               {!isEditing && h.type !== "Minuta" && (
@@ -1942,7 +1962,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                   <option>Llamada</option>
                                   <option>Correo</option>
                                   <option>WhatsApp</option>
-                                  <option>Cita en Piso</option>
+                                  <option>Cita en Sucursal</option>
                               </select>
                               <textarea
                                 value={editDraft.description}
@@ -2108,7 +2128,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       ))}
                     </div>
                     <button
-                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
+                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
                       className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Añadir Gestión
@@ -2154,6 +2174,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
                                   <Clock className="w-3 h-3" />{item.date}
                                 </span>
+                                <button
+                                  onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                                  className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                  style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
+                                >
+                                  <Clock className="w-2.5 h-2.5" /> Reagendar
+                                </button>
                                 {item.type.includes("Reunión") && (
                                   item.minutaId ? (
                                     <button
@@ -2419,7 +2446,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           fetchInteractions();
           fetchSchedule();
 
-          setNewEvent({ type: "Reunión en sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+          setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
         };
         return (
@@ -2457,19 +2484,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
                   >
                     <optgroup label="── Reuniones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
-                      <option value="Reunión en sucursal" style={{ color: 'var(--heading-text)' }}>Reunión en sucursal</option>
-                      <option value="Reunión en terreno" style={{ color: 'var(--heading-text)' }}>Reunión en terreno</option>
-                      <option value="Reunión en piso" style={{ color: 'var(--heading-text)' }}>Reunión en piso</option>
-                      <option value="Visita a terreno" style={{ color: 'var(--heading-text)' }}>Visita a terreno</option>
-                      <option value="Reunión Online" style={{ color: 'var(--heading-text)' }}>Reunión Online</option>
+                      <option value="Reunión Terreno" style={{ color: 'var(--heading-text)' }}>Reunión Terreno</option>
+                      <option value="Reunión Sucursal" style={{ color: 'var(--heading-text)' }}>Reunión Sucursal</option>
+                      <option value="Reunión OnLine" style={{ color: 'var(--heading-text)' }}>Reunión OnLine</option>
                     </optgroup>
                     <optgroup label="── Tareas e interacciones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
-                      <option value="Llamada" style={{ color: 'var(--heading-text)' }}>Llamada</option>
-                      <option value="Correo" style={{ color: 'var(--heading-text)' }}>Correo</option>
-                      <option value="Envío de cotización" style={{ color: 'var(--heading-text)' }}>Envío de cotización</option>
-                      <option value="Seguimiento de OC" style={{ color: 'var(--heading-text)' }}>Seguimiento de OC</option>
-                      <option value="Entrega de Vehículo" style={{ color: 'var(--heading-text)' }}>Entrega de Vehículo</option>
-                      <option value="Firma de Contrato" style={{ color: 'var(--heading-text)' }}>Firma de Contrato</option>
+                      <option value="Llamada, WP, Mail" style={{ color: 'var(--heading-text)' }}>Llamada, WP, Mail</option>
                       <option value="Otro" style={{ color: 'var(--heading-text)' }}>Otro</option>
                     </optgroup>
                   </select>
@@ -2583,9 +2603,18 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-corporate-blue/10 text-corporate-blueLight border border-corporate-blue/20">{item.status}</span>
                           </div>
                           <p className="text-sm" style={{ color: 'var(--heading-text)' }}>{item.description}</p>
-                          <span className="flex items-center gap-1 text-xs mt-1" style={{ color: 'var(--muted-text)' }}>
-                            <Clock className="w-3 h-3" />{item.date}
-                          </span>
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--muted-text)' }}>
+                              <Clock className="w-3 h-3" />{item.date}
+                            </span>
+                            <button
+                              onClick={() => { setShowAgendamientoModal(false); setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                              className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                              style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
+                            >
+                              <Clock className="w-2.5 h-2.5" /> Reagendar
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -2596,6 +2625,67 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           </div>
         );
       })()}
+
+      {/* ── Modal: Reagendar gestión (mismo evento, sin duplicar) ── */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setRescheduleTarget(null)} />
+          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                <Clock className="w-4 h-4 text-corporate-orange" /> Reagendar Gestión
+              </h3>
+              <button onClick={() => setRescheduleTarget(null)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="p-3 rounded-xl" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
+                <p className="text-xs font-bold" style={{ color: '#004DE6' }}>{rescheduleTarget.type}</p>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--heading-text)' }}>{rescheduleTarget.description}</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--muted-text)' }}>
+                  Actual: {rescheduleTarget.date}{rescheduleTarget.time ? ` · ${rescheduleTarget.time}` : ""}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={rescheduleDraft.date}
+                  onChange={e => setRescheduleDraft({ ...rescheduleDraft, date: e.target.value })}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+                <input
+                  type="time"
+                  value={rescheduleDraft.time}
+                  onChange={e => setRescheduleDraft({ ...rescheduleDraft, time: e.target.value })}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+              </div>
+              <p className="text-[10px]" style={{ color: 'var(--muted-text)' }}>
+                Se actualiza el mismo evento del calendario, sin crear uno nuevo. El cambio queda registrado en la auditoría.
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={confirmReschedule}
+                  disabled={!rescheduleDraft.date}
+                  className="flex-1 px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Confirmar Reagendamiento
+                </button>
+                <button
+                  onClick={() => setRescheduleTarget(null)}
+                  className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                  style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal: Enviar Carpeta de Documentos ── */}
       {showSendModal && (

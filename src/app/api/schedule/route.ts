@@ -178,8 +178,8 @@ export async function POST(request: Request) {
           });
         }
       }
-      // Notificar a jefatura/admin solo si es Reunión en terreno o Reunión en sucursal
-      const REUNION_TYPES = ["Reunión en terreno", "Reunión en sucursal"];
+      // Notificar a jefatura/admin solo si es Reunión Terreno o Reunión Sucursal
+      const REUNION_TYPES = ["Reunión Terreno", "Reunión Sucursal", "Reunión en terreno", "Reunión en sucursal"];
       if (REUNION_TYPES.includes(item.type)) {
         await notifyManagement({
           actorId,

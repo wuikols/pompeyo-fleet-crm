@@ -8,6 +8,7 @@ import { formatChileanPhone } from "@/lib/phone";
 import { validateEmail } from "@/lib/utils/formatters";
 import { CHILE_REGIONES } from "@/lib/chile-geo";
 import SiiActivitySelector from "@/components/SiiActivitySelector";
+import ExecutiveKpiCards from "@/components/ExecutiveKpiCards";
 import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
@@ -28,21 +29,19 @@ interface Column {
 }
 
 const STAGE_META: Record<string, Omit<Column, "id" | "items">> = {
-  PROSPECTO:          { title: "Generación de Oportunidad",  subtitle: "Cliente activo identificado",                  color: "bg-slate-400",   triggerLabel: "Auto: cliente activo sin gestión abierta",             defaultProb: 10  },
-  REUNION_REALIZADA:  { title: "Contacto y Calificación",    subtitle: "Reunión o llamada registrada",                  color: "bg-blue-500",    triggerLabel: "Auto: reunión / llamada en historial",                 defaultProb: 30  },
-  COTIZACION_ENVIADA: { title: "En Cotización",              subtitle: "Primera cotización activa generada",            color: "bg-orange-500",  triggerLabel: "Auto: primera cotización creada",                      defaultProb: 50  },
-  NEGOCIACION:        { title: "Negociación",                subtitle: "Propuesta en revisión del cliente",             color: "bg-amber-400",   triggerLabel: "Auto: cotización en negociación / minuta generada",    defaultProb: 70  },
-  ORDEN_COMPRA:       { title: "Orden de Compra",            subtitle: "Negocio cerrado exitosamente",                  color: "bg-emerald-500", triggerLabel: "Auto: cotización aprobada",                            defaultProb: 100 },
+  PROSPECTO:          { title: "Nuevos Clientes Ingresados", subtitle: "Cliente activo identificado",                  color: "bg-slate-400",   triggerLabel: "Auto: cliente activo sin gestión abierta",             defaultProb: 10  },
+  REUNION_REALIZADA:  { title: "Clientes Contactados",       subtitle: "Reunión o llamada registrada",                  color: "bg-blue-500",    triggerLabel: "Auto: reunión / llamada en historial",                 defaultProb: 30  },
+  COTIZACION_ENVIADA: { title: "Cotizaciones Generadas",     subtitle: "Cotización activa generada",                    color: "bg-orange-500",  triggerLabel: "Auto: primera cotización creada",                      defaultProb: 50  },
+  ORDEN_COMPRA:       { title: "Ventas",                     subtitle: "Negocio cerrado exitosamente",                  color: "bg-emerald-500", triggerLabel: "Auto: cotización aprobada",                            defaultProb: 100 },
 };
 
-const VISIBLE_STAGES = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "NEGOCIACION", "ORDEN_COMPRA"];
+const VISIBLE_STAGES = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA"];
 
 // Colores del dot de la barra lateral por stage
 const STAGE_RING: Record<string, string> = {
   PROSPECTO:          "border-slate-400   bg-slate-400/10   hover:bg-slate-400/15",
   REUNION_REALIZADA:  "border-blue-500    bg-blue-500/10    hover:bg-blue-500/15",
   COTIZACION_ENVIADA: "border-orange-500  bg-orange-500/10  hover:bg-orange-500/15",
-  NEGOCIACION:        "border-amber-400   bg-amber-400/10   hover:bg-amber-400/15",
   ORDEN_COMPRA:       "border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15",
   FRACASADO:          "border-red-500     bg-red-500/10     hover:bg-red-500/15",
 };
@@ -50,19 +49,18 @@ const STAGE_ACTIVE: Record<string, string> = {
   PROSPECTO:          "border-slate-400   bg-slate-400/20   text-slate-200",
   REUNION_REALIZADA:  "border-blue-500    bg-blue-500/20    text-blue-200",
   COTIZACION_ENVIADA: "border-orange-500  bg-orange-500/20  text-orange-200",
-  NEGOCIACION:        "border-amber-400   bg-amber-400/20   text-amber-200",
   ORDEN_COMPRA:       "border-emerald-500 bg-emerald-500/20 text-emerald-200",
   FRACASADO:          "border-red-500     bg-red-500/20     text-red-200",
 };
 const DOT_COLOR: Record<string, string> = {
   PROSPECTO: "bg-slate-400", REUNION_REALIZADA: "bg-blue-500", COTIZACION_ENVIADA: "bg-orange-500",
-  NEGOCIACION: "bg-amber-400", ORDEN_COMPRA: "bg-emerald-500", FRACASADO: "bg-red-500",
+  ORDEN_COMPRA: "bg-emerald-500", FRACASADO: "bg-red-500",
 };
 
 function makeEmptyColumns(): Record<string, Column> {
   const cols: Record<string, Column> = {};
   for (const [id, meta] of Object.entries(STAGE_META)) cols[id] = { id, ...meta, items: [] };
-  cols["FRACASADO"] = { id: "FRACASADO", title: "Fracasado", subtitle: "", color: "bg-red-500", triggerLabel: "", defaultProb: 0, items: [] };
+  cols["FRACASADO"] = { id: "FRACASADO", title: "Perdidas", subtitle: "", color: "bg-red-500", triggerLabel: "", defaultProb: 0, items: [] };
   return cols;
 }
 
@@ -72,7 +70,7 @@ const emptyForm = {
   newVehicles: "", newRegion: "", newProvince: "", newAddress: "", newComuna: "", newRenewalValue: "", newRenewalUnit: "meses" as "meses" | "años",
   newContactName: "", newContactRole: "", newContactEmail: "", newContactPhone: "",
 };
-const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Piso", "WhatsApp", "Correo", "Nota"];
+const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Sucursal", "WhatsApp", "Correo", "Nota"];
 
 // ── MoveStageDropdown ─────────────────────────────────────────────────────────
 function MoveStageDropdown({ currentStage, onMove }: { currentStage: string; onMove: (stage: string, prob: number) => void }) {
@@ -92,7 +90,7 @@ function MoveStageDropdown({ currentStage, onMove }: { currentStage: string; onM
           style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
           <div className="p-1">
             {ALL_STAGES.filter(s => s !== currentStage).map(s => {
-              const meta = s === "FRACASADO" ? { title: "Fracasado", defaultProb: 0 } : STAGE_META[s];
+              const meta = s === "FRACASADO" ? { title: "Perdidas", defaultProb: 0 } : STAGE_META[s];
               return (
                 <button key={s} onClick={e => { e.stopPropagation(); onMove(s, meta.defaultProb); setOpen(false); }}
                   className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-all"
@@ -270,13 +268,6 @@ export default function NegociosPage() {
   const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(v);
 
   // KPIs
-  const activeItems       = VISIBLE_STAGES.filter(s => s !== "ORDEN_COMPRA").flatMap(s => columns[s]?.items ?? []);
-  const proyeccionCierre  = activeItems.reduce((a, i) => a + i.amount, 0);
-  const montoPonderado    = activeItems.reduce((a, i) => a + Math.round(i.amount * (i.probability / 100)), 0);
-  const activeCount       = activeItems.length;
-  const wonCount          = columns["ORDEN_COMPRA"]?.items.length ?? 0;
-  const lostCount         = columns["FRACASADO"]?.items.length ?? 0;
-  const tasaEfectividad   = wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
 
   // ── Filtrar items según roles, ejecutivo, fechas y búsqueda ────────────
   const filterItems = (items: OpportunityItem[]): OpportunityItem[] => {
@@ -356,21 +347,8 @@ export default function NegociosPage() {
         </div>
       </div>
 
-      {/* ── KPIs ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: "Negocios Activos",           value: activeCount,           sub: "En proceso comercial",      color: "text-white"          },
-          { label: "Proyección de Cierre",        value: fmt(proyeccionCierre), sub: "Monto bruto en proceso",    color: "text-corporate-blue"  },
-          { label: "Monto Probable (Ponderado)",  value: fmt(montoPonderado),   sub: "Ajustado por probabilidad", color: "text-corporate-orange"},
-          { label: "Tasa de Efectividad",         value: `${tasaEfectividad}%`, sub: `${wonCount} ganadas · ${lostCount} fracasadas`, color: "text-emerald-400" },
-        ].map(k => (
-          <div key={k.label} className="rounded-xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: "var(--muted-text)" }}>{k.label}</p>
-            <p className={`text-lg font-semibold truncate ${k.color}`}>{k.value}</p>
-            <p className="text-xs mt-0.5 opacity-60" style={{ color: "var(--muted-text)" }}>{k.sub}</p>
-          </div>
-        ))}
-      </div>
+      {/* ── KPIs (tarjetas del Panel de Control Ejecutivo) ── */}
+      <ExecutiveKpiCards />
 
       {/* ── Barra de filtros ── */}
       <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
@@ -419,7 +397,7 @@ export default function NegociosPage() {
         <div className="w-full lg:w-56 shrink-0 flex flex-col gap-1.5">
           <p className="text-xs font-semibold uppercase tracking-wider px-3 mb-1" style={{ color: "var(--muted-text)" }}>Etapas del embudo</p>
           {ALL_SIDEBAR_STAGES.map(stageId => {
-            const meta    = stageId === "FRACASADO" ? { title: "Fracasado", subtitle: "" } : STAGE_META[stageId];
+            const meta    = stageId === "FRACASADO" ? { title: "Perdidas", subtitle: "" } : STAGE_META[stageId];
             const count   = filteredColumns[stageId]?.items.length ?? 0;
             const total   = filteredColumns[stageId]?.items.reduce((a, i) => a + i.amount, 0) ?? 0;
             const isActive = selectedStage === stageId;
@@ -465,7 +443,7 @@ export default function NegociosPage() {
               <span className={`w-3 h-3 rounded-full ${DOT_COLOR[selectedStage] || "bg-slate-400"}`} />
               <div>
                 <h2 className="font-semibold text-sm" style={{ color: "var(--heading-text)" }}>
-                  {selectedStage === "FRACASADO" ? "Fracasado" : STAGE_META[selectedStage]?.title}
+                  {selectedStage === "FRACASADO" ? "Perdidas" : STAGE_META[selectedStage]?.title}
                 </h2>
                 <p className="text-xs" style={{ color: "var(--muted-text)" }}>
                   {selectedStage === "FRACASADO" ? "Oportunidades cerradas sin éxito" : STAGE_META[selectedStage]?.subtitle}
