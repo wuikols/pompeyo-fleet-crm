@@ -466,16 +466,16 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       </p>
                     )}
                     {!errors.rut && rutSearchResult && rutSearchResult !== "loading" && (
-                      <div className="mt-1 flex items-start gap-2 bg-yellow-500/10 border border-yellow-500/40 rounded-lg px-3 py-2">
-                        <AlertCircle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+                      <div className="mt-1 flex items-start gap-2 bg-orange-100 border border-orange-400 dark:bg-orange-500/10 dark:border-orange-500/40 rounded-lg px-3 py-2">
+                        <AlertCircle className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-yellow-300">Este RUT ya está registrado</p>
-                          <p className="text-xs text-yellow-200/80 truncate">{rutSearchResult.name}</p>
+                          <p className="text-xs font-semibold text-orange-800 dark:text-orange-300">Este RUT ya está registrado</p>
+                          <p className="text-xs text-orange-700 dark:text-orange-400/80 truncate">{rutSearchResult.name}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => { onClose(); router.push(`/clientes/${rutSearchResult.id}`); }}
-                          className="text-xs text-yellow-300 hover:text-yellow-100 font-medium flex items-center gap-1 shrink-0 transition-colors"
+                          className="text-xs text-orange-700 hover:text-orange-900 dark:text-orange-300 dark:hover:text-orange-100 font-medium flex items-center gap-1 shrink-0 transition-colors"
                         >
                           Ver <ExternalLink className="w-3 h-3" />
                         </button>
