@@ -60,10 +60,13 @@ export const formatPhone = (phone: string): string => {
     const num = rest.slice(2);
     let result = `+56 ${area}`;
     if (num.length > 0) {
-      result += ' ' + num.slice(0, 4);
+      result += ' ' + num.slice(0, 3);
     }
-    if (num.length > 4) {
-      result += ' ' + num.slice(4, 8);
+    if (num.length > 3) {
+      result += ' ' + num.slice(3, 7);
+    }
+    if (num.length > 7) {
+      result += num.slice(7);
     }
     return result;
   }
@@ -71,7 +74,7 @@ export const formatPhone = (phone: string): string => {
 
 export const validatePhone = (phone: string): boolean => {
   const digits = phone.replace(/\D/g, '');
-  return digits.length === 11 && digits.startsWith('56');
+  return digits.length >= 10 && digits.length <= 12 && digits.startsWith('56');
 };
 
 export const validateEmail = (email: string): boolean => {

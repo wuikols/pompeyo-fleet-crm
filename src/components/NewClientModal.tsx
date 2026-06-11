@@ -263,7 +263,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
 
     if (field === "primaryContact.phone") {
-      if (value && !validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      if (value && !validatePhone(value)) newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678, +56 2 2123 4567 o +56 32 234 5678)";
       else delete newErrors["primaryContact.phone"];
     }
 
@@ -287,7 +287,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
           else delete newErrors[`additionalContacts.${index}.email`];
         }
         if (type === "phone") {
-          if (value && !validatePhone(value)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+          if (value && !validatePhone(value)) newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678, +56 2 2123 4567 o +56 32 234 5678)";
           else delete newErrors[`additionalContacts.${index}.phone`];
         }
       }
@@ -315,7 +315,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
 
     if (formData.primaryContact.phone && !validatePhone(formData.primaryContact.phone)) {
-      newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+      newErrors["primaryContact.phone"] = "Formato de teléfono inválido (ej: +56 9 1234 5678, +56 2 2123 4567 o +56 32 234 5678)";
     }
 
 
@@ -334,7 +334,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         newErrors[`additionalContacts.${index}.email`] = "Correo electrónico inválido";
       }
       if (contact.phone && !validatePhone(contact.phone)) {
-        newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678 o +56 2 2123 4567)";
+        newErrors[`additionalContacts.${index}.phone`] = "Formato de teléfono inválido (ej: +56 9 1234 5678, +56 2 2123 4567 o +56 32 234 5678)";
       }
     });
 
