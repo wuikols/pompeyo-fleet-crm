@@ -8,6 +8,7 @@ import {
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
+import CalculadoraModal from "./CalculadoraModal";
 import { useAuth } from "@/context/AuthContext";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -203,11 +204,13 @@ interface QuoteColumnProps {
   onSave: () => void;
   saving: boolean;
   placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
+  openCalculadora: (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => void;
 }
 
 function QuoteColumn({
   quote, isFinal, isLocked, canEditStructure,
   onChange, onConditionsChange, onStatusChange, onSave, saving, placeholder,
+  openCalculadora,
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
@@ -428,11 +431,19 @@ function QuoteColumn({
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                     isFinal ? "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20" : "bg-corporate-blue/10 text-corporate-blueLight border-corporate-blue/20"
                   }`}>Vehículo #{idx + 1}</span>
-                  {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
-                    <button onClick={() => removeLine(v.id)} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
-                      <Trash2 className="w-3.5 h-3.5" />
+                  <div className="flex gap-2">
+                    <button onClick={() => {
+                      const entry = allPriceEntries.find((pe) => pe.marca.toLowerCase() === v.marca.toLowerCase() && pe.version.toLowerCase() === (v.modelo || "").toLowerCase());
+                      openCalculadora(isFinal ? "FINAL" : "PRELIMINAR", idx, v.id, entry || null);
+                    }} className="p-1 text-slate-400 hover:text-corporate-blue hover:bg-corporate-blue/10 rounded flex items-center gap-1 text-[10px] font-medium" title="Abrir Simulación Óptima">
+                      <Calculator className="w-3.5 h-3.5" />
                     </button>
-                  )}
+                    {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
+                      <button onClick={() => removeLine(v.id)} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
@@ -1103,6 +1114,57 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [autoOpenSend, setAutoOpenSend] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
 
+  // --- Estado Modal Calculadora ---
+  const [calcModalState, setCalcModalState] = useState<{
+    isOpen: boolean;
+    quoteKind: "PRELIMINAR" | "FINAL";
+    vehicleIndex: number;
+    vehicleId: string;
+    priceEntry: any;
+  }>({
+    isOpen: false,
+    quoteKind: "PRELIMINAR",
+    vehicleIndex: -1,
+    vehicleId: "",
+    priceEntry: null,
+  });
+
+  const openCalculadora = (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => {
+    setCalcModalState({ isOpen: true, quoteKind, vehicleIndex: idx, vehicleId, priceEntry });
+  };
+
+  const handleApplyCalculadora = (calculatedData: any) => {
+    const { quoteKind, vehicleId } = calcModalState;
+    const targetQuote = quoteKind === "PRELIMINAR" ? preliminar : final;
+    if (!targetQuote) return;
+
+    const newVehicles = targetQuote.vehicles.map((v) => {
+      if (v.id === vehicleId) {
+        return {
+          ...v,
+          precioUnitarioNet: calculatedData.precioNetoFinal,
+          descuentoPct: calculatedData.descuentoPct,
+          bonoStellantis: calculatedData.bonoStellantisFinal,
+          bonoRed: calculatedData.bonoRedFinal,
+          bonoFi: calculatedData.bonoFiFinal,
+        };
+      }
+      return v;
+    });
+
+    const updatedQuote = { ...targetQuote, vehicles: newVehicles };
+
+    if (quoteKind === "PRELIMINAR") {
+      setPreliminar(updatedQuote);
+      saveQuote(updatedQuote, "PRELIMINAR");
+    } else {
+      setFinal(updatedQuote);
+      saveQuote(updatedQuote, "FINAL");
+    }
+
+    setCalcModalState((prev) => ({ ...prev, isOpen: false }));
+  };
+
   // Cargar proyecto desde initialData
   useEffect(() => {
     if (!isOpen) return;
@@ -1409,6 +1471,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
               onSave={() => preliminar && saveQuote(preliminar, "PRELIMINAR")}
               saving={savingPrel}
+              openCalculadora={openCalculadora}
               placeholder={
                 <div className="text-center text-slate-500 text-sm p-8">
                   <FileText className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -1499,6 +1562,32 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
         />
       )}
+
+      {/* MODAL CALCULADORA */}
+      {(() => {
+        if (!calcModalState.isOpen) return null;
+        const targetQuote = calcModalState.quoteKind === "PRELIMINAR" ? preliminar : finalQuote;
+        const v = targetQuote?.vehicles[calcModalState.vehicleIndex];
+        if (!v) return null;
+        
+        const priceEntry = calcModalState.priceEntry;
+
+        return (
+          <CalculadoraModal
+            isOpen={calcModalState.isOpen}
+            onClose={() => setCalcModalState({ ...calcModalState, isOpen: false })}
+            initialVehicleName={`${v.marca} ${v.modelo}`}
+            priceEntry={priceEntry || { 
+              precioSinIva: v.precioLista || 0,
+              precioConIva: Math.round((v.precioLista || 0) * 1.19),
+              bonoRed: v.bonoRed || 0,
+              bonoStellantis: v.bonoStellantis || 0,
+              bonoFi: v.bonoFi || 0,
+            }}
+            onApply={handleApplyCalculadora}
+          />
+        );
+      })()}
     </>
   );
 }

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 
+function normalizeString(s: string): string {
+  return String(s).toUpperCase().replace(/ /g, '').trim();
+}
+
 // ── Detectar marca desde nombre de archivo ──────────────────────────────────
 function detectMarca(fileName: string): string {
   const name = fileName.toLowerCase();
@@ -31,30 +35,22 @@ function parseMesAnio(rows: any[][]): { mes: number; anio: number } {
   return { mes: new Date().getMonth() + 1, anio: new Date().getFullYear() };
 }
 
+function cleanMoney(val: any): number {
+  if (!val) return 0;
+  let str = String(val).replace(/\$/g, '').replace(/\./g, '').replace(/ /g, '').trim();
+  if (str === '' || str.startsWith('ISO') || str === '#N/D' || str === '-' || str === 'N/A') return 0;
+  const num = parseFloat(str);
+  return isNaN(num) ? 0 : num;
+}
+
 // ── Parsear archivo de precios (Opel/Peugeot/Citroën/Leapmotor) ─────────────
 function parsePriceFile(
   wb: XLSX.WorkBook,
   marca: string,
   fileName: string
-): Array<{
-  marca: string;
-  version: string;
-  codigoRef: string;
-  precioConIva: number;
-  precioSinIva: number;
-  mes: number;
-  anio: number;
-  tramo1Pct: number;
-  tramo2Pct: number;
-  gcPct: number;
-  bonoStellantis: number;
-  bonoRed: number;
-  bonoFi: number;
-  fileName: string;
-}> {
+): any[] {
   const results: any[] = [];
 
-  // Hojas relevantes (excluir MESES, TASA, BONO, etc.)
   const relevantSheets = wb.SheetNames.filter((s) => {
     const sl = s.toUpperCase();
     return !sl.includes("MESES") && !sl.includes("TASA") && !sl.includes("BONO") && !sl.includes("ZONA");
@@ -68,20 +64,20 @@ function parsePriceFile(
     const isComercial = sheetUpper.includes("COMERCIAL");
 
     for (const row of rows) {
+      if (!row || row.length < 25) continue;
+
       const precioSinIva = row[7];
       const precioConIva = row[6];
       const version = row[2];
       const codigoRef = row[0];
 
-      // Solo filas con precios numéricos reales y versión de texto (filtro para descartar porcentajes de descuento de B2B u otros datos incorrectos)
       if (
         typeof precioSinIva !== "number" || precioSinIva < 100000 ||
         typeof precioConIva !== "number" || precioConIva < 100000 ||
         typeof version !== "string" || version.trim() === "" ||
-        version.toUpperCase() === version.toLowerCase() // skip rows with all-caps section headers
+        version.toUpperCase() === version.toLowerCase()
       ) continue;
 
-      // Saltar cabeceras y separadores
       const versionLower = version.toLowerCase();
       if (
         versionLower.includes("precio lista") ||
@@ -90,19 +86,39 @@ function parsePriceFile(
         versionLower === "sin iva"
       ) continue;
 
-      let bonoRed = 0;
-      let bonoStellantis = 0;
-      let bonoFi = 0;
+      let indices = {
+          tmp_red: 10, tmp_stellantis: 11,
+          cc_red: 15, cc_stellantis: 16, cc_fi: 17,
+          ci_red: 21, ci_stellantis: 22, ci_fi: 23
+      };
 
       if (isComercial) {
-        bonoRed = typeof row[11] === "number" ? Math.round(row[11]) : 0;
-        bonoStellantis = typeof row[12] === "number" ? Math.round(row[12]) : 0;
-        bonoFi = typeof row[20] === "number" ? Math.round(row[20]) : 0;
-      } else {
-        bonoRed = typeof row[10] === "number" ? Math.round(row[10]) : 0;
-        bonoStellantis = typeof row[11] === "number" ? Math.round(row[11]) : 0;
-        bonoFi = typeof row[17] === "number" ? Math.round(row[17]) : 0;
+          indices = {
+              tmp_red: 11, tmp_stellantis: 12,
+              cc_red: 18, cc_stellantis: 19, cc_fi: 20,
+              ci_red: 26, ci_stellantis: 27, ci_fi: 28
+          };
       }
+
+      const factor = isComercial ? 1.0 : 1.19;
+
+      const mediosPago = {
+          contado: {
+              aporte_stellantis_neto: cleanMoney(row[indices.tmp_stellantis]) / factor,
+              aporte_red_neto: cleanMoney(row[indices.tmp_red]) / factor,
+              aporte_fi_neto: 0
+          },
+          credito_convencional: {
+              aporte_stellantis_neto: cleanMoney(row[indices.cc_stellantis]) / factor,
+              aporte_red_neto: cleanMoney(row[indices.cc_red]) / factor,
+              aporte_fi_neto: cleanMoney(row[indices.cc_fi]) / factor
+          },
+          compra_inteligente: {
+              aporte_stellantis_neto: cleanMoney(row[indices.ci_stellantis]) / factor,
+              aporte_red_neto: cleanMoney(row[indices.ci_red]) / factor,
+              aporte_fi_neto: cleanMoney(row[indices.ci_fi]) / factor
+          }
+      };
 
       results.push({
         marca,
@@ -112,12 +128,8 @@ function parsePriceFile(
         precioSinIva: Math.round(precioSinIva),
         mes,
         anio,
-        tramo1Pct: 0,
-        tramo2Pct: 0,
-        gcPct: 0,
-        bonoStellantis,
-        bonoRed,
-        bonoFi,
+        mediosPago,
+        b2bData: null,
         fileName,
       });
     }
@@ -126,51 +138,42 @@ function parsePriceFile(
 }
 
 // ── Parsear archivo de descuentos B2B ────────────────────────────────────────
-function parseDiscountFile(
-  wb: XLSX.WorkBook
-): Map<string, { tramo1Pct: number; tramo2Pct: number; gcPct: number }> {
-  const map = new Map<string, { tramo1Pct: number; tramo2Pct: number; gcPct: number }>();
+function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
+  const b2bDataCache: Record<string, any> = {};
 
-  for (const sheetName of wb.SheetNames) {
-    if (sheetName.toUpperCase() === "MES") continue;
-    const ws = wb.Sheets[sheetName];
-    const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const version = row[2];
-      const tipo = row[4];
-
-      if (typeof version !== "string" || version.trim() === "") continue;
-      if (typeof tipo !== "string" || tipo.trim().toLowerCase() !== "total") continue;
-
-      const tramo1 = typeof row[5] === "number" ? row[5] : 0;
-      const tramo2 = typeof row[6] === "number" ? row[6] : 0;
-      const gc = typeof row[10] === "number" ? row[10] : 0;
-
-      const key = version.trim().toLowerCase();
-      map.set(key, { tramo1Pct: tramo1, tramo2Pct: tramo2, gcPct: gc });
-    }
-  }
-  return map;
-}
-
-// ── Aplicar descuentos a los precios ─────────────────────────────────────────
-function applyDiscounts(
-  prices: any[],
-  discounts: Map<string, { tramo1Pct: number; tramo2Pct: number; gcPct: number }>
-): any[] {
-  return prices.map((p) => {
-    const key = p.version.toLowerCase();
-    // Búsqueda exacta primero, luego parcial
-    let disc = discounts.get(key);
-    if (!disc) {
-      for (const [k, v] of discounts.entries()) {
-        if (key.includes(k) || k.includes(key)) { disc = v; break; }
+  wb.SheetNames.forEach(sheetName => {
+    const data = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[sheetName], { header: 1 });
+    for(let i=0; i<data.length; i++){
+      const row = data[i];
+      if(row && (row[0] || row[2]) && i+2 < data.length) {
+          const carName = String(row[0] || row[2]).trim();
+          if(carName.length > 5 && carName !== 'Versión ' && !carName.includes('ACCIONES') && !carName.includes('TABLA')) {
+              const rowStellantis = data[i+1] || [];
+              const rowRed = data[i+2] || [];
+              if(String(rowStellantis[4] || '').includes('Stellantis') && String(rowRed[4] || '').includes('RED')) {
+                  const normName = normalizeString(carName);
+                  b2bDataCache[normName] = {
+                      stellantis: {
+                          prof_t1: parseFloat(rowStellantis[5])||0,
+                          prof_t2: parseFloat(rowStellantis[6])||0,
+                          noprof_t1: parseFloat(rowStellantis[7])||0,
+                          noprof_t2: parseFloat(rowStellantis[8])||0,
+                          gc: parseFloat(rowStellantis[10])||0
+                      },
+                      red: {
+                          prof_t1: parseFloat(rowRed[5])||0,
+                          prof_t2: parseFloat(rowRed[6])||0,
+                          noprof_t1: parseFloat(rowRed[7])||0,
+                          noprof_t2: parseFloat(rowRed[8])||0,
+                          gc: parseFloat(rowRed[10])||0
+                      }
+                  };
+              }
+          }
       }
     }
-    return disc ? { ...p, ...disc } : p;
   });
+  return b2bDataCache;
 }
 
 // ── POST: upload Excel ────────────────────────────────────────────────────────
@@ -181,19 +184,17 @@ export async function POST(request: NextRequest) {
     if (!files.length) return NextResponse.json({ error: "No se recibieron archivos" }, { status: 400 });
 
     let allPrices: any[] = [];
-    let discountMap = new Map<string, any>();
+    let b2bDataCache: Record<string, any> = {};
 
-    // Primera pasada: detectar y parsear archivo de descuentos
     for (const file of files) {
       const buffer = Buffer.from(await file.arrayBuffer());
       const wb = XLSX.read(buffer, { type: "buffer" });
       const marca = detectMarca(file.name);
       if (marca === "_DESCUENTOS") {
-        discountMap = parseDiscountFile(wb);
+        b2bDataCache = parseDiscountFile(wb);
       }
     }
 
-    // Segunda pasada: parsear archivos de precios
     for (const file of files) {
       const buffer = Buffer.from(await file.arrayBuffer());
       const wb = XLSX.read(buffer, { type: "buffer" });
@@ -203,16 +204,54 @@ export async function POST(request: NextRequest) {
       allPrices = allPrices.concat(prices);
     }
 
-    // Aplicar descuentos si hay archivo de descuentos
-    if (discountMap.size > 0) {
-      allPrices = applyDiscounts(allPrices, discountMap);
+    // Aplicar B2B a todo si subieron ambos
+    if (Object.keys(b2bDataCache).length > 0) {
+      if (allPrices.length > 0) {
+        allPrices = allPrices.map(p => {
+          const normName = normalizeString(p.version);
+          const normCode = p.codigoRef ? normalizeString(p.codigoRef) : "";
+          let b2b = b2bDataCache[normName] || (normCode ? b2bDataCache[normCode] : null);
+          if (!b2b) {
+            for (const [k, v] of Object.entries(b2bDataCache)) {
+              if (
+                normName.includes(k) || k.includes(normName) ||
+                (normCode && (normCode.includes(k) || k.includes(normCode)))
+              ) {
+                b2b = v;
+                break;
+              }
+            }
+          }
+          return { ...p, b2bData: b2b || null };
+        });
+      } else {
+        // Solo actualizar B2B
+        let updatedCount = 0;
+        const allVehicles = await prisma.vehiclePriceList.findMany();
+        for (const veh of allVehicles) {
+           const normName = normalizeString(veh.version);
+           let b2b = b2bDataCache[normName];
+           if (!b2b) {
+             for (const [k, v] of Object.entries(b2bDataCache)) {
+               if (normName.includes(k) || k.includes(normName)) { b2b = v; break; }
+             }
+           }
+           if (b2b) {
+             await prisma.vehiclePriceList.update({
+                 where: { id: veh.id },
+                 data: { b2bData: b2b }
+             });
+             updatedCount++;
+           }
+        }
+        return NextResponse.json({ message: `Descuentos aplicados a ${updatedCount} vehículos existentes.` });
+      }
     }
 
     if (allPrices.length === 0) {
       return NextResponse.json({ error: "No se encontraron precios en los archivos. Verifica el formato." }, { status: 400 });
     }
 
-    // Identificar las marcas y sus meses/años máximos que se están cargando
     const brandDates = new Map<string, { mes: number; anio: number }>();
     for (const p of allPrices) {
       const existing = brandDates.get(p.marca);
@@ -226,7 +265,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Purgar registros de meses anteriores para las marcas que se están importando
     for (const [marca, date] of brandDates.entries()) {
       await prisma.vehiclePriceList.deleteMany({
         where: {
@@ -239,7 +277,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Upsert en BD (ignorar duplicados por marca+version+mes+anio)
     let saved = 0;
     for (const p of allPrices) {
       await prisma.vehiclePriceList.upsert({
@@ -248,12 +285,8 @@ export async function POST(request: NextRequest) {
         update: {
           precioConIva: p.precioConIva,
           precioSinIva: p.precioSinIva,
-          tramo1Pct: p.tramo1Pct,
-          tramo2Pct: p.tramo2Pct,
-          gcPct: p.gcPct,
-          bonoStellantis: p.bonoStellantis,
-          bonoRed: p.bonoRed,
-          bonoFi: p.bonoFi,
+          mediosPago: p.mediosPago,
+          b2bData: p.b2bData,
           fileName: p.fileName,
         },
       });
@@ -267,7 +300,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// ── GET: listar / buscar precios ──────────────────────────────────────────────
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const marca = searchParams.get("marca");
@@ -284,7 +316,6 @@ export async function GET(request: NextRequest) {
       take: 200,
     });
 
-    // También devolver marcas disponibles para el filtro
     const marcas = await prisma.vehiclePriceList.findMany({
       select: { marca: true },
       distinct: ["marca"],
@@ -297,7 +328,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// ── DELETE: limpiar precios por marca o todos ─────────────────────────────────
 export async function DELETE(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const marca = searchParams.get("marca");

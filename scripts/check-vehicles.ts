@@ -3,25 +3,26 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  const entries = await prisma.vehiclePriceList.findMany({
-    where: {
-      marca: {
-        contains: "peugeot",
-        mode: "insensitive"
-      }
-    }
+  const quotes = await prisma.quote.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    include: {
+      vehicles: true,
+      project: true,
+    },
   });
-  console.log("Found", entries.length, "entries for Peugeot:");
-  for (const entry of entries) {
-    console.log(`- Version: ${entry.version} | Precio: ${entry.precioSinIva} | File: ${entry.fileName} | Date: ${entry.mes}/${entry.anio}`);
+
+  for (const q of quotes) {
+    console.log(`Quote Folio: ${q.folio}, ID: ${q.id}, Kind: ${q.kind}, CreatedAt: ${q.createdAt}`);
+    console.log(`Project: ${q.project.name}, Stage: ${q.project.stage}`);
+    console.log(`Vehicles count in DB: ${q.vehicles.length}`);
+    q.vehicles.forEach((v, idx) => {
+      console.log(`  [${idx + 1}] ID: ${v.id}, Marca: ${v.marca}, Modelo: ${v.modelo}, Cantidad: ${v.cantidad}, PrecioNeto: ${v.precioUnitarioNet}`);
+    });
+    console.log("--------------------------------------------------");
   }
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .catch((e) => console.error(e))
+  .finally(() => prisma.$disconnect());

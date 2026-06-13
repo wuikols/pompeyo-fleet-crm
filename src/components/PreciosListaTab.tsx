@@ -11,16 +11,25 @@ interface PriceEntry {
   precioSinIva: number;
   mes: number;
   anio: number;
-  tramo1Pct: number;
-  tramo2Pct: number;
-  gcPct: number;
+  mediosPago?: any;
+  b2bData?: any;
   fileName: string | null;
 }
 
 const fmt = (n: number) =>
   n.toLocaleString("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 });
 
-const pct = (n: number) => (n > 0 ? `${(n * 100).toFixed(0)}%` : "—");
+const pct = (n: number) => (n > 0 ? `${Math.round(n * 100)}%` : "—");
+
+const getB2BTramo = (b2bData: any, tramo: "t1" | "t2" | "gc") => {
+  if (!b2bData) return 0;
+  const s = b2bData.stellantis || {};
+  const r = b2bData.red || {};
+  if (tramo === "t1") return (s.prof_t1 || 0) + (r.prof_t1 || 0);
+  if (tramo === "t2") return (s.prof_t2 || 0) + (r.prof_t2 || 0);
+  if (tramo === "gc") return (s.gc || 0) + (r.gc || 0);
+  return 0;
+};
 
 const MESES = ["", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -69,7 +78,8 @@ export default function PreciosListaTab() {
       const res = await fetch("/api/price-lists", { method: "POST", body: fd });
       const data = await res.json();
       if (res.ok) {
-        showToast("ok", `✓ ${data.saved} versiones importadas correctamente`);
+        const msg = data.message ? data.message : `✓ ${data.saved} versiones importadas correctamente`;
+        showToast("ok", msg);
         await fetchEntries();
       } else {
         showToast("err", data.error || "Error al importar");
@@ -249,9 +259,9 @@ export default function PreciosListaTab() {
                   <td className="px-4 py-2.5 text-xs text-right font-mono" style={{ color: "var(--muted-text)" }}>
                     {fmt(e.precioConIva)}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(e.tramo1Pct)}</td>
-                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(e.tramo2Pct)}</td>
-                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(e.gcPct)}</td>
+                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(getB2BTramo(e.b2bData, "t1"))}</td>
+                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(getB2BTramo(e.b2bData, "t2"))}</td>
+                  <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>{pct(getB2BTramo(e.b2bData, "gc"))}</td>
                   <td className="px-4 py-2.5 text-xs text-center" style={{ color: "var(--muted-text)" }}>
                     {MESES[e.mes]} {e.anio}
                   </td>

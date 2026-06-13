@@ -505,12 +505,8 @@ model VehiclePriceList {
   precioSinIva Float
   mes          Int
   anio         Int
-  tramo1Pct    Float    @default(0)
-  tramo2Pct    Float    @default(0)
-  gcPct        Float    @default(0)
-  bonoStellantis Float  @default(0)
-  bonoRed        Float  @default(0)
-  bonoFi         Float  @default(0)
+  mediosPago   Json?
+  b2bData      Json?
   fileName     String?
   createdAt    DateTime @default(now())
 
