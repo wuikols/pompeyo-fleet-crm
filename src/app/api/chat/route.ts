@@ -759,14 +759,30 @@ async function executeTool(
         const fmt = (n: number) =>
           n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
+        let tramo1Val = "N/A";
+        let tramo2Val = "N/A";
+        let gcVal = "N/A";
+
+        if (entry.b2bData && typeof entry.b2bData === "object") {
+          const b2b = entry.b2bData as any;
+          if (b2b.red && typeof b2b.red === "object") {
+            const t1 = b2b.red.prof_t1 ?? b2b.red.t1;
+            const t2 = b2b.red.prof_t2 ?? b2b.red.t2;
+            const gc = b2b.red.prof_gc ?? b2b.red.gc;
+            if (t1 !== undefined && t1 !== null) tramo1Val = `${(Number(t1) * 100).toFixed(1)}%`;
+            if (t2 !== undefined && t2 !== null) tramo2Val = `${(Number(t2) * 100).toFixed(1)}%`;
+            if (gc !== undefined && gc !== null) gcVal = `${(Number(gc) * 100).toFixed(1)}%`;
+          }
+        }
+
         return JSON.stringify({
           marca:          entry.marca,
           version:        entry.version,
           precioConIva:   fmt(entry.precioConIva),
           precioSinIva:   fmt(entry.precioSinIva),
-          tramo1:         `${entry.tramo1Pct}%`,
-          tramo2:         `${entry.tramo2Pct}%`,
-          grandesCuentas: `${entry.gcPct}%`,
+          tramo1:         tramo1Val,
+          tramo2:         tramo2Val,
+          grandesCuentas: gcVal,
           vigencia:       `${entry.mes}/${entry.anio}`,
         });
       }

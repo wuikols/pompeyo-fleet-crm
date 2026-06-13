@@ -1505,6 +1505,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onStatusChange={(s) => setFinal((f) => f ? { ...f, status: s } : f)}
               onSave={() => final && saveQuote(final, "FINAL")}
               saving={savingFinal}
+              openCalculadora={openCalculadora}
               placeholder={
                 <div className="text-center text-slate-500 text-sm p-8">
                   <Lock className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -1566,7 +1567,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       {/* MODAL CALCULADORA */}
       {(() => {
         if (!calcModalState.isOpen) return null;
-        const targetQuote = calcModalState.quoteKind === "PRELIMINAR" ? preliminar : finalQuote;
+        const targetQuote = calcModalState.quoteKind === "PRELIMINAR" ? preliminar : final;
         const v = targetQuote?.vehicles[calcModalState.vehicleIndex];
         if (!v) return null;
         
