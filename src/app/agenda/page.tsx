@@ -702,10 +702,10 @@ export default function AgendaPage() {
 
       {/* ── Stats ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard label="Total"      value={stats.total}     color="text-white" />
         <StatCard label="Pendientes" value={stats.pending}   color="text-amber-400" />
-        <StatCard label="Completadas" value={stats.completed} color="text-green-400" />
         <StatCard label="Vencidas"   value={stats.overdue}   color="text-red-400" />
+        <StatCard label="Completadas" value={stats.completed} color="text-green-400" />
+        <StatCard label="Total"      value={stats.total}     color="text-white" />
       </div>
 
       {/* ── VISTA LISTA ── */}
