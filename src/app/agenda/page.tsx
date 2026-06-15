@@ -141,12 +141,16 @@ function TaskCard({
       overdue ? "border-red-500/30" : today ? "border-corporate-orange/30" : "border-dark-border"
     }`}>
       <div className="flex items-start gap-3">
-        <div className={`shrink-0 w-14 text-center rounded-lg py-2 ${
+        <div className={`shrink-0 w-16 text-center rounded-lg py-2 ${
           overdue ? "bg-red-500/10 text-red-400" : today ? "bg-corporate-orange/10 text-corporate-orange" : "bg-slate-900/50 text-slate-400"
         }`}>
-          <p className="text-[9px] font-bold uppercase tracking-wider">{month}</p>
-          <p className="text-base font-semibold leading-tight">{day}</p>
-          {t.time && <p className="text-[9px] font-medium opacity-80 mt-0.5">{t.time}</p>}
+          <p className="text-[9px] font-bold uppercase tracking-wider opacity-70">{month}</p>
+          <p className="text-lg font-bold leading-none">{day}</p>
+          {t.time && (
+            <p className="text-sm font-bold leading-none mt-1.5 flex items-center justify-center gap-0.5">
+              <Clock className="w-3 h-3" />{t.time}
+            </p>
+          )}
         </div>
 
         <div className="flex-1 min-w-0">
