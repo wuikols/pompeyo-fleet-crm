@@ -344,6 +344,31 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .catch((err) => console.error("Error fetching schedule items:", err));
   };
 
+  // Agenda general del usuario: todas sus gestiones (asignadas o creadas), de
+  // cualquier cliente. Permite ver la carga real de un día sin importar el cliente.
+  const fetchMyAgenda = () => {
+    if (!user?.id) return;
+    const params = new URLSearchParams({ assigneeId: user.id });
+    if (user.role) { params.set("viewerId", user.id); params.set("viewerRole", user.role); }
+    fetch(`/api/schedule?${params.toString()}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((items: any[]) => {
+        if (!Array.isArray(items)) return;
+        const mapped = items.map(s => ({
+          id: s.id,
+          clientId: s.clientId,
+          clientName: s.client?.name || "Cliente",
+          type: s.type,
+          date: s.date,
+          time: s.time || "",
+          description: s.description,
+          status: "Agendado",
+        }));
+        setMyAgendaItems(mapped);
+      })
+      .catch((err) => console.error("Error fetching my agenda:", err));
+  };
+
   // Cargar interacciones / changelog / agenda desde la BD (visibles para todos los usuarios)
   useEffect(() => {
     if (!id) return;
@@ -370,6 +395,12 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       })
       .catch(() => {});
   }, [id]);
+
+  // Agenda general del usuario (independiente del cliente actual)
+  useEffect(() => {
+    fetchMyAgenda();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role]);
 
   // Navegación directa por query params (?tab=X&subtab=Y)
   useEffect(() => {
@@ -449,6 +480,9 @@ const [projectSearch, setProjectSearch] = useState("");
   const [showAgendamientoModal, setShowAgendamientoModal] = useState(false);
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
+  // Agenda general del usuario (todas las gestiones suyas, de cualquier cliente).
+  // Sirve para evaluar capacidad de atención en un día dado.
+  const [myAgendaItems, setMyAgendaItems] = useState<any[]>([]);
 
   const [newEvent, setNewEvent] = useState<{ type: string; date: string; time: string; description: string; location: string; assigneeId: string; assignedRole: string }>({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
 
@@ -466,6 +500,7 @@ const [projectSearch, setProjectSearch] = useState("");
       if (res.ok) {
         addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`);
         fetchSchedule();
+        fetchMyAgenda();
       }
     } catch { /* la BD es la fuente */ }
     setRescheduleTarget(null);
@@ -864,6 +899,23 @@ const [projectSearch, setProjectSearch] = useState("");
       const p = parseScheduleDate(s.date);
       return !!p && p.d === day && p.m === m && p.y === y;
     });
+  };
+
+  // Todas las gestiones del usuario (cualquier cliente) en un día — para capacidad.
+  const getMyAgendaForDay = (day: number) => {
+    const y = calendarMonth.getFullYear();
+    const m = calendarMonth.getMonth() + 1;
+    return myAgendaItems.filter((s: any) => {
+      const p = parseScheduleDate(s.date);
+      return !!p && p.d === day && p.m === m && p.y === y;
+    });
+  };
+
+  // Color de carga del día según cantidad de compromisos del usuario.
+  const loadColor = (count: number) => {
+    if (count >= 5) return "#ef4444"; // rojo — saturado
+    if (count >= 3) return "#f59e0b"; // ámbar — alta
+    return "#10b981";                 // verde — disponible
   };
 
   // Minuta helpers (la minuta por-proyecto vive en BD vía /api/minutas; este es
@@ -2176,6 +2228,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
 
               // Agenda del día seleccionado
               const selectedDayEvents = selectedDay ? getEventsForDay(selectedDay) : [];
+              // Tus otras gestiones ese día (otros clientes) — para evaluar capacidad
+              const selectedDayMyAgenda = selectedDay ? getMyAgendaForDay(selectedDay) : [];
+              const selectedDayOtherClients = selectedDayMyAgenda.filter((s: any) => s.clientId !== id);
+              const selectedDayTotalLoad = selectedDayMyAgenda.length;
               const selectedDayLabel = selectedDay
                 ? new Date(year, month, selectedDay).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
                 : "";
@@ -2215,12 +2271,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         const day = i + 1;
                         const dayEvents = getEventsForDay(day);
                         const hasEvent = dayEvents.length > 0;
+                        const myLoad = getMyAgendaForDay(day).length; // capacidad: total de gestiones del usuario ese día
                         const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
                         const isSelected = selectedDay === day;
                         return (
                           <div
                             key={day}
                             onClick={() => handleDayClick(day)}
+                            title={myLoad > 0 ? `${myLoad} gestión${myLoad !== 1 ? "es" : ""} tuya${myLoad !== 1 ? "s" : ""} este día` : undefined}
                             className="h-10 p-1 relative cursor-pointer transition-colors"
                             style={{
                               background: isSelected ? "rgba(0,77,230,0.12)" : "var(--card-bg)",
@@ -2231,6 +2289,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = "var(--card-bg)"; }}
                           >
                             <span className="text-[10px] font-medium" style={{ color: isToday || isSelected ? "#004de6" : "var(--muted-text)" }}>{day}</span>
+                            {/* Badge de capacidad: total de gestiones del usuario (cualquier cliente) */}
+                            {myLoad > 0 && (
+                              <span
+                                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full text-[8px] font-bold text-white flex items-center justify-center leading-none"
+                                style={{ background: loadColor(myLoad) }}
+                              >{myLoad}</span>
+                            )}
                             {hasEvent && (
                               <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
                                 {dayEvents.slice(0, 3).map((_ev, idx) => (
@@ -2246,6 +2311,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <div key={`t-${i}`} className="h-10" style={{ background: "var(--card-bg)", opacity: 0.4 }} />
                       ))}
                     </div>
+                    {/* Leyenda: el badge muestra tu carga total del día (todos los clientes) */}
+                    <div className="flex items-center justify-center gap-3 mt-2.5 text-[9px]" style={{ color: "var(--muted-text)" }}>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#10b981" }} />1-2</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#f59e0b" }} />3-4</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#ef4444" }} />5+</span>
+                      <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-corporate-orange" />este cliente</span>
+                    </div>
                     <button
                       onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
                       className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
@@ -2259,7 +2331,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     {selectedDay ? (
                       /* ── Agenda del día seleccionado ── */
                       <>
-                        <div className="flex items-center justify-between mb-4 gap-2">
+                        <div className="flex items-center justify-between mb-3 gap-2">
                           <div className="min-w-0">
                             <h4 className="text-sm font-bold uppercase tracking-wider truncate" style={{ color: "var(--heading-text)" }}>
                               Agenda del día
@@ -2274,19 +2346,66 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             ← Ver todas
                           </button>
                         </div>
+
+                        {/* Resumen de capacidad: total de gestiones tuyas (todos los clientes) ese día */}
+                        <div
+                          className="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl"
+                          style={{ background: "var(--table-header-bg)", border: `1px solid ${loadColor(selectedDayTotalLoad)}33` }}
+                        >
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: loadColor(selectedDayTotalLoad) }} />
+                          <span className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
+                            {selectedDayTotalLoad === 0
+                              ? "Día libre — sin gestiones tuyas"
+                              : `${selectedDayTotalLoad} gestión${selectedDayTotalLoad !== 1 ? "es" : ""} tuya${selectedDayTotalLoad !== 1 ? "s" : ""} este día`}
+                          </span>
+                          <span className="ml-auto text-[10px] font-bold uppercase" style={{ color: loadColor(selectedDayTotalLoad) }}>
+                            {selectedDayTotalLoad >= 5 ? "Saturado" : selectedDayTotalLoad >= 3 ? "Carga alta" : "Disponible"}
+                          </span>
+                        </div>
+
+                        {/* Gestiones de este cliente */}
+                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: "var(--muted-text)" }}>Este cliente</p>
                         {selectedDayEvents.length === 0 ? (
-                          <div className="text-center py-10" style={{ color: "var(--muted-text)" }}>
-                            <Calendar className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                            <p className="text-sm">Sin gestiones para este día.</p>
+                          <div className="text-center py-6 mb-2 rounded-xl" style={{ color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
+                            <p className="text-sm">Sin gestiones de este cliente.</p>
                           </div>
                         ) : (
                           <div className="space-y-2.5">
                             {selectedDayEvents.map(renderScheduleCard)}
                           </div>
                         )}
+
+                        {/* Tus otras gestiones ese día (otros clientes) */}
+                        {selectedDayOtherClients.length > 0 && (
+                          <>
+                            <p className="text-[10px] font-bold uppercase tracking-wider mt-4 mb-2" style={{ color: "var(--muted-text)" }}>
+                              Tus otras gestiones ({selectedDayOtherClients.length})
+                            </p>
+                            <div className="space-y-2">
+                              {selectedDayOtherClients.map((item: any) => (
+                                <a
+                                  key={item.id}
+                                  href={`/clientes/${item.clientId}?tab=historial&subtab=agendamiento`}
+                                  className="block p-3 rounded-xl transition-colors"
+                                  style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
+                                >
+                                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                                    <span className="text-xs font-bold truncate" style={{ color: "var(--corporate-blueLight, #3b82f6)" }}>{item.clientName}</span>
+                                    <span className="text-[10px] shrink-0 flex items-center gap-1" style={{ color: "var(--muted-text)" }}>
+                                      <Clock className="w-2.5 h-2.5" />{item.time || "—"}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{item.type}</p>
+                                  {item.description && <p className="text-[11px] line-clamp-1" style={{ color: "var(--muted-text)" }}>{item.description}</p>}
+                                </a>
+                              ))}
+                            </div>
+                          </>
+                        )}
+
                         <button
                           onClick={() => setShowAgendamientoModal(true)}
-                          className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                          className="mt-4 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                         >
                           <Plus className="w-3.5 h-3.5" /> Añadir gestión este día
                         </button>
@@ -2557,6 +2676,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           // Re-fetch activities and schedule items to get the actual database IDs and relations
           fetchInteractions();
           fetchSchedule();
+          fetchMyAgenda();
 
           setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
