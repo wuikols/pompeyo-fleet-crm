@@ -458,48 +458,54 @@ function DayDetailPanel({
         )}
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-5">
+      {/* Content — dos columnas: Reuniones | Tareas e interacciones */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
         {dayTasks.length === 0 ? (
           <div className="py-10 text-center text-slate-500">
             <p className="text-sm">Sin actividades para este día</p>
             {filterExec && <p className="text-xs mt-1 text-slate-600">Prueba sin filtro de ejecutivo</p>}
           </div>
         ) : (
-          <>
-            {meetings.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-1 h-4 rounded-full bg-violet-500" />
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
-                    Reuniones ({meetings.length})
-                  </p>
-                </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Columna izquierda: Reuniones */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-1 h-4 rounded-full bg-violet-500" />
+                <p className="text-[10px] font-bold uppercase tracking-wider text-violet-400">
+                  Reuniones ({meetings.length})
+                </p>
+              </div>
+              {meetings.length === 0 ? (
+                <p className="text-xs text-slate-600 px-1 py-3">Sin reuniones para este día.</p>
+              ) : (
                 <div className="space-y-2">
                   {meetings
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
                     .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
                 </div>
-              </section>
-            )}
-            {others.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-1 h-4 rounded-full bg-blue-500" />
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-400">
-                    Tareas e interacciones ({others.length})
-                  </p>
-                </div>
+              )}
+            </section>
+            {/* Columna derecha: Tareas e interacciones */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-1 h-4 rounded-full bg-blue-500" />
+                <p className="text-[10px] font-bold uppercase tracking-wider text-blue-400">
+                  Tareas e interacciones ({others.length})
+                </p>
+              </div>
+              {others.length === 0 ? (
+                <p className="text-xs text-slate-600 px-1 py-3">Sin tareas ni interacciones para este día.</p>
+              ) : (
                 <div className="space-y-2">
                   {others
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
                     .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
                 </div>
-              </section>
-            )}
-          </>
+              )}
+            </section>
+          </div>
         )}
       </div>
     </div>
