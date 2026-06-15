@@ -485,6 +485,8 @@ const [projectSearch, setProjectSearch] = useState("");
   // Calendar / Agendamiento state
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  // Acordeón de "Tus otras gestiones" (otros clientes) en la agenda del día.
+  const [otherAgendaOpen, setOtherAgendaOpen] = useState(false);
   const [showAgendamientoModal, setShowAgendamientoModal] = useState(false);
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
@@ -904,6 +906,7 @@ const [projectSearch, setProjectSearch] = useState("");
     // Selecciona el día y deja la fecha lista para "Añadir gestión este día".
     // El panel derecho muestra automáticamente la agenda de ese día.
     setSelectedDay(day);
+    setOtherAgendaOpen(false); // colapsa el acordeón de otras gestiones al cambiar de día
     setNewEvent(prev => ({ ...prev, date: `${y}-${m}-${d}` }));
   };
 
@@ -2451,32 +2454,47 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           </div>
                         )}
 
-                        {/* Tus otras gestiones ese día (otros clientes) */}
+                        {/* Tus otras gestiones ese día (otros clientes) — acordeón colapsable */}
                         {selectedDayOtherClients.length > 0 && (
-                          <>
-                            <p className="text-[10px] font-bold uppercase tracking-wider mt-4 mb-2" style={{ color: "var(--muted-text)" }}>
-                              Tus otras gestiones ({selectedDayOtherClients.length})
-                            </p>
-                            <div className="space-y-2">
-                              {selectedDayOtherClients.map((item: any) => (
-                                <a
-                                  key={item.id}
-                                  href={`/clientes/${item.clientId}?tab=historial&subtab=agendamiento`}
-                                  className="block p-3 rounded-xl transition-colors"
-                                  style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
-                                >
-                                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                                    <span className="text-xs font-bold truncate" style={{ color: "var(--corporate-blueLight, #3b82f6)" }}>{item.clientName}</span>
-                                    <span className="text-[10px] shrink-0 flex items-center gap-1" style={{ color: "var(--muted-text)" }}>
-                                      <Clock className="w-2.5 h-2.5" />{item.time || "—"}
-                                    </span>
-                                  </div>
-                                  <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{item.type}</p>
-                                  {item.description && <p className="text-[11px] line-clamp-1" style={{ color: "var(--muted-text)" }}>{item.description}</p>}
-                                </a>
-                              ))}
-                            </div>
-                          </>
+                          <div className="mt-4">
+                            <button
+                              onClick={() => setOtherAgendaOpen(o => !o)}
+                              className="w-full flex items-center gap-2 py-1.5 transition-colors"
+                              style={{ color: "var(--muted-text)" }}
+                            >
+                              <ChevronRight
+                                className="w-3.5 h-3.5 shrink-0 transition-transform"
+                                style={{ transform: otherAgendaOpen ? "rotate(90deg)" : "rotate(0deg)" }}
+                              />
+                              <span className="text-[10px] font-bold uppercase tracking-wider">
+                                Tus otras gestiones ({selectedDayOtherClients.length})
+                              </span>
+                              <span className="ml-auto text-[9px] font-semibold normal-case opacity-70">
+                                {otherAgendaOpen ? "ocultar" : "ver"}
+                              </span>
+                            </button>
+                            {otherAgendaOpen && (
+                              <div className="space-y-2 mt-2">
+                                {selectedDayOtherClients.map((item: any) => (
+                                  <a
+                                    key={item.id}
+                                    href={`/clientes/${item.clientId}?tab=historial&subtab=agendamiento`}
+                                    className="block p-3 rounded-xl transition-colors"
+                                    style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
+                                  >
+                                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                                      <span className="text-xs font-bold truncate" style={{ color: "var(--corporate-blueLight, #3b82f6)" }}>{item.clientName}</span>
+                                      <span className="text-[10px] shrink-0 flex items-center gap-1" style={{ color: "var(--muted-text)" }}>
+                                        <Clock className="w-2.5 h-2.5" />{item.time || "—"}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{item.type}</p>
+                                    {item.description && <p className="text-[11px] line-clamp-1" style={{ color: "var(--muted-text)" }}>{item.description}</p>}
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         )}
 
                       </>
