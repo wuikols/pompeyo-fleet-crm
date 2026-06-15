@@ -2385,7 +2385,17 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-corporate-orange" />este cliente</span>
                     </div>
                     <button
-                      onClick={() => { setSelectedDay(null); setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" }); setShowAgendamientoModal(true); }}
+                      onClick={() => {
+                        const base = { type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" };
+                        if (selectedDay) {
+                          const y = calendarMonth.getFullYear();
+                          const m = String(calendarMonth.getMonth() + 1).padStart(2, "0");
+                          const d = String(selectedDay).padStart(2, "0");
+                          base.date = `${y}-${m}-${d}`;
+                        }
+                        setNewEvent(base);
+                        setShowAgendamientoModal(true);
+                      }}
                       className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Añadir Gestión
@@ -2469,12 +2479,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           </>
                         )}
 
-                        <button
-                          onClick={() => setShowAgendamientoModal(true)}
-                          className="mt-4 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Añadir gestión este día
-                        </button>
                       </>
                     ) : (
                       /* ── Próximas gestiones agrupadas por mes ── */
