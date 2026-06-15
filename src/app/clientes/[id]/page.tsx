@@ -826,28 +826,43 @@ const [projectSearch, setProjectSearch] = useState("");
   const formatWhatsApp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
   // Agendamiento helpers
+  // Al seleccionar un día, NO abrimos el modal: el panel derecho muestra la agenda
+  // de ese día. El modal se abre con el botón "Añadir Gestión".
   const handleDayClick = (day: number) => {
     const y = calendarMonth.getFullYear();
     const m = String(calendarMonth.getMonth() + 1).padStart(2, "0");
     const d = String(day).padStart(2, "0");
-    setSelectedDay(day);
+    // Toggle: si se vuelve a clickear el día seleccionado, se deselecciona.
+    setSelectedDay(prev => (prev === day ? null : day));
     setNewEvent(prev => ({ ...prev, date: `${y}-${m}-${d}` }));
-    setShowAgendamientoModal(true);
+  };
+
+  // Normaliza la fecha de una gestión a {y, m, d}. Soporta tanto el formato ISO
+  // que persiste el backend ("2026-07-15") como el formato es-CL heredado
+  // ("15 jul 2026" / "15 jul. 2026 09:00").
+  const MONTH_ABBR_ES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const parseScheduleDate = (raw: string): { y: number; m: number; d: number } | null => {
+    if (!raw) return null;
+    const s = String(raw).trim();
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return { y: +iso[1], m: +iso[2], d: +iso[3] };
+    const parts = s.split(/\s+/);
+    if (parts.length >= 3) {
+      const d = parseInt(parts[0], 10);
+      const monthAbbr = parts[1].toLowerCase().replace(/\./g, "").slice(0, 3);
+      const m = MONTH_ABBR_ES.indexOf(monthAbbr) + 1;
+      const y = parseInt(parts[2], 10);
+      if (d && m && y) return { y, m, d };
+    }
+    return null;
   };
 
   const getEventsForDay = (day: number) => {
     const y = calendarMonth.getFullYear();
     const m = calendarMonth.getMonth() + 1;
     return scheduleItems.filter((s: any) => {
-      const parts = s.date.split(" ");
-      if (parts.length >= 2) {
-        const dayNum = parseInt(parts[0]);
-        const monthAbbr = parts[1].toLowerCase();
-        const monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-        const monthIdx = monthNames.indexOf(monthAbbr) + 1;
-        return dayNum === day && monthIdx === m && (parts[2] ? parseInt(parts[2]) === y : true);
-      }
-      return false;
+      const p = parseScheduleDate(s.date);
+      return !!p && p.d === day && p.m === m && p.y === y;
     });
   };
 
@@ -2077,7 +2092,94 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const daysInMonth = new Date(year, month + 1, 0).getDate();
               const dayNames = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
               const monthName = calendarMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
-              const upcoming = scheduleItems.slice(0, 5);
+
+              // Tarjeta reutilizable de una gestión (usada en agenda del día y agrupado por mes)
+              const renderScheduleCard = (item: any) => (
+                <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}>
+                  <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type.includes("Piso") || item.type.includes("Presencial") ? "bg-corporate-blue/10" : "bg-corporate-orange/10"}`}>
+                    {item.type.includes("Terreno") || item.type.includes("Técnica") ? <MapPinned className="w-4 h-4 text-corporate-orange" /> : <Building2 className="w-4 h-4 text-corporate-blueLight" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1 gap-2">
+                      <p className="font-bold text-sm truncate" style={{ color: "var(--heading-text)" }}>{item.type}</p>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border shrink-0"
+                        style={item.status === "Agendado"
+                          ? { background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", borderColor: "rgba(0,77,230,0.2)" }
+                          : { background: "var(--table-header-bg)", color: "var(--muted-text)", borderColor: "var(--card-border)" }
+                        }
+                      >{item.status}</span>
+                    </div>
+                    <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)" }}>{item.description}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
+                        <Clock className="w-3 h-3" />{item.date}{item.time ? ` · ${item.time}` : ""}
+                      </span>
+                      <button
+                        onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                        className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                        style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
+                      >
+                        <Clock className="w-2.5 h-2.5" /> Reagendar
+                      </button>
+                      {item.type.includes("Reunión") && (
+                        item.minutaId ? (
+                          <button
+                            onClick={() => {
+                              const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${item.minutaId}`;
+                              window.history.replaceState({}, '', newUrl);
+                              setHistorialTab("minutas");
+                            }}
+                            className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                            style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
+                          >
+                            <FileText className="w-2.5 h-2.5" /> Ver Minuta
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setInitialScheduleItemIdForMinuta(item.id);
+                              setHistorialTab("minutas");
+                            }}
+                            className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                            style={{ background: "rgba(16,185,129,0.08)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)" }}
+                          >
+                            <Plus className="w-2.5 h-2.5" /> Crear Minuta
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+
+              // Agrupar TODAS las gestiones por mes (orden cronológico ascendente)
+              const monthGroups = (() => {
+                const groups = new Map<string, { key: string; label: string; items: any[] }>();
+                for (const s of scheduleItems) {
+                  const p = parseScheduleDate(s.date);
+                  const key = p ? `${p.y}-${String(p.m).padStart(2, "0")}` : "9999-99";
+                  const label = p
+                    ? new Date(p.y, p.m - 1, 1).toLocaleDateString("es-CL", { month: "long", year: "numeric" })
+                    : "Sin fecha";
+                  if (!groups.has(key)) groups.set(key, { key, label, items: [] });
+                  groups.get(key)!.items.push({ ...s, _p: p });
+                }
+                const arr = Array.from(groups.values()).sort((a, b) => a.key.localeCompare(b.key));
+                arr.forEach(g => g.items.sort((a, b) => {
+                  if (!a._p) return 1;
+                  if (!b._p) return -1;
+                  return a._p.d - b._p.d;
+                }));
+                return arr;
+              })();
+
+              // Agenda del día seleccionado
+              const selectedDayEvents = selectedDay ? getEventsForDay(selectedDay) : [];
+              const selectedDayLabel = selectedDay
+                ? new Date(year, month, selectedDay).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
+                : "";
+
               return (
                 <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-4 animate-in fade-in duration-300">
                   {/* Left: Calendario pequeño */}
@@ -2152,88 +2254,81 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     </button>
                   </div>
 
-                  {/* Right: Próximas 5 gestiones */}
+                  {/* Right: Agenda del día seleccionado o Próximas gestiones por mes */}
                   <div className="rounded-2xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--heading-text)" }}>
-                        Próximas Gestiones
-                      </h4>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
-                        {scheduleItems.length} total
-                      </span>
-                    </div>
-                    {scheduleItems.length === 0 ? (
-                      <div className="text-center py-10" style={{ color: "var(--muted-text)" }}>
-                        <Calendar className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                        <p className="text-sm">No hay gestiones agendadas.</p>
-                        <p className="text-xs mt-1 opacity-70">Usa el calendario para añadir una.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {upcoming.map((item: any) => (
-                          <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}>
-                            <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type.includes("Piso") || item.type.includes("Presencial") ? "bg-corporate-blue/10" : "bg-corporate-orange/10"}`}>
-                              {item.type.includes("Terreno") || item.type.includes("Técnica") ? <MapPinned className="w-4 h-4 text-corporate-orange" /> : <Building2 className="w-4 h-4 text-corporate-blueLight" />}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-1 gap-2">
-                                <p className="font-bold text-sm truncate" style={{ color: "var(--heading-text)" }}>{item.type}</p>
-                                <span
-                                  className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border shrink-0"
-                                  style={item.status === "Agendado"
-                                    ? { background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", borderColor: "rgba(0,77,230,0.2)" }
-                                    : { background: "var(--table-header-bg)", color: "var(--muted-text)", borderColor: "var(--card-border)" }
-                                  }
-                                >{item.status}</span>
-                              </div>
-                              <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)" }}>{item.description}</p>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
-                                  <Clock className="w-3 h-3" />{item.date}
-                                </span>
-                                <button
-                                  onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
-                                  className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                  style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
-                                >
-                                  <Clock className="w-2.5 h-2.5" /> Reagendar
-                                </button>
-                                {item.type.includes("Reunión") && (
-                                  item.minutaId ? (
-                                    <button
-                                      onClick={() => {
-                                        const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${item.minutaId}`;
-                                        window.history.replaceState({}, '', newUrl);
-                                        setHistorialTab("minutas");
-                                      }}
-                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                      style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
-                                    >
-                                      <FileText className="w-2.5 h-2.5" /> Ver Minuta
-                                    </button>
-                                  ) : (
-                                    <button
-                                      onClick={() => {
-                                        setInitialScheduleItemIdForMinuta(item.id);
-                                        setHistorialTab("minutas");
-                                      }}
-                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                      style={{ background: "rgba(16,185,129,0.08)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)" }}
-                                    >
-                                      <Plus className="w-2.5 h-2.5" /> Crear Minuta
-                                    </button>
-                                  )
-                                )}
-                              </div>
-                            </div>
+                    {selectedDay ? (
+                      /* ── Agenda del día seleccionado ── */
+                      <>
+                        <div className="flex items-center justify-between mb-4 gap-2">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-bold uppercase tracking-wider truncate" style={{ color: "var(--heading-text)" }}>
+                              Agenda del día
+                            </h4>
+                            <p className="text-xs capitalize mt-0.5" style={{ color: "var(--muted-text)" }}>{selectedDayLabel}</p>
                           </div>
-                        ))}
-                        {scheduleItems.length > 5 && (
-                          <p className="text-xs text-center pt-1" style={{ color: "var(--muted-text)" }}>
-                            + {scheduleItems.length - 5} gestión{scheduleItems.length - 5 !== 1 ? "es" : ""} más
-                          </p>
+                          <button
+                            onClick={() => setSelectedDay(null)}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors shrink-0"
+                            style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}
+                          >
+                            ← Ver todas
+                          </button>
+                        </div>
+                        {selectedDayEvents.length === 0 ? (
+                          <div className="text-center py-10" style={{ color: "var(--muted-text)" }}>
+                            <Calendar className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                            <p className="text-sm">Sin gestiones para este día.</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {selectedDayEvents.map(renderScheduleCard)}
+                          </div>
                         )}
-                      </div>
+                        <button
+                          onClick={() => setShowAgendamientoModal(true)}
+                          className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Añadir gestión este día
+                        </button>
+                      </>
+                    ) : (
+                      /* ── Próximas gestiones agrupadas por mes ── */
+                      <>
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--heading-text)" }}>
+                            Próximas Gestiones
+                          </h4>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+                            {scheduleItems.length} total
+                          </span>
+                        </div>
+                        {scheduleItems.length === 0 ? (
+                          <div className="text-center py-10" style={{ color: "var(--muted-text)" }}>
+                            <Calendar className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                            <p className="text-sm">No hay gestiones agendadas.</p>
+                            <p className="text-xs mt-1 opacity-70">Usa el calendario para añadir una.</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-5 max-h-[520px] overflow-y-auto pr-1">
+                            {monthGroups.map(group => (
+                              <div key={group.key}>
+                                <div className="flex items-center gap-2 mb-2.5 sticky top-0 z-10 py-1" style={{ background: "var(--card-bg)" }}>
+                                  <h5 className="text-xs font-bold uppercase tracking-wider capitalize" style={{ color: "var(--corporate-blueLight, #3b82f6)" }}>
+                                    {group.label}
+                                  </h5>
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>
+                                    {group.items.length}
+                                  </span>
+                                  <div className="flex-1 h-px" style={{ background: "var(--card-border)" }} />
+                                </div>
+                                <div className="space-y-2.5">
+                                  {group.items.map(renderScheduleCard)}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
