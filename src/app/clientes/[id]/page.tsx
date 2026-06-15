@@ -325,7 +325,12 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const fetchSchedule = () => {
-    fetch(`/api/schedule?clientId=${id}`)
+    // Scope por rol: un Vendedor solo ve sus propias gestiones; Jefatura, Gerencia
+    // y Administrador ven todas las del cliente (la API aplica el filtro server-side).
+    const params = new URLSearchParams({ clientId: String(id) });
+    if (user?.id) params.set("viewerId", user.id);
+    if (user?.role) params.set("viewerRole", user.role);
+    fetch(`/api/schedule?${params.toString()}`)
       .then(r => r.ok ? r.json() : [])
       .then((items: any[]) => {
         if (!Array.isArray(items)) return;
@@ -396,9 +401,11 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .catch(() => {});
   }, [id]);
 
-  // Agenda general del usuario (independiente del cliente actual)
+  // Agenda general del usuario (independiente del cliente actual) + re-scope de la
+  // lista del cliente cuando ya conocemos el rol del usuario.
   useEffect(() => {
     fetchMyAgenda();
+    if (id) fetchSchedule();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.role]);
 
@@ -867,8 +874,9 @@ const [projectSearch, setProjectSearch] = useState("");
     const y = calendarMonth.getFullYear();
     const m = String(calendarMonth.getMonth() + 1).padStart(2, "0");
     const d = String(day).padStart(2, "0");
-    // Toggle: si se vuelve a clickear el día seleccionado, se deselecciona.
-    setSelectedDay(prev => (prev === day ? null : day));
+    // Selecciona el día y deja la fecha lista para "Añadir gestión este día".
+    // El panel derecho muestra automáticamente la agenda de ese día.
+    setSelectedDay(day);
     setNewEvent(prev => ({ ...prev, date: `${y}-${m}-${d}` }));
   };
 
@@ -2617,7 +2625,18 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
         const year = calendarMonth.getFullYear();
         const month = calendarMonth.getMonth();
         const monthNameShort = calendarMonth.toLocaleDateString("es-CL", { month: "long" });
-        const dayEvents = selectedDay ? getEventsForDay(selectedDay) : [];
+        // Las gestiones del día mostradas en el modal siguen la fecha elegida en el
+        // input, no solo el día clickeado en el calendario.
+        const modalDate = parseScheduleDate(newEvent.date);
+        const dayEvents = modalDate
+          ? scheduleItems.filter((s: any) => {
+              const p = parseScheduleDate(s.date);
+              return !!p && p.d === modalDate.d && p.m === modalDate.m && p.y === modalDate.y;
+            })
+          : [];
+        const modalDateLabel = modalDate
+          ? new Date(modalDate.y, modalDate.m - 1, modalDate.d).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })
+          : null;
         const confirmGestion = async () => {
           if (!newEvent.description.trim() || !newEvent.date) return;
           const d = new Date(newEvent.date + "T" + (newEvent.time || "09:00"));
@@ -2692,7 +2711,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
                 <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
                   <Calendar className="w-5 h-5 text-corporate-blue" />
-                  {selectedDay ? `${selectedDay} de ${monthNameShort} ${year}` : "Nueva Gestión"}
+                  {modalDateLabel ? `Gestión — ${modalDateLabel}` : "Nueva Gestión"}
                 </h3>
                 <button
                   onClick={() => setShowAgendamientoModal(false)}
@@ -2815,7 +2834,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 {/* Right: Events for selected day */}
                 <div className="p-5">
                   <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--muted-text)' }}>
-                    Gestiones del día ({dayEvents.length})
+                    {modalDateLabel ? `Gestiones del ${modalDateLabel} (${dayEvents.length})` : `Gestiones del día (${dayEvents.length})`}
                   </p>
                   {dayEvents.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-32 rounded-xl" style={{ background: 'var(--table-row-hover)' }}>
