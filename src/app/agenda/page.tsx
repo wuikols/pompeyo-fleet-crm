@@ -5,7 +5,7 @@ import {
   Calendar, Plus, Filter, CheckCircle, Clock, XCircle, Loader2,
   Search, User as UserIcon, Building2, X, Tag, AlertTriangle,
   ChevronLeft, ChevronRight, List, CalendarDays, MapPin, Users,
-  ChevronDown, FileText,
+  ChevronDown, FileText, Edit2,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -118,7 +118,7 @@ function StatCard({ label, value, color }: { label: string; value: number; color
  * TaskCard — shared between list and calendar views
  * ────────────────────────────────────────────────────────────────────────── */
 function TaskCard({
-  t, isManager, users, onStatus, onReassign, onReschedule,
+  t, isManager, users, onStatus, onReassign, onReschedule, onEdit,
 }: {
   t: Task;
   isManager: boolean;
@@ -126,6 +126,7 @@ function TaskCard({
   onStatus: (id: string, s: string) => void;
   onReassign: (id: string, assigneeId: string | null) => void;
   onReschedule?: (t: Task) => void;
+  onEdit?: (t: Task) => void;
 }) {
   const sm = STATUS_META[t.status] || STATUS_META.pendiente;
   const StatusIcon = sm.icon;
@@ -157,11 +158,6 @@ function TaskCard({
           <div className="flex items-start justify-between gap-2 mb-1">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                {isMeeting && (
-                  <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20">
-                    REUNIÓN
-                  </span>
-                )}
                 <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${typeBadge}`}>
                   {t.type}
                 </span>
@@ -184,38 +180,48 @@ function TaskCard({
               </p>
             </div>
 
-            {t.status === "pendiente" && (
-              <div className="flex items-center gap-1 shrink-0">
-                {onReschedule && (
-                  <button
-                    onClick={() => onReschedule(t)}
-                    className="px-2 py-1 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 rounded-lg text-[10px] font-semibold border border-orange-500/20 inline-flex items-center gap-1"
-                  >
-                    <Clock className="w-3 h-3" /> Reagendar
-                  </button>
-                )}
+            <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+              {onEdit && (
                 <button
-                  onClick={() => onStatus(t.id, "completada")}
-                  className="px-2 py-1 bg-green-500/10 hover:bg-green-500/20 text-green-400 rounded-lg text-[10px] font-semibold border border-green-500/20 inline-flex items-center gap-1"
+                  onClick={() => onEdit(t)}
+                  className="px-2 py-1 bg-corporate-blue/10 hover:bg-corporate-blue/20 text-corporate-blueLight rounded-lg text-[10px] font-semibold border border-corporate-blue/20 inline-flex items-center gap-1"
                 >
-                  <CheckCircle className="w-3 h-3" /> OK
+                  <Edit2 className="w-3 h-3" /> Editar
                 </button>
-                {isManager && (
+              )}
+              {t.status === "pendiente" && (
+                <>
+                  {onReschedule && (
+                    <button
+                      onClick={() => onReschedule(t)}
+                      className="px-2 py-1 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 rounded-lg text-[10px] font-semibold border border-orange-500/20 inline-flex items-center gap-1"
+                    >
+                      <Clock className="w-3 h-3" /> Reagendar
+                    </button>
+                  )}
                   <button
-                    onClick={() => onStatus(t.id, "cancelada")}
-                    className="p-1.5 bg-slate-500/10 hover:bg-slate-500/20 text-slate-400 rounded-lg border border-slate-500/20"
+                    onClick={() => onStatus(t.id, "completada")}
+                    className="px-2 py-1 bg-green-500/10 hover:bg-green-500/20 text-green-400 rounded-lg text-[10px] font-semibold border border-green-500/20 inline-flex items-center gap-1"
                   >
-                    <XCircle className="w-3 h-3" />
+                    <CheckCircle className="w-3 h-3" /> OK
                   </button>
-                )}
-              </div>
-            )}
-            {t.status === "completada" && isManager && (
-              <button onClick={() => onStatus(t.id, "pendiente")}
-                className="px-2 py-1 text-[10px] text-slate-400 hover:text-white">
-                Reabrir
-              </button>
-            )}
+                  {isManager && (
+                    <button
+                      onClick={() => onStatus(t.id, "cancelada")}
+                      className="p-1.5 bg-slate-500/10 hover:bg-slate-500/20 text-slate-400 rounded-lg border border-slate-500/20"
+                    >
+                      <XCircle className="w-3 h-3" />
+                    </button>
+                  )}
+                </>
+              )}
+              {t.status === "completada" && isManager && (
+                <button onClick={() => onStatus(t.id, "pendiente")}
+                  className="px-2 py-1 text-[10px] text-slate-400 hover:text-white">
+                  Reabrir
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1.5 flex-wrap">
@@ -408,7 +414,7 @@ function MonthCalendar({
  * DayDetailPanel
  * ────────────────────────────────────────────────────────────────────────── */
 function DayDetailPanel({
-  day, tasks, isManager, users, filterExec, onFilterExec, onStatus, onReassign, onReschedule,
+  day, tasks, isManager, users, filterExec, onFilterExec, onStatus, onReassign, onReschedule, onEdit,
 }: {
   day: string | null;
   tasks: Task[];
@@ -419,6 +425,7 @@ function DayDetailPanel({
   onStatus: (id: string, s: string) => void;
   onReassign: (id: string, assigneeId: string | null) => void;
   onReschedule?: (t: Task) => void;
+  onEdit?: (t: Task) => void;
 }) {
   if (!day) {
     return (
@@ -486,7 +493,7 @@ function DayDetailPanel({
                   {meetings
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} onEdit={onEdit} />)}
                 </div>
               )}
             </section>
@@ -505,7 +512,7 @@ function DayDetailPanel({
                   {others
                     .slice()
                     .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))
-                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} />)}
+                    .map((t) => <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={onStatus} onReassign={onReassign} onReschedule={onReschedule} onEdit={onEdit} />)}
                 </div>
               )}
             </section>
@@ -606,6 +613,9 @@ export default function AgendaPage() {
       if (res.ok) fetchTasks();
     } catch {}
   };
+
+  // Editar gestión existente (tipo, fecha, hora, descripción, ubicación) — para todos
+  const [editTarget, setEditTarget] = useState<Task | null>(null);
 
   // Reagendar: cambia fecha/hora del mismo evento sin crear uno nuevo
   const [rescheduleTarget, setRescheduleTarget] = useState<Task | null>(null);
@@ -773,7 +783,7 @@ export default function AgendaPage() {
           ) : (
             <div className="space-y-2.5">
               {filtered.map((t) => (
-                <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={handleStatusChange} onReassign={handleReassign} onReschedule={openReschedule} />
+                <TaskCard key={t.id} t={t} isManager={isManager} users={users} onStatus={handleStatusChange} onReassign={handleReassign} onReschedule={openReschedule} onEdit={setEditTarget} />
               ))}
             </div>
           )}
@@ -810,6 +820,7 @@ export default function AgendaPage() {
             onStatus={handleStatusChange}
             onReassign={handleReassign}
             onReschedule={openReschedule}
+            onEdit={setEditTarget}
           />
         </div>
       )}
@@ -884,7 +895,150 @@ export default function AgendaPage() {
           currentUser={user}
         />
       )}
+
+      {editTarget && (
+        <EditTaskModal
+          task={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSaved={() => { setEditTarget(null); fetchTasks(); }}
+        />
+      )}
     </main>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * EditTaskModal — editar una gestión existente (todos los usuarios)
+ * ────────────────────────────────────────────────────────────────────────── */
+function EditTaskModal({
+  task, onClose, onSaved,
+}: {
+  task: Task;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [type,        setType]        = useState<string>(task.type);
+  const [date,        setDate]        = useState<string>(task.date || "");
+  const [time,        setTime]        = useState<string>(task.time || "");
+  const [description, setDescription] = useState<string>(task.description || "");
+  const [location,    setLocation]    = useState<string>(task.location || "");
+  const [submitting,  setSubmitting]  = useState(false);
+  const [error,       setError]       = useState<string>("");
+
+  const isMeetingType = MEETING_TYPES.includes(type);
+  // Si el tipo original es un valor legado fuera del catálogo, lo conservamos como opción.
+  const isLegacyType = !TASK_TYPES.includes(task.type);
+
+  const submit = async () => {
+    if (!description.trim()) return setError("Agrega una descripción");
+    if (!date)               return setError("Selecciona una fecha");
+    setSubmitting(true); setError("");
+    try {
+      const res = await fetch(`/api/schedule/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, date, time: time || null, description, location: location || null }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Error al guardar los cambios");
+      }
+      // Registrar la edición en la auditoría del cliente
+      if (task.clientId) {
+        fetch("/api/changelog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clientId: task.clientId,
+            action: `Gestión editada: "${task.type}" → "${type}" (${date}${time ? ` ${time}` : ""})`,
+            userName: "Sistema",
+          }),
+        }).catch(() => {});
+      }
+      onSaved();
+    } catch (e: any) {
+      setError(e?.message || "Error al guardar los cambios");
+    } finally { setSubmitting(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="bg-dark-bg border border-dark-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 border-b border-dark-border flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+              <Edit2 className="w-4 h-4 text-corporate-blueLight" /> Editar gestión
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {task.client?.name ? `Empresa: ${task.client.name}` : "Modifica los datos de la gestión."}
+            </p>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+          <Field label="Tipo de actividad">
+            <select value={type} onChange={(e) => setType(e.target.value)} className={selectCls}>
+              <optgroup label="── Reuniones ──">
+                {MEETING_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </optgroup>
+              <optgroup label="── Tareas e interacciones ──">
+                {INTERACTION_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </optgroup>
+              {isLegacyType && (
+                <optgroup label="── Actual ──">
+                  <option value={task.type}>{task.type}</option>
+                </optgroup>
+              )}
+            </select>
+            {isMeetingType && (
+              <p className="text-[10px] text-violet-400 mt-1 flex items-center gap-1">
+                <CalendarDays className="w-3 h-3" /> Se mostrará como reunión en el calendario
+              </p>
+            )}
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Fecha">
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+            </Field>
+            <Field label="Hora (opc.)">
+              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+
+          <Field label="Descripción">
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+              placeholder="Detalle de la gestión..."
+              className={`${inputCls} resize-none h-20`} />
+          </Field>
+
+          <Field label="Ubicación o modalidad (opc.)">
+            <input type="text" value={location} onChange={(e) => setLocation(e.target.value)}
+              placeholder={isMeetingType ? "Sucursal, sala, dirección, enlace virtual..." : "Sucursal, dirección, etc."}
+              className={inputCls} />
+          </Field>
+
+          {error && <p className="text-xs text-red-400">{error}</p>}
+        </div>
+
+        <div className="px-6 py-4 border-t border-dark-border flex items-center justify-end gap-2">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+            Cancelar
+          </button>
+          <button
+            onClick={submit}
+            disabled={submitting}
+            className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+          >
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            Guardar cambios
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
