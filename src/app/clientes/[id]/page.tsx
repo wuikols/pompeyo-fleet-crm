@@ -5,7 +5,7 @@ import {
   Clock, Lock, Calendar, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
   CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle, CheckCircle2,
-  PackageOpen, MailIcon,
+  PackageOpen, MailIcon, Check, RotateCcw,
 } from "lucide-react";
 import { DOC_TEMPLATES, CATEGORY_COLOR } from "@/lib/docTemplates";
 import Link from "next/link";
@@ -341,7 +341,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           time: s.time || "",
           description: s.description,
           location: s.location || "",
-          status: "Agendado",
+          status: s.status || "pendiente",
+          completedAt: s.completedAt ?? null,
           minutaId: s.minuta?.id ?? null,
         }));
         setScheduleItems(mapped);
@@ -367,7 +368,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           date: s.date,
           time: s.time || "",
           description: s.description,
-          status: "Agendado",
+          status: s.status || "pendiente",
         }));
         setMyAgendaItems(mapped);
       })
@@ -512,6 +513,32 @@ const [projectSearch, setProjectSearch] = useState("");
     } catch { /* la BD es la fuente */ }
     setRescheduleTarget(null);
     setRescheduleDraft({ date: "", time: "" });
+  };
+
+  // Estado de una gestión: etiqueta y colores para badge
+  const statusMeta = (s?: string) => {
+    switch (s) {
+      case "completada": return { label: "Completada", color: "#10b981", bg: "rgba(16,185,129,0.10)", border: "rgba(16,185,129,0.25)" };
+      case "cancelada":  return { label: "Cancelada",  color: "#ef4444", bg: "rgba(239,68,68,0.10)",  border: "rgba(239,68,68,0.25)" };
+      default:            return { label: "Agendada",   color: "#3b82f6", bg: "rgba(0,77,230,0.08)",   border: "rgba(0,77,230,0.20)" };
+    }
+  };
+
+  // Cambiar estado de una gestión (completar / cancelar / reabrir)
+  const updateScheduleStatus = async (item: any, status: "completada" | "cancelada" | "pendiente") => {
+    try {
+      const res = await fetch(`/api/schedule/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        const verbo = status === "completada" ? "completada" : status === "cancelada" ? "cancelada" : "reabierta";
+        addChangeLog(`Gestión ${verbo}: "${item.type}"${item.date ? ` (${item.date})` : ""}`);
+        fetchSchedule();
+        fetchMyAgenda();
+      }
+    } catch { /* la BD es la fuente */ }
   };
 
   // Lista de usuarios y cargos (para que jefatura/admin pueda asignar tareas)
@@ -2154,8 +2181,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const monthName = calendarMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
 
               // Tarjeta reutilizable de una gestión (usada en agenda del día y agrupado por mes)
-              const renderScheduleCard = (item: any) => (
-                <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}>
+              const renderScheduleCard = (item: any) => {
+                const sm = statusMeta(item.status);
+                const isClosed = item.status === "completada" || item.status === "cancelada";
+                return (
+                <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: `1px solid ${isClosed ? sm.border : "var(--card-border)"}`, opacity: isClosed ? 0.72 : 1 }}>
                   <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type.includes("Piso") || item.type.includes("Presencial") ? "bg-corporate-blue/10" : "bg-corporate-orange/10"}`}>
                     {item.type.includes("Terreno") || item.type.includes("Técnica") ? <MapPinned className="w-4 h-4 text-corporate-orange" /> : <Building2 className="w-4 h-4 text-corporate-blueLight" />}
                   </div>
@@ -2164,24 +2194,51 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       <p className="font-bold text-sm truncate" style={{ color: "var(--heading-text)" }}>{item.type}</p>
                       <span
                         className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border shrink-0"
-                        style={item.status === "Agendado"
-                          ? { background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", borderColor: "rgba(0,77,230,0.2)" }
-                          : { background: "var(--table-header-bg)", color: "var(--muted-text)", borderColor: "var(--card-border)" }
-                        }
-                      >{item.status}</span>
+                        style={{ background: sm.bg, color: sm.color, borderColor: sm.border }}
+                      >{sm.label}</span>
                     </div>
-                    <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)" }}>{item.description}</p>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-text)" }}>
+                    <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)", textDecoration: item.status === "cancelada" ? "line-through" : "none" }}>{item.description}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="flex items-center gap-1.5 text-xs mr-auto" style={{ color: "var(--muted-text)" }}>
                         <Clock className="w-3 h-3" />{item.date}{item.time ? ` · ${item.time}` : ""}
                       </span>
-                      <button
-                        onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
-                        className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                        style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
-                      >
-                        <Clock className="w-2.5 h-2.5" /> Reagendar
-                      </button>
+                      {/* Acciones de gestión de estado */}
+                      {item.status !== "completada" && (
+                        <button
+                          onClick={() => updateScheduleStatus(item, "completada")}
+                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                          style={{ background: "rgba(16,185,129,0.10)", color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }}
+                        >
+                          <Check className="w-2.5 h-2.5" /> Completar
+                        </button>
+                      )}
+                      {item.status !== "cancelada" && (
+                        <button
+                          onClick={() => updateScheduleStatus(item, "cancelada")}
+                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                          style={{ background: "rgba(239,68,68,0.10)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }}
+                        >
+                          <X className="w-2.5 h-2.5" /> Cancelar
+                        </button>
+                      )}
+                      {isClosed && (
+                        <button
+                          onClick={() => updateScheduleStatus(item, "pendiente")}
+                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                        >
+                          <RotateCcw className="w-2.5 h-2.5" /> Reabrir
+                        </button>
+                      )}
+                      {!isClosed && (
+                        <button
+                          onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                          style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
+                        >
+                          <Clock className="w-2.5 h-2.5" /> Reagendar
+                        </button>
+                      )}
                       {item.type.includes("Reunión") && (
                         item.minutaId ? (
                           <button
@@ -2211,7 +2268,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     </div>
                   </div>
                 </div>
-              );
+                );
+              };
 
               // Agrupar TODAS las gestiones por mes (orden cronológico ascendente)
               const monthGroups = (() => {
@@ -2239,7 +2297,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               // Tus otras gestiones ese día (otros clientes) — para evaluar capacidad
               const selectedDayMyAgenda = selectedDay ? getMyAgendaForDay(selectedDay) : [];
               const selectedDayOtherClients = selectedDayMyAgenda.filter((s: any) => s.clientId !== id);
-              const selectedDayTotalLoad = selectedDayMyAgenda.length;
+              const selectedDayTotalLoad = selectedDayMyAgenda.filter((s: any) => s.status === "pendiente").length;
               const selectedDayLabel = selectedDay
                 ? new Date(year, month, selectedDay).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })
                 : "";
@@ -2279,7 +2337,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         const day = i + 1;
                         const dayEvents = getEventsForDay(day);
                         const hasEvent = dayEvents.length > 0;
-                        const myLoad = getMyAgendaForDay(day).length; // capacidad: total de gestiones del usuario ese día
+                        const myLoad = getMyAgendaForDay(day).filter((s: any) => s.status === "pendiente").length; // capacidad: gestiones pendientes del usuario ese día
                         const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
                         const isSelected = selectedDay === day;
                         return (
@@ -2843,21 +2901,52 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     </div>
                   ) : (
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                      {dayEvents.map((item: any) => (
+                      {dayEvents.map((item: any) => {
+                        const sm = statusMeta(item.status);
+                        const isClosed = item.status === "completada" || item.status === "cancelada";
+                        return (
                         <div
                           key={item.id}
                           className="p-3 rounded-xl"
-                          style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}
+                          style={{ background: 'var(--table-row-hover)', border: `1px solid ${isClosed ? sm.border : "var(--card-border)"}`, opacity: isClosed ? 0.72 : 1 }}
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-xs font-bold" style={{ color: '#004DE6' }}>{item.type}</span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-corporate-blue/10 text-corporate-blueLight border border-corporate-blue/20">{item.status}</span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase" style={{ background: sm.bg, color: sm.color, borderColor: sm.border }}>{sm.label}</span>
                           </div>
-                          <p className="text-sm" style={{ color: 'var(--heading-text)' }}>{item.description}</p>
-                          <div className="flex items-center justify-between mt-1">
-                            <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--muted-text)' }}>
-                              <Clock className="w-3 h-3" />{item.date}
+                          <p className="text-sm" style={{ color: 'var(--heading-text)', textDecoration: item.status === "cancelada" ? "line-through" : "none" }}>{item.description}</p>
+                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                            <span className="flex items-center gap-1 text-xs mr-auto" style={{ color: 'var(--muted-text)' }}>
+                              <Clock className="w-3 h-3" />{item.date}{item.time ? ` · ${item.time}` : ""}
                             </span>
+                            {item.status !== "completada" && (
+                              <button
+                                onClick={() => updateScheduleStatus(item, "completada")}
+                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                style={{ background: "rgba(16,185,129,0.10)", color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }}
+                              >
+                                <Check className="w-2.5 h-2.5" /> Completar
+                              </button>
+                            )}
+                            {item.status !== "cancelada" && (
+                              <button
+                                onClick={() => updateScheduleStatus(item, "cancelada")}
+                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                style={{ background: "rgba(239,68,68,0.10)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }}
+                              >
+                                <X className="w-2.5 h-2.5" /> Cancelar
+                              </button>
+                            )}
+                            {isClosed && (
+                              <button
+                                onClick={() => updateScheduleStatus(item, "pendiente")}
+                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
+                                style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                              >
+                                <RotateCcw className="w-2.5 h-2.5" /> Reabrir
+                              </button>
+                            )}
+                            {!isClosed && (
                             <button
                               onClick={() => { setShowAgendamientoModal(false); setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
                               className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
@@ -2865,9 +2954,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             >
                               <Clock className="w-2.5 h-2.5" /> Reagendar
                             </button>
+                            )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
