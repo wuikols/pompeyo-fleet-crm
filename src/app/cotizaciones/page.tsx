@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag } from "lucide-react";
+import Link from "next/link";
 import { CompanySelectModal } from "@/components/CompanySelectModal";
 import NewClientModal from "@/components/NewClientModal";
 import { ProjectsActionModal } from "@/components/ProjectsActionModal";
@@ -708,17 +709,17 @@ export default function CotizacionesPage() {
                     </button>
                   </td>
                   <td className="px-6 py-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedClientName(quote.client);
-                        setIsClientInfoOpen(true);
-                      }}
-                      className="font-semibold hover:text-corporate-blue transition-colors text-left cursor-pointer"
-                      style={{ color: 'var(--heading-text)' }}
-                    >
-                      {quote.client}
-                    </button>
+                    {quote.clientId ? (
+                      <Link
+                        href={`/clientes/${quote.clientId}`}
+                        className="font-semibold hover:text-corporate-blue transition-colors text-left cursor-pointer"
+                        style={{ color: 'var(--heading-text)' }}
+                      >
+                        {quote.client}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.client}</span>
+                    )}
                   </td>
                   <td className="px-6 py-4 font-semibold text-slate-300">
                     {quote.seller?.name || "Sin asignar"}
