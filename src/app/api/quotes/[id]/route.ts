@@ -115,6 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
                 bonoStellantis: v.bonoStellantis ?? 0,
                 bonoRed: v.bonoRed ?? 0,
                 bonoFi: v.bonoFi ?? 0,
+                calcConfig: v.calcConfig ?? undefined,
                 observaciones: v.observaciones ?? null,
               },
             })
@@ -142,6 +143,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               bonoStellantis: v.bonoStellantis ?? 0,
               bonoRed: v.bonoRed ?? 0,
               bonoFi: v.bonoFi ?? 0,
+              calcConfig: v.calcConfig ?? undefined,
               observaciones: v.observaciones ?? null,
               orden: idx,
             })),

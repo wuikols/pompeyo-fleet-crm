@@ -399,6 +399,7 @@ model QuoteVehicle {
   bonoStellantis    Float   @default(0)
   bonoRed           Float   @default(0)
   bonoFi            Float   @default(0)
+  calcConfig        Json?   // Config guardada del cotizador (tipo de venta, excepción, tramo, montos) para reabrirlo igual
   observaciones     String?
   // Trazabilidad preliminar → final
   sourceVehicleId   String? // ID del QuoteVehicle de la preliminar del que se heredó (solo en la final)

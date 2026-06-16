@@ -91,6 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
                 bonoStellantis: src.bonoStellantis,
                 bonoRed: src.bonoRed,
                 bonoFi: src.bonoFi,
+                calcConfig: src.calcConfig ?? undefined,
                 observaciones: sel.observaciones ?? src.observaciones,
                 sourceVehicleId: src.id,
                 orden: idx,

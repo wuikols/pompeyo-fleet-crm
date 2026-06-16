@@ -62,6 +62,7 @@ interface QuoteVehicleLine {
   bonoStellantis: number;
   bonoRed: number;
   bonoFi: number;
+  calcConfig?: any; // Config guardada del cotizador para reabrirlo igual
 }
 
 interface QuoteState {
@@ -157,6 +158,7 @@ function quoteFromApi(q: any): QuoteState {
       bonoStellantis: v.bonoStellantis ?? 0,
       bonoRed: v.bonoRed ?? 0,
       bonoFi: v.bonoFi ?? 0,
+      calcConfig: v.calcConfig ?? null,
       observaciones: v.observaciones,
       sourceVehicleId: v.sourceVehicleId,
     })),
@@ -1147,6 +1149,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           bonoStellantis: calculatedData.bonoStellantisFinal,
           bonoRed: calculatedData.bonoRedFinal,
           bonoFi: calculatedData.bonoFiFinal,
+          calcConfig: calculatedData.config ?? v.calcConfig ?? null,
         };
       }
       return v;
@@ -1585,6 +1588,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               bonoStellantis: v.bonoStellantis || 0,
               bonoFi: v.bonoFi || 0,
             }}
+            initialConfig={v.calcConfig || null}
             onApply={handleApplyCalculadora}
           />
         );

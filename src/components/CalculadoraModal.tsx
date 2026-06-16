@@ -1,24 +1,45 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { X, Save, AlertCircle, Calculator } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+
+// Configuración persistida del cotizador (para reabrirlo idéntico)
+export interface CalcConfig {
+  tipoVenta: "retail" | "comercial";
+  excepcionTopes: boolean;
+  tramoB2b: "tramo1" | "tramo2" | "gc";
+  tipoConcesionario: "prof" | "noprof";
+  medioPago: "contado" | "credito_convencional" | "compra_inteligente";
+  stateValues: {
+    retail_bonoRedVal: number;
+    retail_aporteStellantisVal: number;
+    retail_aporteFiVal: number;
+    retail_accesoriosVal: number;
+    comercial_bonoRedVal: number;
+    comercial_aporteStellantisVal: number;
+    comercial_aporteFiVal: number;
+    comercial_accesoriosVal: number;
+  };
+}
 
 interface CalculadoraModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialVehicleName?: string;
   priceEntry: any | null; // The DB entry from VehiclePriceList
+  initialConfig?: CalcConfig | null; // Config guardada para reabrir igual
   onApply: (calculated: {
     precioNetoFinal: number;
     bonoStellantisFinal: number;
     bonoRedFinal: number;
     bonoFiFinal: number;
     descuentoPct: number;
+    config: CalcConfig;
   }) => void;
 }
 
-export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, onApply }: CalculadoraModalProps) {
+export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, initialConfig, onApply }: CalculadoraModalProps) {
   const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<"aportes" | "resultados">("aportes");
 
@@ -98,12 +119,36 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     });
   };
 
-  // NOTA: tipoVenta NO está en las dependencias para evitar sobreescribir las modificaciones manuales hechas por el usuario al alternar de pestaña.
+  // Si el usuario toca algún control de configuración, permitimos recalcular defaults.
+  // Mientras no lo toque y exista config guardada, mantenemos lo restaurado.
+  const [userTouchedConfig, setUserTouchedConfig] = useState(false);
+  const hydratedRef = useRef(false);
+
+  // Restaurar la configuración guardada al abrir (tipo de venta, excepción, tramo, montos…)
   useEffect(() => {
-    if (isOpen) {
-      loadDefaults();
+    if (!isOpen) {
+      hydratedRef.current = false;
+      setUserTouchedConfig(false);
+      return;
     }
-  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, excepcionTopes]);
+    if (initialConfig && !hydratedRef.current) {
+      hydratedRef.current = true;
+      setTipoVenta(initialConfig.tipoVenta);
+      setExcepcionTopes(initialConfig.excepcionTopes);
+      setTramoB2b(initialConfig.tramoB2b);
+      setTipoConcesionario(initialConfig.tipoConcesionario);
+      setMedioPago(initialConfig.medioPago);
+      setStateValues(initialConfig.stateValues);
+    }
+  }, [isOpen, initialConfig]);
+
+  // Carga de defaults: solo si no hay config guardada, o si el usuario ya cambió la configuración.
+  // NOTA: tipoVenta NO está en las dependencias para no pisar modificaciones al alternar de pestaña.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialConfig && !userTouchedConfig) return; // mantener lo restaurado
+    loadDefaults();
+  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, excepcionTopes, userTouchedConfig]);
 
   // Helper to get active limits (topes)
   const getTopeRed = (ventaType: "retail" | "comercial") => {
@@ -204,7 +249,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
 
   // Recomendación
   const bestIsRetail = retPrecioNeto <= comPrecioNeto;
-  const bestType = bestIsRetail ? "Venta Retail" : "Venta Comercial";
+  const bestType = bestIsRetail ? "Venta Retail" : "Venta Flotas";
+  const tipoVentaLabel = tipoVenta === "retail" ? "RETAIL" : "FLOTAS";
   const bestPrecioBruto = bestIsRetail ? retPrecioBruto : comPrecioBruto;
   const bestUtilidadPct = bestIsRetail ? retUtilidadPct : comUtilidadPct;
 
@@ -223,6 +269,15 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
       bonoRedFinal: red,
       bonoFiFinal: fi,
       descuentoPct: precioListaNeto > 0 ? (totalDesc / precioListaNeto) * 100 : 0,
+      // Config para reabrir el cotizador idéntico
+      config: {
+        tipoVenta,
+        excepcionTopes,
+        tramoB2b,
+        tipoConcesionario,
+        medioPago,
+        stateValues,
+      },
     });
   };
 
@@ -317,7 +372,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                   onClick={() => setTipoVenta("comercial")}
                   className={`px-3 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${tipoVenta === "comercial" ? "bg-corporate-blue text-white shadow-sm" : (theme === 'light' ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-slate-200')}`}
                 >
-                  Comercial (B2B)
+                  Flotas
                 </button>
               </div>
             </div>
@@ -327,7 +382,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
               <span className={`text-[9px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>Medio de Pago</span>
               <select 
                 value={medioPago} 
-                onChange={(e) => setMedioPago(e.target.value as any)}
+                onChange={(e) => { setUserTouchedConfig(true); setMedioPago(e.target.value as any); }}
                 className={`rounded-lg px-3 py-1.5 text-xs outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                 style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
               >
@@ -344,7 +399,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                   <span className={`text-[9px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>Tramo Flota</span>
                   <select 
                     value={tramoB2b} 
-                    onChange={(e) => setTramoB2b(e.target.value as any)}
+                    onChange={(e) => { setUserTouchedConfig(true); setTramoB2b(e.target.value as any); }}
                     className={`rounded-lg px-3 py-1.5 text-xs outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                     style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
                   >
@@ -358,7 +413,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                   <span className={`text-[9px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>Concesionario</span>
                   <select 
                     value={tipoConcesionario} 
-                    onChange={(e) => setTipoConcesionario(e.target.value as any)}
+                    onChange={(e) => { setUserTouchedConfig(true); setTipoConcesionario(e.target.value as any); }}
                     className={`rounded-lg px-3 py-1.5 text-xs outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                     style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
                   >
@@ -376,7 +431,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
               <input 
                 type="checkbox" 
                 checked={excepcionTopes} 
-                onChange={(e) => setExcepcionTopes(e.target.checked)} 
+                onChange={(e) => { setUserTouchedConfig(true); setExcepcionTopes(e.target.checked); }} 
                 className={`rounded text-corporate-orange focus:ring-corporate-orange ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`} 
               />
               Excepción de Topes
@@ -554,7 +609,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                         Venta Retail {bestIsRetail && "🏆"}
                       </th>
                       <th className={`text-right px-4 py-3 font-bold ${!bestIsRetail ? (theme === 'light' ? 'text-[#047857] bg-emerald-50/70 font-black' : 'text-emerald-400 bg-emerald-500/5 font-black') : (theme === 'light' ? 'text-slate-700' : 'text-slate-300')}`}>
-                        Venta Comercial B2B {!bestIsRetail && "🏆"}
+                        Venta Flotas {!bestIsRetail && "🏆"}
                       </th>
                     </tr>
                   </thead>
@@ -606,7 +661,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
               {utilidadPct < umbralRojo && (
                 <div className="flex gap-2 items-start p-3 rounded-lg text-xs bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-500/20">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <p>El margen de la opción activa ({tipoVenta.toUpperCase()}: {utilidadPct.toFixed(2)}%) está por debajo del umbral mínimo del {umbralRojo.toFixed(2)}%. La operación podría requerir autorización posterior.</p>
+                  <p>El margen de la opción activa ({tipoVentaLabel}: {utilidadPct.toFixed(2)}%) está por debajo del umbral mínimo del {umbralRojo.toFixed(2)}%. La operación podría requerir autorización posterior.</p>
                 </div>
               )}
             </div>
