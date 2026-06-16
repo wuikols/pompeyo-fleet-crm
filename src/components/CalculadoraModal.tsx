@@ -209,12 +209,20 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const bestUtilidadPct = bestIsRetail ? retUtilidadPct : comUtilidadPct;
 
   const handleApply = () => {
+    // Aplica SIEMPRE la mejor opción que recomienda la calculadora (no la pestaña
+    // activa). El Bono Red ya refleja la excepción de topes (retRed/comRed se topan
+    // solo cuando excepcionTopes está desactivada), por lo que la excepción se incluye.
+    const stellantis = bestIsRetail ? retStellantis : comStellantis;
+    const red        = bestIsRetail ? retRed        : comRed;
+    const fi         = bestIsRetail ? retFi         : comFi;
+    const precioNeto = bestIsRetail ? retPrecioNeto : comPrecioNeto;
+    const totalDesc  = stellantis + red + fi;
     onApply({
-      precioNetoFinal: precioVentaNeto,
-      bonoStellantisFinal: aporteStellantisNeto,
-      bonoRedFinal: bonoRedNeto,
-      bonoFiFinal: aporteFiNeto,
-      descuentoPct: precioListaNeto > 0 ? (descuentoTotalNeto / precioListaNeto) * 100 : 0,
+      precioNetoFinal: precioNeto,
+      bonoStellantisFinal: stellantis,
+      bonoRedFinal: red,
+      bonoFiFinal: fi,
+      descuentoPct: precioListaNeto > 0 ? (totalDesc / precioListaNeto) * 100 : 0,
     });
   };
 
@@ -617,12 +625,12 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
           >
             Cancelar
           </button>
-          <button 
+          <button
             onClick={handleApply}
             className="flex items-center gap-2 px-6 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-bold shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            Aplicar y Guardar Cambios
+            {precioListaNeto > 0 ? `Aplicar mejor opción · ${bestType}` : "Aplicar y Guardar Cambios"}
           </button>
         </div>
 
