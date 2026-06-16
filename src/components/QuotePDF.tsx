@@ -187,17 +187,14 @@ const S = StyleSheet.create({
   tableWrapper: {
     borderWidth: 1,
     borderColor: C.s200,
-    borderRadius: 8,
-    // sin overflow:hidden para que los bordes redondeados funcionen en cortes de página
+    // Esquinas rectas: con borderRadius sin overflow:hidden, la esquina redondeada
+    // de la cabecera deja ver el blanco de la página (arco/semicírculo). Sin radio no hay artefacto.
   },
   thead: {
     flexDirection: "row",
     backgroundColor: C.s50,
     borderBottomWidth: 1,
     borderBottomColor: C.s200,
-    // Radio interno = radio del contenedor (8) − borde (1) para anidar sin arco blanco
-    borderTopLeftRadius: 7,
-    borderTopRightRadius: 7,
     paddingVertical: 5,
     paddingHorizontal: 3,
   },
@@ -224,15 +221,11 @@ const S = StyleSheet.create({
   contTheadWrap: {
     borderWidth: 1,
     borderColor: C.s200,
-    borderRadius: 8,
     marginBottom: 0,
   },
   contThead: {
     flexDirection: "row",
     backgroundColor: C.s100,
-    // Radio interno = radio del contenedor (8) − borde (1) para anidar sin arco blanco
-    borderTopLeftRadius: 7,
-    borderTopRightRadius: 7,
     paddingVertical: 5,
     paddingHorizontal: 3,
   },

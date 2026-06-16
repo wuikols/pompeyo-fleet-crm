@@ -1240,6 +1240,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             bonoStellantis: v.bonoStellantis || 0,
             bonoRed: v.bonoRed || 0,
             bonoFi: v.bonoFi || 0,
+            calcConfig: v.calcConfig ?? null,
             observaciones: v.observaciones,
             vehicleSiiId: v.vehicleSiiId,
           })),
