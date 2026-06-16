@@ -103,7 +103,7 @@ const DEFAULT_CONDITIONS = {
   lugarEntrega: "Sucursal Flota Professional",
   garantia: "3 años o 100.000 km",
   comentario: "Valores solo disponibles hasta el último día hábil del mes en curso.",
-  formaPago: "Crédito",
+  formaPago: "Contado",
 };
 
 const formatMoney = (value: number) =>
@@ -315,7 +315,7 @@ function QuoteColumn({
   const isCustomPayment = quote.conditions.formaPago !== "Contado" && 
                           quote.conditions.formaPago !== "Crédito" && 
                           quote.conditions.formaPago !== "Por definir";
-  const dropdownValue = isCustomPayment ? "Otro" : (quote.conditions.formaPago || "Crédito");
+  const dropdownValue = isCustomPayment ? "Otro" : (quote.conditions.formaPago || "Contado");
 
   const updateLine = (id: string, patch: Partial<QuoteVehicleLine>) => {
     onChange(quote.vehicles.map((v) => {
@@ -710,12 +710,11 @@ function QuoteColumn({
           </button>
         )}
 
-        {/* Condiciones */}
-        <details className="bg-dark-bg/40 border border-dark-border rounded-xl group" open={false}>
-          <summary className="cursor-pointer px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400 list-none flex items-center justify-between">
+        {/* Condiciones — siempre expandidas */}
+        <div className="bg-dark-bg/40 border border-dark-border rounded-xl">
+          <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center">
             <span>Condiciones comerciales</span>
-            <ChevronDown className="w-4 h-4 group-open:rotate-180 transition-transform" />
-          </summary>
+          </div>
           <div className="px-3 pb-3 space-y-2.5">
             <div>
               <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Validez</label>
@@ -830,7 +829,7 @@ function QuoteColumn({
                 className={`${inputCls} resize-none h-16`} />
             </div>
           </div>
-        </details>
+        </div>
       </div>
 
       {/* Footer columna: totales + guardar */}
