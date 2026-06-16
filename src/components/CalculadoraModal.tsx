@@ -29,6 +29,7 @@ interface CalculadoraModalProps {
   initialVehicleName?: string;
   priceEntry: any | null; // The DB entry from VehiclePriceList
   initialConfig?: CalcConfig | null; // Config guardada para reabrir igual
+  appliedBonos?: { bonoStellantis: number; bonoRed: number; bonoFi: number } | null; // Bonos ya aplicados en la línea (fallback sin config)
   onApply: (calculated: {
     precioNetoFinal: number;
     bonoStellantisFinal: number;
@@ -39,7 +40,7 @@ interface CalculadoraModalProps {
   }) => void;
 }
 
-export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, initialConfig, onApply }: CalculadoraModalProps) {
+export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, initialConfig, appliedBonos, onApply }: CalculadoraModalProps) {
   const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<"aportes" | "resultados">("aportes");
 
@@ -107,7 +108,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     const safePctComercial = excepcionTopes ? b2bRedTope : Math.min(b2bRedTope, b2bRedTope);
     const comercialRed = Math.round(pNeto * (safePctComercial / 100));
 
-    setStateValues({
+    const next = {
       retail_bonoRedVal: retailRed,
       retail_aporteStellantisVal: retailStellantis,
       retail_aporteFiVal: retailFi,
@@ -116,7 +117,21 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
       comercial_aporteStellantisVal: comercialStellantis,
       comercial_aporteFiVal: retailFi,
       comercial_accesoriosVal: 0,
-    });
+    };
+
+    // Fallback para cotizaciones guardadas ANTES de la persistencia de config:
+    // si no hay config guardada pero la línea ya tiene bonos aplicados, partir de esos
+    // (en ambas pestañas) para no mostrar valores base/cero.
+    if (!initialConfig && appliedBonos && (appliedBonos.bonoStellantis || appliedBonos.bonoRed || appliedBonos.bonoFi)) {
+      next.retail_aporteStellantisVal = appliedBonos.bonoStellantis || 0;
+      next.retail_bonoRedVal = appliedBonos.bonoRed || 0;
+      next.retail_aporteFiVal = appliedBonos.bonoFi || 0;
+      next.comercial_aporteStellantisVal = appliedBonos.bonoStellantis || 0;
+      next.comercial_bonoRedVal = appliedBonos.bonoRed || 0;
+      next.comercial_aporteFiVal = appliedBonos.bonoFi || 0;
+    }
+
+    setStateValues(next);
   };
 
   // Si el usuario toca algún control de configuración, permitimos recalcular defaults.

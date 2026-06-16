@@ -1589,6 +1589,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               bonoFi: v.bonoFi || 0,
             }}
             initialConfig={v.calcConfig || null}
+            appliedBonos={{ bonoStellantis: v.bonoStellantis || 0, bonoRed: v.bonoRed || 0, bonoFi: v.bonoFi || 0 }}
             onApply={handleApplyCalculadora}
           />
         );
