@@ -51,6 +51,7 @@ type QuoteRow = {
   dateISO: string;       // raw ISO date
   amount: number;
   amountFormatted: string;
+  amountBruto: number;   // total bruto (para el PDF; amount es neto)
   vehicles: number;
   rawStatus: string;     // stage del proyecto
   status: string;        // status display
@@ -75,6 +76,38 @@ const STAGE_DISPLAY: Record<string, string> = {
   vencida: "Vencida",
 };
 
+// Transforma los vehículos crudos (QuoteVehicle) al formato calculado que espera el
+// PDF/preview (descuentoTotal$, bonoFinanciamiento, valorUniNeto, totalLinea…).
+// Debe reflejar previewVehiclesForPdf de QuoteProjectEditor para que el PDF abierto
+// desde el módulo Cotizaciones sea espejo del que se ve en el proyecto.
+function toPdfVehicles(vehicles: any[]): any[] {
+  return (vehicles || []).map((v) => {
+    const lista = v.precioLista || 0;
+    const bStellantis = v.bonoStellantis || 0;
+    const bRed = v.bonoRed || 0;
+    const bFi = v.bonoFi || 0;
+    const descuentoTotal$ = bStellantis + bRed;
+    const valorUniNeto = v.precioUnitarioNet || (lista - descuentoTotal$ - bFi);
+    const precioFinalBruto = Math.round(valorUniNeto * 1.19);
+    return {
+      ...v,
+      precioLista: lista,
+      descuentoDealer$: descuentoTotal$,
+      descuentoMarca$: 0,
+      descuentoTotal$,
+      bonoFinanciamiento: bFi,
+      valorUniNeto,
+      precioFinalBruto,
+      totalLineaNeto: valorUniNeto * (v.cantidad || 1),
+      totalLineaBruto: precioFinalBruto * (v.cantidad || 1),
+      descuentoDealerPct: lista > 0 ? (descuentoTotal$ / lista) * 100 : 0,
+      descuentoMarcaPct: 0,
+      tipoVehiculo: v.tipo || "",
+      color: "",
+    };
+  });
+}
+
 function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   const dateISO = new Date(q.dateISO);
   const validityDate = new Date(dateISO);
@@ -91,6 +124,11 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     const cj = live?.conditionsJson ? JSON.parse(live.conditionsJson) : {};
     conditions = cj.conditions || {};
   } catch {}
+
+  const pdfVehicles = toPdfVehicles(live?.vehicles || []);
+  // Bruto total (lo que el PDF muestra como TOTAL BRUTO). El amount almacenado es
+  // NETO (suma de precioUnitarioNet), por eso lo recalculamos para el PDF.
+  const amountBruto = pdfVehicles.reduce((a: number, v: any) => a + (v.totalLineaBruto || 0), 0);
 
   return {
     id: q.id,
@@ -110,7 +148,8 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
     hasFinal: !!final,
-    vehiclesList: live?.vehicles || [],
+    vehiclesList: pdfVehicles,
+    amountBruto,
     conditions: conditions,
     seller: q.client?.creator || null,
     clientObj: q.client || null,
@@ -657,7 +696,7 @@ export default function CotizacionesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedPDFQuote({ ...quote, id: quote.folio, projectId: quote.id });
+                        setSelectedPDFQuote({ ...quote, id: quote.folio, projectId: quote.id, amount: quote.amountBruto });
                         setIsPDFPreviewOpen(true);
                       }}
                       className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer text-left"
@@ -995,33 +1034,19 @@ export default function CotizacionesPage() {
       {printQuoteData && (
         <PrintableQuote
           project={{ id: printQuoteData.folio, name: `Proyecto ${printQuoteData.client}` }}
-          vehicles={[
-            {
-              cantidad: printQuoteData.vehicles,
-              marca: "KIA",
-              modelo: "Frontier",
-              precioLista: printQuoteData.vehicles > 0 ? Math.round(printQuoteData.amount / printQuoteData.vehicles) : 0,
-              descuentoTotal$: 0,
-              bonoFinanciamiento: 0,
-              valorUniNeto: printQuoteData.vehicles > 0 ? Math.round((printQuoteData.amount / 1.19) / printQuoteData.vehicles) : 0,
-              totalLineaBruto: printQuoteData.amount
-            }
-          ]}
+          vehicles={printQuoteData.vehiclesList || []}
           accessories={[]}
           conditions={{
             fechaValidez: printQuoteData.validity,
-            plazoEntrega: "Entrega Inmediata",
-            lugarEntrega: "Avda Salvador 2288, Ñuñoa",
-            garantia: "3 años o 100.000 km",
+            plazoEntrega: printQuoteData.conditions?.plazoEntrega || "Por definir",
+            lugarEntrega: printQuoteData.conditions?.lugarEntrega || "Sucursal Flota Professional",
+            garantia: printQuoteData.conditions?.garantia || "3 años o 100.000 km",
+            formaPago: printQuoteData.conditions?.formaPago || "Contado",
             bonoFinanciamiento: 0,
-            comentario: "Valores sujetos a stock."
+            comentario: printQuoteData.conditions?.comentario || "Valores solo disponibles hasta el último día hábil del mes en curso.",
           }}
           client={printQuoteData.clientObj}
-          seller={{
-            name: "Maikol Administrador",
-            phone: "+56 9 8877 6655",
-            email: "flotaspro@pompeyo.cl"
-          }}
+          seller={printQuoteData.seller || { name: "", phone: "", email: "" }}
           triggerPrint={true}
           onPrinted={() => setPrintQuoteData(null)}
         />
