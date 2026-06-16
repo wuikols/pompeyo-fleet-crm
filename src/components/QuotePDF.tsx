@@ -195,8 +195,9 @@ const S = StyleSheet.create({
     backgroundColor: C.s50,
     borderBottomWidth: 1,
     borderBottomColor: C.s200,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
+    // Radio interno = radio del contenedor (8) − borde (1) para anidar sin arco blanco
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
     paddingVertical: 5,
     paddingHorizontal: 3,
   },
@@ -229,8 +230,9 @@ const S = StyleSheet.create({
   contThead: {
     flexDirection: "row",
     backgroundColor: C.s100,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
+    // Radio interno = radio del contenedor (8) − borde (1) para anidar sin arco blanco
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
     paddingVertical: 5,
     paddingHorizontal: 3,
   },
