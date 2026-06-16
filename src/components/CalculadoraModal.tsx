@@ -186,6 +186,10 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
 
   // Constrain/cap existing values to limits if exception is deactivated or configuration changes
   useEffect(() => {
+    // Al restaurar una config guardada (sin que el usuario toque nada) NO recortamos:
+    // los valores ya eran válidos al aplicarse y, en el primer render, excepcionTopes
+    // aún no refleja el valor restaurado, lo que recortaría el Bono Red erróneamente.
+    if (initialConfig && !userTouchedConfig) return;
     if (!excepcionTopes && priceEntry) {
       const pNeto = priceEntry.precioSinIva || 0;
       if (pNeto > 0) {
@@ -209,7 +213,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
         });
       }
     }
-  }, [excepcionTopes, tramoB2b, tipoConcesionario, priceEntry]);
+  }, [excepcionTopes, tramoB2b, tipoConcesionario, priceEntry, userTouchedConfig]);
 
   if (!isOpen) return null;
 
