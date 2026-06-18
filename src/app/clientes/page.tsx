@@ -94,7 +94,7 @@ function StatusToggle({ active, onChange, disabled }: { active: boolean; onChang
 }
 
 // ── RowPanel — panel expandible de fila ───────────────────────────────────────
-function RowPanel({ client, onClose, currentUserId }: { client: any; onClose: () => void; currentUserId?: string }) {
+function RowPanel({ client, onClose, currentUserId, onRegistered }: { client: any; onClose: () => void; currentUserId?: string; onRegistered?: (activity: any) => void }) {
   const [activities, setActivities]   = useState<any[]>([]);
   const [loading,    setLoading]      = useState(true);
   const [actType,    setActType]      = useState("Llamada");
@@ -129,6 +129,8 @@ function RowPanel({ client, onClose, currentUserId }: { client: any; onClose: ()
         const newAct = await res.json();
         setActivities(prev => [newAct, ...prev].slice(0, 8));
         setActDesc("");
+        // Actualiza la columna "Último Contacto" de la fila al instante (sin esperar el refresco)
+        onRegistered?.(newAct);
       }
     } finally {
       setSaving(false);
@@ -743,7 +745,19 @@ export default function ClientesPage() {
                 );
 
                 const panel = isExpanded ? (
-                  <RowPanel key={`panel-${client.id}`} client={client} onClose={() => setExpandedRow(null)} currentUserId={user?.id} />
+                  <RowPanel
+                    key={`panel-${client.id}`}
+                    client={client}
+                    onClose={() => setExpandedRow(null)}
+                    currentUserId={user?.id}
+                    onRegistered={(act) => setClients(prev => prev.map(c => c.id === client.id ? {
+                      ...c,
+                      lastActivityDate: act.date ?? c.lastActivityDate,
+                      lastActivityRegisteredAt: act.createdAt ?? c.lastActivityRegisteredAt,
+                      lastActivityType: act.type ?? c.lastActivityType,
+                      lastActivityDescription: act.description ?? c.lastActivityDescription,
+                    } : c))}
+                  />
                 ) : null;
 
                 return panel ? [row, panel] : [row];
