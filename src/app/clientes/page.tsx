@@ -122,7 +122,9 @@ function RowPanel({ client, onClose, currentUserId, onRegistered }: { client: an
           userId:   currentUserId,
           type:     actType,
           description: actDesc.trim(),
-          date:     new Date(actDate).toISOString(),
+          // Enviar "YYYY-MM-DD" (no toISOString): la API lo fija a mediodía y evita
+          // el desfase de zona horaria que hacía retroceder un día la fecha mostrada.
+          date:     actDate,
         }),
       });
       if (res.ok) {
