@@ -458,6 +458,18 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
           </div>
         </div>
 
+        {/* Aviso: vehículo sin tabla de descuentos Flotas (b2bData) cargada */}
+        {tipoVenta === "comercial" && precioListaNeto > 0 && !priceEntry?.b2bData && (
+          <div className="mx-6 mt-3 flex gap-2 items-start p-3 rounded-lg text-xs bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p>
+              Este vehículo <strong>no tiene cargada la tabla de descuentos Flotas</strong> (aporte Stellantis/Red por tramo).
+              Se están mostrando valores Retail y el Bono Red queda en 0%. Carga el archivo de descuentos en
+              <strong> Configuración › Precios de Lista</strong> (incluyendo la familia del vehículo) para que se apliquen los aportes por tramo.
+            </p>
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="flex border-b px-6 mt-2" style={{ borderColor: "var(--card-border)" }}>
           <button 
