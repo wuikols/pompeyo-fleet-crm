@@ -210,12 +210,10 @@ const S = StyleSheet.create({
     fontSize: 7,
     color: C.s400,
     fontFamily: "Helvetica-Oblique",
-    backgroundColor: C.white,
+    // Sin fondo/borde/radio: un Text vacío (página única) no debe dibujar un recuadro
+    // blanco ("globo") sobre la tabla. Cuando hay texto, sale como nota simple.
     paddingVertical: 3,
     paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: C.s200,
-    borderRadius: 4,
   },
   // Cabecera de continuación en página 2+ — con bordes redondeados arriba
   contTheadWrap: {
