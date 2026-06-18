@@ -151,8 +151,7 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
               const rowStellantis = data[i+1] || [];
               const rowRed = data[i+2] || [];
               if(String(rowStellantis[4] || '').includes('Stellantis') && String(rowRed[4] || '').includes('RED')) {
-                  const normName = normalizeString(carName);
-                  b2bDataCache[normName] = {
+                  const entry = {
                       stellantis: {
                           prof_t1: parseFloat(rowStellantis[5])||0,
                           prof_t2: parseFloat(rowStellantis[6])||0,
@@ -168,6 +167,13 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
                           gc: parseFloat(rowRed[10])||0
                       }
                   };
+                  b2bDataCache[normalizeString(carName)] = entry;
+                  // Las filas tipo "Familia Jumper" deben matchear los modelos "Jumper MCA …".
+                  // Indexamos también sin el prefijo "Familia" para permitir el match por familia.
+                  const famMatch = carName.trim().match(/^familia\s+(.+)$/i);
+                  if (famMatch && famMatch[1]) {
+                      b2bDataCache[normalizeString(famMatch[1])] = entry;
+                  }
               }
           }
       }
