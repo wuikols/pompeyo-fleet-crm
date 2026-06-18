@@ -29,10 +29,13 @@ function formatLastContact(lastActivityDate: string | null, lastActivityRegister
   if (!lastActivityDate) return "Sin interacciones";
   const eventDate = new Date(lastActivityDate);
   const regDate   = new Date(lastActivityRegisteredAt || lastActivityDate);
-  const eventStr  = eventDate.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const regStr    = regDate.toLocaleDateString("es-CL",   { day: "2-digit", month: "2-digit", year: "numeric" });
-  if (eventStr !== regStr) return `${eventStr} (reg. ${regStr})`;
-  return eventStr;
+  const eventDateStr = eventDate.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const regDateStr   = regDate.toLocaleDateString("es-CL",   { day: "2-digit", month: "2-digit", year: "numeric" });
+  const eventTimeStr = eventDate.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  const eventFull    = `${eventDateStr} ${eventTimeStr}`;
+  // Si el evento ocurrió un día distinto al que se registró, lo indicamos.
+  if (eventDateStr !== regDateStr) return `${eventFull} (reg. ${regDateStr})`;
+  return eventFull;
 }
 
 function formatCLP(n: number): string {
@@ -122,9 +125,9 @@ function RowPanel({ client, onClose, currentUserId, onRegistered }: { client: an
           userId:   currentUserId,
           type:     actType,
           description: actDesc.trim(),
-          // Enviar "YYYY-MM-DD" (no toISOString): la API lo fija a mediodía y evita
-          // el desfase de zona horaria que hacía retroceder un día la fecha mostrada.
-          date:     actDate,
+          // Fecha elegida + hora actual, interpretada en horario local (datetime sin "Z"),
+          // así se guarda la hora real y se evita el desfase de zona horaria.
+          date:     new Date(`${actDate}T${new Date().toTimeString().slice(0, 5)}`).toISOString(),
         }),
       });
       if (res.ok) {
