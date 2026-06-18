@@ -218,13 +218,15 @@ export async function POST(request: NextRequest) {
           const normCode = p.codigoRef ? normalizeString(p.codigoRef) : "";
           let b2b = b2bDataCache[normName] || (normCode ? b2bDataCache[normCode] : null);
           if (!b2b) {
+            // Elegir la clave más larga (más específica) que coincida, para que
+            // "C3 AIRCROSS" gane sobre "C3" y no se crucen descuentos de familias.
+            let bestK = "";
             for (const [k, v] of Object.entries(b2bDataCache)) {
               if (
                 normName.includes(k) || k.includes(normName) ||
                 (normCode && (normCode.includes(k) || k.includes(normCode)))
               ) {
-                b2b = v;
-                break;
+                if (k.length > bestK.length) { bestK = k; b2b = v; }
               }
             }
           }
@@ -238,8 +240,12 @@ export async function POST(request: NextRequest) {
            const normName = normalizeString(veh.version);
            let b2b = b2bDataCache[normName];
            if (!b2b) {
+             // Clave más larga (más específica) que coincida.
+             let bestK = "";
              for (const [k, v] of Object.entries(b2bDataCache)) {
-               if (normName.includes(k) || k.includes(normName)) { b2b = v; break; }
+               if ((normName.includes(k) || k.includes(normName)) && k.length > bestK.length) {
+                 bestK = k; b2b = v;
+               }
              }
            }
            if (b2b) {
