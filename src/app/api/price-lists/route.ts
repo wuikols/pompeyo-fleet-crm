@@ -102,8 +102,19 @@ function parsePriceFile(
 
       const factor = isComercial ? 1.0 : 1.19;
 
+      // Columna AF (índice 31): "Margen Red" — tope por vehículo (ej: 0.09 = 9%)
+      const margenRedRaw = row[31];
+      let margenRed: number | null = null;
+      if (typeof margenRedRaw === 'number' && margenRedRaw > 0 && margenRedRaw <= 1) {
+        margenRed = margenRedRaw;
+      } else if (typeof margenRedRaw === 'string' && margenRedRaw.includes('%')) {
+        const p = parseFloat(margenRedRaw) / 100;
+        if (!isNaN(p) && p > 0) margenRed = p;
+      }
+
       const n = (v: any) => Math.round(cleanMoney(v) / factor);
       const mediosPago = {
+          margen_red: margenRed,
           contado: {
               aporte_stellantis_neto: n(row[indices.tmp_stellantis]),
               aporte_red_neto:        n(row[indices.tmp_red]),

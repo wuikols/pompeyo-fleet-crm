@@ -76,8 +76,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     // --- RETAIL ---
     const retailStellantis = Math.round(mpData.aporte_stellantis_neto || 0);
     const retailFi = Math.round(mpData.aporte_fi_neto || 0);
-    
-    const topesRedRetail = 2.5;
+
+    const mrRaw = priceEntry.mediosPago?.margen_red;
+    const topesRedRetail = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw * 100 : 2.5;
     const redNetoRounded = Math.round(mpData.aporte_red_neto || 0);
     const defaultBonoRedPctRetail = pNeto > 0 ? (redNetoRounded / pNeto * 100) : topesRedRetail;
     const safePctRetail = excepcionTopes ? defaultBonoRedPctRetail : Math.min(defaultBonoRedPctRetail, topesRedRetail);
@@ -169,7 +170,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   // Helper to get active limits (topes)
   const getTopeRed = (ventaType: "retail" | "comercial") => {
     if (ventaType === "retail") {
-      return 2.5;
+      const mr = priceEntry?.mediosPago?.margen_red;
+      return (typeof mr === 'number' && mr > 0) ? mr * 100 : 2.5;
     }
     let b2bRedTope = 0;
     const tramoKey = tramoB2b === "tramo1" ? "t1" : (tramoB2b === "tramo2" ? "t2" : "gc");
