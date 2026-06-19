@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
-  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2,
+  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2, Check,
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
@@ -203,7 +203,7 @@ interface QuoteColumnProps {
   onChange: (vehicles: QuoteVehicleLine[]) => void;
   onConditionsChange: (c: QuoteState["conditions"]) => void;
   onStatusChange: (status: string) => void;
-  onSave: () => void;
+  onSave: (statusOverride?: string) => void;
   saving: boolean;
   placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
   openCalculadora: (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => void;
@@ -216,6 +216,9 @@ function QuoteColumn({
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
+  // Modal que pregunta el estado al guardar (para no olvidar actualizarlo)
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [saveStatusChoice, setSaveStatusChoice] = useState<string>("borrador");
 
   useEffect(() => {
     if (!showStatusMenu) return;
@@ -855,7 +858,7 @@ function QuoteColumn({
 
         {!isLocked && (
           <button
-            onClick={onSave}
+            onClick={() => { setSaveStatusChoice(quote.status || "borrador"); setShowSaveModal(true); }}
             disabled={saving}
             className={`w-full mt-2 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
               isFinal
@@ -868,6 +871,65 @@ function QuoteColumn({
           </button>
         )}
       </div>
+
+      {/* Modal: confirmar guardado y elegir estado de la cotización */}
+      {showSaveModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSaveModal(false)} />
+          <div className="relative w-full max-w-md rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                <Save className="w-4 h-4 text-corporate-blue" /> Guardar cotización {isFinal ? "FINAL" : "preliminar"}
+              </h3>
+              <button onClick={() => setShowSaveModal(false)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs" style={{ color: 'var(--muted-text)' }}>
+                ¿En qué <strong style={{ color: 'var(--heading-text)' }}>estado</strong> queda esta cotización? Se guardará con el estado que elijas.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {QUOTE_STATUSES.filter(s => s.key !== "vencida").map((s) => {
+                  const selected = saveStatusChoice === s.key;
+                  return (
+                    <button
+                      key={s.key}
+                      onClick={() => setSaveStatusChoice(s.key)}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all ${selected ? s.color : ""}`}
+                      style={selected ? undefined : { background: 'var(--table-header-bg)', color: 'var(--muted-text)', borderColor: 'var(--card-border)' }}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${s.dotClass}`} />
+                      {s.label}
+                      {selected && <Check className="w-3.5 h-3.5 ml-auto" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="px-5 py-4 flex items-center justify-end gap-2" style={{ borderTop: '1px solid var(--card-border)' }}>
+              <button
+                onClick={() => setShowSaveModal(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  setShowSaveModal(false);
+                  onStatusChange(saveStatusChoice);
+                  onSave(saveStatusChoice);
+                }}
+                disabled={saving}
+                className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" /> Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1472,7 +1534,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onChange={(vehicles) => setPreliminar((p) => p ? { ...p, vehicles } : p)}
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
-              onSave={() => preliminar && saveQuote(preliminar, "PRELIMINAR")}
+              onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
               saving={savingPrel}
               openCalculadora={openCalculadora}
               placeholder={
@@ -1506,7 +1568,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onChange={(vehicles) => setFinal((f) => f ? { ...f, vehicles } : f)}
               onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}
               onStatusChange={(s) => setFinal((f) => f ? { ...f, status: s } : f)}
-              onSave={() => final && saveQuote(final, "FINAL")}
+              onSave={(status) => { if (!final) return; const q = status ? { ...final, status } : final; if (status) setFinal(q); saveQuote(q, "FINAL"); }}
               saving={savingFinal}
               openCalculadora={openCalculadora}
               placeholder={
