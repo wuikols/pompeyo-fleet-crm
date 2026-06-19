@@ -179,15 +179,6 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
       }
     }
   });
-  // DEBUG: mostrar claves indexadas para diagnóstico Berlingo/Tramo2
-  const berlingoKeys = Object.keys(b2bDataCache).filter(k => k.includes("BERLINGO"));
-  if (berlingoKeys.length > 0) {
-    console.log("[B2B DEBUG Berlingo]", JSON.stringify(
-      berlingoKeys.reduce((acc: any, k) => { acc[k] = b2bDataCache[k]; return acc; }, {}), null, 2
-    ));
-  } else {
-    console.log("[B2B DEBUG Berlingo] No se encontró clave BERLINGO en el cache.");
-  }
   return b2bDataCache;
 }
 
