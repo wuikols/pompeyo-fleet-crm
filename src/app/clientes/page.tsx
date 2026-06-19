@@ -279,6 +279,13 @@ export default function ClientesPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  // Auto-seleccionar vendedor logueado la primera vez que carga (solo una vez)
+  const autoFilterSet = useRef(false);
+  useEffect(() => {
+    if (!user?.id || autoFilterSet.current) return;
+    autoFilterSet.current = true;
+    if (isAdminOrJefatura) setFilterSellerId(user.id);
+  }, [user, isAdminOrJefatura]);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const fetchClients = async () => {
