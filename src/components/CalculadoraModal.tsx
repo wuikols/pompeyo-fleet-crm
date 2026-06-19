@@ -74,11 +74,12 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     const mpData = priceEntry.mediosPago?.[medioPago] || { aporte_stellantis_neto: 0, aporte_red_neto: 0, aporte_fi_neto: 0 };
 
     // --- RETAIL ---
-    const retailStellantis = mpData.aporte_stellantis_neto || 0;
-    const retailFi = mpData.aporte_fi_neto || 0;
+    const retailStellantis = Math.round(mpData.aporte_stellantis_neto || 0);
+    const retailFi = Math.round(mpData.aporte_fi_neto || 0);
     
-    const topesRedRetail = 2.5; 
-    const defaultBonoRedPctRetail = pNeto > 0 ? (mpData.aporte_red_neto / pNeto * 100) : topesRedRetail;
+    const topesRedRetail = 2.5;
+    const redNetoRounded = Math.round(mpData.aporte_red_neto || 0);
+    const defaultBonoRedPctRetail = pNeto > 0 ? (redNetoRounded / pNeto * 100) : topesRedRetail;
     const safePctRetail = excepcionTopes ? defaultBonoRedPctRetail : Math.min(defaultBonoRedPctRetail, topesRedRetail);
     const retailRed = Math.round(pNeto * (safePctRetail / 100));
 
@@ -123,12 +124,12 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     // si no hay config guardada pero la línea ya tiene bonos aplicados, partir de esos
     // (en ambas pestañas) para no mostrar valores base/cero.
     if (!initialConfig && appliedBonos && (appliedBonos.bonoStellantis || appliedBonos.bonoRed || appliedBonos.bonoFi)) {
-      next.retail_aporteStellantisVal = appliedBonos.bonoStellantis || 0;
-      next.retail_bonoRedVal = appliedBonos.bonoRed || 0;
-      next.retail_aporteFiVal = appliedBonos.bonoFi || 0;
-      next.comercial_aporteStellantisVal = appliedBonos.bonoStellantis || 0;
-      next.comercial_bonoRedVal = appliedBonos.bonoRed || 0;
-      next.comercial_aporteFiVal = appliedBonos.bonoFi || 0;
+      next.retail_aporteStellantisVal = Math.round(appliedBonos.bonoStellantis || 0);
+      next.retail_bonoRedVal = Math.round(appliedBonos.bonoRed || 0);
+      next.retail_aporteFiVal = Math.round(appliedBonos.bonoFi || 0);
+      next.comercial_aporteStellantisVal = Math.round(appliedBonos.bonoStellantis || 0);
+      next.comercial_bonoRedVal = Math.round(appliedBonos.bonoRed || 0);
+      next.comercial_aporteFiVal = Math.round(appliedBonos.bonoFi || 0);
     }
 
     setStateValues(next);

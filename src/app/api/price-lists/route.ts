@@ -102,21 +102,22 @@ function parsePriceFile(
 
       const factor = isComercial ? 1.0 : 1.19;
 
+      const n = (v: any) => Math.round(cleanMoney(v) / factor);
       const mediosPago = {
           contado: {
-              aporte_stellantis_neto: cleanMoney(row[indices.tmp_stellantis]) / factor,
-              aporte_red_neto: cleanMoney(row[indices.tmp_red]) / factor,
-              aporte_fi_neto: 0
+              aporte_stellantis_neto: n(row[indices.tmp_stellantis]),
+              aporte_red_neto:        n(row[indices.tmp_red]),
+              aporte_fi_neto:         0
           },
           credito_convencional: {
-              aporte_stellantis_neto: cleanMoney(row[indices.cc_stellantis]) / factor,
-              aporte_red_neto: cleanMoney(row[indices.cc_red]) / factor,
-              aporte_fi_neto: cleanMoney(row[indices.cc_fi]) / factor
+              aporte_stellantis_neto: n(row[indices.cc_stellantis]),
+              aporte_red_neto:        n(row[indices.cc_red]),
+              aporte_fi_neto:         n(row[indices.cc_fi])
           },
           compra_inteligente: {
-              aporte_stellantis_neto: cleanMoney(row[indices.ci_stellantis]) / factor,
-              aporte_red_neto: cleanMoney(row[indices.ci_red]) / factor,
-              aporte_fi_neto: cleanMoney(row[indices.ci_fi]) / factor
+              aporte_stellantis_neto: n(row[indices.ci_stellantis]),
+              aporte_red_neto:        n(row[indices.ci_red]),
+              aporte_fi_neto:         n(row[indices.ci_fi])
           }
       };
 
