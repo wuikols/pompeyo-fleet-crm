@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -242,21 +243,28 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const { id } = await params;
   try {
     const userRole = request.headers.get("x-user-role");
-    const userId = request.headers.get("x-user-id");
+    const userId = request.headers.get("x-user-id") ?? "";
+
+    // Verificar permiso de borrado según módulo de permisos
+    if (userRole !== "Administrador" && userId) {
+      const { allowed, ownOnly } = await checkPermission(userId, "cotizaciones", "delete");
+      if (!allowed) return NextResponse.json(FORBIDDEN_RESPONSE, { status: 403 });
+
+      if (ownOnly) {
+        const q = await prisma.quote.findUnique({ where: { id }, include: { project: { include: { client: true } } } });
+        const clientOwner = q?.project.client?.ownerId || q?.project.client?.creatorId;
+        if (clientOwner && clientOwner !== userId) {
+          return NextResponse.json({ error: "No tienes permiso para eliminar esta cotización." }, { status: 403 });
+        }
+      }
+    }
 
     const q = await prisma.quote.findUnique({
       where: { id },
       include: { project: { include: { client: true } } },
     });
     if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-    if (userRole === "Vendedor" && userId) {
-      const clientOwner = q.project.client?.ownerId || q.project.client?.creatorId;
-      if (clientOwner && clientOwner !== userId) {
-        return NextResponse.json({ error: "No tienes permiso para eliminar esta cotización." }, { status: 403 });
-      }
-    }
-  if (q.kind === "PRELIMINAR") {
+    if (q.kind === "PRELIMINAR") {
     return NextResponse.json(
       { error: "No se puede eliminar la cotización preliminar (elimina el proyecto en su lugar)" },
       { status: 403 }

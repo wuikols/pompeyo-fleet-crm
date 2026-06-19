@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -67,20 +68,27 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const { id } = await params;
   try {
     const userRole = request.headers.get("x-user-role");
-    const userId = request.headers.get("x-user-id");
+    const userId = request.headers.get("x-user-id") ?? "";
+
+    // Verificar permiso de borrado según módulo de permisos
+    if (userRole !== "Administrador" && userId) {
+      const { allowed, ownOnly } = await checkPermission(userId, "cotizaciones", "delete");
+      if (!allowed) return NextResponse.json(FORBIDDEN_RESPONSE, { status: 403 });
+
+      if (ownOnly) {
+        const project = await prisma.quoteProject.findUnique({ where: { id }, include: { client: true } });
+        const clientOwner = project?.client?.ownerId || project?.client?.creatorId;
+        if (clientOwner && clientOwner !== userId) {
+          return NextResponse.json({ error: "No tienes permiso para eliminar este proyecto." }, { status: 403 });
+        }
+      }
+    }
 
     const project = await prisma.quoteProject.findUnique({
       where: { id },
       include: { client: true }
     });
     if (!project) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-    if (userRole === "Vendedor" && userId) {
-      const clientOwner = project.client?.ownerId || project.client?.creatorId;
-      if (clientOwner && clientOwner !== userId) {
-        return NextResponse.json({ error: "No tienes permiso para eliminar este proyecto." }, { status: 403 });
-      }
-    }
 
     await prisma.quoteProject.delete({ where: { id } });
     return NextResponse.json({ success: true });

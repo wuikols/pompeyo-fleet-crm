@@ -488,6 +488,9 @@ const [projectSearch, setProjectSearch] = useState("");
   // Acordeón de "Tus otras gestiones" (otros clientes) en la agenda del día.
   const [otherAgendaOpen, setOtherAgendaOpen] = useState(false);
   const [showAgendamientoModal, setShowAgendamientoModal] = useState(false);
+  // Guard para evitar doble creación al confirmar una gestión (doble click / doble invocación)
+  const [savingGestion, setSavingGestion] = useState(false);
+  const submittingGestionRef = useRef(false);
 
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
   // Agenda general del usuario (todas las gestiones suyas, de cualquier cliente).
@@ -2719,6 +2722,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           : null;
         const confirmGestion = async () => {
           if (!newEvent.description.trim() || !newEvent.date) return;
+          if (submittingGestionRef.current) return; // evita doble creación
+          submittingGestionRef.current = true;
+          setSavingGestion(true);
           const d = new Date(newEvent.date + "T" + (newEvent.time || "09:00"));
           const dayNum = d.getDate();
           const monthAbbr = d.toLocaleDateString("es-CL", { month: "short" });
@@ -2779,6 +2785,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
 
           setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
           setShowAgendamientoModal(false);
+          submittingGestionRef.current = false;
+          setSavingGestion(false);
         };
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -2896,10 +2904,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={confirmGestion}
-                      disabled={!newEvent.description.trim() || !newEvent.date}
+                      disabled={!newEvent.description.trim() || !newEvent.date || savingGestion}
                       className="flex-1 px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      Confirmar Gestión
+                      {savingGestion ? "Guardando…" : "Confirmar Gestión"}
                     </button>
                     <button
                       onClick={() => setShowAgendamientoModal(false)}

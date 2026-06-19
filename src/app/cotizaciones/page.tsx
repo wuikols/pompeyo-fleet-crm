@@ -11,6 +11,7 @@ import { QuotePDFPreviewModal } from "@/components/QuotePDFPreviewModal";
 import { ClientBasicInfoModal } from "@/components/ClientBasicInfoModal";
 import PrintableQuote from "@/components/PrintableQuote";
 import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/context/PermissionsContext";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 
@@ -159,6 +160,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
 
 export default function CotizacionesPage() {
   const { user } = useAuth();
+  const { can } = usePermissions();
   const [searchTerm, setSearchTerm] = useState("");
   const [filterEstado, setFilterEstado] = useState("");
   const [filterStartDate, setFilterStartDate] = useState("");
@@ -817,6 +819,7 @@ export default function CotizacionesPage() {
                         <Pencil className="w-4 h-4" />
                       </button>
 
+                      {can("cotizaciones", "delete") && (
                       <button
                         type="button"
                         onClick={() => handleDeleteQuote(quote)}
@@ -828,6 +831,7 @@ export default function CotizacionesPage() {
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -908,7 +912,7 @@ export default function CotizacionesPage() {
           isOpen={isQuoteEditorOpen}
           client={selectedClient}
           initialData={selectedProjectData}
-          onClose={() => setIsQuoteEditorOpen(false)}
+          onClose={async () => { setIsQuoteEditorOpen(false); await fetchQuotes(); }}
           onSave={handleSaveProjectInPage}
         />
       )}

@@ -283,10 +283,10 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     const precioNeto = bestIsRetail ? retPrecioNeto : comPrecioNeto;
     const totalDesc  = stellantis + red + fi;
     onApply({
-      precioNetoFinal: precioNeto,
-      bonoStellantisFinal: stellantis,
-      bonoRedFinal: red,
-      bonoFiFinal: fi,
+      precioNetoFinal: Math.round(precioNeto),
+      bonoStellantisFinal: Math.round(stellantis),
+      bonoRedFinal: Math.round(red),
+      bonoFiFinal: Math.round(fi),
       descuentoPct: precioListaNeto > 0 ? (totalDesc / precioListaNeto) * 100 : 0,
       // Config para reabrir el cotizador idéntico
       config: {
@@ -301,7 +301,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   };
 
   const updateValue = (key: keyof typeof stateValues, value: number) => {
-    let finalValue = value;
+    let finalValue = Math.round(value);
     if (!excepcionTopes && (key === "retail_bonoRedVal" || key === "comercial_bonoRedVal")) {
       const ventaType = key === "retail_bonoRedVal" ? "retail" : "comercial";
       const topePct = getTopeRed(ventaType);

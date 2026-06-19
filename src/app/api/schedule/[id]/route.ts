@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id") ?? "";
+
+    if (userRole !== "Administrador" && userId) {
+      const { allowed } = await checkPermission(userId, "agenda", "delete");
+      if (!allowed) return NextResponse.json(FORBIDDEN_RESPONSE, { status: 403 });
+    }
+
     await prisma.scheduleItem.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {

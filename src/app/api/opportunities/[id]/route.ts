@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
 
 export async function GET(
   request: Request,
@@ -115,6 +116,13 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const userRole = request.headers.get("x-user-role");
+    const userId = request.headers.get("x-user-id") ?? "";
+
+    if (userRole !== "Administrador" && userId) {
+      const { allowed } = await checkPermission(userId, "negocios", "delete");
+      if (!allowed) return NextResponse.json(FORBIDDEN_RESPONSE, { status: 403 });
+    }
 
     const opportunity = await prisma.opportunity.findUnique({
       where: { id },
