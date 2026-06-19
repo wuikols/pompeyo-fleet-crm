@@ -356,10 +356,11 @@ model Quote {
   id              String    @id @default(uuid())
   folio           String    @unique                     // "COT-2026-0142" o "COT-2026-0142-F"
   kind            String                                // "PRELIMINAR" | "FINAL"
-  status          String    @default("borrador")        // borrador | enviada | aprobada | rechazada | vencida
+  status          String    @default("borrador")        // borrador | enviada | en_evaluacion | aprobada | rechazada(fracasada) | vencida
   amount          Float     @default(0)                 // Monto total neto
   vehicleCount    Int       @default(0)                 // Suma de cantidades
   notes           String?                               // Observaciones / condiciones
+  closeReason     String?                               // Motivo cuando se marca como Fracasada (cliente rechaza)
   conditionsJson  String    @default("{}")              // JSON con accesorios, descuentos, plazos
   sentAt          DateTime?                             // Cuándo se envió al cliente
   decidedAt       DateTime?                             // Aprobación/rechazo

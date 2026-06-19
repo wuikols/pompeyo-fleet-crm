@@ -73,7 +73,7 @@ const STAGE_DISPLAY: Record<string, string> = {
   preliminar: "Preliminar",
   compra_real: "Compra real",
   aprobada: "Aprobada",
-  rechazada: "Rechazada",
+  rechazada: "Fracasada",
   vencida: "Vencida",
 };
 
@@ -307,7 +307,7 @@ export default function CotizacionesPage() {
     { id: "Preliminar",  label: "Preliminares" },
     { id: "Compra real", label: "Compra real"  },
     { id: "Aprobada",    label: "Aprobadas"    },
-    { id: "Rechazada",   label: "Rechazadas"   },
+    { id: "Fracasada",   label: "Fracasadas"   },
     { id: "Vencida",     label: "Vencidas"     },
   ];
   const tabCount = (id: string) =>
@@ -732,7 +732,7 @@ export default function CotizacionesPage() {
                       quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
                       quote.status === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
                       quote.status === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
-                      quote.status === 'Rechazada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
+                      quote.status === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
                       'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                     }`}>
                       {quote.status}

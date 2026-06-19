@@ -171,6 +171,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (["aprobada", "rechazada"].includes(body.status)) quoteData.decidedAt = new Date();
     }
     if (body.notes !== undefined) quoteData.notes = body.notes;
+    if (body.closeReason !== undefined) quoteData.closeReason = body.closeReason || null;
     if (body.conditionsJson !== undefined) quoteData.conditionsJson = body.conditionsJson;
     if (body.validUntil !== undefined) quoteData.validUntil = body.validUntil ? new Date(body.validUntil) : null;
     if (amountUpd !== undefined) quoteData.amount = amountUpd;
@@ -222,7 +223,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
-    if (isFinal && body.status === "rechazada" && current.status !== "rechazada") {
+    // Fracasada (cliente rechaza): aplica tanto en preliminar como en final.
+    if (body.status === "rechazada" && current.status !== "rechazada") {
       await prisma.quoteProject.update({
         where: { id: current.projectId },
         data: { stage: "rechazada", closedAt: new Date() },

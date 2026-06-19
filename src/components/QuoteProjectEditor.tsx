@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
-  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2, Check,
+  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2, Check, XCircle,
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
@@ -28,11 +28,12 @@ import { useAuth } from "@/context/AuthContext";
  * ───────────────────────────────────────────────────────────────────────── */
 
 const QUOTE_STATUSES = [
-  { key: "borrador",  label: "Borrador",  color: "bg-slate-500/10 text-slate-400 border-slate-500/20", dotClass: "bg-slate-400" },
-  { key: "enviada",   label: "Enviada",   color: "bg-blue-500/10 text-blue-400 border-blue-500/20",   dotClass: "bg-blue-400" },
-  { key: "aprobada",  label: "Aprobada",  color: "bg-green-500/10 text-green-400 border-green-500/20", dotClass: "bg-green-400" },
-  { key: "rechazada", label: "Rechazada", color: "bg-red-500/10 text-red-400 border-red-500/20",       dotClass: "bg-red-400" },
-  { key: "vencida",   label: "Vencida",   color: "bg-amber-500/10 text-amber-400 border-amber-500/20", dotClass: "bg-amber-400" },
+  { key: "borrador",      label: "Borrador",      color: "bg-slate-500/10 text-slate-400 border-slate-500/20",   dotClass: "bg-slate-400" },
+  { key: "enviada",       label: "Enviada",       color: "bg-blue-500/10 text-blue-400 border-blue-500/20",      dotClass: "bg-blue-400" },
+  { key: "en_evaluacion", label: "En evaluación", color: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20", dotClass: "bg-indigo-400" },
+  { key: "aprobada",      label: "Aprobada",      color: "bg-green-500/10 text-green-400 border-green-500/20",   dotClass: "bg-green-400" },
+  { key: "rechazada",     label: "Fracasada",     color: "bg-red-500/10 text-red-400 border-red-500/20",         dotClass: "bg-red-400" },
+  { key: "vencida",       label: "Vencida",       color: "bg-amber-500/10 text-amber-400 border-amber-500/20",   dotClass: "bg-amber-400" },
 ];
 
 const STAGE_LABELS: Record<string, string> = {
@@ -70,6 +71,7 @@ interface QuoteState {
   folio: string;
   kind: "PRELIMINAR" | "FINAL";
   status: string;
+  closeReason?: string | null;   // Motivo del fracaso (cliente rechaza)
   lockedAt: string | null;
   vehicles: QuoteVehicleLine[];
   conditions: {
@@ -138,6 +140,7 @@ function quoteFromApi(q: any): QuoteState {
     folio: q.folio,
     kind: q.kind,
     status: q.status || "borrador",
+    closeReason: q.closeReason ?? null,
     lockedAt: q.lockedAt,
     notes: q.notes || "",
     conditions,
@@ -205,6 +208,7 @@ interface QuoteColumnProps {
   onStatusChange: (status: string) => void;
   onSave: (statusOverride?: string) => void;
   onSendToClient?: () => void;   // Abre el flujo de envío al cliente (solo preliminar)
+  onFracasar?: (reason: string) => void;  // Marca como Fracasada con observación
   saving: boolean;
   placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
   openCalculadora: (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => void;
@@ -212,7 +216,7 @@ interface QuoteColumnProps {
 
 function QuoteColumn({
   quote, isFinal, isLocked, canEditStructure,
-  onChange, onConditionsChange, onStatusChange, onSave, onSendToClient, saving, placeholder,
+  onChange, onConditionsChange, onStatusChange, onSave, onSendToClient, onFracasar, saving, placeholder,
   openCalculadora,
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
@@ -220,6 +224,9 @@ function QuoteColumn({
   // Modal que pregunta el estado al guardar (para no olvidar actualizarlo)
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveStatusChoice, setSaveStatusChoice] = useState<string>("borrador");
+  // Modal para marcar Fracasada con observación
+  const [showFracasarModal, setShowFracasarModal] = useState(false);
+  const [fracasarReason, setFracasarReason] = useState<string>("");
 
   useEffect(() => {
     if (!showStatusMenu) return;
@@ -857,6 +864,14 @@ function QuoteColumn({
           </span>
         </div>
 
+        {/* Motivo del fracaso (si la cotización está Fracasada) */}
+        {quote.status === "rechazada" && quote.closeReason && (
+          <div className="mt-2 px-3 py-2 rounded-lg text-xs flex items-start gap-2 bg-red-500/10 border border-red-500/20 text-red-300">
+            <XCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            <span><strong>Motivo del fracaso:</strong> {quote.closeReason}</span>
+          </div>
+        )}
+
         {!isLocked && (
           <button
             onClick={() => { setSaveStatusChoice(quote.status || "borrador"); setShowSaveModal(true); }}
@@ -869,6 +884,17 @@ function QuoteColumn({
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Guardar {isFinal ? "FINAL" : "preliminar"}
+          </button>
+        )}
+
+        {!isLocked && onFracasar && quote.status !== "rechazada" && (
+          <button
+            onClick={() => { setFracasarReason(""); setShowFracasarModal(true); }}
+            disabled={saving}
+            className="w-full mt-2 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors border disabled:opacity-50"
+            style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.25)' }}
+          >
+            <XCircle className="w-4 h-4" /> Fracasar cotización
           </button>
         )}
       </div>
@@ -951,6 +977,53 @@ function QuoteColumn({
                 className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center gap-2"
               >
                 <Save className="w-4 h-4" /> Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Fracasar cotización con observación */}
+      {showFracasarModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowFracasarModal(false)} />
+          <div className="relative w-full max-w-md rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                <XCircle className="w-4 h-4 text-red-400" /> Fracasar cotización
+              </h3>
+              <button onClick={() => setShowFracasarModal(false)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs" style={{ color: 'var(--muted-text)' }}>
+                La cotización quedará marcada como <strong className="text-red-400">Fracasada</strong>. Indica el <strong style={{ color: 'var(--heading-text)' }}>motivo</strong> (queda en la cotización y en la auditoría del cliente).
+              </p>
+              <textarea
+                value={fracasarReason}
+                onChange={(e) => setFracasarReason(e.target.value)}
+                placeholder="Ej.: El cliente compró en otra marca por mejor precio / no concretó por presupuesto…"
+                rows={4}
+                autoFocus
+                className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
+                style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+              />
+            </div>
+            <div className="px-5 py-4 flex items-center justify-end gap-2" style={{ borderTop: '1px solid var(--card-border)' }}>
+              <button
+                onClick={() => setShowFracasarModal(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => { setShowFracasarModal(false); onFracasar?.(fracasarReason.trim()); }}
+                disabled={saving || !fracasarReason.trim()}
+                className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              >
+                <XCircle className="w-4 h-4" /> Confirmar fracaso
               </button>
             </div>
           </div>
@@ -1296,6 +1369,21 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   };
 
   // ── Guardar cotización (PATCH /api/quotes/[id]) ───────────────────────
+  // Registra el motivo del fracaso en la auditoría del cliente.
+  const logFracaso = (folio: string, reason: string) => {
+    const cid = initialData?.client?.id || (client as any)?.id;
+    if (!cid) return;
+    fetch("/api/changelog", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: cid,
+        action: `Cotización ${folio} marcada como FRACASADA. Motivo: ${reason || "(sin motivo)"}`,
+        userName: user?.name || "Sistema",
+      }),
+    }).catch(() => {});
+  };
+
   const saveQuote = async (q: QuoteState, kind: "PRELIMINAR" | "FINAL") => {
     if (!q.id || q.id.startsWith("tmp-")) {
       showToast("err", "El proyecto aún no se ha guardado en BD.");
@@ -1335,6 +1423,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           conditionsJson: JSON.stringify({ conditions: q.conditions }),
           notes: q.notes,
           status: q.status,
+          closeReason: q.closeReason ?? null,
         }),
       });
       if (!res.ok) {
@@ -1562,6 +1651,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
               onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
               onSendToClient={() => { setAutoOpenSend(true); setIsPDFModalOpen(true); }}
+              onFracasar={(reason) => { if (!preliminar) return; const q = { ...preliminar, status: "rechazada", closeReason: reason }; setPreliminar(q); saveQuote(q, "PRELIMINAR"); logFracaso(preliminar.folio, reason); }}
               saving={savingPrel}
               openCalculadora={openCalculadora}
               placeholder={
@@ -1596,6 +1686,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}
               onStatusChange={(s) => setFinal((f) => f ? { ...f, status: s } : f)}
               onSave={(status) => { if (!final) return; const q = status ? { ...final, status } : final; if (status) setFinal(q); saveQuote(q, "FINAL"); }}
+              onFracasar={(reason) => { if (!final) return; const q = { ...final, status: "rechazada", closeReason: reason }; setFinal(q); saveQuote(q, "FINAL"); logFracaso(final.folio, reason); }}
               saving={savingFinal}
               openCalculadora={openCalculadora}
               placeholder={
