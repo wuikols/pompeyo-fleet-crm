@@ -204,6 +204,7 @@ interface QuoteColumnProps {
   onConditionsChange: (c: QuoteState["conditions"]) => void;
   onStatusChange: (status: string) => void;
   onSave: (statusOverride?: string) => void;
+  onSendToClient?: () => void;   // Abre el flujo de envío al cliente (solo preliminar)
   saving: boolean;
   placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
   openCalculadora: (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => void;
@@ -211,7 +212,7 @@ interface QuoteColumnProps {
 
 function QuoteColumn({
   quote, isFinal, isLocked, canEditStructure,
-  onChange, onConditionsChange, onStatusChange, onSave, saving, placeholder,
+  onChange, onConditionsChange, onStatusChange, onSave, onSendToClient, saving, placeholder,
   openCalculadora,
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
@@ -886,6 +887,31 @@ function QuoteColumn({
               </button>
             </div>
             <div className="p-5 space-y-3">
+              {/* Acción destacada: solo cuando está en Borrador y es la preliminar (cliente) */}
+              {!isFinal && quote.status === "borrador" && onSendToClient && (
+                <>
+                  <button
+                    onClick={() => {
+                      setShowSaveModal(false);
+                      onStatusChange("enviada");
+                      onSave("enviada");
+                      onSendToClient();
+                    }}
+                    disabled={saving}
+                    className="w-full px-4 py-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(0,77,230,0.35)]"
+                  >
+                    <Send className="w-4 h-4" /> Guardar y enviar al cliente
+                  </button>
+                  <p className="text-[11px] text-center" style={{ color: 'var(--muted-text)' }}>
+                    Marca la cotización como <strong style={{ color: 'var(--corporate-blueLight, #3b82f6)' }}>Enviada</strong> y abre el envío al cliente.
+                  </p>
+                  <div className="flex items-center gap-2 py-1">
+                    <div className="flex-1 h-px" style={{ background: 'var(--card-border)' }} />
+                    <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>o guardar con otro estado</span>
+                    <div className="flex-1 h-px" style={{ background: 'var(--card-border)' }} />
+                  </div>
+                </>
+              )}
               <p className="text-xs" style={{ color: 'var(--muted-text)' }}>
                 ¿En qué <strong style={{ color: 'var(--heading-text)' }}>estado</strong> queda esta cotización? Se guardará con el estado que elijas.
               </p>
@@ -1535,6 +1561,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
               onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
+              onSendToClient={() => { setAutoOpenSend(true); setIsPDFModalOpen(true); }}
               saving={savingPrel}
               openCalculadora={openCalculadora}
               placeholder={
