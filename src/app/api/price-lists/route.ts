@@ -112,7 +112,7 @@ function parsePriceFile(
         if (!isNaN(p) && p > 0) margenRed = p;
       }
 
-      const n = (v: any) => Math.round(cleanMoney(v) / factor);
+      const n = (v: any) => Math.round((cleanMoney(v) / factor) * 1000) / 1000;
       const mediosPago = {
           margen_red: margenRed,
           contado: {

@@ -74,13 +74,14 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     const mpData = priceEntry.mediosPago?.[medioPago] || { aporte_stellantis_neto: 0, aporte_red_neto: 0, aporte_fi_neto: 0 };
 
     // --- RETAIL ---
-    const retailStellantis = Math.round(mpData.aporte_stellantis_neto || 0);
-    const retailFi = Math.round(mpData.aporte_fi_neto || 0);
+    // Sin Math.round: conservamos 3 decimales para que neto*1.19 redondee exacto al bruto del Excel
+    const retailStellantis = mpData.aporte_stellantis_neto || 0;
+    const retailFi = mpData.aporte_fi_neto || 0;
 
     const mrRaw = priceEntry.mediosPago?.margen_red;
     const topesRedRetail = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw * 100 : 2.5;
-    const redNetoRounded = Math.round(mpData.aporte_red_neto || 0);
-    const defaultBonoRedPctRetail = pNeto > 0 ? (redNetoRounded / pNeto * 100) : topesRedRetail;
+    const redNeto = mpData.aporte_red_neto || 0;
+    const defaultBonoRedPctRetail = pNeto > 0 ? (redNeto / pNeto * 100) : topesRedRetail;
     const safePctRetail = excepcionTopes ? defaultBonoRedPctRetail : Math.min(defaultBonoRedPctRetail, topesRedRetail);
     const retailRed = Math.round(pNeto * (safePctRetail / 100));
 
@@ -505,9 +506,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Neto</label>
-                    <input 
-                      type="text" 
-                      value={formatInputMoney(aporteStellantisNeto)} 
+                    <input
+                      type="text"
+                      value={formatInputMoney(Math.round(aporteStellantisNeto))}
                       onChange={(e) => updateValue(`${tipoVenta}_aporteStellantisVal` as any, parseInputMoney(e.target.value))}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
@@ -517,8 +518,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Bruto</label>
                     <input
                       type="text"
-                      value={editingField === "stellantisBruto" ? editingValue : formatInputMoney(Math.floor(aporteStellantisNeto * 1.19))}
-                      onFocus={() => { setEditingField("stellantisBruto"); setEditingValue(formatInputMoney(Math.floor(aporteStellantisNeto * 1.19))); }}
+                      value={editingField === "stellantisBruto" ? editingValue : formatInputMoney(Math.round(aporteStellantisNeto * 1.19))}
+                      onFocus={() => { setEditingField("stellantisBruto"); setEditingValue(formatInputMoney(Math.round(aporteStellantisNeto * 1.19))); }}
                       onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteStellantisVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
@@ -559,9 +560,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Neto</label>
-                    <input 
-                      type="text" 
-                      value={formatInputMoney(bonoRedNeto)} 
+                    <input
+                      type="text"
+                      value={formatInputMoney(Math.round(bonoRedNeto))}
                       onChange={(e) => updateValue(`${tipoVenta}_bonoRedVal` as any, parseInputMoney(e.target.value))}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
@@ -571,8 +572,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Bruto</label>
                     <input
                       type="text"
-                      value={editingField === "bonoRedBruto" ? editingValue : formatInputMoney(Math.floor(bonoRedNeto * 1.19))}
-                      onFocus={() => { setEditingField("bonoRedBruto"); setEditingValue(formatInputMoney(Math.floor(bonoRedNeto * 1.19))); }}
+                      value={editingField === "bonoRedBruto" ? editingValue : formatInputMoney(Math.round(bonoRedNeto * 1.19))}
+                      onFocus={() => { setEditingField("bonoRedBruto"); setEditingValue(formatInputMoney(Math.round(bonoRedNeto * 1.19))); }}
                       onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_bonoRedVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
@@ -612,9 +613,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Neto</label>
-                    <input 
-                      type="text" 
-                      value={formatInputMoney(aporteFiNeto)} 
+                    <input
+                      type="text"
+                      value={formatInputMoney(Math.round(aporteFiNeto))}
                       onChange={(e) => updateValue(`${tipoVenta}_aporteFiVal` as any, parseInputMoney(e.target.value))}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
@@ -624,8 +625,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Bruto</label>
                     <input
                       type="text"
-                      value={editingField === "aporteFiBruto" ? editingValue : formatInputMoney(Math.floor(aporteFiNeto * 1.19))}
-                      onFocus={() => { setEditingField("aporteFiBruto"); setEditingValue(formatInputMoney(Math.floor(aporteFiNeto * 1.19))); }}
+                      value={editingField === "aporteFiBruto" ? editingValue : formatInputMoney(Math.round(aporteFiNeto * 1.19))}
+                      onFocus={() => { setEditingField("aporteFiBruto"); setEditingValue(formatInputMoney(Math.round(aporteFiNeto * 1.19))); }}
                       onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteFiVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
