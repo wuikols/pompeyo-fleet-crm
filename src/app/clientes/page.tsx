@@ -291,7 +291,7 @@ export default function ClientesPage() {
   const fetchClients = async () => {
     try {
       let url = "/api/clients";
-      if (isAdminOrJefatura && filterSellerId) url = `/api/clients?sellerId=${filterSellerId}`;
+      if (isAdminOrJefatura && filterSellerId) url = `/api/clients?ownerId=${filterSellerId}`;
       else if (!isAdminOrJefatura && user?.id)  url = `/api/clients?ownerId=${user.id}`;
       const res = await fetch(url);
       if (res.ok) setClients(await res.json());
