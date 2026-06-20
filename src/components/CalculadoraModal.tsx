@@ -274,17 +274,19 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const comUtilidadNeto = margenCompraNeto - comRed - stateValues.comercial_accesoriosVal;
   const comUtilidadPct = precioListaNeto > 0 ? (comUtilidadNeto / precioListaNeto) * 100 : 0;
 
-  // Utilidad en bruto para sumar al Precio Final
+  // Precio Costo = Lista − Stellantis − FI − Margen Compra (lo que Pompeyo paga al fabricante)
+  const margenCompraDisplay = Math.round(margenCompraNeto);
+  const retPrecioCostoNeto = precioListaNeto - Math.round(retStellantis) - Math.round(retFi) - margenCompraDisplay;
+  const comPrecioCostoNeto = precioListaNeto - Math.round(comStellantis) - Math.round(comFi) - margenCompraDisplay;
+  // Utilidad en bruto (para mostrar en la fila)
   const retUtilidadBruto = Math.round(retUtilidadNeto * 1.19);
   const comUtilidadBruto = Math.round(comUtilidadNeto * 1.19);
-  const retPrecioFinal = retPrecioBruto + retUtilidadBruto;
-  const comPrecioFinal = comPrecioBruto + comUtilidadBruto;
 
-  // Recomendación
+  // Recomendación (usa precio al cliente, sin sumar utilidad encima)
   const bestIsRetail = retPrecioNeto <= comPrecioNeto;
   const bestType = bestIsRetail ? "Venta Retail" : "Venta Flotas";
   const tipoVentaLabel = tipoVenta === "retail" ? "RETAIL" : "FLOTAS";
-  const bestPrecioBruto = bestIsRetail ? retPrecioFinal : comPrecioFinal;
+  const bestPrecioBruto = bestIsRetail ? retPrecioBruto : comPrecioBruto;
   const bestUtilidadPct = bestIsRetail ? retUtilidadPct : comUtilidadPct;
 
   const handleApply = () => {
@@ -665,44 +667,57 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                     </tr>
                   </thead>
                   <tbody>
+                    {/* Precio Lista */}
                     <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
                       <td className="px-4 py-3" style={{ color: "var(--card-text)" }}>Precio Lista (Neto)</td>
                       <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--card-text)" }}>{fmt(precioListaNeto)}</td>
                       <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--card-text)" }}>{fmt(precioListaNeto)}</td>
                     </tr>
+                    {/* Deducciones al costo */}
                     <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-red-500 font-semibold">- Bono Marca (Stellantis)</td>
+                      <td className="px-4 py-3 text-red-500 font-semibold">− Bono Marca (Stellantis)</td>
                       <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(retStellantis)}</td>
                       <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(comStellantis)}</td>
                     </tr>
+                    {(retFi > 0 || comFi > 0) && (
+                      <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
+                        <td className="px-4 py-3 text-red-500 font-semibold">− Bono Financiamiento</td>
+                        <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(retFi)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(comFi)}</td>
+                      </tr>
+                    )}
                     <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-red-500 font-semibold">- Bono Red (Concesionario)</td>
-                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(retRed)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(comRed)}</td>
+                      <td className="px-4 py-3 text-red-500 font-semibold">− Margen Compra Vh. ({(margenCompraPct * 100).toFixed(0)}%)</td>
+                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(margenCompraDisplay)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(margenCompraDisplay)}</td>
                     </tr>
-                    <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-red-500 font-semibold">- Aporte Financiamiento</td>
-                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(retFi)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-red-500">-{fmt(comFi)}</td>
+                    {/* Precio Costo subtotal */}
+                    <tr className="border-b font-bold text-base" style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
+                      <td className="px-4 py-3" style={{ color: "var(--heading-text)" }}>Precio Costo</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioCostoNeto)}</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioCostoNeto)}</td>
                     </tr>
-                    <tr className="border-b font-bold text-base" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-slate-900 dark:text-white" style={{ color: "var(--heading-text)" }}>Precio de Venta (Neto)</td>
-                      <td className="px-4 py-3 text-right font-mono text-slate-900 dark:text-white" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNeto)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-slate-900 dark:text-white" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNeto)}</td>
-                    </tr>
+                    {/* Utilidad Pompeyo — encima del Precio Final */}
                     <tr className="border-b font-bold" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400">+ Margen Final Operación</td>
+                      <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400">+ Utilidad Pompeyo</td>
                       <td className={`px-4 py-3 text-right font-mono ${getMarginColorClass(retUtilidadPct)}`}>
-                        {retUtilidadPct.toFixed(2)}% — {fmt(Math.round(retUtilidadNeto * 1.19))} <span className="text-xs font-normal opacity-60">({fmt(retUtilidadNeto)} neto)</span>
+                        {retUtilidadPct.toFixed(2)}% — {fmt(retUtilidadBruto)} bruto <span className="text-xs font-normal opacity-60">({fmt(retUtilidadNeto)} neto)</span>
                       </td>
                       <td className={`px-4 py-3 text-right font-mono ${getMarginColorClass(comUtilidadPct)}`}>
-                        {comUtilidadPct.toFixed(2)}% — {fmt(Math.round(comUtilidadNeto * 1.19))} <span className="text-xs font-normal opacity-60">({fmt(comUtilidadNeto)} neto)</span>
+                        {comUtilidadPct.toFixed(2)}% — {fmt(comUtilidadBruto)} bruto <span className="text-xs font-normal opacity-60">({fmt(comUtilidadNeto)} neto)</span>
                       </td>
                     </tr>
+                    {/* Total Precio Venta Neto */}
+                    <tr className="border-b font-bold text-base" style={{ borderColor: "var(--card-border)" }}>
+                      <td className="px-4 py-3" style={{ color: "var(--heading-text)" }}>Total Precio Venta (Neto)</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNeto)}</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNeto)}</td>
+                    </tr>
+                    {/* Precio Final Con IVA */}
                     <tr className="border-b font-bold text-lg" style={{ background: "var(--table-header-bg)", borderColor: "var(--card-border)" }}>
                       <td className="px-4 py-3 text-corporate-blue">Precio Final (Con IVA)</td>
-                      <td className={`px-4 py-3 text-right font-mono ${bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(retPrecioFinal)}</td>
-                      <td className={`px-4 py-3 text-right font-mono ${!bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(comPrecioFinal)}</td>
+                      <td className={`px-4 py-3 text-right font-mono ${bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(retPrecioBruto)}</td>
+                      <td className={`px-4 py-3 text-right font-mono ${!bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(comPrecioBruto)}</td>
                     </tr>
                   </tbody>
                 </table>
