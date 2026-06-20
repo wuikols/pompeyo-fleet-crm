@@ -79,7 +79,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     const retailFi = mpData.aporte_fi_neto || 0;
 
     const mrRaw = priceEntry.mediosPago?.margen_red;
-    const topesRedRetail = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw * 100 : 2.5;
+    const ver = (priceEntry.version ?? '').toLowerCase();
+    const margenCompraPctLocal = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw : (ver.includes('b10') ? 0.09 : 0.10);
+    const topesRedRetail = margenCompraPctLocal * 100;
     const redNeto = mpData.aporte_red_neto || 0;
     const defaultBonoRedPctRetail = pNeto > 0 ? (redNeto / pNeto * 100) : topesRedRetail;
     const safePctRetail = excepcionTopes ? defaultBonoRedPctRetail : Math.min(defaultBonoRedPctRetail, topesRedRetail);
@@ -237,7 +239,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const accesoriosNeto = stateValues[`${currentKeyPrefix}_accesoriosVal` as keyof typeof stateValues];
 
   const mrRaw = priceEntry?.mediosPago?.margen_red;
-  const margenCompraPct = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw : 0.10;
+  const verStr = (priceEntry?.version ?? '').toLowerCase();
+  const margenCompraPct = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw : (verStr.includes('b10') ? 0.09 : 0.10);
   const margenCompraNeto = precioListaNeto * margenCompraPct;
 
   const utilidadNeto = margenCompraNeto - bonoRedNeto - accesoriosNeto;

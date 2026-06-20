@@ -107,9 +107,18 @@ function parsePriceFile(
       let margenRed: number | null = null;
       if (typeof margenRedRaw === 'number' && margenRedRaw > 0 && margenRedRaw <= 1) {
         margenRed = margenRedRaw;
-      } else if (typeof margenRedRaw === 'string' && margenRedRaw.includes('%')) {
-        const p = parseFloat(margenRedRaw) / 100;
-        if (!isNaN(p) && p > 0) margenRed = p;
+      } else if (typeof margenRedRaw === 'number' && margenRedRaw > 1 && margenRedRaw <= 100) {
+        // Excel stores as integer percentage (e.g., 9 means 9%)
+        margenRed = margenRedRaw / 100;
+      } else if (typeof margenRedRaw === 'string') {
+        const str = margenRedRaw.replace('%', '').trim();
+        const p = parseFloat(str);
+        if (!isNaN(p) && p > 0) margenRed = p > 1 ? p / 100 : p;
+      }
+      // Fallback para Leapmotor si la columna AF está vacía
+      if (margenRed === null && marca === 'Leapmotor') {
+        const vLow = typeof version === 'string' ? version.toLowerCase() : '';
+        margenRed = vLow.includes('b10') ? 0.09 : 0.10;
       }
 
       const n = (v: any) => Math.round((cleanMoney(v) / factor) * 1000) / 1000;
