@@ -305,7 +305,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   };
 
   const updateValue = (key: keyof typeof stateValues, value: number) => {
-    let finalValue = Math.round(value);
+    let finalValue = Math.round(value * 1000) / 1000; // 3 decimales para round-trip bruto exacto
     if (!excepcionTopes && (key === "retail_bonoRedVal" || key === "comercial_bonoRedVal")) {
       const ventaType = key === "retail_bonoRedVal" ? "retail" : "comercial";
       const topePct = getTopeRed(ventaType);
@@ -520,7 +520,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                       type="text"
                       value={editingField === "stellantisBruto" ? editingValue : formatInputMoney(Math.round(aporteStellantisNeto * 1.19))}
                       onFocus={() => { setEditingField("stellantisBruto"); setEditingValue(formatInputMoney(Math.round(aporteStellantisNeto * 1.19))); }}
-                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteStellantisVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
+                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteStellantisVal` as any, parseInputMoney(e.target.value) / 1.19); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
@@ -574,7 +574,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                       type="text"
                       value={editingField === "bonoRedBruto" ? editingValue : formatInputMoney(Math.round(bonoRedNeto * 1.19))}
                       onFocus={() => { setEditingField("bonoRedBruto"); setEditingValue(formatInputMoney(Math.round(bonoRedNeto * 1.19))); }}
-                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_bonoRedVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
+                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_bonoRedVal` as any, parseInputMoney(e.target.value) / 1.19); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
@@ -627,7 +627,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                       type="text"
                       value={editingField === "aporteFiBruto" ? editingValue : formatInputMoney(Math.round(aporteFiNeto * 1.19))}
                       onFocus={() => { setEditingField("aporteFiBruto"); setEditingValue(formatInputMoney(Math.round(aporteFiNeto * 1.19))); }}
-                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteFiVal` as any, Math.round(parseInputMoney(e.target.value) / 1.19)); }}
+                      onChange={(e) => { setEditingValue(e.target.value); updateValue(`${tipoVenta}_aporteFiVal` as any, parseInputMoney(e.target.value) / 1.19); }}
                       onBlur={() => { setEditingField(null); }}
                       className={`w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                       style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
