@@ -274,11 +274,17 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const comUtilidadNeto = margenCompraNeto - comRed - stateValues.comercial_accesoriosVal;
   const comUtilidadPct = precioListaNeto > 0 ? (comUtilidadNeto / precioListaNeto) * 100 : 0;
 
+  // Utilidad en bruto para sumar al Precio Final
+  const retUtilidadBruto = Math.round(retUtilidadNeto * 1.19);
+  const comUtilidadBruto = Math.round(comUtilidadNeto * 1.19);
+  const retPrecioFinal = retPrecioBruto + retUtilidadBruto;
+  const comPrecioFinal = comPrecioBruto + comUtilidadBruto;
+
   // Recomendación
   const bestIsRetail = retPrecioNeto <= comPrecioNeto;
   const bestType = bestIsRetail ? "Venta Retail" : "Venta Flotas";
   const tipoVentaLabel = tipoVenta === "retail" ? "RETAIL" : "FLOTAS";
-  const bestPrecioBruto = bestIsRetail ? retPrecioBruto : comPrecioBruto;
+  const bestPrecioBruto = bestIsRetail ? retPrecioFinal : comPrecioFinal;
   const bestUtilidadPct = bestIsRetail ? retUtilidadPct : comUtilidadPct;
 
   const handleApply = () => {
@@ -684,19 +690,19 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                       <td className="px-4 py-3 text-right font-mono text-slate-900 dark:text-white" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNeto)}</td>
                       <td className="px-4 py-3 text-right font-mono text-slate-900 dark:text-white" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNeto)}</td>
                     </tr>
-                    <tr className="border-b font-bold text-lg" style={{ background: "var(--table-header-bg)", borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3 text-corporate-blue">Precio Final (Con IVA)</td>
-                      <td className={`px-4 py-3 text-right font-mono ${bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(retPrecioBruto)}</td>
-                      <td className={`px-4 py-3 text-right font-mono ${!bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(comPrecioBruto)}</td>
-                    </tr>
                     <tr className="border-b font-bold" style={{ borderColor: "var(--card-border)" }}>
-                      <td className="px-4 py-3" style={{ color: "var(--card-text)" }}>Margen Final Operación</td>
+                      <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400">+ Margen Final Operación</td>
                       <td className={`px-4 py-3 text-right font-mono ${getMarginColorClass(retUtilidadPct)}`}>
-                        {retUtilidadPct.toFixed(2)}% ({fmt(retUtilidadNeto)})
+                        {retUtilidadPct.toFixed(2)}% — {fmt(Math.round(retUtilidadNeto * 1.19))} <span className="text-xs font-normal opacity-60">({fmt(retUtilidadNeto)} neto)</span>
                       </td>
                       <td className={`px-4 py-3 text-right font-mono ${getMarginColorClass(comUtilidadPct)}`}>
-                        {comUtilidadPct.toFixed(2)}% ({fmt(comUtilidadNeto)})
+                        {comUtilidadPct.toFixed(2)}% — {fmt(Math.round(comUtilidadNeto * 1.19))} <span className="text-xs font-normal opacity-60">({fmt(comUtilidadNeto)} neto)</span>
                       </td>
+                    </tr>
+                    <tr className="border-b font-bold text-lg" style={{ background: "var(--table-header-bg)", borderColor: "var(--card-border)" }}>
+                      <td className="px-4 py-3 text-corporate-blue">Precio Final (Con IVA)</td>
+                      <td className={`px-4 py-3 text-right font-mono ${bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(retPrecioFinal)}</td>
+                      <td className={`px-4 py-3 text-right font-mono ${!bestIsRetail ? (theme === 'light' ? 'text-[#047857] font-black bg-emerald-50/70' : 'text-emerald-400 font-black bg-emerald-500/5') : 'text-corporate-blue'}`}>{fmt(comPrecioFinal)}</td>
                     </tr>
                   </tbody>
                 </table>
