@@ -162,11 +162,14 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
 
   // Carga de defaults: solo si no hay config guardada, o si el usuario ya cambió la configuración.
   // NOTA: tipoVenta NO está en las dependencias para no pisar modificaciones al alternar de pestaña.
+  // NOTA: excepcionTopes NO está en las dependencias: cambiarla NO debe resetear los valores
+  //       ingresados por el usuario — la lógica de caps inline y el efecto constraining lo manejan.
   useEffect(() => {
     if (!isOpen) return;
     if (initialConfig && !userTouchedConfig) return; // mantener lo restaurado
     loadDefaults();
-  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, excepcionTopes, userTouchedConfig]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, userTouchedConfig]);
 
   // Helper to get active limits (topes)
   const getTopeRed = (ventaType: "retail" | "comercial") => {
@@ -233,13 +236,14 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const aporteFiNeto = stateValues[`${currentKeyPrefix}_aporteFiVal` as keyof typeof stateValues];
   const accesoriosNeto = stateValues[`${currentKeyPrefix}_accesoriosVal` as keyof typeof stateValues];
 
-  const margenCompraPct = 0.10; // 10% por defecto
+  const mrRaw = priceEntry?.mediosPago?.margen_red;
+  const margenCompraPct = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw : 0.10;
   const margenCompraNeto = precioListaNeto * margenCompraPct;
 
   const utilidadNeto = margenCompraNeto - bonoRedNeto - accesoriosNeto;
   const utilidadPct = precioListaNeto > 0 ? (utilidadNeto / precioListaNeto) * 100 : 0;
   
-  const descuentoTotalNeto = bonoRedNeto + aporteStellantisNeto + aporteFiNeto;
+  const descuentoTotalNeto = bonoRedNeto + Math.round(aporteStellantisNeto) + Math.round(aporteFiNeto);
   const precioVentaNeto = precioListaNeto - descuentoTotalNeto;
   const precioVentaBruto = precioVentaNeto * 1.19;
 
@@ -251,7 +255,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     ? Math.min(retRedRaw, Math.round(precioListaNeto * (getTopeRed("retail") / 100)))
     : retRedRaw;
   const retFi = stateValues.retail_aporteFiVal;
-  const retTotalDesc = retStellantis + retRed + retFi;
+  const retTotalDesc = Math.round(retStellantis) + retRed + Math.round(retFi);
   const retPrecioNeto = precioListaNeto - retTotalDesc;
   const retPrecioBruto = retPrecioNeto * 1.19;
   const retUtilidadNeto = margenCompraNeto - retRed - stateValues.retail_accesoriosVal;
@@ -264,7 +268,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     ? Math.min(comRedRaw, Math.round(precioListaNeto * (getTopeRed("comercial") / 100)))
     : comRedRaw;
   const comFi = stateValues.comercial_aporteFiVal;
-  const comTotalDesc = comStellantis + comRed + comFi;
+  const comTotalDesc = Math.round(comStellantis) + comRed + Math.round(comFi);
   const comPrecioNeto = precioListaNeto - comTotalDesc;
   const comPrecioBruto = comPrecioNeto * 1.19;
   const comUtilidadNeto = margenCompraNeto - comRed - stateValues.comercial_accesoriosVal;
@@ -454,7 +458,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
               <input 
                 type="checkbox" 
                 checked={excepcionTopes} 
-                onChange={(e) => { setUserTouchedConfig(true); setExcepcionTopes(e.target.checked); }} 
+                onChange={(e) => { setExcepcionTopes(e.target.checked); }}
                 className={`rounded text-corporate-orange focus:ring-corporate-orange ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`} 
               />
               Excepción de Topes
