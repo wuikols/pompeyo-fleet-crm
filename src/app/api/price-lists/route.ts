@@ -63,6 +63,20 @@ function parsePriceFile(
     const sheetUpper = sheetName.toUpperCase();
     const isComercial = sheetUpper.includes("COMERCIAL");
 
+    // Detectar dinámicamente la columna "Margen Red" desde la fila de cabecera
+    let margenRedCol = -1;
+    for (let ri = 0; ri < Math.min(15, rows.length); ri++) {
+      const headerRow = rows[ri];
+      for (let ci = 0; ci < headerRow.length; ci++) {
+        const cellStr = String(headerRow[ci]).toLowerCase().replace(/\s+/g, '');
+        if (cellStr.includes('margenred') || cellStr === 'margen_red') {
+          margenRedCol = ci;
+          break;
+        }
+      }
+      if (margenRedCol >= 0) break;
+    }
+
     for (const row of rows) {
       if (!row || row.length < 25) continue;
 
@@ -102,20 +116,19 @@ function parsePriceFile(
 
       const factor = isComercial ? 1.0 : 1.19;
 
-      // Columna AF (índice 31): "Margen Red" — tope por vehículo (ej: 0.09 = 9%)
-      const margenRedRaw = row[31];
+      // "Margen Red" — columna detectada dinámicamente desde el header (varía por marca/sheet)
+      const margenRedRaw = margenRedCol >= 0 ? row[margenRedCol] : undefined;
       let margenRed: number | null = null;
       if (typeof margenRedRaw === 'number' && margenRedRaw > 0 && margenRedRaw <= 1) {
         margenRed = margenRedRaw;
       } else if (typeof margenRedRaw === 'number' && margenRedRaw > 1 && margenRedRaw <= 100) {
-        // Excel stores as integer percentage (e.g., 9 means 9%)
         margenRed = margenRedRaw / 100;
       } else if (typeof margenRedRaw === 'string') {
         const str = margenRedRaw.replace('%', '').trim();
         const p = parseFloat(str);
         if (!isNaN(p) && p > 0) margenRed = p > 1 ? p / 100 : p;
       }
-      // Fallback para Leapmotor si la columna AF está vacía
+      // Fallback para Leapmotor si la columna no fue encontrada
       if (margenRed === null && marca === 'Leapmotor') {
         const vLow = typeof version === 'string' ? version.toLowerCase() : '';
         margenRed = vLow.includes('b10') ? 0.09 : 0.10;
