@@ -171,6 +171,34 @@ function parsePriceFile(
   return results;
 }
 
+// Variantes de un nombre para equiparar nomenclaturas distintas entre el archivo
+// de descuentos y la lista de precios (BlueHDi↔Diesel, Puretech↔Gasolina).
+function synonymKeys(name: string): string[] {
+  const base = normalizeString(name);
+  const keys = new Set<string>([base]);
+  keys.add(base.replace(/BLUEHDI/g, "DIESEL"));
+  keys.add(base.replace(/PURETECH/g, "GASOLINA"));
+  return [...keys].filter(k => k.length >= 2);
+}
+
+// Indexa todas las claves útiles de un nombre de la tabla de descuentos: el nombre
+// completo (col A/C), variantes de motor, y para filas "Familia X" la(s) familia(s)
+// — separando "/" y "," y quitando prefijo NEW/NUEVO ("Familia Nuevo 3008" → 3008).
+function addDiscountKeys(cache: Record<string, any>, name: any, entry: any) {
+  const n = String(name || '').trim();
+  if (n.length <= 3 || n === 'Versión' || n.includes('ACCIONES') || n.includes('TABLA')) return;
+  for (const k of synonymKeys(n)) cache[k] = entry;
+  const fam = n.match(/^familia\s+(.+)$/i);
+  if (fam && fam[1]) {
+    const parts = fam[1].split(/[\/,]/).map(s => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      for (const k of synonymKeys(part)) cache[k] = entry;
+      const m = part.match(/^(new|nuevo)\s+(.+)$/i);
+      if (m && m[2]) for (const k of synonymKeys(m[2])) cache[k] = entry;
+    }
+  }
+}
+
 // ── Parsear archivo de descuentos B2B ────────────────────────────────────────
 function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
   const b2bDataCache: Record<string, any> = {};
@@ -201,19 +229,11 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
           }
       };
       // El nombre puede venir en la col A (nombre comercial, p.ej. "JUMPER MCA L2H2
-      // BlueHDi") y/o en la col C ("Versión": nombre que coincide con la lista de
-      // precios — p.ej. "Jumper MCA L2H2 Diesel" — o una "Familia X"). Indexamos por
-      // AMBAS columnas y por familia para maximizar el emparejamiento.
-      for (const col of [0, 2]) {
-          const carName = String(row[col] || '').trim();
-          if (carName.length > 4 && carName !== 'Versión' && !carName.includes('ACCIONES') && !carName.includes('TABLA')) {
-              b2bDataCache[normalizeString(carName)] = entry;
-              const famMatch = carName.match(/^familia\s+(.+)$/i);
-              if (famMatch && famMatch[1]) {
-                  b2bDataCache[normalizeString(famMatch[1])] = entry;
-              }
-          }
-      }
+      // BlueHDi") y/o en la col C ("Versión": nombre coincidente con la lista de
+      // precios — p.ej. "Jumper MCA L2H2 Diesel" — o una "Familia X"). Indexamos
+      // ambas columnas con todas sus variantes/familias.
+      addDiscountKeys(b2bDataCache, row[0], entry);
+      addDiscountKeys(b2bDataCache, row[2], entry);
     }
   });
   return b2bDataCache;
