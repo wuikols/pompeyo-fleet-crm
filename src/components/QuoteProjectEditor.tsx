@@ -104,7 +104,7 @@ const DEFAULT_CONDITIONS = {
   plazoEntrega: "Por definir",
   lugarEntrega: "Sucursal Flota Professional",
   garantia: "3 años o 100.000 km",
-  comentario: "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc).",
+  comentario: "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc). Precios válidos según disponibilidad y Stock",
   formaPago: "Contado",
 };
 
