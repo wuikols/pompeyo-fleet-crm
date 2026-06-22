@@ -271,7 +271,15 @@ export default function CotizacionesPage() {
   const handleSaveProjectInPage = async (projectData: any) => {
     // Recargar la lista para reflejar cambios desde la BD
     await fetchQuotes();
-    setSelectedProjectData(projectData);
+    // El editor solo devuelve { id } tras guardar; re-cargamos el proyecto
+    // COMPLETO para no re-inicializar el editor con datos vacíos (pantalla en
+    // blanco). Mismo patrón que la ficha de cliente (handleSaveProject).
+    if (projectData?.id) {
+      try {
+        const res = await fetch(`/api/quote-projects/${projectData.id}`);
+        if (res.ok) setSelectedProjectData(await res.json());
+      } catch {}
+    }
   };
 
   // States for the newly added modals
