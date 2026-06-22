@@ -180,6 +180,35 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const updated = await prisma.quote.update({ where: { id }, data: quoteData });
 
+    // ─── Registrar interacción cuando la cotización se ENVÍA al cliente ───
+    // Solo en la transición hacia "enviada" (no en re-guardados), para evitar duplicados.
+    if (body.status === "enviada" && current.status !== "enviada" && current.project.clientId) {
+      try {
+        const cli = current.project.client;
+        // Resolver el actor: header x-user-id → dueño/creador del cliente → primer activo.
+        let actorId: string | null = userId || cli?.ownerId || cli?.creatorId || null;
+        if (actorId) {
+          const exists = await prisma.user.findUnique({ where: { id: actorId }, select: { id: true } });
+          if (!exists) actorId = null;
+        }
+        if (!actorId) {
+          const fallback = await prisma.user.findFirst({ where: { status: "Activo" }, select: { id: true } });
+          actorId = fallback?.id ?? null;
+        }
+        if (actorId) {
+          await prisma.activity.create({
+            data: {
+              type: "Correo",
+              description: `Cotización ${current.folio} enviada al cliente (${updated.vehicleCount ?? current.vehicleCount} veh.).`,
+              date: new Date(),
+              clientId: current.project.clientId,
+              userId: actorId,
+            },
+          });
+        }
+      } catch (e) { console.error("Error registrando interacción de envío de cotización:", e); }
+    }
+
     // ─── Side effects sobre el proyecto cuando se decide la FINAL ───
     if (isFinal && body.status === "aprobada" && current.status !== "aprobada") {
       await prisma.quoteProject.update({

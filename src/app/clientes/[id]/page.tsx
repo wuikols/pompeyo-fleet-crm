@@ -189,6 +189,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             status: q.stage,           // preliminar | compra_real | aprobada | rechazada | vencida
             stage: q.stage,
             statusLabel: q.stage,
+            liveStatus: live?.status ?? null, // borrador | enviada | en_evaluacion … (estado real de la cotización)
             date: q.date,
             dateISO: q.dateISO,
             hasFinal: !!final,
@@ -698,6 +699,7 @@ const [projectSearch, setProjectSearch] = useState("");
               status: q.stage,
               stage: q.stage,
               statusLabel: q.stage,
+              liveStatus: live?.status ?? null,
               date: q.date,
               dateISO: q.dateISO,
               hasFinal: !!final,
@@ -765,6 +767,27 @@ const [projectSearch, setProjectSearch] = useState("");
     aprobada: "Aprobada",
     rechazada: "Rechazada",
     vencida: "Vencida",
+  };
+  // En etapa preliminar, el badge refleja el estado real de la cotización
+  // (Borrador / Enviada / En evaluación) en vez de "Preliminar".
+  const QUOTE_SEND_DISPLAY: Record<string, string> = {
+    borrador: "Borrador",
+    enviada: "Enviada",
+    en_evaluacion: "En evaluación",
+  };
+  const projectBadge = (stage: string, liveStatus?: string | null): { label: string; color: string } => {
+    if (stage === "preliminar" && liveStatus && QUOTE_SEND_DISPLAY[liveStatus]) {
+      const label = QUOTE_SEND_DISPLAY[liveStatus];
+      const isSent = liveStatus === "enviada" || liveStatus === "en_evaluacion";
+      return {
+        label,
+        color: isSent ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : STATUS_COLORS.preliminar,
+      };
+    }
+    return {
+      label: STAGE_LABELS[stage] || stage,
+      color: STATUS_COLORS[stage] || STATUS_COLORS.preliminar,
+    };
   };
 
   const fmt = (v: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(v);
@@ -1782,7 +1805,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             </div>
                             <p className="font-bold text-white group-hover:text-corporate-blueLight transition-colors">{project.name}</p>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${STATUS_COLORS[project.status] || STATUS_COLORS.preliminar}`}>{STAGE_LABELS[project.status] || project.status}</span>
+                          {(() => { const b = projectBadge(project.status, (project as any).liveStatus); return (
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${b.color}`}>{b.label}</span>
+                          ); })()}
                         </div>
                         <div className="flex items-center justify-between mt-1 pt-3 border-t border-dark-border">
                           <div className="flex items-center gap-2 text-slate-400"><Car className="w-4 h-4" /><span className="text-sm font-medium">{project.vehicleCount} vehículos</span></div>
