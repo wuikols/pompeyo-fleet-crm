@@ -1069,7 +1069,7 @@ export default function CotizacionesPage() {
             garantia: printQuoteData.conditions?.garantia || "3 años o 100.000 km",
             formaPago: printQuoteData.conditions?.formaPago || "Contado",
             bonoFinanciamiento: 0,
-            comentario: printQuoteData.conditions?.comentario || "Valores solo disponibles hasta el último día hábil del mes en curso.",
+            comentario: printQuoteData.conditions?.comentario || "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc).",
           }}
           client={printQuoteData.clientObj}
           seller={printQuoteData.seller || { name: "", phone: "", email: "" }}
