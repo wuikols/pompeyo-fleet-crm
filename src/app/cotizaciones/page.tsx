@@ -56,7 +56,8 @@ type QuoteRow = {
   amountBruto: number;   // total bruto (para el PDF; amount es neto)
   vehicles: number;
   rawStatus: string;     // stage del proyecto
-  status: string;        // status display
+  status: string;        // status display (etapa)
+  sendStatus: string | null; // estado de envío de la cotización viva (enviada, en_evaluacion…)
   validity: string;
   isExpired: boolean;
   isBlocked: boolean;    // true si ya se generó la FINAL
@@ -76,6 +77,13 @@ const STAGE_DISPLAY: Record<string, string> = {
   aprobada: "Aprobada",
   rechazada: "Fracasada",
   vencida: "Vencida",
+};
+
+// Indicador secundario (estado de envío de la cotización viva). Se muestra junto
+// al badge de etapa cuando aporta info no cubierta por la etapa.
+const SEND_STATUS_EXTRA: Record<string, string> = {
+  enviada: "Enviada",
+  en_evaluacion: "En evaluación",
 };
 
 // Transforma los vehículos crudos (QuoteVehicle) al formato calculado que espera el
@@ -150,6 +158,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
     hasFinal: !!final,
+    sendStatus: live?.status ?? null,
     vehiclesList: pdfVehicles,
     amountBruto,
     conditions: conditions,
@@ -734,16 +743,23 @@ export default function CotizacionesPage() {
                   <td className="px-6 py-4 text-right font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.amountFormatted}</td>
                   <td className="px-6 py-4 text-center font-semibold">{quote.vehicles}</td>
                   <td className="px-6 py-4 text-center">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
-                      quote.status === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
-                      quote.status === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
-                      quote.status === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
-                      'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                    }`}>
-                      {quote.status}
-                      {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
-                    </span>
+                    <div className="inline-flex flex-col items-center gap-1">
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                        quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
+                        quote.status === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
+                        quote.status === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                        quote.status === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
+                        'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      }`}>
+                        {quote.status}
+                        {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
+                      </span>
+                      {quote.rawStatus === 'preliminar' && !quote.isExpired && quote.sendStatus && SEND_STATUS_EXTRA[quote.sendStatus] && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                          {SEND_STATUS_EXTRA[quote.sendStatus]}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-2">
