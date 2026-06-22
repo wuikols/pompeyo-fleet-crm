@@ -63,9 +63,8 @@ const S = StyleSheet.create({
   // ── Footer completo — nunca se parte (usar wrap={false} en la View) ──────────
   footerWrap: {
     paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.s200,
-    borderTopStyle: "solid",
+    // Sin borde superior: el separador lo aporta `grid2` (justo encima de las
+    // condiciones/totales). Tener ambos dibujaba una doble línea redundante.
   },
 
   // ── Encabezado ──────────────────────────────────────────────────────────
