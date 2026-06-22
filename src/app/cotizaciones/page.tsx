@@ -56,8 +56,8 @@ type QuoteRow = {
   amountBruto: number;   // total bruto (para el PDF; amount es neto)
   vehicles: number;
   rawStatus: string;     // stage del proyecto
-  status: string;        // status display (etapa)
-  sendStatus: string | null; // estado de envío de la cotización viva (enviada, en_evaluacion…)
+  status: string;        // clave de etapa para pestañas/filtros (Preliminar, Aprobada…)
+  displayStatus: string; // etiqueta visible del badge (refleja el estado real: Enviada, etc.)
   validity: string;
   isExpired: boolean;
   isBlocked: boolean;    // true si ya se generó la FINAL
@@ -79,9 +79,9 @@ const STAGE_DISPLAY: Record<string, string> = {
   vencida: "Vencida",
 };
 
-// Indicador secundario (estado de envío de la cotización viva). Se muestra junto
-// al badge de etapa cuando aporta info no cubierta por la etapa.
-const SEND_STATUS_EXTRA: Record<string, string> = {
+// En etapa preliminar, el badge muestra el estado de envío real de la cotización
+// (en vez de "Preliminar") cuando ya fue enviada o está en evaluación.
+const QUOTE_SEND_DISPLAY: Record<string, string> = {
   enviada: "Enviada",
   en_evaluacion: "En evaluación",
 };
@@ -153,12 +153,18 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     amountFormatted: fmtCLP(live?.amount ?? 0),
     vehicles: live?.vehicleCount ?? 0,
     rawStatus: q.stage,
+    // status: clave de etapa (para pestañas/filtros). NO incluye estados de envío.
     status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
+    // displayStatus: lo que ve el usuario en el badge. En etapa preliminar vigente
+    // refleja el estado real de la cotización (Enviada / En evaluación).
+    displayStatus:
+      !isExpired && q.stage === "preliminar" && live?.status && QUOTE_SEND_DISPLAY[live.status]
+        ? QUOTE_SEND_DISPLAY[live.status]
+        : (isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage),
     validity,
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
     hasFinal: !!final,
-    sendStatus: live?.status ?? null,
     vehiclesList: pdfVehicles,
     amountBruto,
     conditions: conditions,
@@ -454,7 +460,7 @@ export default function CotizacionesPage() {
       q.date,
       q.amountFormatted,
       q.vehicles,
-      q.status,
+      q.displayStatus,
       q.validity
     ]);
     
@@ -487,7 +493,7 @@ export default function CotizacionesPage() {
         <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">${q.date}</td>
         <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; text-align: right;">${q.amountFormatted}</td>
         <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${q.vehicles}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${q.status}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">${q.displayStatus}</td>
         <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">${q.validity}</td>
       </tr>
     `).join("");
@@ -743,23 +749,17 @@ export default function CotizacionesPage() {
                   <td className="px-6 py-4 text-right font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.amountFormatted}</td>
                   <td className="px-6 py-4 text-center font-semibold">{quote.vehicles}</td>
                   <td className="px-6 py-4 text-center">
-                    <div className="inline-flex flex-col items-center gap-1">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                        quote.status === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
-                        quote.status === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
-                        quote.status === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
-                        quote.status === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
-                        'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}>
-                        {quote.status}
-                        {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
-                      </span>
-                      {quote.rawStatus === 'preliminar' && !quote.isExpired && quote.sendStatus && SEND_STATUS_EXTRA[quote.sendStatus] && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                          {SEND_STATUS_EXTRA[quote.sendStatus]}
-                        </span>
-                      )}
-                    </div>
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                      quote.displayStatus === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
+                      quote.displayStatus === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
+                      quote.displayStatus === 'Enviada' || quote.displayStatus === 'En evaluación' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
+                      quote.displayStatus === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                      quote.displayStatus === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
+                      'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                    }`}>
+                      {quote.displayStatus}
+                      {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
+                    </span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-2">
