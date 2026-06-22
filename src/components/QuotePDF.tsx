@@ -598,7 +598,7 @@ export function QuotePDFDocument({
                 // Última fila de la tabla (no hay accesorios después) → esquinas inferiores redondeadas.
                 const isLastRow = i === calculatedVehicles.length - 1 && !(calculatedAccessories && calculatedAccessories.length > 0);
                 return (
-                  <View key={i} style={[S.trow, isLastRow && S.trowLast]} wrap={false}>
+                  <View key={i} style={isLastRow ? [S.trow, S.trowLast] : S.trow} wrap={false}>
                     <Text style={[S.tdB, S.cCant]}>{v.cantidad}</Text>
                     <View style={[S.cDesc, { paddingHorizontal: 3 }]}>
                       {marca ? <Text style={S.tdDescMarca}>{marca}</Text> : null}
@@ -633,7 +633,7 @@ export function QuotePDFDocument({
               const accTotBru  = Math.round(accTotNet * 1.19);
               const isLastAcc = i === calculatedAccessories.length - 1;
               return (
-                <View key={`acc-${i}`} style={[S.trowAlt, isLastAcc && S.trowLast]} wrap={false}>
+                <View key={`acc-${i}`} style={isLastAcc ? [S.trowAlt, S.trowLast] : S.trowAlt} wrap={false}>
                   <Text style={[S.td, S.cCant]}>{a.cantidad}</Text>
                   <View style={S.cDesc}>
                     <Text style={[S.td, { paddingHorizontal: 3 }]}>{a.descripcion || "Accesorio"}</Text>
