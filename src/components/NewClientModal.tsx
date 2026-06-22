@@ -75,6 +75,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [selectedAgreementIds, setSelectedAgreementIds] = useState<string[]>([]);
   const [hasAgreement, setHasAgreement] = useState(false);
+  const [showConvenioConfirm, setShowConvenioConfirm] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(false);
 
   useEffect(() => {
@@ -342,32 +343,33 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     return Object.keys(newErrors).length === 0;
   };
 
+  // Construye el payload y dispara onSave (creación/edición real).
+  const submitClient = async () => {
+    const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
+    const fleetRenewalMonths = renewalNum
+      ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
+      : null;
+    const clientData = {
+      ...formData,
+      vehicleCount,
+      fleetRenewalMonths,
+      ownerId: selectedOwnerId || null,
+      agreementIds: hasAgreement ? selectedAgreementIds : [],
+    };
+    if (onSave) {
+      await onSave(clientData);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      // Al crear un cliente sin convenio marcado, confirmar la intención.
-      // Aceptar → crear igual; Cancelar → volver al editor para marcar el convenio.
-      if (!isEditMode && !hasAgreement) {
-        const ok = window.confirm(
-          "¿Estás seguro de no asignar convenio?\n\nAceptar: crear el cliente sin convenio.\nCancelar: volver para marcar el convenio."
-        );
-        if (!ok) return;
-      }
-      const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
-      const fleetRenewalMonths = renewalNum
-        ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
-        : null;
-      const clientData = {
-        ...formData,
-        vehicleCount,
-        fleetRenewalMonths,
-        ownerId: selectedOwnerId || null,
-        agreementIds: hasAgreement ? selectedAgreementIds : [],
-      };
-      if (onSave) {
-        await onSave(clientData);
-      }
+    if (!validateForm()) return;
+    // Al crear un cliente sin convenio marcado, pedir confirmación (modal).
+    if (!isEditMode && !hasAgreement) {
+      setShowConvenioConfirm(true);
+      return;
     }
+    await submitClient();
   };
 
   const addContact = () => {
@@ -924,6 +926,47 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
           </div>
         </form>
       </div>
+
+      {/* Confirmación: crear cliente sin convenio asignado */}
+      {showConvenioConfirm && (
+        <div className="absolute inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+            onClick={() => setShowConvenioConfirm(false)}
+          />
+          <div className="relative w-full max-w-md bg-dark-surface border border-dark-border rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center border border-amber-500/30 shrink-0">
+                  <AlertCircle className="w-5 h-5 text-amber-500" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white">¿Crear sin convenio?</h3>
+                  <p className="text-sm text-slate-400 mt-1">
+                    Este cliente no tiene ningún convenio asignado. ¿Estás seguro de continuar sin asignar uno?
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="px-6 pb-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowConvenioConfirm(false)}
+                className="px-5 py-2.5 rounded-lg font-medium text-slate-300 hover:text-white border border-dark-border hover:border-corporate-blue transition-all"
+              >
+                No, volver
+              </button>
+              <button
+                type="button"
+                onClick={async () => { setShowConvenioConfirm(false); await submitClient(); }}
+                className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all"
+              >
+                Sí, crear sin convenio
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
