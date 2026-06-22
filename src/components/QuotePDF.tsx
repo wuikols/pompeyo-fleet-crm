@@ -187,16 +187,26 @@ const S = StyleSheet.create({
   tableWrapper: {
     borderWidth: 1,
     borderColor: C.s200,
-    // Esquinas rectas: con borderRadius sin overflow:hidden, la esquina redondeada
-    // de la cabecera deja ver el blanco de la página (arco/semicírculo). Sin radio no hay artefacto.
+    borderRadius: 8,
+    // El redondeo requiere que la cabecera (thead) redondee sus esquinas superiores
+    // y la última fila las inferiores; si no, su fondo cuadrado asoma por el arco.
   },
   thead: {
     flexDirection: "row",
     backgroundColor: C.s50,
     borderBottomWidth: 1,
     borderBottomColor: C.s200,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     paddingVertical: 5,
     paddingHorizontal: 3,
+  },
+  // Última fila de la tabla: sin borde inferior y con esquinas inferiores redondeadas
+  // para que calce con el wrapper redondeado (evita el fondo gris cuadrado asomando).
+  trowLast: {
+    borderBottomWidth: 0,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
   },
   // Indicador de continuación — aparece al pie del área de tabla en páginas intermedias
   continuaWrap: {
@@ -585,8 +595,10 @@ export function QuotePDFDocument({
                 const marca   = v.marca || "";
                 const modelo  = v.modelo || v.tipoVehiculo || "—";
                 const anio    = v.anio ? String(v.anio) : "";
+                // Última fila de la tabla (no hay accesorios después) → esquinas inferiores redondeadas.
+                const isLastRow = i === calculatedVehicles.length - 1 && !(calculatedAccessories && calculatedAccessories.length > 0);
                 return (
-                  <View key={i} style={S.trow} wrap={false}>
+                  <View key={i} style={[S.trow, isLastRow && S.trowLast]} wrap={false}>
                     <Text style={[S.tdB, S.cCant]}>{v.cantidad}</Text>
                     <View style={[S.cDesc, { paddingHorizontal: 3 }]}>
                       {marca ? <Text style={S.tdDescMarca}>{marca}</Text> : null}
@@ -619,8 +631,9 @@ export function QuotePDFDocument({
               const accBruto   = Math.round(accNet * 1.19);
               const accTotNet  = a.totalNeto || accNet * (a.cantidad || 1);
               const accTotBru  = Math.round(accTotNet * 1.19);
+              const isLastAcc = i === calculatedAccessories.length - 1;
               return (
-                <View key={`acc-${i}`} style={S.trowAlt} wrap={false}>
+                <View key={`acc-${i}`} style={[S.trowAlt, isLastAcc && S.trowLast]} wrap={false}>
                   <Text style={[S.td, S.cCant]}>{a.cantidad}</Text>
                   <View style={S.cDesc}>
                     <Text style={[S.td, { paddingHorizontal: 3 }]}>{a.descripcion || "Accesorio"}</Text>
