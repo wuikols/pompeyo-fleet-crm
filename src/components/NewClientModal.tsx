@@ -345,6 +345,14 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (validateForm()) {
+      // Al crear un cliente sin convenio marcado, confirmar la intención.
+      // Aceptar → crear igual; Cancelar → volver al editor para marcar el convenio.
+      if (!isEditMode && !hasAgreement) {
+        const ok = window.confirm(
+          "¿Estás seguro de no asignar convenio?\n\nAceptar: crear el cliente sin convenio.\nCancelar: volver para marcar el convenio."
+        );
+        if (!ok) return;
+      }
       const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
       const fleetRenewalMonths = renewalNum
         ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
