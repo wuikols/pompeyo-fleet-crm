@@ -253,21 +253,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   // (pausado mientras el editor está abierto para no pisar la edición en curso)
   useEffect(() => {
     fetchProjects();
-    const isUserTyping = () => {
-      const el = document.activeElement as HTMLElement | null;
-      if (!el) return false;
-      const tag = el.tagName;
-      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
-    };
-    const interval = setInterval(() => {
-      if (isQuoteEditorOpen) return;
-      if (isUserTyping()) return;
-      fetchProjects();
-    }, 20000);
-    const onFocus = () => { if (!isQuoteEditorOpen && !isUserTyping()) fetchProjects(); };
+    const onFocus = () => { if (!isQuoteEditorOpen) fetchProjects(); };
     window.addEventListener("focus", onFocus);
     return () => {
-      clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
   }, [id, isQuoteEditorOpen]);

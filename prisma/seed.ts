@@ -137,9 +137,19 @@ async function main() {
   }
 
   // ─── Quote Projects ───
+  // El snapshot puede contener campos legacy (folio, status, statusLabel,
+  // vehicleCount, amount, projectData) de un esquema antiguo. Filtramos solo
+  // los campos válidos del modelo QuoteProject actual.
   console.log("Sembrando cotizaciones…");
+  const QP_FIELDS = [
+    "id", "name", "stage", "date", "dateISO", "closedAt",
+    "projectedUnits", "createdAt", "updatedAt", "clientId",
+  ];
   for (const q of snap.quoteProjects) {
-    const data = reviveDates(q, ["createdAt", "updatedAt", "dateISO"]);
+    const revived = reviveDates(q, ["createdAt", "updatedAt", "dateISO", "closedAt"]);
+    const data = Object.fromEntries(
+      Object.entries(revived).filter(([k]) => QP_FIELDS.includes(k))
+    ) as any;
     await prisma.quoteProject.upsert({
       where: { id: data.id },
       update: data,

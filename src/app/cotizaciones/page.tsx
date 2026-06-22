@@ -201,10 +201,6 @@ export default function CotizacionesPage() {
   useEffect(() => {
     if (user === undefined) return;
     fetchQuotes();
-    // Polling cada 10s para que cotizaciones nuevas aparezcan automáticamente
-    // a los usuarios con visualización (Admin/Jefatura o cartera compartida)
-    const interval = setInterval(() => { fetchQuotes(true); }, 10000);
-    return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 

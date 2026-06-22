@@ -308,8 +308,6 @@ export default function ClientesPage() {
   useEffect(() => {
     if (user === undefined) return;
     fetchClients().then(() => setLastRefresh(new Date()));
-    const interval = setInterval(() => fetchClients().then(() => setLastRefresh(new Date())), 10000);
-    return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, filterSellerId]);
 

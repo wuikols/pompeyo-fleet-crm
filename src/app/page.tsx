@@ -139,13 +139,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchAll();
-    const intervalId = setInterval(fetchAll, 30_000);
     const onVisible = () => { if (document.visibilityState === "visible") fetchAll(); };
     const onFocus   = () => fetchAll();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onFocus);
     return () => {
-      clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onFocus);
     };

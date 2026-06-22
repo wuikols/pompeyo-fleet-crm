@@ -223,11 +223,9 @@ export function Header() {
   useEffect(() => {
     if (!user?.id) return;
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
     const onFocus = () => fetchNotifications();
     window.addEventListener("focus", onFocus);
     return () => {
-      clearInterval(interval);
       window.removeEventListener("focus", onFocus);
     };
   }, [user?.id, fetchNotifications]);

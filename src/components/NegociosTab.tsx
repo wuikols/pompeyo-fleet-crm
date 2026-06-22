@@ -172,8 +172,6 @@ export default function NegociosTab() {
     fetch("/api/clients").then(r => r.ok ? r.json() : []).then((data: any[]) =>
       setClients(data.map(c => ({ id: c.id, name: c.name, rut: c.rut || null, industry: c.industry, contacts: (c.contacts || []).map((ct: any) => ({ id: ct.id, name: ct.name, role: ct.role || null, email: ct.email, phone: ct.phone || null })) })))
     ).catch(() => {});
-    const interval = setInterval(() => fetchOpportunities(true), 30000);
-    return () => clearInterval(interval);
   }, [fetchOpportunities]);
 
   useEffect(() => {
