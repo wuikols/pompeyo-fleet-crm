@@ -179,35 +179,38 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
     const data = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[sheetName], { header: 1 });
     for(let i=0; i<data.length; i++){
       const row = data[i];
-      if(row && (row[0] || row[2]) && i+2 < data.length) {
-          const carName = String(row[0] || row[2]).trim();
-          if(carName.length > 5 && carName !== 'Versión ' && !carName.includes('ACCIONES') && !carName.includes('TABLA')) {
-              const rowStellantis = data[i+1] || [];
-              const rowRed = data[i+2] || [];
-              if(String(rowStellantis[4] || '').includes('Stellantis') && String(rowRed[4] || '').includes('RED')) {
-                  const entry = {
-                      stellantis: {
-                          prof_t1: parseFloat(rowStellantis[5])||0,
-                          prof_t2: parseFloat(rowStellantis[6])||0,
-                          noprof_t1: parseFloat(rowStellantis[7])||0,
-                          noprof_t2: parseFloat(rowStellantis[8])||0,
-                          gc: parseFloat(rowStellantis[10])||0
-                      },
-                      red: {
-                          prof_t1: parseFloat(rowRed[5])||0,
-                          prof_t2: parseFloat(rowRed[6])||0,
-                          noprof_t1: parseFloat(rowRed[7])||0,
-                          noprof_t2: parseFloat(rowRed[8])||0,
-                          gc: parseFloat(rowRed[10])||0
-                      }
-                  };
-                  b2bDataCache[normalizeString(carName)] = entry;
-                  // Las filas tipo "Familia Jumper" deben matchear los modelos "Jumper MCA …".
-                  // Indexamos también sin el prefijo "Familia" para permitir el match por familia.
-                  const famMatch = carName.trim().match(/^familia\s+(.+)$/i);
-                  if (famMatch && famMatch[1]) {
-                      b2bDataCache[normalizeString(famMatch[1])] = entry;
-                  }
+      if(!row || i+2 >= data.length) continue;
+      const rowStellantis = data[i+1] || [];
+      const rowRed = data[i+2] || [];
+      // Una fila de descuento válida es la "Total", seguida de "Stellantis" y "RED".
+      if(!(String(rowStellantis[4] || '').includes('Stellantis') && String(rowRed[4] || '').includes('RED'))) continue;
+      const entry = {
+          stellantis: {
+              prof_t1: parseFloat(rowStellantis[5])||0,
+              prof_t2: parseFloat(rowStellantis[6])||0,
+              noprof_t1: parseFloat(rowStellantis[7])||0,
+              noprof_t2: parseFloat(rowStellantis[8])||0,
+              gc: parseFloat(rowStellantis[10])||0
+          },
+          red: {
+              prof_t1: parseFloat(rowRed[5])||0,
+              prof_t2: parseFloat(rowRed[6])||0,
+              noprof_t1: parseFloat(rowRed[7])||0,
+              noprof_t2: parseFloat(rowRed[8])||0,
+              gc: parseFloat(rowRed[10])||0
+          }
+      };
+      // El nombre puede venir en la col A (nombre comercial, p.ej. "JUMPER MCA L2H2
+      // BlueHDi") y/o en la col C ("Versión": nombre que coincide con la lista de
+      // precios — p.ej. "Jumper MCA L2H2 Diesel" — o una "Familia X"). Indexamos por
+      // AMBAS columnas y por familia para maximizar el emparejamiento.
+      for (const col of [0, 2]) {
+          const carName = String(row[col] || '').trim();
+          if (carName.length > 4 && carName !== 'Versión' && !carName.includes('ACCIONES') && !carName.includes('TABLA')) {
+              b2bDataCache[normalizeString(carName)] = entry;
+              const famMatch = carName.match(/^familia\s+(.+)$/i);
+              if (famMatch && famMatch[1]) {
+                  b2bDataCache[normalizeString(famMatch[1])] = entry;
               }
           }
       }
