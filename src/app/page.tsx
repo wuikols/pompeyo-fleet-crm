@@ -277,7 +277,8 @@ export default function DashboardPage() {
       periods = Array.from({ length: 7 }, (_, i) => {
         const d    = new Date(monday); d.setDate(monday.getDate() + i);
         const next = new Date(monday); next.setDate(monday.getDate() + i + 1);
-        return { label: DAY_LABELS[i], start: d.getTime(), end: next.getTime() };
+        // Etiqueta con día y fecha ("Lun 22", "Mar 23", …) para ver el rango real.
+        return { label: `${DAY_LABELS[i]} ${d.getDate()}`, start: d.getTime(), end: next.getTime() };
       });
     } else if (period === "rango") {
       // Días dentro del rango seleccionado (máx. 60 barras)
@@ -369,11 +370,29 @@ export default function DashboardPage() {
     return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" }) + `, ${hh} hrs`;
   };
 
-  const periodLabel = period === "mes"
-    ? (() => { const [sy, sm] = selectedMonth.split("-").map(Number); return new Date(sy, sm - 1, 1).toLocaleDateString("es-CL", { month: "long", year: "numeric" }); })()
-    : period === "dia" ? "hoy"
-    : period === "semana" ? "semana en curso"
-    : `${rangeStart} a ${rangeEnd}`;
+  const periodLabel = (() => {
+    const dM = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" });          // "22 jun"
+    const dMY = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" }); // "28 jun 2026"
+    if (period === "mes") {
+      const [sy, sm] = selectedMonth.split("-").map(Number);
+      return new Date(sy, sm - 1, 1).toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+    }
+    if (period === "dia") {
+      return `hoy · ${new Date().toLocaleDateString("es-CL", { weekday: "long", day: "2-digit", month: "short", year: "numeric" })}`;
+    }
+    if (period === "semana") {
+      // Lunes a domingo de la semana en curso (mismo cálculo que el gráfico).
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+      return `semana en curso · ${dM(monday)} – ${dMY(sunday)}`;
+    }
+    // rango
+    if (rangeStart && rangeEnd) {
+      return `${dM(new Date(rangeStart + "T00:00:00"))} – ${dMY(new Date(rangeEnd + "T00:00:00"))}`;
+    }
+    return `${rangeStart} a ${rangeEnd}`;
+  })();
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
