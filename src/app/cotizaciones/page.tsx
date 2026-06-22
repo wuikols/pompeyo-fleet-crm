@@ -79,9 +79,10 @@ const STAGE_DISPLAY: Record<string, string> = {
   vencida: "Vencida",
 };
 
-// En etapa preliminar, el badge muestra el estado de envío real de la cotización
-// (en vez de "Preliminar") cuando ya fue enviada o está en evaluación.
+// En etapa preliminar, el badge muestra el estado REAL de la cotización
+// (borrador → "Borrador", enviada → "Enviada", etc.) en vez de la etapa.
 const QUOTE_SEND_DISPLAY: Record<string, string> = {
+  borrador: "Borrador",
   enviada: "Enviada",
   en_evaluacion: "En evaluación",
 };
@@ -753,7 +754,7 @@ export default function CotizacionesPage() {
                       quote.displayStatus === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
                       quote.displayStatus === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
                       quote.displayStatus === 'Enviada' || quote.displayStatus === 'En evaluación' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
-                      quote.displayStatus === 'Preliminar' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                      quote.displayStatus === 'Preliminar' || quote.displayStatus === 'Borrador' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
                       quote.displayStatus === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
                       'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                     }`}>
