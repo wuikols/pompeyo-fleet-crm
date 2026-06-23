@@ -25,41 +25,9 @@ export async function GET(request: NextRequest) {
     let whereClause: any = undefined;
 
     if (filterById) {
-      const user = await db.user.findUnique({
-        where: { id: filterById },
-        select: { branch: true }
-      });
-
-      const userBranch = user?.branch || "";
-      const isCasaMatriz = userBranch.toLowerCase().includes("casa matriz") || !userBranch;
-
-      whereClause = {
-        OR: [
-          { ownerId: filterById }, // Asignación directa
-          {
-            // O a través de convenios
-            agreements: {
-              some: {
-                agreement: {
-                  visibilities: {
-                    some: {
-                      userId: filterById
-                    }
-                  }
-                }
-              }
-            },
-            // Restricción geográfica de sucursal
-            ...(isCasaMatriz ? {} : {
-              OR: [
-                { region: { contains: userBranch } },
-                { provincia: { contains: userBranch } },
-                { comuna: { contains: userBranch } }
-              ]
-            })
-          }
-        ]
-      };
+      // Filtrar solo por asignación directa: evita traer clientes de otros vendedores
+      // que estén en convenios con visibilidad compartida.
+      whereClause = { ownerId: filterById };
     }
 
     const clients = await prisma.client.findMany({

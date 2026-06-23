@@ -253,7 +253,8 @@ export default function ClientesPage() {
 
   const [clients,          setClients]          = useState<any[]>([]);
   const [sellers,          setSellers]          = useState<any[]>([]);
-  const [filterSellerId,   setFilterSellerId]   = useState<string>("");
+  // null = aún no inicializado (esperando rol del usuario); "" = admin eligió "Todos"
+  const [filterSellerId,   setFilterSellerId]   = useState<string | null>(null);
   const [isModalOpen,      setIsModalOpen]      = useState(false);
   const [editingClient,    setEditingClient]    = useState<any>(null);
   const [successClient,    setSuccessClient]    = useState<{ name: string; rut: string; isEdit?: boolean } | null>(null);
@@ -279,16 +280,19 @@ export default function ClientesPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const menuRef = useRef<HTMLDivElement>(null);
-  // Auto-seleccionar vendedor logueado la primera vez que carga (solo una vez)
+  // Inicializar filtro la primera vez que carga el usuario (evita race condition)
   const autoFilterSet = useRef(false);
   useEffect(() => {
     if (!user?.id || autoFilterSet.current) return;
     autoFilterSet.current = true;
-    if (isAdminOrJefatura) setFilterSellerId(user.id);
+    // Admin/Jefatura: pre-seleccionar su propia cartera; Vendedor: "" (API filtra por userId)
+    setFilterSellerId(isAdminOrJefatura ? user.id : "");
   }, [user, isAdminOrJefatura]);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const fetchClients = async () => {
+    // Esperar a que el filtro esté inicializado (null = aún no sabemos el rol)
+    if (filterSellerId === null) return;
     try {
       let url = "/api/clients";
       if (isAdminOrJefatura && filterSellerId) url = `/api/clients?ownerId=${filterSellerId}`;
@@ -307,6 +311,7 @@ export default function ClientesPage() {
 
   useEffect(() => {
     if (user === undefined) return;
+    if (filterSellerId === null) return; // esperar inicialización
     fetchClients().then(() => setLastRefresh(new Date()));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, filterSellerId]);
@@ -514,7 +519,7 @@ export default function ClientesPage() {
               {isAdminOrJefatura && (
                 <div className="flex items-center gap-1.5">
                   <Filter className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted-text)" }} />
-                  <select value={filterSellerId} onChange={e => setFilterSellerId(e.target.value)} className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 170 }}>
+                  <select value={filterSellerId ?? ""} onChange={e => setFilterSellerId(e.target.value)} className="rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 170 }}>
                     <option value="">Todos los vendedores</option>
                     {sellers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
