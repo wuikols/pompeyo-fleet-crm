@@ -14,6 +14,7 @@ interface ClientBasicInfoModalProps {
 export function ClientBasicInfoModal({ isOpen, onClose, clientId }: ClientBasicInfoModalProps) {
   const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,8 +39,11 @@ export function ClientBasicInfoModal({ isOpen, onClose, clientId }: ClientBasicI
 
   const primaryContact = client?.contacts?.find((c: any) => c.isPrimary) ?? client?.contacts?.[0];
 
-  const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = (text: string, field: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 1800);
+    });
   };
 
   return (
@@ -120,7 +124,7 @@ export function ClientBasicInfoModal({ isOpen, onClose, clientId }: ClientBasicI
                 {(primaryContact?.phone || client.phone) && (
                   <div
                     className="flex items-center justify-between p-3 rounded-xl bg-dark-bg/60 border border-dark-border hover:border-slate-600 transition-colors cursor-pointer group"
-                    onClick={() => handleCopy(primaryContact?.phone ?? client.phone, "Teléfono")}
+                    onClick={() => handleCopy(primaryContact?.phone ?? client.phone, "phone")}
                     title="Copiar teléfono"
                   >
                     <div className="flex items-center gap-3">
@@ -132,6 +136,9 @@ export function ClientBasicInfoModal({ isOpen, onClose, clientId }: ClientBasicI
                         </div>
                       </div>
                     </div>
+                    {copiedField === "phone" && (
+                      <span className="text-xs text-green-400 font-semibold animate-in fade-in duration-150 mr-2">¡Copiado!</span>
+                    )}
                     {/* WhatsApp */}
                     <a
                       href={`https://wa.me/${(primaryContact?.phone ?? client.phone ?? "").replace(/[^0-9]/g, "")}`}
