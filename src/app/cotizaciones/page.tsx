@@ -302,7 +302,7 @@ export default function CotizacionesPage() {
   const [isPDFPreviewOpen, setIsPDFPreviewOpen] = useState(false);
   const [selectedPDFQuote, setSelectedPDFQuote] = useState<any>(null);
   const [isClientInfoOpen, setIsClientInfoOpen] = useState(false);
-  const [selectedClientName, setSelectedClientName] = useState("");
+  const [selectedClientId, setSelectedClientId] = useState("");
 
   // Print state for direct high-fidelity downloads
   const [printQuoteData, setPrintQuoteData] = useState<any>(null);
@@ -313,7 +313,7 @@ export default function CotizacionesPage() {
       if (e.key === "Escape") {
         if (isQuoteEditorOpen) setIsQuoteEditorOpen(false);
         if (isPDFPreviewOpen) { setIsPDFPreviewOpen(false); setSelectedPDFQuote(null); }
-        if (isClientInfoOpen) { setIsClientInfoOpen(false); setSelectedClientName(""); }
+        if (isClientInfoOpen) { setIsClientInfoOpen(false); setSelectedClientId(""); }
         if (isProjectNameModalOpen) { setIsProjectNameModalOpen(false); setPendingClientForProjectName(null); }
         if (isPartialPurchaseModalOpen) { setIsPartialPurchaseModalOpen(false); setSelectedQuoteIdForPurchase(null); }
       }
@@ -732,13 +732,15 @@ export default function CotizacionesPage() {
                   </td>
                   <td className="px-6 py-4">
                     {quote.clientId ? (
-                      <Link
-                        href={`/clientes/${quote.clientId}`}
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedClientId(quote.clientId); setIsClientInfoOpen(true); }}
                         className="font-semibold hover:text-corporate-blue transition-colors text-left cursor-pointer"
                         style={{ color: 'var(--heading-text)' }}
+                        title="Ver datos rápidos del cliente"
                       >
                         {quote.client}
-                      </Link>
+                      </button>
                     ) : (
                       <span className="font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.client}</span>
                     )}
@@ -971,13 +973,13 @@ export default function CotizacionesPage() {
       )}
 
       {/* Modal de Datos Rápidos de Cliente */}
-      {isClientInfoOpen && selectedClientName && (
+      {isClientInfoOpen && selectedClientId && (
         <ClientBasicInfoModal
           isOpen={isClientInfoOpen}
-          clientName={selectedClientName}
+          clientId={selectedClientId}
           onClose={() => {
             setIsClientInfoOpen(false);
-            setSelectedClientName("");
+            setSelectedClientId("");
           }}
         />
       )}
