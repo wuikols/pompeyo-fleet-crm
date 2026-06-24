@@ -512,7 +512,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}*`;
       }).join("\n");
       const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
-      const msg = `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Cotización N°*: ${quote.id}\n🚗 *Vehículos cotizados*:\n${vehicleLines}\n\n💰 Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n¡Quedamos atentos a tus consultas🤝!`;
+      // Construir emojis desde code points para evitar corrupción de encoding en wa.me URLs
+      const eClip  = String.fromCodePoint(0x1F4CB); // 📋
+      const eCar   = String.fromCodePoint(0x1F697); // 🚗
+      const eMoney = String.fromCodePoint(0x1F4B0); // 💰
+      const eHand  = String.fromCodePoint(0x1F91D); // 🤝
+      const msg = `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n${eClip} *Cotización N°*: ${quote.id}\n${eCar} *Vehículos cotizados*:\n${vehicleLines}\n\n${eMoney} Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n¡Quedamos atentos a tus consultas${eHand}!`;
 
       return (
         <div className="space-y-3">

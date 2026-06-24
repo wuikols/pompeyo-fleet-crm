@@ -1197,8 +1197,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [autoOpenSend, setAutoOpenSend] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
   const [showMedioModal, setShowMedioModal] = useState(false);
-  const [showMinutaModal, setShowMinutaModal] = useState(false);
-  const [pendingMedio, setPendingMedio] = useState<string>("");
   const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
 
   // --- Estado Modal Calculadora ---
@@ -1323,28 +1321,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       }
       setShowMinutaModal(true);
     }
-  };
-
-  const handleMinutaConfirm = async (generar: boolean) => {
-    setShowMinutaModal(false);
-    if (!generar) { setPendingMedio(""); return; }
-    const clientId = initialData?.client?.id || (client as any)?.id;
-    const folio = preliminar?.folio || "";
-    if (clientId) {
-      try {
-        await fetch("/api/activities", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "Minuta",
-            description: `Minuta de cotización ${folio}`,
-            clientId,
-            userId: user?.id ?? null,
-          }),
-        });
-      } catch {}
-    }
-    setPendingMedio("");
   };
 
   // ── Guardar cotización (PATCH /api/quotes/[id]) ───────────────────────
@@ -1721,7 +1697,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           client={client}
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
-          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setShowMinutaModal(true); }}
+          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
           onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
         />
       )}
@@ -1764,46 +1740,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                   <ArrowRight className="w-4 h-4 shrink-0" style={{ color: "var(--muted-text)" }} />
                 </button>
               ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: ¿Generar minuta? */}
-      {showMinutaModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => handleMinutaConfirm(false)} />
-          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--card-border)" }}>
-              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-                <ClipboardList className="w-4 h-4 text-violet-400" /> ¿Generar minuta?
-              </h3>
-              <button onClick={() => handleMinutaConfirm(false)} className="p-1.5 rounded-lg" style={{ color: "var(--muted-text)" }}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4">
-              <p className="text-xs" style={{ color: "var(--muted-text)" }}>
-                {pendingMedio
-                  ? <>Cotización enviada por <strong style={{ color: "var(--heading-text)" }}>{pendingMedio}</strong>. ¿Deseas generar una <strong style={{ color: "var(--heading-text)" }}>minuta</strong> en el historial de interacciones?</>
-                  : <>¿Deseas generar una <strong style={{ color: "var(--heading-text)" }}>minuta</strong> en el historial de interacciones?</>
-                }
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleMinutaConfirm(false)}
-                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-                  style={{ background: "var(--table-row-hover)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
-                >
-                  No, omitir
-                </button>
-                <button
-                  onClick={() => handleMinutaConfirm(true)}
-                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors bg-violet-600 hover:bg-violet-700 text-white inline-flex items-center justify-center gap-2"
-                >
-                  <ClipboardList className="w-4 h-4" /> Sí, generar
-                </button>
-              </div>
             </div>
           </div>
         </div>
