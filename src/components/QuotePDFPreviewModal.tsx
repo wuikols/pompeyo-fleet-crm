@@ -501,14 +501,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const totalBruto = typeof quote.amount === "string"
         ? quote.amount
         : fmtCLP(Number(quote.amount));
+      const totalNeto = typeof quote.amount === "string"
+        ? Math.round(parseFloat(quote.amount.replace(/[^0-9]/g, "")) / 1.19)
+        : Math.round(Number(quote.amount) / 1.19);
       const vehicleLines = (calculatedVehicles || []).map((v: any) => {
         const unitNet = v.valorUniNeto || Math.max(0, (v.precioLista || 0) - (v.descuentoTotal$ || 0) - (v.bonoFinanciamiento || 0));
-        const unitBruto = Math.round(unitNet * 1.19);
-        const listaBruto = Math.round((v.precioLista || 0) * 1.19);
+        const listaNet = v.precioLista || 0;
         const marcaModelo = [v.marca, v.modelo].filter(Boolean).join(" ");
-        return `• ${v.cantidad}x ${marcaModelo} | Lista: ${fmtCLP(listaBruto)} | Precio Final: ${fmtCLP(unitBruto)} c/u`;
+        return `• ${v.cantidad}x ${marcaModelo} | Lista: ${fmtCLP(listaNet)} | Precio Final: ${fmtCLP(unitNet)}`;
       }).join("\n");
-      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Bruto:* ${totalBruto}\n\n¡Quedamos atentos a tus consultas! 🤝`;
+      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Neto:* ${fmtCLP(totalNeto)} (Precio sin IVA)\n\n¡Quedamos atentos a tus consultas! 🤝`;
 
       return (
         <div className="space-y-3">
