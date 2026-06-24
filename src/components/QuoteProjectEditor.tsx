@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
   Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2, Check, XCircle,
+  Mail, MessageCircle, MapPin, ClipboardList,
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
@@ -972,6 +973,7 @@ function QuoteColumn({
                   setShowSaveModal(false);
                   onStatusChange(saveStatusChoice);
                   onSave(saveStatusChoice);
+                  if (saveStatusChoice === "enviada") onSendToClient?.();
                 }}
                 disabled={saving}
                 className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center gap-2"
@@ -1275,6 +1277,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [showEmailPreview, setShowEmailPreview] = useState(false);
   const [autoOpenSend, setAutoOpenSend] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
+  const [showMedioModal, setShowMedioModal] = useState(false);
+  const [showMinutaModal, setShowMinutaModal] = useState(false);
+  const [pendingMedio, setPendingMedio] = useState<string>("");
 
   // --- Estado Modal Calculadora ---
   const [calcModalState, setCalcModalState] = useState<{
@@ -1366,6 +1371,60 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const showToast = (kind: "ok" | "err", msg: string) => {
     setToast({ kind, msg });
     setTimeout(() => setToast(null), 3500);
+  };
+
+  // ── Flujo de envío: primero preguntar medio, luego minuta ─────────────
+  const handleEnviarCliente = () => {
+    setShowMedioModal(true);
+  };
+
+  const handleMedioSelected = async (medio: string) => {
+    setShowMedioModal(false);
+    setPendingMedio(medio);
+    const clientId = initialData?.client?.id || (client as any)?.id;
+    const folio = preliminar?.folio || "";
+    if (medio === "Correo") {
+      setAutoOpenSend(true);
+      setIsPDFModalOpen(true);
+    } else {
+      if (clientId) {
+        try {
+          await fetch("/api/activities", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: medio,
+              description: `Cotización ${folio} enviada por ${medio}`,
+              clientId,
+              userId: user?.id ?? null,
+            }),
+          });
+        } catch {}
+      }
+      setShowMinutaModal(true);
+    }
+  };
+
+  const handleMinutaConfirm = async (generar: boolean) => {
+    setShowMinutaModal(false);
+    if (!generar) { setPendingMedio(""); return; }
+    const clientId = initialData?.client?.id || (client as any)?.id;
+    const folio = preliminar?.folio || "";
+    if (clientId) {
+      try {
+        await fetch("/api/activities", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "Minuta",
+            description: `Minuta de cotización ${folio}`,
+            clientId,
+            userId: user?.id ?? null,
+          }),
+        });
+      } catch {}
+    }
+    setPendingMedio("");
   };
 
   // ── Guardar cotización (PATCH /api/quotes/[id]) ───────────────────────
@@ -1600,7 +1659,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     <span>Sólo lectura (Pertenece a otro vendedor)</span>
                   </div>
                 )}
-                <button onClick={() => { setAutoOpenSend(true); setIsPDFModalOpen(true); }}
+                <button onClick={handleEnviarCliente}
                   className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold text-sm border border-corporate-orange/20 inline-flex items-center gap-1.5">
                   <Send className="w-4 h-4" /> Enviar al cliente
                 </button>
@@ -1650,7 +1709,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
               onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
               onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
-              onSendToClient={() => { setAutoOpenSend(true); setIsPDFModalOpen(true); }}
+              onSendToClient={handleEnviarCliente}
               onFracasar={(reason) => { if (!preliminar) return; const q = { ...preliminar, status: "rechazada", closeReason: reason }; setPreliminar(q); saveQuote(q, "PRELIMINAR"); logFracaso(preliminar.folio, reason); }}
               saving={savingPrel}
               openCalculadora={openCalculadora}
@@ -1743,8 +1802,91 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
           onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
-          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
+          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setShowMinutaModal(true); }}
         />
+      )}
+
+      {/* MODAL: ¿Por qué medio se envió? */}
+      {showMedioModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMedioModal(false)} />
+          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--card-border)" }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <Send className="w-4 h-4 text-corporate-blue" /> ¿Por qué medio se envió?
+              </h3>
+              <button onClick={() => setShowMedioModal(false)} className="p-1.5 rounded-lg" style={{ color: "var(--muted-text)" }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-2">
+              <p className="text-xs mb-3" style={{ color: "var(--muted-text)" }}>
+                Selecciona el canal por el que se entregó la cotización al cliente. Esto quedará registrado en el historial.
+              </p>
+              {[
+                { key: "Correo",     label: "Correo electrónico", icon: <Mail className="w-5 h-5 text-purple-400" />,     desc: "Envía el PDF por email" },
+                { key: "WhatsApp",   label: "WhatsApp",           icon: <MessageCircle className="w-5 h-5 text-green-400" />, desc: "Registra envío por WhatsApp" },
+                { key: "Presencial", label: "Presencial",         icon: <MapPin className="w-5 h-5 text-yellow-400" />,   desc: "Entregado en sucursal o visita" },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => handleMedioSelected(opt.key)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all hover:scale-[1.01]"
+                  style={{ background: "var(--table-header-bg)", border: "1px solid var(--card-border)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = "rgba(0,77,230,0.4)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--card-border)"; }}
+                >
+                  {opt.icon}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold" style={{ color: "var(--heading-text)" }}>{opt.label}</p>
+                    <p className="text-xs" style={{ color: "var(--muted-text)" }}>{opt.desc}</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 shrink-0" style={{ color: "var(--muted-text)" }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ¿Generar minuta? */}
+      {showMinutaModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => handleMinutaConfirm(false)} />
+          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--card-border)" }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <ClipboardList className="w-4 h-4 text-violet-400" /> ¿Generar minuta?
+              </h3>
+              <button onClick={() => handleMinutaConfirm(false)} className="p-1.5 rounded-lg" style={{ color: "var(--muted-text)" }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs" style={{ color: "var(--muted-text)" }}>
+                {pendingMedio
+                  ? <>Cotización enviada por <strong style={{ color: "var(--heading-text)" }}>{pendingMedio}</strong>. ¿Deseas generar una <strong style={{ color: "var(--heading-text)" }}>minuta</strong> en el historial de interacciones?</>
+                  : <>¿Deseas generar una <strong style={{ color: "var(--heading-text)" }}>minuta</strong> en el historial de interacciones?</>
+                }
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleMinutaConfirm(false)}
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
+                  style={{ background: "var(--table-row-hover)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                >
+                  No, omitir
+                </button>
+                <button
+                  onClick={() => handleMinutaConfirm(true)}
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors bg-violet-600 hover:bg-violet-700 text-white inline-flex items-center justify-center gap-2"
+                >
+                  <ClipboardList className="w-4 h-4" /> Sí, generar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* MODAL CALCULADORA */}
