@@ -510,7 +510,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         const marcaModelo = [v.marca, v.modelo].filter(Boolean).join(" ");
         return `• ${v.cantidad}x ${marcaModelo} | Lista: ${fmtCLP(listaNet)} | Precio Final: ${fmtCLP(unitNet)}`;
       }).join("\n\n");
-      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Neto:* ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n🤝 ¡Quedamos atentos a tus consultas!`;
+      const msg = `*Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n*Folio:* ${quote.id}\n\n*Vehículos cotizados:*\n${vehicleLines}\n\n*Total Neto:* ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n¡Quedamos atentos a tus consultas!`;
 
       return (
         <div className="space-y-3">
