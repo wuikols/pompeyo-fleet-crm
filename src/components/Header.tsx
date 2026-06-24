@@ -1,19 +1,20 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 
-const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
-  interaction: { icon: CheckCircle2, color: "text-blue-400",           bg: "bg-blue-400/10" },
-  schedule:    { icon: Calendar,     color: "text-corporate-orange",    bg: "bg-corporate-orange/10" },
-  reassign:    { icon: AlertCircle,  color: "text-green-400",           bg: "bg-green-400/10" },
-  client:      { icon: Building2,    color: "text-purple-400",          bg: "bg-purple-400/10" },
-  task:        { icon: UserPlus,     color: "text-cyan-400",            bg: "bg-cyan-400/10" },
-  soporte:     { icon: LifeBuoy,     color: "text-amber-400",           bg: "bg-amber-400/10" },
+const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; mgmt?: boolean }> = {
+  interaction:    { icon: CheckCircle2, color: "text-blue-400",        bg: "bg-blue-400/10" },
+  schedule:       { icon: Calendar,     color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
+  reassign:       { icon: AlertCircle,  color: "text-green-400",        bg: "bg-green-400/10" },
+  client:         { icon: Building2,    color: "text-purple-400",       bg: "bg-purple-400/10" },
+  task:           { icon: UserPlus,     color: "text-cyan-400",         bg: "bg-cyan-400/10" },
+  soporte:        { icon: LifeBuoy,     color: "text-amber-400",        bg: "bg-amber-400/10" },
+  schedule_mgmt:  { icon: Eye,          color: "text-slate-400",        bg: "bg-slate-500/10", mgmt: true },
 };
 
 function formatRelative(iso: string) {
@@ -456,14 +457,21 @@ export function Header() {
                 ) : notifications.map((n) => {
                   const def = NOTIF_ICONS[n.type] || NOTIF_ICONS.task;
                   const Icon = def.icon;
+                  const isMgmt = def.mgmt === true;
                   return (
                     <div
                       key={n.id}
                       onClick={() => handleNotifClick(n)}
                       className="p-4 transition-colors cursor-pointer flex gap-3 relative"
-                      style={{ borderBottom: "1px solid var(--card-border)", background: n.read ? "transparent" : "var(--table-row-hover)" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = n.read ? "transparent" : "var(--table-row-hover)"; }}
+                      style={{
+                        borderBottom: "1px solid var(--card-border)",
+                        borderLeft: isMgmt ? "3px solid rgba(100,116,139,0.35)" : "3px solid transparent",
+                        background: isMgmt
+                          ? (n.read ? "rgba(100,116,139,0.04)" : "rgba(100,116,139,0.10)")
+                          : (n.read ? "transparent" : "var(--table-row-hover)"),
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = isMgmt ? "rgba(100,116,139,0.12)" : "var(--table-row-hover)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = isMgmt ? (n.read ? "rgba(100,116,139,0.04)" : "rgba(100,116,139,0.10)") : (n.read ? "transparent" : "var(--table-row-hover)"); }}
                     >
                       {!n.read && (
                         <span className="absolute top-4 right-3 w-2 h-2 bg-corporate-blue rounded-full" />
@@ -472,8 +480,15 @@ export function Header() {
                         <Icon className={`w-4 h-4 ${def.color}`} />
                       </div>
                       <div className="min-w-0 flex-1" style={{ paddingRight: n.read ? "0" : "1rem" }}>
-                        <p className="text-sm font-semibold leading-tight" style={{ color: "var(--heading-text)", wordBreak: "break-word", overflowWrap: "anywhere" }}>{n.title}</p>
-                        <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)", wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "normal" }}>{n.description}</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold leading-tight" style={{ color: isMgmt ? "var(--muted-text)" : "var(--heading-text)", wordBreak: "break-word", overflowWrap: "anywhere" }}>{n.title}</p>
+                          {isMgmt && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 bg-slate-500/15 text-slate-400 border border-slate-500/25 uppercase tracking-wide">
+                              <Eye className="w-2.5 h-2.5" /> Equipo
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs mt-0.5" style={{ color: "var(--muted-text)", wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "normal", opacity: isMgmt ? 0.75 : 1 }}>{n.description}</p>
                         <p className="text-[10px] mt-2 font-medium" style={{ color: "var(--muted-text)", opacity: 0.7 }}>{formatRelative(n.createdAt)}</p>
                       </div>
                     </div>

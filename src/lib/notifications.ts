@@ -8,6 +8,7 @@ const PREF_KEY_BY_TYPE: Record<string, string> = {
   schedule_reminder: "scheduleReminder",
   schedule_overdue:  "scheduleOverdue",
   schedule:          "interaction",        // agendamiento creado por tercero usa el mismo toggle
+  schedule_mgmt:     "interaction",        // supervisión de equipo: llega a jefatura/admin
   reassign:          "cartera",
   client:            "cartera",
   cotizacion:        "cotizacion",

@@ -20,12 +20,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
-const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; label: string }> = {
-  interaction: { icon: UserCheck,   color: "text-blue-400", bg: "bg-blue-400/10", label: "Gestión" },
-  schedule:    { icon: Calendar,    color: "text-corporate-orange", bg: "bg-corporate-orange/10", label: "Agenda" },
-  reassign:    { icon: AlertCircle, color: "text-green-400", bg: "bg-green-400/10", label: "Reasignación" },
-  client:      { icon: Building2,   color: "text-purple-400", bg: "bg-purple-400/10", label: "Cliente" },
-  task:        { icon: UserPlus,    color: "text-cyan-400", bg: "bg-cyan-400/10", label: "Tarea" },
+const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; label: string; mgmt?: boolean }> = {
+  interaction:   { icon: UserCheck,   color: "text-blue-400",          bg: "bg-blue-400/10",           label: "Gestión" },
+  schedule:      { icon: Calendar,    color: "text-corporate-orange",   bg: "bg-corporate-orange/10",   label: "Agenda" },
+  schedule_mgmt: { icon: Eye,         color: "text-slate-400",          bg: "bg-slate-500/10",          label: "Equipo", mgmt: true },
+  reassign:      { icon: AlertCircle, color: "text-green-400",          bg: "bg-green-400/10",          label: "Reasignación" },
+  client:        { icon: Building2,   color: "text-purple-400",         bg: "bg-purple-400/10",         label: "Cliente" },
+  task:          { icon: UserPlus,    color: "text-cyan-400",           bg: "bg-cyan-400/10",           label: "Tarea" },
 };
 
 function formatRelative(iso: string) {
@@ -267,15 +268,20 @@ export default function NotificacionesPage() {
               label: "Alerta",
             };
             const Icon = meta.icon;
+            const isMgmt = meta.mgmt === true;
 
             return (
               <div
                 key={notif.id}
                 onClick={() => handleNotificationClick(notif)}
                 className={`group flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer ${
+                  isMgmt
+                    ? "border-l-2 border-l-slate-500/40"
+                    : ""
+                } ${
                   notif.read
-                    ? "bg-dark-surface/30 border-dark-border hover:border-slate-700/80"
-                    : "bg-dark-surface/80 border-corporate-blue/30 hover:border-corporate-blue/50 hover:bg-dark-surface"
+                    ? isMgmt ? "bg-slate-800/20 border-dark-border hover:border-slate-600/50" : "bg-dark-surface/30 border-dark-border hover:border-slate-700/80"
+                    : isMgmt ? "bg-slate-800/40 border-slate-500/30 hover:border-slate-500/50" : "bg-dark-surface/80 border-corporate-blue/30 hover:border-corporate-blue/50 hover:bg-dark-surface"
                 }`}
               >
                 {/* Icon Type */}
@@ -298,13 +304,15 @@ export default function NotificacionesPage() {
                         )}
                       </div>
                       <h3
-                        className={`text-sm font-semibold mt-1.5 leading-snug group-hover:text-corporate-blue transition-colors ${
-                          notif.read ? "text-slate-200" : "text-white"
+                        className={`text-sm font-semibold mt-1.5 leading-snug transition-colors ${
+                          isMgmt
+                            ? "text-slate-400 group-hover:text-slate-300"
+                            : notif.read ? "text-slate-200 group-hover:text-corporate-blue" : "text-white group-hover:text-corporate-blue"
                         }`}
                       >
                         {notif.title}
                       </h3>
-                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      <p className={`text-xs mt-1 leading-relaxed ${isMgmt ? "text-slate-500" : "text-slate-400"}`}>
                         {notif.description}
                       </p>
                     </div>

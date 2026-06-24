@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyManagement } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -178,6 +178,16 @@ export async function POST(request: Request) {
           });
         }
       }
+      // Notificar a jefatura/admin de TODO agendamiento del equipo (visibilidad supervisión)
+      await notifyManagement({
+        actorId,
+        type: "schedule_mgmt",
+        title: `${item.type} — ${clientName}`,
+        description: desc,
+        link,
+        entityType: "schedule",
+        entityId: item.id,
+      });
     } catch (e) { console.error("Notif schedule error:", e); }
 
     // Auto-crear minuta en blanco para tipos de reunión
