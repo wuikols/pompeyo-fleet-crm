@@ -233,7 +233,14 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         />
       );
 
-      const blob     = await pdf(doc).toBlob();
+      // Timeout de 30s: react-pdf puede colgar en ciertos entornos (React 19 / CSP)
+      const blobResult = await Promise.race([
+        pdf(doc).toBlob(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Tiempo de espera agotado al generar PDF. Intenta con 'Imprimir' como alternativa.")), 30_000)
+        ),
+      ]);
+      const blob     = blobResult;
       const url      = URL.createObjectURL(blob);
       const b64      = await blobToBase64(blob);
 

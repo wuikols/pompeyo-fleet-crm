@@ -10,8 +10,12 @@ const CSP = [
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  "font-src 'self'",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  // react-pdf carga métricas de fuentes como data: URIs y puede generar blob: URLs
+  "font-src 'self' data: blob:",
+  // react-pdf fetches internamente data: y blob: para procesar imágenes/fuentes
+  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co",
+  // react-pdf v4 usa blob: workers internamente para rendering PDF
+  "worker-src 'self' blob:",
   "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
