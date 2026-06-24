@@ -499,10 +499,18 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const contacts = client?.contacts || [];
       const selectedContact = whatsappContact;
       const phone = (selectedContact?.phone || "").replace(/\D/g, "");
+      const fmtCLP = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(n);
       const totalBruto = typeof quote.amount === "string"
         ? quote.amount
-        : new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(Number(quote.amount));
-      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n💰 *Total:* ${totalBruto}\n🚙 *Vehículos:* ${quote.vehicles}\n\n¡Quedamos atentos a tus consultas! 🤝\n\n*${sellerName}*\n${sellerPhoneDisplay}`;
+        : fmtCLP(Number(quote.amount));
+      const vehicleLines = (calculatedVehicles || []).map((v: any) => {
+        const unitNet = v.valorUniNeto || Math.max(0, (v.precioLista || 0) - (v.descuentoTotal$ || 0) - (v.bonoFinanciamiento || 0));
+        const unitBruto = Math.round(unitNet * 1.19);
+        const listaBruto = Math.round((v.precioLista || 0) * 1.19);
+        const marcaModelo = [v.marca, v.modelo].filter(Boolean).join(" ");
+        return `• ${v.cantidad}x ${marcaModelo} | Lista: ${fmtCLP(listaBruto)} | Precio Final: ${fmtCLP(unitBruto)} c/u`;
+      }).join("\n");
+      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Bruto:* ${totalBruto}\n\n¡Quedamos atentos a tus consultas! 🤝`;
 
       return (
         <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
@@ -544,17 +552,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               if (!phone) { setChannelError("El contacto no tiene teléfono registrado."); return; }
               setChannelSending(true);
               setChannelError(null);
-              // 1. Generar y descargar PDF
-              try {
-                const pdfInst = await generatePDFInstance();
-                if (pdfInst) {
-                  const filename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
-                  pdfInst.save(filename);
-                }
-              } catch { /* continuar sin PDF */ }
-              // 2. Abrir WhatsApp
+              // Abrir WhatsApp con el mensaje (sin descargar PDF)
               window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-              // 3. Registrar actividad
+              // Registrar actividad
               await postActivity("WhatsApp", `Cotización ${quote.id} enviada por WhatsApp a ${selectedContact?.name || phone}`);
               setChannelDone(true);
               setChannelSending(false);
@@ -566,7 +566,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             {channelSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
             {channelSending ? "Procesando..." : "Enviar por WhatsApp"}
           </button>
-          <p className="text-[11px] text-slate-500 text-center">El PDF se descargará automáticamente. Adjúntalo en WhatsApp.</p>
+          <p className="text-[11px] text-slate-500 text-center">Para entregar el PDF al cliente, usa la opción Presencial.</p>
         </div>
       );
     }
@@ -630,12 +630,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       onClick={handleBackdropClick}
       className="fixed inset-0 z-50 flex flex-col justify-start items-center p-4 sm:p-6 md:p-8 bg-slate-950/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static animate-in fade-in duration-300"
     >
-      {/* Barra de herramientas — oculta en impresión */}
+      {/* Barra de herramientas con canal integrado — oculta en impresión */}
       <div
         onClick={(e) => e.stopPropagation()}
         className="flex items-center justify-between gap-3 w-full max-w-[800px] bg-dark-surface border border-dark-border px-5 py-3 rounded-2xl mb-3 shadow-xl print:hidden animate-in slide-in-from-top-4 duration-300"
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 shrink-0">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap truncate">
             <span className="w-2 h-2 rounded-full bg-corporate-blue animate-pulse shrink-0"></span>
             Vista Previa · Cotización Preliminar
@@ -644,6 +644,27 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
             Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
           </p>
         </div>
+
+        {/* Selector de canal — embebido en el toolbar */}
+        {!channelDone && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {([
+              { key: "Correo",     label: "Correo",     icon: <Mail className="w-3.5 h-3.5" />,          activeColor: "bg-purple-500/20 text-purple-300 border-purple-500/50 ring-2 ring-purple-400/50", idleColor: "text-purple-400 border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/15" },
+              { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-3.5 h-3.5" />, activeColor: "bg-green-500/20 text-green-300 border-green-500/50 ring-2 ring-green-400/50",   idleColor: "text-green-400 border-green-500/20 bg-green-500/5 hover:bg-green-500/15" },
+              { key: "Presencial", label: "Presencial", icon: <MapPin className="w-3.5 h-3.5" />,        activeColor: "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 ring-2 ring-yellow-400/50", idleColor: "text-yellow-400 border-yellow-500/20 bg-yellow-500/5 hover:bg-yellow-500/15" },
+            ] as const).map((ch) => (
+              <button
+                key={ch.key}
+                onClick={() => { setActiveChannel(ch.key); setChannelError(null); }}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${activeChannel === ch.key ? ch.activeColor : ch.idleColor}`}
+              >
+                {ch.icon} {ch.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Botón cerrar */}
         <button
           type="button"
           onClick={onClose}
@@ -654,31 +675,17 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         </button>
       </div>
 
-      {/* Barra de canales de envío */}
-      {!channelDone ? (
+      {/* Sub-panel del canal activo */}
+      {!channelDone && activeChannel && (
         <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
           <div className="bg-dark-surface border border-dark-border rounded-2xl px-4 py-3 shadow-xl">
-            <p className="text-xs text-slate-400 mb-3 font-medium">¿Por qué medio envías esta cotización?</p>
-            <div className="flex gap-2">
-              {([
-                { key: "Correo",     label: "Correo",     icon: <Mail className="w-4 h-4" />,           color: "text-purple-400 border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20", ring: "ring-purple-400" },
-                { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-4 h-4" />,  color: "text-green-400 border-green-500/30 bg-green-500/10 hover:bg-green-500/20",   ring: "ring-green-400" },
-                { key: "Presencial", label: "Presencial", icon: <MapPin className="w-4 h-4" />,         color: "text-yellow-400 border-yellow-500/30 bg-yellow-500/10 hover:bg-yellow-500/20", ring: "ring-yellow-400" },
-              ] as const).map((ch) => (
-                <button
-                  key={ch.key}
-                  onClick={() => { setActiveChannel(ch.key); setChannelError(null); }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-semibold transition-all ${ch.color} ${activeChannel === ch.key ? `ring-2 ring-offset-1 ring-offset-dark-surface ${ch.ring}` : ""}`}
-                >
-                  {ch.icon} {ch.label}
-                </button>
-              ))}
-            </div>
-            {/* Sub-panel del canal activo */}
             {renderChannelPanel()}
           </div>
         </div>
-      ) : (
+      )}
+
+      {/* Banner de éxito */}
+      {channelDone && (
         <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
           <div className="bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-xl">
             <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
