@@ -250,6 +250,8 @@ body {
 .light-theme .bg-corporate-blueDark,
 .light-theme .bg-corporate-orange,
 .light-theme .bg-corporate-orangeDark,
+.light-theme .bg-violet-600,
+.light-theme .bg-violet-700,
 .light-theme button.bg-green-600,
 .light-theme button.bg-green-700,
 .light-theme button.bg-red-600,
@@ -258,7 +260,9 @@ body {
 .light-theme button.bg-blue-700,
 .light-theme button.bg-corporate-blueDark,
 .light-theme button.bg-corporate-orange,
-.light-theme button.bg-corporate-orangeDark {
+.light-theme button.bg-corporate-orangeDark,
+.light-theme button.bg-violet-600,
+.light-theme button.bg-violet-700 {
   color: #ffffff !important;
 }
 .light-theme .bg-green-600 .text-white,
