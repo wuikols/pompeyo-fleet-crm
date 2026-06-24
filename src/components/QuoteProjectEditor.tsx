@@ -1721,8 +1721,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           client={client}
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
-          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
-          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setShowMinutaModal(true); }}
+          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setShowMinutaModal(true); }}
+          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
         />
       )}
 
