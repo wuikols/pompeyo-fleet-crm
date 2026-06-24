@@ -509,8 +509,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         const listaNet = v.precioLista || 0;
         const marcaModelo = [v.marca, v.modelo].filter(Boolean).join(" ");
         return `• ${v.cantidad}x ${marcaModelo} | Lista: ${fmtCLP(listaNet)} | Precio Final: ${fmtCLP(unitNet)}`;
-      }).join("\n");
-      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Neto:* ${fmtCLP(totalNeto)} (Precio sin IVA)\n\n¡Quedamos atentos a tus consultas! 🤝`;
+      }).join("\n\n");
+      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Neto:* ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n🤝 ¡Quedamos atentos a tus consultas!`;
 
       return (
         <div className="space-y-3">
@@ -643,18 +643,18 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           </p>
         </div>
 
-        {/* Selector de canal — botones sólidos con color propio */}
+        {/* Selector de canal — icono a color, fondo blanco, estilo limpio */}
         {!channelDone && (
           <div className="flex items-center gap-1.5 shrink-0">
             {([
-              { key: "Correo",     label: "Correo",     icon: <Mail className="w-3.5 h-3.5" />,          solid: "bg-purple-600 hover:bg-purple-700", ring: "ring-purple-400" },
-              { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-3.5 h-3.5" />, solid: "bg-green-600 hover:bg-green-700",   ring: "ring-green-400" },
-              { key: "Presencial", label: "Presencial", icon: <MapPin className="w-3.5 h-3.5" />,        solid: "bg-amber-500 hover:bg-amber-600",   ring: "ring-amber-400" },
+              { key: "Correo",     label: "Correo",     icon: <Mail className="w-4 h-4 text-purple-600" />,          activeBg: "border-slate-300 bg-slate-100" },
+              { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-4 h-4 text-green-600" />,  activeBg: "border-slate-300 bg-slate-100" },
+              { key: "Presencial", label: "Presencial", icon: <MapPin className="w-4 h-4 text-amber-500" />,         activeBg: "border-slate-300 bg-slate-100" },
             ] as const).map((ch) => (
               <button
                 key={ch.key}
                 onClick={() => { setActiveChannel(ch.key); setChannelError(null); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all ${ch.solid} ${activeChannel === ch.key ? `ring-2 ring-offset-2 ring-offset-white ${ch.ring}` : "opacity-70 hover:opacity-100"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium text-slate-700 transition-all ${activeChannel === ch.key ? ch.activeBg : "border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"}`}
               >
                 {ch.icon} {ch.label}
               </button>
