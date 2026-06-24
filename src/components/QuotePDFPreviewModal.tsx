@@ -398,31 +398,31 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     } catch { /* silencioso */ }
   };
 
-  // ── Sub-panel por canal ───────────────────────────────────────
+  // ── Sub-panel por canal (sobre fondo blanco) ─────────────────
   const renderChannelPanel = () => {
     if (!activeChannel) return null;
 
     if (activeChannel === "Correo") {
       return (
-        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
+        <div className="space-y-3">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Correo del cliente *</label>
+            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Correo del cliente *</label>
             <input
               type="email"
               placeholder="correo@empresa.cl"
               value={sendToEmail}
               onChange={(e) => setSendToEmail(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-corporate-blue outline-none"
               disabled={channelSending}
             />
           </div>
           {sendResult?.ok && (
-            <div className="flex items-center gap-2 text-xs text-green-400 p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+            <div className="flex items-center gap-2 text-xs text-green-700 p-3 rounded-lg bg-green-50 border border-green-200">
               <CheckCircle2 className="w-4 h-4 shrink-0" /> Cotización enviada con éxito a <strong>{sendToEmail}</strong>
             </div>
           )}
           {channelError && (
-            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+            <div className="flex items-center gap-2 text-xs text-red-600 p-3 rounded-lg bg-red-50 border border-red-200">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
             </div>
           )}
@@ -434,13 +434,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 setChannelSending(true);
                 setChannelError(null);
                 setSendResult(null);
-                // Pre-generar PDF
                 let pdfBase64: string | undefined;
                 try {
                   const pdfInst = await generatePDFInstance();
                   if (pdfInst) pdfBase64 = pdfInst.output("datauristring");
                 } catch { /* continuar sin adjunto */ }
-                // Enviar correo directamente con el pdfBase64 obtenido
                 setSendingEmail(true);
                 try {
                   const res = await fetch("/api/quotes/send-email", {
@@ -513,10 +511,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n\n🚙 *Vehículos cotizados:*\n${vehicleLines}\n\n💰 *Total Bruto:* ${totalBruto}\n\n¡Quedamos atentos a tus consultas! 🤝`;
 
       return (
-        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
+        <div className="space-y-3">
           {contacts.length > 1 && (
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Contacto</label>
+              <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Contacto</label>
               <div className="flex flex-col gap-1.5">
                 {contacts.map((c: any, i: number) => (
                   <button
@@ -524,26 +522,26 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                     onClick={() => setWhatsappContact(c)}
                     className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-left transition-all ${
                       whatsappContact === c
-                        ? "border-green-500/50 bg-green-500/10 text-green-300"
-                        : "border-slate-600 bg-slate-800 text-slate-300"
+                        ? "border-green-500 bg-green-50 text-green-800"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <span className="font-semibold">{c.name || "Sin nombre"}</span>
-                    {c.phone && <span className="text-xs text-slate-400">{c.phone}</span>}
-                    {c.isPrimary && <span className="ml-auto text-[10px] text-green-400 font-bold">PRINCIPAL</span>}
+                    {c.phone && <span className="text-xs text-slate-500">{c.phone}</span>}
+                    {c.isPrimary && <span className="ml-auto text-[10px] text-green-700 font-bold bg-green-100 px-1.5 py-0.5 rounded">PRINCIPAL</span>}
                   </button>
                 ))}
               </div>
             </div>
           )}
-          <div className="bg-slate-800/60 rounded-lg p-3 text-xs text-slate-300 whitespace-pre-line border border-slate-700/50">
+          <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-800 whitespace-pre-line border border-slate-200 font-mono leading-relaxed">
             {msg}
           </div>
           {!phone && (
-            <p className="text-xs text-amber-400">Este contacto no tiene teléfono registrado.</p>
+            <p className="text-xs text-amber-600">Este contacto no tiene teléfono registrado.</p>
           )}
           {channelError && (
-            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+            <div className="flex items-center gap-2 text-xs text-red-600 p-3 rounded-lg bg-red-50 border border-red-200">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
             </div>
           )}
@@ -552,9 +550,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               if (!phone) { setChannelError("El contacto no tiene teléfono registrado."); return; }
               setChannelSending(true);
               setChannelError(null);
-              // Abrir WhatsApp con el mensaje (sin descargar PDF)
               window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-              // Registrar actividad
               await postActivity("WhatsApp", `Cotización ${quote.id} enviada por WhatsApp a ${selectedContact?.name || phone}`);
               setChannelDone(true);
               setChannelSending(false);
@@ -573,10 +569,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
     if (activeChannel === "Presencial") {
       return (
-        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-2">
-          <p className="text-xs text-slate-400">Descarga o imprime la cotización para entregarla al cliente presencialmente.</p>
+        <div className="space-y-3">
+          <p className="text-xs text-slate-600">Descarga o imprime la cotización para entregarla al cliente presencialmente.</p>
           {channelError && (
-            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+            <div className="flex items-center gap-2 text-xs text-red-600 p-3 rounded-lg bg-red-50 border border-red-200">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
             </div>
           )}
@@ -591,7 +587,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 onSendEmail?.();
               }}
               disabled={channelSending}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition-colors disabled:opacity-50"
             >
               <Printer className="w-4 h-4" /> Imprimir
             </button>
@@ -605,7 +601,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                 onSendEmail?.();
               }}
               disabled={channelSending || exportingPDF}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50"
             >
               {exportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               Descargar PDF
@@ -630,33 +626,33 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       onClick={handleBackdropClick}
       className="fixed inset-0 z-50 flex flex-col justify-start items-center p-4 sm:p-6 md:p-8 bg-slate-950/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static animate-in fade-in duration-300"
     >
-      {/* Barra de herramientas con canal integrado — oculta en impresión */}
+      {/* Barra de herramientas — fondo blanco, igual que el documento */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex items-center justify-between gap-3 w-full max-w-[800px] bg-dark-surface border border-dark-border px-5 py-3 rounded-2xl mb-3 shadow-xl print:hidden animate-in slide-in-from-top-4 duration-300"
+        className="flex items-center justify-between gap-3 w-full max-w-[816px] bg-white border border-slate-200 px-5 py-3 rounded-2xl mb-3 shadow-lg print:hidden animate-in slide-in-from-top-4 duration-300"
       >
         <div className="min-w-0 flex-1 shrink-0">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap truncate">
+          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2 whitespace-nowrap truncate">
             <span className="w-2 h-2 rounded-full bg-corporate-blue animate-pulse shrink-0"></span>
             Vista Previa · Cotización Preliminar
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5 truncate">
-            Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
+          <p className="text-xs text-slate-500 mt-0.5 truncate">
+            Folio: <span className="text-slate-800 font-bold">{quote.id}</span>
           </p>
         </div>
 
-        {/* Selector de canal — embebido en el toolbar */}
+        {/* Selector de canal — botones sólidos con color propio */}
         {!channelDone && (
           <div className="flex items-center gap-1.5 shrink-0">
             {([
-              { key: "Correo",     label: "Correo",     icon: <Mail className="w-3.5 h-3.5" />,          activeColor: "bg-purple-500/20 text-purple-300 border-purple-500/50 ring-2 ring-purple-400/50", idleColor: "text-purple-400 border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/15" },
-              { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-3.5 h-3.5" />, activeColor: "bg-green-500/20 text-green-300 border-green-500/50 ring-2 ring-green-400/50",   idleColor: "text-green-400 border-green-500/20 bg-green-500/5 hover:bg-green-500/15" },
-              { key: "Presencial", label: "Presencial", icon: <MapPin className="w-3.5 h-3.5" />,        activeColor: "bg-yellow-500/20 text-yellow-300 border-yellow-500/50 ring-2 ring-yellow-400/50", idleColor: "text-yellow-400 border-yellow-500/20 bg-yellow-500/5 hover:bg-yellow-500/15" },
+              { key: "Correo",     label: "Correo",     icon: <Mail className="w-3.5 h-3.5" />,          solid: "bg-purple-600 hover:bg-purple-700", ring: "ring-purple-400" },
+              { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-3.5 h-3.5" />, solid: "bg-green-600 hover:bg-green-700",   ring: "ring-green-400" },
+              { key: "Presencial", label: "Presencial", icon: <MapPin className="w-3.5 h-3.5" />,        solid: "bg-amber-500 hover:bg-amber-600",   ring: "ring-amber-400" },
             ] as const).map((ch) => (
               <button
                 key={ch.key}
                 onClick={() => { setActiveChannel(ch.key); setChannelError(null); }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${activeChannel === ch.key ? ch.activeColor : ch.idleColor}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all ${ch.solid} ${activeChannel === ch.key ? `ring-2 ring-offset-2 ring-offset-white ${ch.ring}` : "opacity-70 hover:opacity-100"}`}
               >
                 {ch.icon} {ch.label}
               </button>
@@ -668,17 +664,17 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         <button
           type="button"
           onClick={onClose}
-          className="p-2 text-slate-400 bg-slate-800 hover:bg-red-600 hover:text-white rounded-lg border border-slate-700 transition-all duration-200 shrink-0 cursor-pointer"
+          className="p-2 text-slate-500 bg-slate-100 hover:bg-red-600 hover:text-white rounded-lg border border-slate-200 transition-all duration-200 shrink-0 cursor-pointer"
           title="Cerrar Previsualización"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Sub-panel del canal activo */}
+      {/* Sub-panel del canal activo — también sobre fondo blanco */}
       {!channelDone && activeChannel && (
-        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
-          <div className="bg-dark-surface border border-dark-border rounded-2xl px-4 py-3 shadow-xl">
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[816px] mb-3 print:hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-lg">
             {renderChannelPanel()}
           </div>
         </div>
@@ -686,21 +682,22 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
       {/* Banner de éxito */}
       {channelDone && (
-        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
-          <div className="bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-xl">
-            <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
-            <p className="text-sm font-semibold text-green-300">Cotización enviada y registrada en interacciones</p>
-            <button onClick={onClose} className="ml-auto text-xs text-slate-400 hover:text-white px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 transition-colors">Cerrar</button>
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[816px] mb-3 print:hidden">
+          <div className="bg-green-50 border border-green-200 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-lg">
+            <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+            <p className="text-sm font-semibold text-green-800">Cotización enviada y registrada en interacciones</p>
+            <button onClick={onClose} className="ml-auto text-xs text-slate-600 hover:text-slate-900 px-3 py-1 rounded-lg bg-white border border-slate-200 transition-colors">Cerrar</button>
           </div>
         </div>
       )}
 
-      {/* ── Documento de cotización ── */}
+      {/* ── Documento de cotización — tamaño carta 21.6×27.9 cm ── */}
       <div
         onClick={(e) => e.stopPropagation()}
         ref={printAreaRef}
         id="quote-print-area"
-        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 w-full max-w-[800px] font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+        style={{ width: "21.6cm", maxWidth: "100%" }}
+        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
       >
 
         {/* ══ SECCIÓN SUPERIOR — crece para empujar footer al fondo ══ */}
