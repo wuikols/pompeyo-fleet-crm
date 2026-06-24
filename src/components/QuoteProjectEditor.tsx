@@ -1298,7 +1298,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
   const handleMedioSelected = async (medio: string) => {
     setShowMedioModal(false);
-    setPendingMedio(medio);
     const clientId = initialData?.client?.id || (client as any)?.id;
     const folio = preliminar?.folio || "";
     if (medio === "Correo") {
@@ -1319,7 +1318,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           });
         } catch {}
       }
-      setShowMinutaModal(true);
     }
   };
 
