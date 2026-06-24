@@ -512,12 +512,22 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}*`;
       }).join("\n");
       const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
-      // Construir emojis desde code points para evitar corrupción de encoding en wa.me URLs
-      const eClip  = String.fromCodePoint(0x1F4CB); // 📋
-      const eCar   = String.fromCodePoint(0x1F697); // 🚗
-      const eMoney = String.fromCodePoint(0x1F4B0); // 💰
-      const eHand  = String.fromCodePoint(0x1F91D); // 🤝
-      const msg = `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n${eClip} *Cotización N°*: ${quote.id}\n${eCar} *Vehículos cotizados*:\n${vehicleLines}\n\n${eMoney} Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-\n\n¡Quedamos atentos a tus consultas${eHand}!`;
+      // Pares sustitutos UTF-16: encoding nativo que procesa el motor de WhatsApp
+      const eClip  = "📋"; // 📋 U+1F4CB
+      const eCar   = "🚗"; // 🚗 U+1F697
+      const eMoney = "💰"; // 💰 U+1F4B0
+      const eHand  = "🤝"; // 🤝 U+1F91D
+      const msg = [
+        `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.`,
+        "",
+        `${eClip} *Cotización N°*: ${quote.id}`,
+        `${eCar} *Vehículos cotizados*:`,
+        vehicleLines,
+        "",
+        `${eMoney} Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-`,
+        "",
+        `¡Quedamos atentos a tus consultas${eHand}!`,
+      ].join("\n");
 
       return (
         <div className="space-y-3">
@@ -559,7 +569,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               if (!phone) { setChannelError("El contacto no tiene teléfono registrado."); return; }
               setChannelSending(true);
               setChannelError(null);
-              window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+              // IRI encoding: encode ASCII reserved chars, leave emoji/Unicode as raw chars
+              // encodeURIComponent() converts emoji to %F0%9F... (UTF-8 bytes) that some
+              // Windows URL handlers corrupt. Leaving emoji as raw Unicode avoids this.
+              const encodeWaText = (t: string) =>
+                [...t].map(c => (c.codePointAt(0)! > 127 ? c : encodeURIComponent(c))).join("");
+              window.open(`https://wa.me/${phone}?text=${encodeWaText(msg)}`, "_blank");
               await postActivity("WhatsApp", `Cotización ${quote.id} enviada por WhatsApp a ${selectedContact?.name || phone}`);
               setChannelDone(true);
               setChannelSending(false);
