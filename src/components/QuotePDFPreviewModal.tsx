@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle, MessageCircle, MapPin } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 import { QuotePDFDocument } from "./QuotePDF";
@@ -56,9 +56,27 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  // Si se abre directamente para enviar (desde "Enviar al cliente"), dispara el modal de envío
+  // Reset canal al abrir/cerrar
   useEffect(() => {
-    if (isOpen && autoOpenSend) handleOpenSendModal();
+    if (isOpen) {
+      setActiveChannel(null);
+      setChannelDone(false);
+      setChannelSending(false);
+      setChannelError(null);
+      setSendToEmail(defaultClientEmail);
+      setSendResult(null);
+      // Contacto primario para WhatsApp
+      const primary = client?.contacts?.find((c: any) => c.isPrimary) || client?.contacts?.[0] || null;
+      setWhatsappContact(primary);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  // Si se abre directamente para enviar, activa el canal Correo automáticamente
+  useEffect(() => {
+    if (isOpen && autoOpenSend) {
+      setActiveChannel("Correo");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, autoOpenSend]);
 
@@ -293,6 +311,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   const [sendResult, setSendResult] = useState<{ ok?: boolean; error?: string } | null>(null);
   const [preparedPdfBase64, setPreparedPdfBase64] = useState<string | undefined>(undefined);
 
+  // ── Canal de envío integrado en el modal ──
+  const [activeChannel, setActiveChannel] = useState<"Correo" | "WhatsApp" | "Presencial" | null>(null);
+  const [channelDone, setChannelDone] = useState(false);
+  const [channelSending, setChannelSending] = useState(false);
+  const [channelError, setChannelError] = useState<string | null>(null);
+  const [whatsappContact, setWhatsappContact] = useState<any>(null);
+
   const defaultClientEmail = client?.contacts?.find((c: any) => c.isPrimary)?.email
     || client?.contacts?.[0]?.email
     || client?.email || "";
@@ -355,6 +380,244 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
   const handleSendEmailEML = handleOpenSendModal;
 
+  // ── Registrar actividad de envío ──────────────────────────────
+  const postActivity = async (type: string, description: string) => {
+    const clientId = client?.id;
+    if (!clientId) return;
+    try {
+      await fetch("/api/activities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type,
+          description,
+          clientId,
+          userId: user?.id ?? null,
+        }),
+      });
+    } catch { /* silencioso */ }
+  };
+
+  // ── Sub-panel por canal ───────────────────────────────────────
+  const renderChannelPanel = () => {
+    if (!activeChannel) return null;
+
+    if (activeChannel === "Correo") {
+      return (
+        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
+          <div>
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Correo del cliente *</label>
+            <input
+              type="email"
+              placeholder="correo@empresa.cl"
+              value={sendToEmail}
+              onChange={(e) => setSendToEmail(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:ring-2 focus:ring-corporate-blue outline-none"
+              disabled={channelSending}
+            />
+          </div>
+          {sendResult?.ok && (
+            <div className="flex items-center gap-2 text-xs text-green-400 p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+              <CheckCircle2 className="w-4 h-4 shrink-0" /> Cotización enviada con éxito a <strong>{sendToEmail}</strong>
+            </div>
+          )}
+          {channelError && (
+            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
+            </div>
+          )}
+          {!sendResult?.ok && (
+            <button
+              onClick={async () => {
+                const email = sendToEmail.trim();
+                if (!email) return;
+                setChannelSending(true);
+                setChannelError(null);
+                setSendResult(null);
+                // Pre-generar PDF
+                let pdfBase64: string | undefined;
+                try {
+                  const pdfInst = await generatePDFInstance();
+                  if (pdfInst) pdfBase64 = pdfInst.output("datauristring");
+                } catch { /* continuar sin adjunto */ }
+                // Enviar correo directamente con el pdfBase64 obtenido
+                setSendingEmail(true);
+                try {
+                  const res = await fetch("/api/quotes/send-email", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      to: email,
+                      toName: client?.contacts?.find((c: any) => c.isPrimary)?.name || client?.name || "",
+                      projectName: quote.id,
+                      vehicleCount: quote.vehicles,
+                      totalBruto: typeof quote.amount === "string"
+                        ? parseFloat(quote.amount.replace(/[^0-9]/g, ""))
+                        : parseFloat(String(quote.amount)),
+                      clientName: client?.name || quote.client,
+                      clientId: client?.id,
+                      quoteProjectId: quoteProjectId || (quote as any).projectId,
+                      sellerName,
+                      sellerEmail,
+                      sellerPhone: seller?.phone || user?.phone || "",
+                      sellerPosition,
+                      sellerBranchAddress: (seller as any)?.branchAddress || (user as any)?.branchAddress || "",
+                      pdfBase64,
+                      pdfFilename: `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+                      calculatedVehicles: calculatedVehicles || [],
+                      calculatedAccessories: calculatedAccessories || [],
+                      conditions: conditions || {},
+                    }),
+                  });
+                  const data = await res.json();
+                  if (res.ok) {
+                    setSendResult({ ok: true });
+                    await postActivity("Correo", `Cotización ${quote.id} enviada por correo a ${email}`);
+                    setChannelDone(true);
+                    onSendEmail?.();
+                  } else {
+                    setChannelError(data.error || "Error al enviar.");
+                  }
+                } catch {
+                  setChannelError("Error de red al enviar el correo.");
+                }
+                setSendingEmail(false);
+                setChannelSending(false);
+              }}
+              disabled={channelSending || !sendToEmail.trim()}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {channelSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+              {channelSending ? "Enviando..." : "Enviar correo"}
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (activeChannel === "WhatsApp") {
+      const contacts = client?.contacts || [];
+      const selectedContact = whatsappContact;
+      const phone = (selectedContact?.phone || "").replace(/\D/g, "");
+      const totalBruto = typeof quote.amount === "string"
+        ? quote.amount
+        : new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(Number(quote.amount));
+      const msg = `🚗 *Cotización ${quote.id}*\n\nHola${selectedContact?.name ? ` ${selectedContact.name}` : ""}, te comparto la cotización de flota de Pompeyo Carrasco SpA.\n\n📋 *Folio:* ${quote.id}\n💰 *Total:* ${totalBruto}\n🚙 *Vehículos:* ${quote.vehicles}\n\n¡Quedamos atentos a tus consultas! 🤝\n\n*${sellerName}*\n${sellerPhoneDisplay}`;
+
+      return (
+        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-3">
+          {contacts.length > 1 && (
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Contacto</label>
+              <div className="flex flex-col gap-1.5">
+                {contacts.map((c: any, i: number) => (
+                  <button
+                    key={i}
+                    onClick={() => setWhatsappContact(c)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-left transition-all ${
+                      whatsappContact === c
+                        ? "border-green-500/50 bg-green-500/10 text-green-300"
+                        : "border-slate-600 bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    <span className="font-semibold">{c.name || "Sin nombre"}</span>
+                    {c.phone && <span className="text-xs text-slate-400">{c.phone}</span>}
+                    {c.isPrimary && <span className="ml-auto text-[10px] text-green-400 font-bold">PRINCIPAL</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="bg-slate-800/60 rounded-lg p-3 text-xs text-slate-300 whitespace-pre-line border border-slate-700/50">
+            {msg}
+          </div>
+          {!phone && (
+            <p className="text-xs text-amber-400">Este contacto no tiene teléfono registrado.</p>
+          )}
+          {channelError && (
+            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
+            </div>
+          )}
+          <button
+            onClick={async () => {
+              if (!phone) { setChannelError("El contacto no tiene teléfono registrado."); return; }
+              setChannelSending(true);
+              setChannelError(null);
+              // 1. Generar y descargar PDF
+              try {
+                const pdfInst = await generatePDFInstance();
+                if (pdfInst) {
+                  const filename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+                  pdfInst.save(filename);
+                }
+              } catch { /* continuar sin PDF */ }
+              // 2. Abrir WhatsApp
+              window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+              // 3. Registrar actividad
+              await postActivity("WhatsApp", `Cotización ${quote.id} enviada por WhatsApp a ${selectedContact?.name || phone}`);
+              setChannelDone(true);
+              setChannelSending(false);
+              onSendEmail?.();
+            }}
+            disabled={channelSending || !phone}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {channelSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
+            {channelSending ? "Procesando..." : "Enviar por WhatsApp"}
+          </button>
+          <p className="text-[11px] text-slate-500 text-center">El PDF se descargará automáticamente. Adjúntalo en WhatsApp.</p>
+        </div>
+      );
+    }
+
+    if (activeChannel === "Presencial") {
+      return (
+        <div className="mt-3 pt-3 border-t border-slate-700/50 space-y-2">
+          <p className="text-xs text-slate-400">Descarga o imprime la cotización para entregarla al cliente presencialmente.</p>
+          {channelError && (
+            <div className="flex items-center gap-2 text-xs text-red-400 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                setChannelSending(true);
+                handlePrint();
+                await postActivity("Presencial", `Cotización ${quote.id} impresa para entrega presencial`);
+                setChannelDone(true);
+                setChannelSending(false);
+                onSendEmail?.();
+              }}
+              disabled={channelSending}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition-colors disabled:opacity-50"
+            >
+              <Printer className="w-4 h-4" /> Imprimir
+            </button>
+            <button
+              onClick={async () => {
+                setChannelSending(true);
+                await handleExportPDF();
+                await postActivity("Presencial", `Cotización ${quote.id} descargada para entrega presencial`);
+                setChannelDone(true);
+                setChannelSending(false);
+                onSendEmail?.();
+              }}
+              disabled={channelSending || exportingPDF}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition-colors disabled:opacity-50"
+            >
+              {exportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Descargar PDF
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) onClose();
   };
@@ -370,58 +633,60 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       {/* Barra de herramientas — oculta en impresión */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex items-center justify-between gap-3 w-full max-w-[800px] bg-dark-surface border border-dark-border px-5 py-3 rounded-2xl mb-6 shadow-xl print:hidden animate-in slide-in-from-top-4 duration-300"
+        className="flex items-center justify-between gap-3 w-full max-w-[800px] bg-dark-surface border border-dark-border px-5 py-3 rounded-2xl mb-3 shadow-xl print:hidden animate-in slide-in-from-top-4 duration-300"
       >
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap truncate">
             <span className="w-2 h-2 rounded-full bg-corporate-blue animate-pulse shrink-0"></span>
-            Vista Previa · Cotización PDF
+            Vista Previa · Cotización Preliminar
           </h3>
           <p className="text-xs text-slate-400 mt-0.5 truncate">
             Folio: <span className="text-slate-200 font-bold">{quote.id}</span>
           </p>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-corporate-blue text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-corporate-blueDark cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Imprimir
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={exportingPDF}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-corporate-orange text-slate-200 hover:text-white font-semibold py-2 px-3 rounded-lg text-xs transition-all duration-200 border border-slate-700 hover:border-corporate-orangeDark cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {exportingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-            {exportingPDF ? "Generando..." : "Exportar PDF"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSendEmailEML}
-            disabled={sendingEmail || preparingEmail}
-            className="flex items-center gap-1.5 bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold py-2 px-3.5 rounded-lg text-xs transition-all duration-200 border border-corporate-blue hover:border-corporate-blueDark cursor-pointer shadow-lg shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {(sendingEmail || preparingEmail) ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
-            {preparingEmail ? "Preparando PDF..." : sendingEmail ? "Enviando..." : "Enviar Correo"}
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 text-slate-400 bg-slate-800 hover:bg-red-600 hover:text-white rounded-lg border border-slate-700 transition-all duration-200 shrink-0 cursor-pointer"
-            title="Cerrar Previsualización"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-2 text-slate-400 bg-slate-800 hover:bg-red-600 hover:text-white rounded-lg border border-slate-700 transition-all duration-200 shrink-0 cursor-pointer"
+          title="Cerrar Previsualización"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
+
+      {/* Barra de canales de envío */}
+      {!channelDone ? (
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl px-4 py-3 shadow-xl">
+            <p className="text-xs text-slate-400 mb-3 font-medium">¿Por qué medio envías esta cotización?</p>
+            <div className="flex gap-2">
+              {([
+                { key: "Correo",     label: "Correo",     icon: <Mail className="w-4 h-4" />,           color: "text-purple-400 border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20", ring: "ring-purple-400" },
+                { key: "WhatsApp",   label: "WhatsApp",   icon: <MessageCircle className="w-4 h-4" />,  color: "text-green-400 border-green-500/30 bg-green-500/10 hover:bg-green-500/20",   ring: "ring-green-400" },
+                { key: "Presencial", label: "Presencial", icon: <MapPin className="w-4 h-4" />,         color: "text-yellow-400 border-yellow-500/30 bg-yellow-500/10 hover:bg-yellow-500/20", ring: "ring-yellow-400" },
+              ] as const).map((ch) => (
+                <button
+                  key={ch.key}
+                  onClick={() => { setActiveChannel(ch.key); setChannelError(null); }}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-semibold transition-all ${ch.color} ${activeChannel === ch.key ? `ring-2 ring-offset-1 ring-offset-dark-surface ${ch.ring}` : ""}`}
+                >
+                  {ch.icon} {ch.label}
+                </button>
+              ))}
+            </div>
+            {/* Sub-panel del canal activo */}
+            {renderChannelPanel()}
+          </div>
+        </div>
+      ) : (
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[800px] mb-3 print:hidden">
+          <div className="bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-xl">
+            <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
+            <p className="text-sm font-semibold text-green-300">Cotización enviada y registrada en interacciones</p>
+            <button onClick={onClose} className="ml-auto text-xs text-slate-400 hover:text-white px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 transition-colors">Cerrar</button>
+          </div>
+        </div>
+      )}
 
       {/* ── Documento de cotización ── */}
       <div

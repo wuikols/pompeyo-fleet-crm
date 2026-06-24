@@ -2079,13 +2079,21 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Sucursal" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
-                              {!isEditing && h.type !== "Minuta" && (
+                              {!isEditing && h.type !== "Minuta" && (user?.role === "Administrador" || user?.role === "Jefatura") && (
                                 <button
-                                  onClick={() => { setEditingInteractionId(h.id); setEditDraft({ type: h.type, description: h.description }); }}
-                                  className="text-[10px] text-corporate-blue hover:text-corporate-blueDark font-semibold transition-colors cursor-pointer"
-                                  title="Editar interacción"
+                                  onClick={async () => {
+                                    if (!confirm("¿Eliminar esta interacción? Esta acción no se puede deshacer.")) return;
+                                    try {
+                                      const res = await fetch(`/api/activities/${h.id}`, { method: "DELETE" });
+                                      if (res.ok) {
+                                        setInteractions((prev: any[]) => prev.filter((x) => x.id !== h.id));
+                                      }
+                                    } catch {}
+                                  }}
+                                  className="text-[10px] text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                                  title="Eliminar interacción"
                                 >
-                                  Editar
+                                  <Trash2 className="w-3 h-3" /> Borrar
                                 </button>
                               )}
                             </div>

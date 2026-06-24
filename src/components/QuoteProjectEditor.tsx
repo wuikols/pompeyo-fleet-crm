@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
-  Lock, ArrowRight, CheckCircle, AlertTriangle, Loader2, Check, XCircle,
+  Lock, ArrowRight, CheckCircle, CheckCircle2, AlertTriangle, Loader2, Check, XCircle,
   Mail, MessageCircle, MapPin, ClipboardList,
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
@@ -217,14 +217,11 @@ interface QuoteColumnProps {
 
 function QuoteColumn({
   quote, isFinal, isLocked, canEditStructure,
-  onChange, onConditionsChange, onStatusChange, onSave, onSendToClient, onFracasar, saving, placeholder,
+  onChange, onConditionsChange, onStatusChange, onSave, onFracasar, saving, placeholder,
   openCalculadora,
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
-  // Modal que pregunta el estado al guardar (para no olvidar actualizarlo)
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [saveStatusChoice, setSaveStatusChoice] = useState<string>("borrador");
   // Modal para marcar Fracasada con observación
   const [showFracasarModal, setShowFracasarModal] = useState(false);
   const [fracasarReason, setFracasarReason] = useState<string>("");
@@ -874,116 +871,32 @@ function QuoteColumn({
         )}
 
         {!isLocked && (
-          <button
-            onClick={() => { setSaveStatusChoice(quote.status || "borrador"); setShowSaveModal(true); }}
-            disabled={saving}
-            className={`w-full mt-2 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
-              isFinal
-                ? "bg-corporate-orange hover:bg-corporate-orange/90 text-white"
-                : "bg-corporate-blue hover:bg-corporate-blueDark text-white"
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Guardar {isFinal ? "FINAL" : "preliminar"}
-          </button>
-        )}
-
-        {!isLocked && onFracasar && quote.status !== "rechazada" && (
-          <button
-            onClick={() => { setFracasarReason(""); setShowFracasarModal(true); }}
-            disabled={saving}
-            className="w-full mt-2 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors border disabled:opacity-50"
-            style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.25)' }}
-          >
-            <XCircle className="w-4 h-4" /> Fracasar cotización
-          </button>
+          <div className="flex gap-2 mt-2">
+            {onFracasar && quote.status !== "rechazada" && (
+              <button
+                onClick={() => { setFracasarReason(""); setShowFracasarModal(true); }}
+                disabled={saving}
+                className="flex-1 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors border disabled:opacity-50"
+                style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.25)' }}
+              >
+                <XCircle className="w-4 h-4" /> Fracasar
+              </button>
+            )}
+            <button
+              onClick={() => onSave(quote.status || "borrador")}
+              disabled={saving}
+              className={`flex-1 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
+                isFinal
+                  ? "bg-corporate-orange hover:bg-corporate-orange/90 text-white"
+                  : "bg-corporate-blue hover:bg-corporate-blueDark text-white"
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar {isFinal ? "FINAL" : "preliminar"}
+            </button>
+          </div>
         )}
       </div>
-
-      {/* Modal: confirmar guardado y elegir estado de la cotización */}
-      {showSaveModal && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSaveModal(false)} />
-          <div className="relative w-full max-w-md rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
-            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
-              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
-                <Save className="w-4 h-4 text-corporate-blue" /> Guardar cotización {isFinal ? "FINAL" : "preliminar"}
-              </h3>
-              <button onClick={() => setShowSaveModal(false)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              {/* Acción destacada: solo cuando está en Borrador y es la preliminar (cliente) */}
-              {!isFinal && quote.status === "borrador" && onSendToClient && (
-                <>
-                  <button
-                    onClick={() => {
-                      setShowSaveModal(false);
-                      onStatusChange("enviada");
-                      onSave("enviada");
-                      onSendToClient();
-                    }}
-                    disabled={saving}
-                    className="w-full px-4 py-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(0,77,230,0.35)]"
-                  >
-                    <Send className="w-4 h-4" /> Guardar y enviar al cliente
-                  </button>
-                  <p className="text-[11px] text-center" style={{ color: 'var(--muted-text)' }}>
-                    Marca la cotización como <strong style={{ color: 'var(--corporate-blueLight, #3b82f6)' }}>Enviada</strong> y abre el envío al cliente.
-                  </p>
-                  <div className="flex items-center gap-2 py-1">
-                    <div className="flex-1 h-px" style={{ background: 'var(--card-border)' }} />
-                    <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>o guardar con otro estado</span>
-                    <div className="flex-1 h-px" style={{ background: 'var(--card-border)' }} />
-                  </div>
-                </>
-              )}
-              <p className="text-xs" style={{ color: 'var(--muted-text)' }}>
-                ¿En qué <strong style={{ color: 'var(--heading-text)' }}>estado</strong> queda esta cotización? Se guardará con el estado que elijas.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {QUOTE_STATUSES.filter(s => s.key !== "vencida").map((s) => {
-                  const selected = saveStatusChoice === s.key;
-                  return (
-                    <button
-                      key={s.key}
-                      onClick={() => setSaveStatusChoice(s.key)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all ${selected ? s.color : ""}`}
-                      style={selected ? undefined : { background: 'var(--table-header-bg)', color: 'var(--muted-text)', borderColor: 'var(--card-border)' }}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${s.dotClass}`} />
-                      {s.label}
-                      {selected && <Check className="w-3.5 h-3.5 ml-auto" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="px-5 py-4 flex items-center justify-end gap-2" style={{ borderTop: '1px solid var(--card-border)' }}>
-              <button
-                onClick={() => setShowSaveModal(false)}
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => {
-                  setShowSaveModal(false);
-                  onStatusChange(saveStatusChoice);
-                  onSave(saveStatusChoice);
-                  if (saveStatusChoice === "enviada") onSendToClient?.();
-                }}
-                disabled={saving}
-                className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                <Save className="w-4 h-4" /> Guardar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Fracasar cotización con observación */}
       {showFracasarModal && (
@@ -1011,6 +924,12 @@ function QuoteColumn({
                 className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
                 style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
               />
+              <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20">
+                <AlertTriangle className="w-3.5 h-3.5 text-red-400 mt-0.5 shrink-0" />
+                <p className="text-xs text-red-300">
+                  <strong>Esta acción es irreversible.</strong> Deberá crear un nuevo proyecto. La cotización fracasada no suma KPI.
+                </p>
+              </div>
             </div>
             <div className="px-5 py-4 flex items-center justify-end gap-2" style={{ borderTop: '1px solid var(--card-border)' }}>
               <button
@@ -1280,6 +1199,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [showMedioModal, setShowMedioModal] = useState(false);
   const [showMinutaModal, setShowMinutaModal] = useState(false);
   const [pendingMedio, setPendingMedio] = useState<string>("");
+  const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
 
   // --- Estado Modal Calculadora ---
   const [calcModalState, setCalcModalState] = useState<{
@@ -1490,6 +1410,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         throw new Error(err.error || "Error al guardar");
       }
       showToast("ok", `${isFinal ? "FINAL" : "Preliminar"} guardada`);
+      if (!isFinal) {
+        setShowSaveSuccessModal(true);
+        setTimeout(() => setShowSaveSuccessModal(false), 2500);
+      }
       // Refrescar el proyecto entero para volver a sincronizar IDs de vehículos
       await refreshFromServer();
       onSave?.({ id: initialData?.id });
@@ -1659,13 +1583,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     <span>Sólo lectura (Pertenece a otro vendedor)</span>
                   </div>
                 )}
-                <button onClick={handleEnviarCliente}
-                  className="h-10 px-3 bg-corporate-orange/10 hover:bg-corporate-orange/20 text-corporate-orange rounded-xl font-semibold text-sm border border-corporate-orange/20 inline-flex items-center gap-1.5">
-                  <Send className="w-4 h-4" /> Enviar al cliente
-                </button>
                 <button onClick={() => setIsPDFModalOpen(true)}
                   className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
-                  <FileText className="w-4 h-4" /> PDF
+                  <FileText className="w-4 h-4" /> Cotización Preliminar
                 </button>
                 <button
                   onClick={onClose}
@@ -1885,6 +1805,20 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de éxito al guardar cotización preliminar */}
+      {showSaveSuccessModal && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none">
+          <div className="pointer-events-auto animate-in fade-in zoom-in-95 duration-200 rounded-2xl shadow-2xl px-8 py-6 flex flex-col items-center gap-3"
+            style={{ background: 'var(--card-bg)', border: '1px solid rgba(34,197,94,0.3)' }}>
+            <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-green-400" />
+            </div>
+            <p className="font-bold text-lg" style={{ color: 'var(--heading-text)' }}>Cotización Guardada Exitosamente</p>
+            <p className="text-sm text-center" style={{ color: 'var(--muted-text)' }}>Los cambios han sido guardados.</p>
           </div>
         </div>
       )}

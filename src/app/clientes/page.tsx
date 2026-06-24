@@ -262,10 +262,11 @@ export default function ClientesPage() {
   const [activeMenu,       setActiveMenu]       = useState<string | null>(null);
   const [menuOpenUp,       setMenuOpenUp]       = useState(false);
   const [search,           setSearch]           = useState("");
-  const [filterStatus,     setFilterStatus]     = useState("Todos");
-  const [filterDateFrom,   setFilterDateFrom]   = useState("");
-  const [filterDateTo,     setFilterDateTo]     = useState("");
-  const [dateFilterTarget, setDateFilterTarget] = useState<"createdAt" | "lastActivityDate">("createdAt");
+  const [filterStatus,       setFilterStatus]       = useState("Todos");
+  const [filterDateFrom,     setFilterDateFrom]     = useState("");
+  const [filterDateTo,       setFilterDateTo]       = useState("");
+  const [dateFilterTarget,   setDateFilterTarget]   = useState<"createdAt" | "lastActivityDate">("createdAt");
+  const [filterSinInteraccion, setFilterSinInteraccion] = useState(false);
   const [isRefreshing,     setIsRefreshing]     = useState(false);
   const [lastRefresh,      setLastRefresh]      = useState<Date | null>(null);
   const [bulkProcessing,   setBulkProcessing]   = useState(false);
@@ -316,7 +317,7 @@ export default function ClientesPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, filterSellerId]);
 
-  useEffect(() => { setCurrentPage(1); }, [search, filterStatus, filterSellerId]);
+  useEffect(() => { setCurrentPage(1); }, [search, filterStatus, filterSellerId, filterSinInteraccion]);
   useEffect(() => { setExpandedRow(null); }, [currentPage]);
 
   useEffect(() => {
@@ -370,6 +371,13 @@ export default function ClientesPage() {
     } else {
       if (filterDateFrom && (!c.lastActivityDate || c.lastActivityDate.slice(0, 10) < filterDateFrom)) return false;
       if (filterDateTo   && (!c.lastActivityDate || c.lastActivityDate.slice(0, 10) > filterDateTo))   return false;
+    }
+    // Filtro "Sin interacción": sin actividad o última interacción hace más de 30 días
+    if (filterSinInteraccion) {
+      if (c.lastActivityDate) {
+        const daysSince = (Date.now() - new Date(c.lastActivityDate).getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSince <= 30) return false;
+      }
     }
     return true;
   });
@@ -530,6 +538,13 @@ export default function ClientesPage() {
                   {s}
                 </button>
               ))}
+              <button
+                onClick={() => { setFilterSinInteraccion(v => !v); setCurrentPage(1); }}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${filterSinInteraccion ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "hover:text-white"}`}
+                style={!filterSinInteraccion ? { color: "var(--muted-text)", border: "1px solid var(--card-border)" } : {}}
+              >
+                <Clock className="w-3.5 h-3.5" /> Sin interacción
+              </button>
             </div>
           </div>
         </div>

@@ -78,3 +78,25 @@ export async function PATCH(
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }
 }
+
+/**
+ * DELETE /api/activities/[id]
+ * Elimina una interacción. Solo accesible por Jefatura/Administrador (validado en el frontend).
+ */
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const current = await prisma.activity.findUnique({ where: { id } });
+    if (!current) {
+      return NextResponse.json({ error: "Interacción no encontrada" }, { status: 404 });
+    }
+    await prisma.activity.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (e: any) {
+    console.error("Error DELETE activity:", e);
+    return NextResponse.json({ error: "Error interno" }, { status: 500 });
+  }
+}
