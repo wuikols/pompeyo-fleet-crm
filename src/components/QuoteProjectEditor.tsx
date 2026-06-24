@@ -1873,7 +1873,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 <button
                   onClick={() => handleMinutaConfirm(false)}
                   className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-                  style={{ background: "var(--table-row-hover)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                  style={{ background: "var(--table-row-hover)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
                 >
                   No, omitir
                 </button>
