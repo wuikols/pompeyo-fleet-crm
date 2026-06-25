@@ -31,7 +31,7 @@ export interface ImpuestoVerdeParams {
 export interface PermisoCirculacionParams {
   valorFacturaNeto: number;   // CLP neto (sin IVA)
   utmEnero: number;           // Valor UTM de enero del año en curso
-  fechaFactura: Date;         // Fecha exacta de compra — proration diaria
+  mesFactura: number;         // Mes de compra: 1=enero … 12=diciembre
   tipoVehiculo: string;       // Para exención eléctricos/PHEV (Ley 21.505)
 }
 
@@ -161,8 +161,7 @@ export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams
 
   // Prorrateo mensual: mes de compra cuenta como mes completo (Ley 3.063).
   // Ej: junio (mes 6) → 13 - 6 = 7 meses (jun, jul, ago, sep, oct, nov, dic).
-  const mesCompra = fechaFactura.getMonth() + 1; // 1-indexado
-  const mesesRestantes = Math.max(1, 13 - mesCompra);
+  const mesesRestantes = Math.max(1, 13 - mesFactura);
   const permisoProrrateado = (permisoAnualCLP / 12) * mesesRestantes;
 
   // Mínimo legal: 0.5 UTM

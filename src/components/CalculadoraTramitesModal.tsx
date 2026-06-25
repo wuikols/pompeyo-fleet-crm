@@ -100,12 +100,10 @@ export default function CalculadoraTramitesModal({
   const [loadingHomolog, setLoadingHomolog] = useState(false);
   const [homologFound, setHomologFound]   = useState<boolean | null>(null);
 
-  // ── UTM / fecha ────────────────────────────────────────────────────────
-  const [utmEnero, setUtmEnero]       = useState(UTM_ENERO_2026);
-  const [utmActual, setUtmActual]     = useState(UTM_MES_ACTUAL);
-  const [fechaFactura, setFechaFactura] = useState<string>(
-    new Date().toISOString().slice(0, 10) // "YYYY-MM-DD"
-  );
+  // ── UTM / mes ──────────────────────────────────────────────────────────
+  const [utmEnero, setUtmEnero]     = useState(UTM_ENERO_2026);
+  const [utmActual, setUtmActual]   = useState(UTM_MES_ACTUAL);
+  const [mesFactura, setMesFactura] = useState(new Date().getMonth() + 1);
   const [showConfig, setShowConfig] = useState(false);
 
   // ── Valores base ───────────────────────────────────────────────────────
@@ -234,11 +232,9 @@ export default function CalculadoraTramitesModal({
       ? `Valor bruto: ${fmtCLP(valorBruto)} | Neto: ${fmtCLP(valorNeto)}`
       : "";
 
-    const fechaLabel = fechaFactura
-      ? new Date(fechaFactura + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })
-      : "";
+    const MESES_NOMBRES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
     const lineasImpuestos = [
-      `  Permiso Circulación (${fechaLabel}): ${fmtCLP(permisoFinal)}`,
+      `  Permiso Circulación (${MESES_NOMBRES[mesFactura - 1]}): ${fmtCLP(permisoFinal)}`,
       rendimientoUrbano > 0
         ? `  Impuesto Verde:              ${impVerdeFinal > 0 ? fmtCLP(impVerdeFinal) : "Exento"}`
         : null,
@@ -286,7 +282,7 @@ export default function CalculadoraTramitesModal({
   const permisoCalculado = calcularPermisoCirculacionNuevo({
     valorFacturaNeto: valorNeto,
     utmEnero,
-    fechaFactura: new Date(fechaFactura + "T00:00:00"),
+    mesFactura,
     tipoVehiculo,
   });
 
@@ -363,7 +359,7 @@ export default function CalculadoraTramitesModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowConfig((v) => !v)}
-              title="Configurar UTM y fecha de factura"
+              title="Configurar valores UTM y mes de factura"
               className={`p-2 rounded-lg transition-colors text-xs flex items-center gap-1.5 font-semibold ${
                 showConfig
                   ? "bg-corporate-blue/20 text-corporate-blueLight"
@@ -398,14 +394,20 @@ export default function CalculadoraTramitesModal({
                 className={`${inputClass} w-44`} />
             </div>
             <div className="flex flex-col gap-1">
-              <label className={labelClass}>Fecha de Factura (Prorrateo Permiso)</label>
-              <input
-                type="date"
-                value={fechaFactura}
-                onChange={(e) => { setFechaFactura(e.target.value); setPermisoOverride(null); }}
-                className={`${inputClass} w-44`}
-                style={{ colorScheme: isDark ? "dark" : "light" }}
-              />
+              <label className={labelClass}>Mes de Factura (Prorrateo Permiso)</label>
+              <div className="relative">
+                <select
+                  value={mesFactura}
+                  onChange={(e) => { setMesFactura(parseInt(e.target.value)); setPermisoOverride(null); }}
+                  className={`${selectClass} w-44`}
+                  style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                >
+                  {["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"].map((m, i) => (
+                    <option key={i + 1} value={i + 1}>{m}</option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+              </div>
             </div>
           </div>
         )}
@@ -605,11 +607,9 @@ export default function CalculadoraTramitesModal({
                 <div className="flex items-center justify-between">
                   <label className={labelClass}>
                     Permiso Circulación
-                    {fechaFactura && (
-                      <span className="ml-1 font-normal normal-case tracking-normal opacity-70">
-                        ({new Date(fechaFactura + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })})
-                      </span>
-                    )}
+                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">
+                      ({["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][mesFactura - 1]})
+                    </span>
                   </label>
                   {permisoOverride !== null && (
                     <button onClick={() => setPermisoOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
