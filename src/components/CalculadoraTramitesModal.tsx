@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   X,
   FileText,
   ChevronDown,
   Info,
-  Calculator,
   RefreshCw,
+  CheckCircle,
+  Loader2,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import {
@@ -20,31 +21,44 @@ import {
   DEFAULT_INSCRIPCION,
   DEFAULT_CONTRATO_TAG,
   DEFAULT_TRAMITES,
+  DEFAULT_SOAP_AUTO,
 } from "@/lib/utils/tramitesCalculator";
 
-// ─── Tipos ─────────────────────────────────────────────────────────────────
-interface VehicleOption {
+// ─── Tipos ──────────────────────────────────────────────────────────────────
+interface PriceEntry {
   id: string;
   marca: string;
+  version: string;        // modelo/versión
+  codigoRef: string | null; // CIT
+  precioConIva: number;
+  precioSinIva: number;
+}
+
+interface HomologRecord {
+  cit: string;
+  noxGrKm: number | null;
+  rendimiento: number | null;
+  cargaKg: number | null;
+  tipo: string;
   modelo: string;
-  version?: string | null;
-  tipo?: string | null;
-  precioUnitarioNet: number; // CLP neto negociado
-  precioLista: number;
 }
 
 interface CalculadoraTramitesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  vehicles: VehicleOption[];
+  // Props opcionales para precargar desde una cotización abierta
+  initialMarca?: string;
+  initialModelo?: string;
+  initialCIT?: string;
+  initialNeto?: number;
+  initialTipo?: string;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-const MES_ACTUAL = new Date().getMonth() + 1; // 1-12
+const MES_ACTUAL = new Date().getMonth() + 1;
 
 function parseMoney(str: string): number {
-  const clean = str.replace(/\./g, "").replace(/[^\d]/g, "");
-  return parseInt(clean, 10) || 0;
+  return parseInt(str.replace(/\./g, "").replace(/[^\d]/g, ""), 10) || 0;
 }
 
 function formatInput(n: number): string {
@@ -56,142 +70,149 @@ function parseInput(s: string): number {
   return parseInt(s.replace(/\./g, "").replace(/[^\d]/g, ""), 10) || 0;
 }
 
-// ─── Componente Campo ───────────────────────────────────────────────────────
-interface FieldProps {
-  label: string;
-  value: string;
-  onChange?: (v: string) => void;
-  readOnly?: boolean;
-  prefix?: string;
-  highlight?: "blue" | "green" | "orange" | "purple";
-  small?: boolean;
-  hint?: string;
-}
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
 
-function Field({ label, value, onChange, readOnly, prefix = "$", highlight, small, hint }: FieldProps) {
-  const { theme } = useTheme();
-  const highlightClasses: Record<string, string> = {
-    blue: theme === "light" ? "bg-blue-50 border-blue-200 text-blue-900" : "bg-blue-500/10 border-blue-500/30 text-blue-300",
-    green: theme === "light" ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300",
-    orange: theme === "light" ? "bg-orange-50 border-orange-200 text-orange-900" : "bg-orange-500/10 border-orange-500/30 text-orange-300",
-    purple: theme === "light" ? "bg-purple-50 border-purple-200 text-purple-900" : "bg-purple-500/10 border-purple-500/30 text-purple-300",
-  };
-
-  const baseInputClass = `w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border transition-colors ${
-    highlight ? highlightClasses[highlight] : ""
-  }`;
-
-  return (
-    <div className={small ? "" : "flex flex-col gap-1"}>
-      <label
-        className={`block font-bold uppercase tracking-wider ${small ? "text-[9px]" : "text-[10px]"}`}
-        style={{ color: "var(--muted-text)" }}
-      >
-        {label}
-        {hint && (
-          <span className="ml-1 font-normal normal-case tracking-normal" style={{ color: "var(--muted-text)", opacity: 0.7 }}>
-            ({hint})
-          </span>
-        )}
-      </label>
-      <div className="relative">
-        {prefix && (
-          <span
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none"
-            style={{ color: "var(--muted-text)" }}
-          >
-            {prefix}
-          </span>
-        )}
-        <input
-          type="text"
-          value={value}
-          readOnly={readOnly}
-          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-          className={`${baseInputClass} ${prefix ? "pl-7" : ""} ${readOnly ? "cursor-default" : ""}`}
-          style={
-            !highlight
-              ? {
-                  background: readOnly ? "var(--table-header-bg)" : "var(--input-bg)",
-                  color: "var(--card-text)",
-                  borderColor: "var(--card-border)",
-                }
-              : undefined
-          }
-        />
-      </div>
-    </div>
-  );
-}
-
-// ─── Modal principal ────────────────────────────────────────────────────────
+// ─── Modal principal ─────────────────────────────────────────────────────────
 export default function CalculadoraTramitesModal({
   isOpen,
   onClose,
-  vehicles,
+  initialMarca,
+  initialModelo,
+  initialCIT,
+  initialNeto,
+  initialTipo,
 }: CalculadoraTramitesModalProps) {
   const { theme } = useTheme();
+  const isDark = theme !== "light";
 
-  // ── Selección de vehículo ──────────────────────────────────────────────
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const vehicle = vehicles[selectedIdx] ?? vehicles[0];
+  // ── Price list state ───────────────────────────────────────────────────
+  const [priceEntries, setPriceEntries] = useState<PriceEntry[]>([]);
+  const [loadingPrices, setLoadingPrices] = useState(false);
+  const [selectedMarca, setSelectedMarca] = useState(initialMarca ?? "");
+  const [selectedVersion, setSelectedVersion] = useState(initialModelo ?? "");
 
-  // ── Configuración UTM (editable) ───────────────────────────────────────
-  const [utmEnero, setUtmEnero] = useState(UTM_ENERO_2026);
-  const [utmActual, setUtmActual] = useState(UTM_MES_ACTUAL);
+  // ── Datos CIT / homologación ────────────────────────────────────────────
+  const [codigoCIT, setCodigoCIT]         = useState(initialCIT ?? "");
+  const [rendimientoUrbano, setRendimientoUrbano] = useState<number>(0);
+  const [emisionesNox, setEmisionesNox]   = useState<number>(0);
+  const [cargaUtilKg, setCargaUtilKg]     = useState(0);
+  const [tipoVehiculo, setTipoVehiculo]   = useState(initialTipo ?? "");
+  const [loadingHomolog, setLoadingHomolog] = useState(false);
+  const [homologFound, setHomologFound]   = useState<boolean | null>(null);
+
+  // ── UTM / mes ──────────────────────────────────────────────────────────
+  const [utmEnero, setUtmEnero]     = useState(UTM_ENERO_2026);
+  const [utmActual, setUtmActual]   = useState(UTM_MES_ACTUAL);
   const [mesFactura, setMesFactura] = useState(MES_ACTUAL);
+  const [showConfig, setShowConfig] = useState(false);
 
-  // ── Datos del vehículo (autocompletados, editables) ────────────────────
-  const [codigoCIT, setCodigoCIT] = useState("");
-  const [rendimientoUrbano, setRendimientoUrbano] = useState<number | "">(0);
-  const [emisionesNox, setEmisionesNox] = useState<number | "">(0);
-  const [cargaUtilKg, setCargaUtilKg] = useState(0);
-
-  // ── Valor Factura ──────────────────────────────────────────────────────
-  // Precargado desde el precio negociado del vehículo
-  const [valorBrutoStr, setValorBrutoStr] = useState("");
+  // ── Valores base ───────────────────────────────────────────────────────
+  const [valorBrutoStr, setValorBrutoStr] = useState(
+    initialNeto ? formatInput(Math.round(initialNeto * 1.19)) : ""
+  );
   const [permisoOverride, setPermisoOverride] = useState<number | null>(null);
   const [impVerdeOverride, setImpVerdeOverride] = useState<number | null>(null);
 
-  // ── Costos fijos (editables) ────────────────────────────────────────────
+  // ── Costos fijos ───────────────────────────────────────────────────────
   const [contratoTag, setContratoTag] = useState(DEFAULT_CONTRATO_TAG);
   const [inscripcion, setInscripcion] = useState(DEFAULT_INSCRIPCION);
-  const [soap, setSoap] = useState(0);
-  const [tramites, setTramites] = useState(DEFAULT_TRAMITES);
+  const [soap, setSoap]               = useState(initialTipo ? defaultSoapPorTipo(initialTipo) : DEFAULT_SOAP_AUTO);
+  const [tramites, setTramites]       = useState(DEFAULT_TRAMITES);
 
-  // ── Mostrar configuración UTM ──────────────────────────────────────────
-  const [showConfig, setShowConfig] = useState(false);
-
-  // Precargar cuando cambia el vehículo seleccionado
+  // ── Cargar lista de precios al abrir ───────────────────────────────────
   useEffect(() => {
-    if (!vehicle) return;
-    const bruto = Math.round((vehicle.precioUnitarioNet || vehicle.precioLista || 0) * 1.19);
+    if (!isOpen) return;
+    setLoadingPrices(true);
+    fetch("/api/price-lists?limit=5000")
+      .then((r) => r.json())
+      .then((d) => setPriceEntries(d.entries ?? []))
+      .catch(() => {})
+      .finally(() => setLoadingPrices(false));
+  }, [isOpen]);
+
+  // ── Marcas y modelos derivados ─────────────────────────────────────────
+  const marcas = [...new Set(priceEntries.map((e) => e.marca))].sort();
+  const modelos = priceEntries
+    .filter((e) => e.marca === selectedMarca)
+    .sort((a, b) => a.version.localeCompare(b.version));
+
+  // ── Al seleccionar modelo: precargar precio + buscar CIT + homologación ─
+  const prevCITRef = useRef<string>("");
+  useEffect(() => {
+    if (!selectedVersion || !selectedMarca) return;
+    const entry = priceEntries.find(
+      (e) => e.marca === selectedMarca && e.version === selectedVersion
+    );
+    if (!entry) return;
+
+    // Precarga precio bruto
+    const bruto = Math.round(entry.precioConIva);
     setValorBrutoStr(bruto > 0 ? formatInput(bruto) : "");
-    setSoap(defaultSoapPorTipo(vehicle.tipo || ""));
+    setPermisoOverride(null);
+    setImpVerdeOverride(null);
+
+    const cit = entry.codigoRef?.trim() ?? "";
+    setCodigoCIT(cit);
+
+    if (!cit || cit === prevCITRef.current) return;
+    prevCITRef.current = cit;
+
+    // Busca datos de homologación por CIT
+    setLoadingHomolog(true);
+    setHomologFound(null);
+    fetch(`/api/vehicle-homologacion?cit=${encodeURIComponent(cit)}`)
+      .then((r) => r.json())
+      .then((d: { record: HomologRecord | null }) => {
+        const rec = d.record;
+        if (rec) {
+          setRendimientoUrbano(rec.rendimiento ?? 0);
+          setEmisionesNox(rec.noxGrKm ?? 0);
+          setCargaUtilKg(rec.cargaKg ?? 0);
+          if (rec.tipo) setTipoVehiculo(rec.tipo);
+          setSoap(defaultSoapPorTipo(rec.tipo ?? ""));
+          setImpVerdeOverride(null);
+          setHomologFound(true);
+        } else {
+          setRendimientoUrbano(0);
+          setEmisionesNox(0);
+          setCargaUtilKg(0);
+          setHomologFound(false);
+        }
+      })
+      .catch(() => setHomologFound(false))
+      .finally(() => setLoadingHomolog(false));
+  }, [selectedMarca, selectedVersion, priceEntries]);
+
+  // ── Reset al cambiar de marca ──────────────────────────────────────────
+  const handleMarcaChange = (marca: string) => {
+    setSelectedMarca(marca);
+    setSelectedVersion("");
     setCodigoCIT("");
     setRendimientoUrbano(0);
     setEmisionesNox(0);
+    setCargaUtilKg(0);
+    setHomologFound(null);
+    setValorBrutoStr("");
     setPermisoOverride(null);
     setImpVerdeOverride(null);
-  }, [selectedIdx, vehicle]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setSelectedIdx(0);
-  }, [isOpen]);
+    prevCITRef.current = "";
+  };
 
   if (!isOpen) return null;
 
   // ── Cálculos derivados ─────────────────────────────────────────────────
   const valorBruto = parseMoney(valorBrutoStr);
-  const valorNeto = valorBruto > 0 ? Math.round(valorBruto / 1.19) : 0;
+  const valorNeto  = valorBruto > 0 ? Math.round(valorBruto / 1.19) : 0;
 
   const impVerdeCalculado = calcularImpuestoVerde({
-    rendimientoUrbano: typeof rendimientoUrbano === "number" ? rendimientoUrbano : 0,
-    emisionesNox: typeof emisionesNox === "number" ? emisionesNox : 0,
+    rendimientoUrbano,
+    emisionesNox,
     valorFacturaNeto: valorNeto,
     utmMesActual: utmActual,
-    tipoVehiculo: vehicle?.tipo || "",
+    tipoVehiculo,
     cargaUtilKg,
   });
 
@@ -199,120 +220,49 @@ export default function CalculadoraTramitesModal({
     valorFacturaNeto: valorNeto,
     utmEnero,
     mesFactura,
-    tipoVehiculo: vehicle?.tipo || "",
+    tipoVehiculo,
   });
 
-  const permisoFinal = permisoOverride ?? permisoCalculado;
-  const impVerdeFinal = impVerdeOverride ?? impVerdeCalculado;
+  const permisoFinal   = permisoOverride  ?? permisoCalculado;
+  const impVerdeFinal  = impVerdeOverride ?? impVerdeCalculado;
+  const totalTramites  = permisoFinal + impVerdeFinal + contratoTag + inscripcion + soap + tramites;
 
-  const totalTramites =
-    permisoFinal + impVerdeFinal + contratoTag + inscripcion + soap + tramites;
-
-  // ── helpers de UI ──────────────────────────────────────────────────────
-  const isDark = theme !== "light";
+  // ── Estilos compartidos ────────────────────────────────────────────────
   const sectionClass = `rounded-xl border p-4 space-y-3 ${
-    isDark
-      ? "bg-slate-900/30 border-dark-border"
-      : "bg-slate-50 border-slate-200"
+    isDark ? "bg-slate-900/30 border-dark-border" : "bg-slate-50 border-slate-200"
   }`;
-  const labelClass = `text-[10px] font-bold uppercase tracking-wider ${
-    isDark ? "text-slate-400" : "text-slate-500"
-  }`;
+  const labelClass = `text-[10px] font-bold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-500"}`;
   const inputClass = `w-full rounded-lg px-3 py-2 font-mono text-sm outline-none border transition-colors ${
-    isDark
-      ? "bg-slate-900/50 border-dark-border text-white"
-      : "bg-white border-slate-300 text-slate-800"
+    isDark ? "bg-slate-900/50 border-dark-border text-white" : "bg-white border-slate-300 text-slate-800"
   }`;
   const roInputClass = `${inputClass} ${isDark ? "bg-slate-800/40 text-slate-300" : "bg-slate-100 text-slate-600"}`;
+  const selectClass = `${inputClass} appearance-none pr-8`;
 
-  const MESES = [
-    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-  ];
-
-  function NumInput({
-    label,
-    value,
-    onChange,
-    suffix = "",
-    hint,
-  }: {
-    label: string;
-    value: number | string;
-    onChange: (v: number) => void;
-    suffix?: string;
-    hint?: string;
-  }) {
-    return (
-      <div className="flex flex-col gap-1">
-        <label className={labelClass}>
-          {label}
-          {hint && <span className="ml-1 font-normal normal-case tracking-normal opacity-70">{hint}</span>}
-        </label>
-        <div className="relative">
-          <input
-            type="text"
-            value={value === 0 || value === "" ? "" : formatInput(typeof value === "number" ? value : 0)}
-            placeholder="0"
-            onChange={(e) => onChange(parseInput(e.target.value))}
-            className={inputClass}
-          />
-          {suffix && (
-            <span
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold pointer-events-none"
-              style={{ color: "var(--muted-text)" }}
-            >
-              {suffix}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  }
-
+  // ── Sub-componentes inline ─────────────────────────────────────────────
   function MoneyInput({
-    label,
-    value,
-    onChange,
-    highlight,
-    hint,
+    label, value, onChange, highlight, hint,
   }: {
-    label: string;
-    value: number;
-    onChange: (v: number) => void;
-    highlight?: "blue" | "green" | "orange" | "purple";
-    hint?: string;
+    label: string; value: number; onChange: (v: number) => void;
+    highlight?: "blue" | "green"; hint?: string;
   }) {
-    const highlightMap: Record<string, string> = {
-      blue: isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900",
+    const hi: Record<string, string> = {
+      blue:  isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900",
       green: isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-emerald-50 border-emerald-200 text-emerald-900",
-      orange: isDark ? "bg-orange-500/10 border-orange-500/30 text-orange-300" : "bg-orange-50 border-orange-200 text-orange-900",
-      purple: isDark ? "bg-purple-500/10 border-purple-500/30 text-purple-300" : "bg-purple-50 border-purple-200 text-purple-900",
     };
-
     return (
       <div className="flex flex-col gap-1">
         <label className={labelClass}>
           {label}
-          {hint && (
-            <span className="ml-1 font-normal normal-case tracking-normal opacity-70">{hint}</span>
-          )}
+          {hint && <span className="ml-1 font-normal normal-case tracking-normal opacity-70">({hint})</span>}
         </label>
         <div className="relative">
-          <span
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none"
-            style={{ color: "var(--muted-text)" }}
-          >
-            $
-          </span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
           <input
             type="text"
             value={value === 0 ? "" : formatInput(value)}
             placeholder="0"
             onChange={(e) => onChange(parseInput(e.target.value))}
-            className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${
-              highlight ? highlightMap[highlight] : inputClass
-            }`}
+            className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${highlight ? hi[highlight] : inputClass}`}
           />
         </div>
       </div>
@@ -325,26 +275,17 @@ export default function CalculadoraTramitesModal({
 
       <div
         className="relative w-full max-w-3xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-        style={{
-          background: "var(--card-bg)",
-          color: "var(--card-text)",
-          border: "1px solid var(--card-border)",
-        }}
+        style={{ background: "var(--card-bg)", color: "var(--card-text)", border: "1px solid var(--card-border)" }}
       >
-        {/* ── Header ─────────────────────────────────────────────────── */}
-        <div
-          className="flex items-center justify-between px-6 py-4 border-b shrink-0"
-          style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}
-        >
+        {/* ── Header ────────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between px-6 py-4 border-b shrink-0"
+          style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-corporate-orange/10 rounded-lg border border-corporate-orange/20">
-              <FileText className="w-5 h-5 text-corporate-orange" />
+            <div className="p-2 bg-[rgba(255,92,0,0.1)] rounded-lg border border-[rgba(255,92,0,0.2)]">
+              <FileText className="w-5 h-5 text-[#ff5c00]" />
             </div>
             <div>
-              <h2
-                className="text-lg font-bold tracking-tight"
-                style={{ color: "var(--heading-text)" }}
-              >
+              <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--heading-text)" }}>
                 Calculadora de Trámites
               </h2>
               <p className="text-xs" style={{ color: "var(--muted-text)" }}>
@@ -359,128 +300,141 @@ export default function CalculadoraTramitesModal({
               className={`p-2 rounded-lg transition-colors text-xs flex items-center gap-1.5 font-semibold ${
                 showConfig
                   ? "bg-corporate-blue/20 text-corporate-blueLight"
-                  : isDark
-                  ? "hover:bg-slate-700/40 text-slate-400 hover:text-white"
-                  : "hover:bg-slate-100 text-slate-500 hover:text-slate-800"
+                  : isDark ? "hover:bg-slate-700/40 text-slate-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-800"
               }`}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              UTM
+              <RefreshCw className="w-3.5 h-3.5" /> UTM
             </button>
             <button
               onClick={onClose}
-              className={`p-2 rounded-lg transition-colors ${
-                isDark ? "hover:bg-slate-700/40 text-slate-400 hover:text-white" : "hover:bg-slate-100 text-slate-500"
-              }`}
+              className={`p-2 rounded-lg transition-colors ${isDark ? "hover:bg-slate-700/40 text-slate-400 hover:text-white" : "hover:bg-slate-100 text-slate-500"}`}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* ── Config UTM (plegable) ───────────────────────────────────── */}
+        {/* ── Config UTM (plegable) ──────────────────────────────────────── */}
         {showConfig && (
-          <div
-            className="px-6 py-3 border-b flex flex-wrap gap-4 items-end"
-            style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}
-          >
+          <div className="px-6 py-3 border-b flex flex-wrap gap-4 items-end"
+            style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>UTM Enero {new Date().getFullYear()} (Permiso Circ.)</label>
-              <input
-                type="text"
-                value={formatInput(utmEnero)}
+              <input type="text" value={formatInput(utmEnero)}
                 onChange={(e) => setUtmEnero(parseInput(e.target.value) || UTM_ENERO_2026)}
-                className={`${inputClass} w-44`}
-              />
+                className={`${inputClass} w-44`} />
             </div>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>UTM Mes Actual (Imp. Verde)</label>
-              <input
-                type="text"
-                value={formatInput(utmActual)}
+              <input type="text" value={formatInput(utmActual)}
                 onChange={(e) => setUtmActual(parseInput(e.target.value) || UTM_MES_ACTUAL)}
-                className={`${inputClass} w-44`}
-              />
+                className={`${inputClass} w-44`} />
             </div>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>Mes de Factura</label>
-              <select
-                value={mesFactura}
-                onChange={(e) => setMesFactura(parseInt(e.target.value))}
-                className={`${inputClass} w-40`}
-                style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
-              >
-                {MESES.map((m, i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select value={mesFactura} onChange={(e) => setMesFactura(parseInt(e.target.value))}
+                  className={`${selectClass} w-40`}
+                  style={{ background: "var(--input-bg)", color: "var(--input-text)" }}>
+                  {MESES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+              </div>
             </div>
           </div>
         )}
 
-        {/* ── Selector de vehículo ─────────────────────────────────────── */}
-        {vehicles.length > 1 && (
-          <div
-            className="px-6 py-3 border-b flex items-center gap-3"
-            style={{ borderColor: "var(--card-border)" }}
-          >
-            <label className={`${labelClass} shrink-0`}>Vehículo:</label>
-            <div className="relative flex-1 max-w-sm">
-              <select
-                value={selectedIdx}
-                onChange={(e) => setSelectedIdx(parseInt(e.target.value))}
-                className={`${inputClass} appearance-none pr-8`}
-                style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
-              >
-                {vehicles.map((v, i) => (
-                  <option key={v.id} value={i}>
-                    {[v.marca, v.modelo, v.version].filter(Boolean).join(" ")}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
-            </div>
-          </div>
-        )}
-
-        {/* ── Cuerpo scrollable ───────────────────────────────────────── */}
+        {/* ── Cuerpo scrollable ──────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 custom-scrollbar">
 
-          {/* Sección 1 — Datos del Vehículo */}
+          {/* Sección 1 — Selección de Vehículo */}
           <div className={sectionClass}>
             <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
-              Datos del Vehículo
+              Seleccionar Vehículo
             </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Marca</label>
-                <input readOnly value={vehicle?.marca || "—"} className={roInputClass} />
+            {loadingPrices ? (
+              <div className="flex items-center gap-2 text-sm py-2" style={{ color: "var(--muted-text)" }}>
+                <Loader2 className="w-4 h-4 animate-spin" /> Cargando lista de precios…
               </div>
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Modelo / Versión</label>
-                <input
-                  readOnly
-                  value={[vehicle?.modelo, vehicle?.version].filter(Boolean).join(" — ") || "—"}
-                  className={roInputClass}
-                />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {/* Marca */}
+                <div className="flex flex-col gap-1">
+                  <label className={labelClass}>Marca</label>
+                  <div className="relative">
+                    <select
+                      value={selectedMarca}
+                      onChange={(e) => handleMarcaChange(e.target.value)}
+                      className={`${selectClass}`}
+                      style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                    >
+                      <option value="">— Selecciona marca —</option>
+                      {marcas.map((m) => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+                  </div>
+                </div>
+
+                {/* Modelo / Versión */}
+                <div className="flex flex-col gap-1">
+                  <label className={labelClass}>Modelo / Versión</label>
+                  <div className="relative">
+                    <select
+                      value={selectedVersion}
+                      onChange={(e) => setSelectedVersion(e.target.value)}
+                      disabled={!selectedMarca}
+                      className={`${selectClass} disabled:opacity-50`}
+                      style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                    >
+                      <option value="">— Selecciona modelo —</option>
+                      {modelos.map((e) => <option key={e.id} value={e.version}>{e.version}</option>)}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+                  </div>
+                </div>
+
+                {/* CIT */}
+                <div className="flex flex-col gap-1">
+                  <label className={labelClass}>Código CIT</label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={codigoCIT}
+                      onChange={(e) => setCodigoCIT(e.target.value.toUpperCase())}
+                      placeholder="Ej: 001723-K"
+                      className={inputClass}
+                    />
+                    {loadingHomolog && (
+                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin" style={{ color: "var(--muted-text)" }} />
+                    )}
+                    {!loadingHomolog && homologFound === true && (
+                      <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                  </div>
+                  {homologFound === false && codigoCIT && (
+                    <p className="text-[10px] text-amber-500 font-medium">CIT no encontrado en la base de homologación — ingresa rendimiento y NOx manualmente.</p>
+                  )}
+                  {homologFound === true && (
+                    <p className="text-[10px] text-emerald-500 font-medium">Rendimiento y NOx autocargados desde la base de homologación.</p>
+                  )}
+                </div>
+
+                {/* Tipo de vehículo */}
+                <div className="flex flex-col gap-1">
+                  <label className={labelClass}>Tipo de Vehículo</label>
+                  <input
+                    type="text"
+                    value={tipoVehiculo}
+                    onChange={(e) => {
+                      setTipoVehiculo(e.target.value);
+                      setSoap(defaultSoapPorTipo(e.target.value));
+                    }}
+                    placeholder="Auto, Camioneta, Eléctrico…"
+                    className={inputClass}
+                  />
+                </div>
               </div>
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Tipo de Vehículo</label>
-                <input readOnly value={vehicle?.tipo || "—"} className={roInputClass} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Código CIT</label>
-                <input
-                  type="text"
-                  value={codigoCIT}
-                  onChange={(e) => setCodigoCIT(e.target.value.toUpperCase())}
-                  placeholder="Ej: 001723-K"
-                  className={inputClass}
-                />
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Sección 2 — Valores Base */}
@@ -496,15 +450,8 @@ export default function CalculadoraTramitesModal({
                   <input
                     type="text"
                     value={valorBrutoStr}
-                    onChange={(e) => {
-                      setValorBrutoStr(e.target.value);
-                      setPermisoOverride(null);
-                      setImpVerdeOverride(null);
-                    }}
-                    onBlur={(e) => {
-                      const n = parseMoney(e.target.value);
-                      setValorBrutoStr(n > 0 ? formatInput(n) : "");
-                    }}
+                    onChange={(e) => { setValorBrutoStr(e.target.value); setPermisoOverride(null); setImpVerdeOverride(null); }}
+                    onBlur={(e) => { const n = parseMoney(e.target.value); setValorBrutoStr(n > 0 ? formatInput(n) : ""); }}
                     placeholder="0"
                     className={`${inputClass} pl-7`}
                   />
@@ -525,7 +472,7 @@ export default function CalculadoraTramitesModal({
             </div>
           </div>
 
-          {/* Sección 3 — Datos CIT para cálculo de impuestos */}
+          {/* Sección 3 — Datos CIT para Impuesto Verde */}
           <div className={sectionClass}>
             <div className="flex items-center gap-2 mb-1">
               <p className={`text-[10px] font-black uppercase tracking-widest ${isDark ? "text-slate-500" : "text-slate-400"}`}>
@@ -534,7 +481,7 @@ export default function CalculadoraTramitesModal({
               <div className="group relative">
                 <Info className="w-3.5 h-3.5 text-slate-500 cursor-help" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 rounded-lg text-xs bg-slate-800 text-slate-200 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                  Obtén los valores de Rendimiento Urbano y Emisiones NOx desde el Código CIT en el registro técnico del vehículo (SII / MINVU).
+                  Se autocompletan al seleccionar un modelo con CIT en la lista de precios. Si el CIT no está en la base de homologación, ingrésalos manualmente.
                 </div>
               </div>
             </div>
@@ -543,14 +490,9 @@ export default function CalculadoraTramitesModal({
                 <label className={labelClass}>Rendimiento Urbano</label>
                 <div className="relative">
                   <input
-                    type="number"
-                    min="0"
-                    step="0.1"
+                    type="number" min="0" step="0.1"
                     value={rendimientoUrbano === 0 ? "" : rendimientoUrbano}
-                    onChange={(e) => {
-                      setRendimientoUrbano(parseFloat(e.target.value) || 0);
-                      setImpVerdeOverride(null);
-                    }}
+                    onChange={(e) => { setRendimientoUrbano(parseFloat(e.target.value) || 0); setImpVerdeOverride(null); }}
                     placeholder="Ej: 12.5"
                     className={`${inputClass} pr-14`}
                   />
@@ -561,14 +503,9 @@ export default function CalculadoraTramitesModal({
                 <label className={labelClass}>Emisiones NOx</label>
                 <div className="relative">
                   <input
-                    type="number"
-                    min="0"
-                    step="0.001"
+                    type="number" min="0" step="0.001"
                     value={emisionesNox === 0 ? "" : emisionesNox}
-                    onChange={(e) => {
-                      setEmisionesNox(parseFloat(e.target.value) || 0);
-                      setImpVerdeOverride(null);
-                    }}
+                    onChange={(e) => { setEmisionesNox(parseFloat(e.target.value) || 0); setImpVerdeOverride(null); }}
                     placeholder="Ej: 0.028"
                     className={`${inputClass} pr-14`}
                   />
@@ -579,14 +516,9 @@ export default function CalculadoraTramitesModal({
                 <label className={labelClass}>Carga útil (veh. comercial)</label>
                 <div className="relative">
                   <input
-                    type="number"
-                    min="0"
-                    step="100"
+                    type="number" min="0" step="100"
                     value={cargaUtilKg === 0 ? "" : cargaUtilKg}
-                    onChange={(e) => {
-                      setCargaUtilKg(parseInt(e.target.value) || 0);
-                      setImpVerdeOverride(null);
-                    }}
+                    onChange={(e) => { setCargaUtilKg(parseInt(e.target.value) || 0); setImpVerdeOverride(null); }}
                     placeholder="> 2000 = exento"
                     className={`${inputClass} pr-8`}
                   />
@@ -606,18 +538,11 @@ export default function CalculadoraTramitesModal({
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
                   <label className={labelClass}>
-                    Valor Permiso Circulación
-                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">
-                      (calculado · mes {MESES[mesFactura - 1]})
-                    </span>
+                    Permiso Circulación
+                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">(mes {MESES[mesFactura - 1]})</span>
                   </label>
                   {permisoOverride !== null && (
-                    <button
-                      onClick={() => setPermisoOverride(null)}
-                      className="text-[9px] text-corporate-blue hover:underline"
-                    >
-                      Recalcular
-                    </button>
+                    <button onClick={() => setPermisoOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
                   )}
                 </div>
                 <div className="relative">
@@ -628,9 +553,7 @@ export default function CalculadoraTramitesModal({
                     onChange={(e) => setPermisoOverride(parseInput(e.target.value) || 0)}
                     placeholder={permisoCalculado > 0 ? formatInput(permisoCalculado) : "Ingresa valor factura"}
                     className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${
-                      isDark
-                        ? "bg-blue-500/10 border-blue-500/30 text-blue-300"
-                        : "bg-blue-50 border-blue-200 text-blue-900"
+                      isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900"
                     }`}
                   />
                 </div>
@@ -643,18 +566,11 @@ export default function CalculadoraTramitesModal({
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
                   <label className={labelClass}>
-                    Valor Impuesto Verde
-                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">
-                      (Ley 20.780)
-                    </span>
+                    Impuesto Verde
+                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">(Ley 20.780)</span>
                   </label>
                   {impVerdeOverride !== null && (
-                    <button
-                      onClick={() => setImpVerdeOverride(null)}
-                      className="text-[9px] text-corporate-blue hover:underline"
-                    >
-                      Recalcular
-                    </button>
+                    <button onClick={() => setImpVerdeOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
                   )}
                 </div>
                 <div className="relative">
@@ -664,90 +580,57 @@ export default function CalculadoraTramitesModal({
                     value={impVerdeFinal > 0 ? formatInput(impVerdeFinal) : ""}
                     onChange={(e) => setImpVerdeOverride(parseInput(e.target.value) || 0)}
                     placeholder={
-                      (rendimientoUrbano && emisionesNox)
+                      rendimientoUrbano && emisionesNox
                         ? (impVerdeCalculado > 0 ? formatInput(impVerdeCalculado) : "Exento")
-                        : "Ingresa rendimiento y NOx"
+                        : "Selecciona modelo o ingresa NOx/Rend."
                     }
                     className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${
-                      isDark
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                        : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-emerald-50 border-emerald-200 text-emerald-900"
                     }`}
                   />
                 </div>
-                {impVerdeCalculado === 0 && rendimientoUrbano && emisionesNox && (
-                  <p className="text-[10px] text-emerald-500 font-semibold">Exento (eléctrico)</p>
+                {impVerdeCalculado === 0 && rendimientoUrbano > 0 && emisionesNox > 0 && (
+                  <p className="text-[10px] text-emerald-500 font-semibold">Exento (eléctrico o carga &gt; 2.000 kg)</p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Sección 5 — Trámites con Costo Fijo */}
+          {/* Sección 5 — Trámites y Gastos Fijos */}
           <div className={sectionClass}>
             <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
               Trámites y Gastos Fijos
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <MoneyInput
-                label="Contrato TAG"
-                value={contratoTag}
-                onChange={setContratoTag}
-              />
-              <MoneyInput
-                label="Inscripción"
-                value={inscripcion}
-                onChange={setInscripcion}
-              />
-              <MoneyInput
-                label="Seguro Obligatorio (SOAP)"
-                value={soap}
-                onChange={setSoap}
-                hint={vehicle?.tipo || undefined}
-              />
-              <MoneyInput
-                label="Trámites (gastos administrativos)"
-                value={tramites}
-                onChange={setTramites}
-              />
+              <MoneyInput label="Contrato TAG" value={contratoTag} onChange={setContratoTag} />
+              <MoneyInput label="Inscripción" value={inscripcion} onChange={setInscripcion} />
+              <MoneyInput label="Seguro Obligatorio (SOAP)" value={soap} onChange={setSoap} hint={tipoVehiculo || undefined} />
+              <MoneyInput label="Trámites (gastos administrativos)" value={tramites} onChange={setTramites} />
             </div>
           </div>
         </div>
 
-        {/* ── Footer: Total ───────────────────────────────────────────── */}
-        <div
-          className="px-6 py-4 border-t shrink-0"
-          style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}
-        >
-          {/* Desglose rápido */}
+        {/* ── Footer: Total ─────────────────────────────────────────────── */}
+        <div className="px-6 py-4 border-t shrink-0" style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
           <div className="grid grid-cols-3 gap-x-6 gap-y-1 mb-4 text-xs">
             {[
               { label: "Permiso Circulación", value: permisoFinal },
-              { label: "Impuesto Verde", value: impVerdeFinal },
-              { label: "Contrato TAG", value: contratoTag },
-              { label: "Inscripción", value: inscripcion },
-              { label: "SOAP", value: soap },
-              { label: "Trámites", value: tramites },
+              { label: "Impuesto Verde",       value: impVerdeFinal },
+              { label: "Contrato TAG",         value: contratoTag },
+              { label: "Inscripción",          value: inscripcion },
+              { label: "SOAP",                 value: soap },
+              { label: "Trámites",             value: tramites },
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between gap-2">
                 <span style={{ color: "var(--muted-text)" }}>{label}</span>
-                <span className="font-mono font-semibold" style={{ color: "var(--card-text)" }}>
-                  {fmtCLP(value)}
-                </span>
+                <span className="font-mono font-semibold" style={{ color: "var(--card-text)" }}>{fmtCLP(value)}</span>
               </div>
             ))}
           </div>
-
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted-text)" }}>
-                Total Trámites TMDP
-              </p>
-              <p
-                className="text-2xl font-black font-mono mt-0.5"
-                style={{ color: "var(--heading-text)" }}
-              >
-                {fmtCLP(totalTramites)}
-              </p>
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted-text)" }}>Total Trámites TMDP</p>
+              <p className="text-2xl font-black font-mono mt-0.5" style={{ color: "var(--heading-text)" }}>{fmtCLP(totalTramites)}</p>
               {valorBruto > 0 && (
                 <p className="text-[10px] mt-0.5" style={{ color: "var(--muted-text)" }}>
                   {((totalTramites / valorBruto) * 100).toFixed(2)}% del valor de factura bruto

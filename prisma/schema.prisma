@@ -516,6 +516,26 @@ model VehiclePriceList {
   @@index([marca])
 }
 
+// ─── HOMOLOGACIÓN VEHÍCULOS (Impuesto Verde — Ley 20.780) ────────────────────
+model VehicleHomologacion {
+  id          String   @id @default(cuid())
+  cit         String   // Código CIT (Certificado de Inscripción Técnica)
+  marca       String
+  tipo        String
+  modelo      String
+  tipoLey     String?  // Tipo según Ley (ej. "LIVIANO")
+  cargaKg     Float?   // Carga útil en kg (null = no aplica)
+  numeroA     String?  // Número de homologación
+  noxGrKm     Float?   // Emisiones NOx en g/km (null = no aplica o no disponible)
+  rendimiento Float?   // Rendimiento urbano en km/L (null = no aplica)
+  vigencia    DateTime // Fecha de vigencia del registro
+  fileName    String?
+  createdAt   DateTime @default(now())
+
+  @@index([cit])
+  @@index([marca])
+}
+
 // ─── MÓDULO PERMISOS ─────────────────────────────────────────────────────────
 
 model Role {

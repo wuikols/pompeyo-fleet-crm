@@ -13,8 +13,9 @@ import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
   Building2, ChevronLeft, Car, ChevronDown, ChevronRight,
-  ArrowRight, Wallet, Search,
+  ArrowRight, Wallet, Search, Calculator,
 } from "lucide-react";
+import CalculadoraTramitesModal from "@/components/CalculadoraTramitesModal";
 
 interface ClientContact { id: string; name: string; role: string | null; email: string; phone: string | null; }
 interface ClientOption  { id: string; name: string; rut: string | null; industry: string; contacts: ClientContact[]; }
@@ -136,6 +137,8 @@ export default function NegociosTab() {
   const [currentPage,     setCurrentPage]     = useState(1);
   const [pageSize,        setPageSize]        = useState<number | "custom">(10);
   const [customPageSize,  setCustomPageSize]  = useState<string>("25");
+
+  const [tramitesModalOpen, setTramitesModalOpen] = useState(false);
 
   const router    = useRouter();
   const { user: authUser } = useAuth();
@@ -338,6 +341,23 @@ export default function NegociosTab() {
             onMouseEnter={e => { e.currentTarget.style.color = "var(--heading-text)"; }}
             onMouseLeave={e => { e.currentTarget.style.color = "var(--muted-text)"; }}>
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            onClick={() => setTramitesModalOpen(true)}
+            className="h-10 px-3 rounded-xl font-semibold text-sm border inline-flex items-center gap-1.5 transition-colors"
+            style={{ background: "var(--card-bg)", color: "var(--card-text)", borderColor: "var(--card-border)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "rgba(255,92,0,0.08)";
+              e.currentTarget.style.borderColor = "rgba(255,92,0,0.4)";
+              e.currentTarget.style.color = "#ff5c00";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "var(--card-bg)";
+              e.currentTarget.style.borderColor = "var(--card-border)";
+              e.currentTarget.style.color = "var(--card-text)";
+            }}
+          >
+            <Calculator className="w-4 h-4" /> Calculadora de Trámites
           </button>
           <button onClick={() => setShowModal(true)} className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.35)] transition-all flex items-center gap-2 text-sm">
             <Plus className="w-4 h-4" /> Nuevo Negocio
@@ -968,6 +988,13 @@ export default function NegociosTab() {
             </div>
           </div>
         </div>
+      )}
+
+      {tramitesModalOpen && (
+        <CalculadoraTramitesModal
+          isOpen={tramitesModalOpen}
+          onClose={() => setTramitesModalOpen(false)}
+        />
       )}
     </div>
   );

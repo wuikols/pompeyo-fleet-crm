@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
@@ -10,6 +10,7 @@ import UsuariosTab from "@/components/UsuariosTab";
 import CarterasTab from "@/components/CarterasTab";
 import SolicitudesPendientesTab from "@/components/SolicitudesPendientesTab";
 import PreciosListaTab from "@/components/PreciosListaTab";
+import HomologacionTab from "@/components/HomologacionTab";
 import IaConfigTab from "@/components/IaConfigTab";
 import PermissionsTab from "@/components/PermissionsTab";
 import SupportTicketsTab from "@/components/SupportTicketsTab";
@@ -432,6 +433,7 @@ function ConfiguracionContent() {
           { id: "usuarios", label: "Usuarios", icon: Users },
           { id: "carteras", label: "Convenios y Asignaciones", icon: FolderKanban },
           { id: "precios", label: "Precios de Lista", icon: Tag },
+          { id: "homologacion", label: "Rendim. y Emisiones", icon: Leaf },
         ]
       : []),
     ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
@@ -899,6 +901,12 @@ function ConfiguracionContent() {
           {activeTab === "precios" && isPowerUser && (
             <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
               <PreciosListaTab />
+            </div>
+          )}
+
+          {activeTab === "homologacion" && isPowerUser && (
+            <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">
+              <HomologacionTab />
             </div>
           )}
 

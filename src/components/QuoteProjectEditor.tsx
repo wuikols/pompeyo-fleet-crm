@@ -1783,17 +1783,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         <CalculadoraTramitesModal
           isOpen={tramitesModalOpen}
           onClose={() => setTramitesModalOpen(false)}
-          vehicles={(preliminar?.vehicles ?? [])
-            .filter((v) => v.marca)
-            .map((v) => ({
-              id: v.id,
-              marca: v.marca,
-              modelo: v.modelo,
-              version: v.version,
-              tipo: v.tipo,
-              precioUnitarioNet: v.precioUnitarioNet || 0,
-              precioLista: v.precioLista || 0,
-            }))}
         />
       )}
 
