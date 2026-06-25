@@ -7,8 +7,8 @@
 // ─── Constantes UTM (actualizar mensualmente) ──────────────────────────────
 // UTM enero del año en curso: base para permiso de circulación.
 // UTM del mes actual: base para impuesto verde.
-export const UTM_ENERO_2026 = 68_294;   // UTM enero 2026 — actualizar en enero de cada año
-export const UTM_MES_ACTUAL = 69_532;   // UTM junio 2026  — actualizar mensualmente
+export const UTM_ENERO_2026 = 69_889;   // UTM enero 2026 — actualizar en enero de cada año
+export const UTM_MES_ACTUAL = 71_501;   // UTM junio 2026  — actualizar mensualmente
 
 // ─── Costos fijos por defecto (editables en el modal) ─────────────────────
 export const DEFAULT_INSCRIPCION = 89_560;
