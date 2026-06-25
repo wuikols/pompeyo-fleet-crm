@@ -7,8 +7,8 @@
 // ─── Constantes UTM (actualizar mensualmente) ──────────────────────────────
 // UTM enero del año en curso: base para permiso de circulación.
 // UTM del mes actual: base para impuesto verde.
-export const UTM_ENERO_2026 = 69_889;   // UTM enero 2026 — actualizar en enero de cada año
-export const UTM_MES_ACTUAL = 71_501;   // UTM junio 2026  — actualizar mensualmente
+export const UTM_ENERO_2026 = 69_889;   // UTM marzo 2026 (municipalidades usan este valor — SII tabla: ene=69.751, mar=69.889)
+export const UTM_MES_ACTUAL = 71_506;   // UTM junio 2026 — actualizar mensualmente (fuente: sii.cl/valores_y_fechas/utm)
 
 // ─── Costos fijos por defecto (editables en el modal) ─────────────────────
 export const DEFAULT_INSCRIPCION = 89_560;
