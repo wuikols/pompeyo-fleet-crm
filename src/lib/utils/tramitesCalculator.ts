@@ -11,11 +11,12 @@ export const UTM_ENERO_2026 = 68_294;   // UTM enero 2026 — actualizar en ener
 export const UTM_MES_ACTUAL = 69_532;   // UTM junio 2026  — actualizar mensualmente
 
 // ─── Costos fijos por defecto (editables en el modal) ─────────────────────
-export const DEFAULT_INSCRIPCION = 40_000;
+export const DEFAULT_INSCRIPCION = 89_560;
 export const DEFAULT_SOAP_AUTO = 8_790;          // Auto / SUV / Eléctrico / Híbrido
-export const DEFAULT_SOAP_CAMIONETA = 13_890;    // Camioneta / Pick-Up / Comercial
-export const DEFAULT_CONTRATO_TAG = 0;
-export const DEFAULT_TRAMITES = 120_000;         // Gastos administrativos concesionario
+export const DEFAULT_SOAP_CAMIONETA = 13_890;    // Camioneta / Pick-Up
+export const DEFAULT_SOAP_FURGON = 15_180;       // Furgón / Van de carga / Comercial
+export const DEFAULT_CONTRATO_TAG = 15_000;
+export const DEFAULT_TRAMITES = 50_000;          // Gastos administrativos concesionario
 
 // ─── Tipos ─────────────────────────────────────────────────────────────────
 export interface ImpuestoVerdeParams {
@@ -56,12 +57,22 @@ function tipoEsPHEV(tipo: string): boolean {
   );
 }
 
+function tipoEsFurgon(tipo: string): boolean {
+  const t = tipo.toLowerCase();
+  return (
+    t.includes("furgon") ||
+    t.includes("furgón") ||
+    t.includes("van de carga") ||
+    t.includes("minibus") ||
+    t.includes("minibús")
+  );
+}
+
 function tipoEsCamioneta(tipo: string): boolean {
   const t = tipo.toLowerCase();
   return (
     t.includes("camioneta") ||
     t.includes("pick-up") ||
-    t.includes("pickup") ||
     t.includes("pickup") ||
     t.includes("comercial")
   );
@@ -74,12 +85,14 @@ function tipoEsCamioneta(tipo: string): boolean {
  *
  * Exentos:
  *   - Vehículos 100% eléctricos
- *   - Vehículos comerciales de carga útil > 2.000 kg
+ *   - Furgones / vans de carga (uso comercial, no "uso particular" según SII)
+ *   - Vehículos con carga útil > 2.000 kg
  */
 export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
   const { rendimientoUrbano, emisionesNox, valorFacturaNeto, utmMesActual, tipoVehiculo, cargaUtilKg = 0 } = params;
 
   if (tipoEsElectrico(tipoVehiculo)) return 0;
+  if (tipoEsFurgon(tipoVehiculo)) return 0;   // Furgones: uso comercial, exentos según SII
   if (cargaUtilKg > 2000) return 0;
   if (!rendimientoUrbano || !emisionesNox || !valorFacturaNeto) return 0;
 
@@ -158,7 +171,9 @@ export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams
 
 // ─── SOAP por defecto según tipo de vehículo ──────────────────────────────
 export function defaultSoapPorTipo(tipoVehiculo: string): number {
-  return tipoEsCamioneta(tipoVehiculo) ? DEFAULT_SOAP_CAMIONETA : DEFAULT_SOAP_AUTO;
+  if (tipoEsFurgon(tipoVehiculo)) return DEFAULT_SOAP_FURGON;
+  if (tipoEsCamioneta(tipoVehiculo)) return DEFAULT_SOAP_CAMIONETA;
+  return DEFAULT_SOAP_AUTO;
 }
 
 // ─── Formateador CLP ──────────────────────────────────────────────────────
