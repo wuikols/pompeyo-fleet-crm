@@ -2117,10 +2117,21 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 onChange={(e) => setEditDraft({ ...editDraft, type: e.target.value })}
                                 className="w-full bg-dark-surface border border-dark-border rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
                               >
+                                <optgroup label="Interacciones">
                                   <option>Llamada</option>
                                   <option>Correo</option>
                                   <option>WhatsApp</option>
                                   <option>Cita en Sucursal</option>
+                                </optgroup>
+                                <optgroup label="Reuniones">
+                                  <option>Reunión Sucursal</option>
+                                  <option>Reunión Terreno</option>
+                                  <option>Reunión OnLine</option>
+                                </optgroup>
+                                <optgroup label="Otros">
+                                  <option>Presencial</option>
+                                  <option>Otro</option>
+                                </optgroup>
                               </select>
                               <textarea
                                 value={editDraft.description}
