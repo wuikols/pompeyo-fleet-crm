@@ -157,17 +157,29 @@ export default function CalculadoraTramitesModal({
     const cit = entry.codigoRef?.trim() ?? "";
     setCodigoCIT(cit);
 
-    if (!cit || cit === prevCITRef.current) return;
-    prevCITRef.current = cit;
+    // Usar el codigoRef como CIT si tiene formato real (alfanumérico con guion/letras),
+    // de lo contrario igual intentamos buscar — el API tiene fallback por modelo.
+    const citKey = cit || "__none__";
+    if (citKey === prevCITRef.current) return;
+    prevCITRef.current = citKey;
 
-    // Busca datos de homologación por CIT
+    // Busca datos de homologación:
+    // 1° por CIT exacto, 2° fallback por nombre de modelo (version) si el CIT no es real
     setLoadingHomolog(true);
     setHomologFound(null);
-    fetch(`/api/vehicle-homologacion?cit=${encodeURIComponent(cit)}`)
+
+    const params = new URLSearchParams();
+    if (cit) params.set("cit", cit);
+    params.set("version", selectedVersion);   // fallback por modelo
+    if (selectedMarca) params.set("marca", selectedMarca);
+
+    fetch(`/api/vehicle-homologacion?${params}`)
       .then((r) => r.json())
-      .then((d: { record: HomologRecord | null }) => {
+      .then((d: { record: HomologRecord | null; matchedBy?: string }) => {
         const rec = d.record;
         if (rec) {
+          // Si se encontró por modelo (no por CIT), actualizar el CIT mostrado
+          if (d.matchedBy === "modelo") setCodigoCIT(rec.cit);
           setRendimientoUrbano(rec.rendimiento ?? 0);
           setEmisionesNox(rec.noxGrKm ?? 0);
           setCargaUtilKg(rec.cargaKg ?? 0);
