@@ -31,7 +31,7 @@ export interface ImpuestoVerdeParams {
 export interface PermisoCirculacionParams {
   valorFacturaNeto: number;   // CLP neto (sin IVA)
   utmEnero: number;           // Valor UTM de enero del año en curso
-  mesFactura: number;         // Mes de compra: 1=enero … 12=diciembre
+  fechaFactura: Date;         // Fecha exacta de compra — proration diaria
   tipoVehiculo: string;       // Para exención eléctricos/PHEV (Ley 21.505)
 }
 
@@ -105,7 +105,7 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
 
 // ─── Permiso de Circulación — Vehículo Nuevo ──────────────────────────────
 /**
- * Calcula el Permiso de Circulación para vehículo nuevo (prorrateado por meses).
+ * Calcula el Permiso de Circulación para vehículo nuevo (prorrateado por días).
  *
  * Tabla progresiva (base: UTM de enero del año en curso):
  *   Tramo 1:  0 – 60 UTM   → 1%
@@ -114,13 +114,24 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
  *   Tramo 4: 250 – 400 UTM → 4% sobre excedente
  *   Tramo 5: > 400 UTM     → 4.5% sobre excedente
  *
- * Prorrateo: (valor_anual / 12) × meses_restantes_incluyendo_mes_actual
+ * Prorrateo diario: valor_anual × (días_restantes_del_año / días_del_año)
+ * días_restantes = desde la fecha de factura (inclusive) hasta el 31/12.
  * Mínimo legal: 0.5 UTM
  *
  * Exención Ley 21.505: Eléctricos y PHEV pagan $0 los primeros 2 años.
  */
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+function dayOfYear(date: Date): number {
+  const utcDate = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const utcStart = Date.UTC(date.getFullYear(), 0, 1);
+  return Math.floor((utcDate - utcStart) / 86_400_000) + 1;
+}
+
 export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams): number {
-  const { valorFacturaNeto, utmEnero, mesFactura, tipoVehiculo } = params;
+  const { valorFacturaNeto, utmEnero, fechaFactura, tipoVehiculo } = params;
 
   // Exención Ley 21.505 (eléctricos y PHEV)
   if (tipoEsElectrico(tipoVehiculo) || tipoEsPHEV(tipoVehiculo)) return 0;
@@ -158,10 +169,11 @@ export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams
     permisoAnualCLP += t5 * utmEnero * 0.045;
   }
 
-  // Prorrateo: meses restantes incluyendo el mes de compra
-  // Ej: compra en octubre (mes 10) → 3 meses (oct, nov, dic) = 13 - 10 = 3
-  const mesesRestantes = Math.max(1, 13 - mesFactura);
-  const permisoProrrateado = (permisoAnualCLP / 12) * mesesRestantes;
+  // Prorrateo diario: días restantes del año incluyendo la fecha de factura
+  const year = fechaFactura.getFullYear();
+  const daysInYear = isLeapYear(year) ? 366 : 365;
+  const daysRemaining = Math.max(1, daysInYear - dayOfYear(fechaFactura) + 1);
+  const permisoProrrateado = permisoAnualCLP * daysRemaining / daysInYear;
 
   // Mínimo legal: 0.5 UTM
   const minimoLegal = 0.5 * utmEnero;

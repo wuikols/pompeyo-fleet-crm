@@ -58,8 +58,6 @@ interface CalculadoraTramitesModalProps {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-const MES_ACTUAL = new Date().getMonth() + 1;
-
 function parseMoney(str: string): number {
   return parseInt(str.replace(/\./g, "").replace(/[^\d]/g, ""), 10) || 0;
 }
@@ -72,11 +70,6 @@ function formatInput(n: number): string {
 function parseInput(s: string): number {
   return parseInt(s.replace(/\./g, "").replace(/[^\d]/g, ""), 10) || 0;
 }
-
-const MESES = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
 
 // ─── Modal principal ─────────────────────────────────────────────────────────
 export default function CalculadoraTramitesModal({
@@ -107,10 +100,12 @@ export default function CalculadoraTramitesModal({
   const [loadingHomolog, setLoadingHomolog] = useState(false);
   const [homologFound, setHomologFound]   = useState<boolean | null>(null);
 
-  // ── UTM / mes ──────────────────────────────────────────────────────────
-  const [utmEnero, setUtmEnero]     = useState(UTM_ENERO_2026);
-  const [utmActual, setUtmActual]   = useState(UTM_MES_ACTUAL);
-  const [mesFactura, setMesFactura] = useState(MES_ACTUAL);
+  // ── UTM / fecha ────────────────────────────────────────────────────────
+  const [utmEnero, setUtmEnero]       = useState(UTM_ENERO_2026);
+  const [utmActual, setUtmActual]     = useState(UTM_MES_ACTUAL);
+  const [fechaFactura, setFechaFactura] = useState<string>(
+    new Date().toISOString().slice(0, 10) // "YYYY-MM-DD"
+  );
   const [showConfig, setShowConfig] = useState(false);
 
   // ── Valores base ───────────────────────────────────────────────────────
@@ -239,8 +234,11 @@ export default function CalculadoraTramitesModal({
       ? `Valor bruto: ${fmtCLP(valorBruto)} | Neto: ${fmtCLP(valorNeto)}`
       : "";
 
+    const fechaLabel = fechaFactura
+      ? new Date(fechaFactura + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })
+      : "";
     const lineasImpuestos = [
-      `  Permiso Circulación (${MESES[mesFactura - 1]}): ${fmtCLP(permisoFinal)}`,
+      `  Permiso Circulación (${fechaLabel}): ${fmtCLP(permisoFinal)}`,
       rendimientoUrbano > 0
         ? `  Impuesto Verde:              ${impVerdeFinal > 0 ? fmtCLP(impVerdeFinal) : "Exento"}`
         : null,
@@ -288,7 +286,7 @@ export default function CalculadoraTramitesModal({
   const permisoCalculado = calcularPermisoCirculacionNuevo({
     valorFacturaNeto: valorNeto,
     utmEnero,
-    mesFactura,
+    fechaFactura: new Date(fechaFactura + "T00:00:00"),
     tipoVehiculo,
   });
 
@@ -365,7 +363,7 @@ export default function CalculadoraTramitesModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowConfig((v) => !v)}
-              title="Configurar valores UTM"
+              title="Configurar UTM y fecha de factura"
               className={`p-2 rounded-lg transition-colors text-xs flex items-center gap-1.5 font-semibold ${
                 showConfig
                   ? "bg-corporate-blue/20 text-corporate-blueLight"
@@ -398,6 +396,16 @@ export default function CalculadoraTramitesModal({
               <input type="text" value={formatInput(utmActual)}
                 onChange={(e) => setUtmActual(parseInput(e.target.value) || UTM_MES_ACTUAL)}
                 className={`${inputClass} w-44`} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className={labelClass}>Fecha de Factura (Prorrateo Permiso)</label>
+              <input
+                type="date"
+                value={fechaFactura}
+                onChange={(e) => { setFechaFactura(e.target.value); setPermisoOverride(null); }}
+                className={`${inputClass} w-44`}
+                style={{ colorScheme: isDark ? "dark" : "light" }}
+              />
             </div>
           </div>
         )}
@@ -595,21 +603,14 @@ export default function CalculadoraTramitesModal({
               {/* Permiso de Circulación */}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <label className={labelClass}>Permiso Circulación</label>
-                    <div className="relative">
-                      <select
-                        value={mesFactura}
-                        onChange={(e) => { setMesFactura(parseInt(e.target.value)); setPermisoOverride(null); }}
-                        className={`text-[10px] font-semibold rounded px-1.5 py-0.5 pr-4 outline-none border appearance-none cursor-pointer transition-colors ${
-                          isDark ? "bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-400" : "bg-white border-slate-300 text-slate-600 hover:border-slate-400"
-                        }`}
-                      >
-                        {MESES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-                      </select>
-                      <ChevronDown className="w-2.5 h-2.5 absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
-                    </div>
-                  </div>
+                  <label className={labelClass}>
+                    Permiso Circulación
+                    {fechaFactura && (
+                      <span className="ml-1 font-normal normal-case tracking-normal opacity-70">
+                        ({new Date(fechaFactura + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })})
+                      </span>
+                    )}
+                  </label>
                   {permisoOverride !== null && (
                     <button onClick={() => setPermisoOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
                   )}
