@@ -2080,21 +2080,33 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
                               {!isEditing && h.type !== "Minuta" && (user?.role === "Administrador" || user?.role === "Jefatura") && (
-                                <button
-                                  onClick={async () => {
-                                    if (!confirm("¿Eliminar esta interacción? Esta acción no se puede deshacer.")) return;
-                                    try {
-                                      const res = await fetch(`/api/activities/${h.id}`, { method: "DELETE" });
-                                      if (res.ok) {
-                                        setInteractions((prev: any[]) => prev.filter((x) => x.id !== h.id));
-                                      }
-                                    } catch {}
-                                  }}
-                                  className="text-[10px] text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                                  title="Eliminar interacción"
-                                >
-                                  <Trash2 className="w-3 h-3" /> Borrar
-                                </button>
+                                <>
+                                  <button
+                                    onClick={() => {
+                                      setEditingInteractionId(h.id);
+                                      setEditDraft({ type: h.type, description: h.description || "" });
+                                    }}
+                                    className="text-[10px] text-blue-400 hover:text-blue-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                                    title="Editar interacción"
+                                  >
+                                    <Edit2 className="w-3 h-3" /> Editar
+                                  </button>
+                                  <button
+                                    onClick={async () => {
+                                      if (!confirm("¿Eliminar esta interacción? Esta acción no se puede deshacer.")) return;
+                                      try {
+                                        const res = await fetch(`/api/activities/${h.id}`, { method: "DELETE" });
+                                        if (res.ok) {
+                                          setInteractions((prev: any[]) => prev.filter((x) => x.id !== h.id));
+                                        }
+                                      } catch {}
+                                    }}
+                                    className="text-[10px] text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                                    title="Eliminar interacción"
+                                  >
+                                    <Trash2 className="w-3 h-3" /> Borrar
+                                  </button>
+                                </>
                               )}
                             </div>
                           </div>
