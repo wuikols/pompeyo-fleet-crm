@@ -140,6 +140,7 @@ function parsePriceFile(
 
       const n = (v: any) => Math.round((cleanMoney(v) / factor) * 1000) / 1000;
       const mediosPago = {
+          tipo: isComercial ? "Comercial" : "Pasajero",
           margen_red: margenRed,
           contado: {
               aporte_stellantis_neto: n(row[indices.tmp_stellantis]),
@@ -356,6 +357,7 @@ export async function POST(request: NextRequest) {
         where: { marca_version_mes_anio: { marca: p.marca, version: p.version, mes: p.mes, anio: p.anio } },
         create: p,
         update: {
+          codigoRef: p.codigoRef,
           precioConIva: p.precioConIva,
           precioSinIva: p.precioSinIva,
           mediosPago: p.mediosPago,
@@ -383,11 +385,18 @@ export async function GET(request: NextRequest) {
     if (marca) where.marca = marca;
     if (q) where.version = { contains: q, mode: "insensitive" };
 
-    const entries = await prisma.vehiclePriceList.findMany({
+    const limit = Math.min(parseInt(searchParams.get("limit") ?? "2000"), 5000);
+
+    const rawEntries = await prisma.vehiclePriceList.findMany({
       where,
       orderBy: [{ marca: "asc" }, { version: "asc" }],
-      take: 200,
+      take: limit,
     });
+
+    const entries = rawEntries.map((e) => ({
+      ...e,
+      tipo: (e.mediosPago as any)?.tipo ?? "Pasajero",
+    }));
 
     const marcas = await prisma.vehiclePriceList.findMany({
       select: { marca: true },

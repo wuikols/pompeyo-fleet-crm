@@ -32,6 +32,7 @@ interface PriceEntry {
   codigoRef: string | null; // CIT
   precioConIva: number;
   precioSinIva: number;
+  tipo?: string;          // "Pasajero" | "Comercial" (desde hoja del Excel)
 }
 
 interface HomologRecord {
@@ -157,6 +158,12 @@ export default function CalculadoraTramitesModal({
     const cit = entry.codigoRef?.trim() ?? "";
     setCodigoCIT(cit);
 
+    // Tipo desde la hoja del Excel (Pasajero / Comercial) — se sobrescribe si homologación tiene más detalle
+    if (entry.tipo) {
+      setTipoVehiculo(entry.tipo);
+      setSoap(defaultSoapPorTipo(entry.tipo));
+    }
+
     // Usar el codigoRef como CIT si tiene formato real (alfanumérico con guion/letras),
     // de lo contrario igual intentamos buscar — el API tiene fallback por modelo.
     const citKey = cit || "__none__";
@@ -206,6 +213,8 @@ export default function CalculadoraTramitesModal({
     setRendimientoUrbano(0);
     setEmisionesNox(0);
     setCargaUtilKg(0);
+    setTipoVehiculo("");
+    setSoap(DEFAULT_SOAP_AUTO);
     setHomologFound(null);
     setValorBrutoStr("");
     setPermisoOverride(null);
