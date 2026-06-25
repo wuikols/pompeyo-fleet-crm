@@ -9,6 +9,7 @@ import {
   RefreshCw,
   CheckCircle,
   Loader2,
+  MessageSquarePlus,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import {
@@ -47,6 +48,7 @@ interface HomologRecord {
 interface CalculadoraTramitesModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onPegarComentario?: (texto: string) => void; // callback para insertar resumen en la cotización
   // Props opcionales para precargar desde una cotización abierta
   initialMarca?: string;
   initialModelo?: string;
@@ -80,6 +82,7 @@ const MESES = [
 export default function CalculadoraTramitesModal({
   isOpen,
   onClose,
+  onPegarComentario,
   initialMarca,
   initialModelo,
   initialCIT,
@@ -223,6 +226,51 @@ export default function CalculadoraTramitesModal({
   };
 
   if (!isOpen) return null;
+
+  // ── Generar texto resumen para pegar en comentario ─────────────────────
+  function generarResumen(): string {
+    const encabezado = selectedMarca && selectedVersion
+      ? `Trámites — ${selectedMarca} · ${selectedVersion}`
+      : "Calculadora de Trámites";
+    const citLine = codigoCIT ? `CIT: ${codigoCIT}` : "";
+    const tipoLine = tipoVehiculo ? `Tipo: ${tipoVehiculo}` : "";
+    const infoLine = [citLine, tipoLine].filter(Boolean).join(" | ");
+    const valorLine = valorBruto > 0
+      ? `Valor bruto: ${fmtCLP(valorBruto)} | Neto: ${fmtCLP(valorNeto)}`
+      : "";
+
+    const lineasImpuestos = [
+      `  Permiso Circulación (${MESES[mesFactura - 1]}): ${fmtCLP(permisoFinal)}`,
+      rendimientoUrbano > 0
+        ? `  Impuesto Verde:              ${impVerdeFinal > 0 ? fmtCLP(impVerdeFinal) : "Exento"}`
+        : null,
+    ].filter(Boolean).join("\n");
+
+    const soapLabel = tipoVehiculo ? `SOAP (${tipoVehiculo})` : "SOAP";
+    const lineasGastos = [
+      `  Contrato TAG:   ${fmtCLP(contratoTag)}`,
+      `  Inscripción:    ${fmtCLP(inscripcion)}`,
+      `  ${soapLabel.padEnd(14)}: ${fmtCLP(soap)}`,
+      `  Trámites Adm.:  ${fmtCLP(tramites)}`,
+    ].join("\n");
+
+    const pct = valorBruto > 0 ? ` (${((totalTramites / valorBruto) * 100).toFixed(2)}% del bruto)` : "";
+    const totalLine = `TOTAL TRÁMITES TMDP: ${fmtCLP(totalTramites)}${pct}`;
+
+    return [
+      encabezado,
+      infoLine,
+      valorLine,
+      "",
+      "Impuestos:",
+      lineasImpuestos,
+      "",
+      "Trámites y gastos:",
+      lineasGastos,
+      "",
+      totalLine,
+    ].filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
 
   // ── Cálculos derivados ─────────────────────────────────────────────────
   const valorBruto = parseMoney(valorBrutoStr);
@@ -648,8 +696,8 @@ export default function CalculadoraTramitesModal({
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="shrink-0">
               <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted-text)" }}>Total Trámites TMDP</p>
               <p className="text-2xl font-black font-mono mt-0.5" style={{ color: "var(--heading-text)" }}>{fmtCLP(totalTramites)}</p>
               {valorBruto > 0 && (
@@ -658,13 +706,27 @@ export default function CalculadoraTramitesModal({
                 </p>
               )}
             </div>
-            <button
-              onClick={onClose}
-              className="px-6 py-2.5 text-sm font-semibold hover:text-corporate-blue transition-colors cursor-pointer"
-              style={{ color: "var(--muted-text)" }}
-            >
-              Cerrar
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={onClose}
+                className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-colors ${
+                  isDark
+                    ? "border-slate-600 text-slate-300 hover:bg-slate-700/50"
+                    : "border-slate-300 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Cerrar
+              </button>
+              {onPegarComentario && (
+                <button
+                  onClick={() => { onPegarComentario(generarResumen()); onClose(); }}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-corporate-blue text-white hover:bg-corporate-blue/90 transition-colors flex items-center gap-1.5"
+                >
+                  <MessageSquarePlus className="w-4 h-4" />
+                  Pegar en Comentario
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

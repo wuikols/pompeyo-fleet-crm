@@ -1203,6 +1203,15 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   // --- Estado Modal Calculadora de Trámites ---
   const [tramitesModalOpen, setTramitesModalOpen] = useState(false);
 
+  const handlePegarTramitesEnComentario = (texto: string) => {
+    const append = (prev: string) => prev ? prev + "\n\n" + texto : texto;
+    if (preliminar) {
+      setPreliminar((p) => p ? { ...p, conditions: { ...p.conditions, comentario: append(p.conditions.comentario) } } : p);
+    } else if (final) {
+      setFinal((f) => f ? { ...f, conditions: { ...f.conditions, comentario: append(f.conditions.comentario) } } : f);
+    }
+  };
+
   // --- Estado Modal Calculadora ---
   const [calcModalState, setCalcModalState] = useState<{
     isOpen: boolean;
@@ -1783,6 +1792,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         <CalculadoraTramitesModal
           isOpen={tramitesModalOpen}
           onClose={() => setTramitesModalOpen(false)}
+          onPegarComentario={handlePegarTramitesEnComentario}
         />
       )}
 
