@@ -63,18 +63,22 @@ function parsePriceFile(
     const sheetUpper = sheetName.toUpperCase();
     const isComercial = sheetUpper.includes("COMERCIAL");
 
-    // Detectar dinámicamente la columna "Margen Red" desde la fila de cabecera
+    // Detectar dinámicamente columna "CIT" y "Margen Red" desde la fila de cabecera
+    let citCol = 0;           // columna A por defecto
     let margenRedCol = -1;
     for (let ri = 0; ri < Math.min(15, rows.length); ri++) {
       const headerRow = rows[ri];
       for (let ci = 0; ci < headerRow.length; ci++) {
-        const cellStr = String(headerRow[ci]).toLowerCase().replace(/\s+/g, '');
-        if (cellStr.includes('margenred') || cellStr === 'margen_red') {
+        const cellUpper = String(headerRow[ci]).toUpperCase().replace(/\s+/g, '');
+        const cellLower = String(headerRow[ci]).toLowerCase().replace(/\s+/g, '');
+        if (cellUpper === 'CIT' || cellUpper.startsWith('CIT') || cellUpper.endsWith('CIT') || cellUpper.includes('CODIGOCIT') || cellUpper.includes('CÓDIGOCIT')) {
+          citCol = ci;
+        }
+        if (cellLower.includes('margenred') || cellLower === 'margen_red') {
           margenRedCol = ci;
-          break;
         }
       }
-      if (margenRedCol >= 0) break;
+      if (citCol > 0 || margenRedCol >= 0) break;
     }
 
     for (const row of rows) {
@@ -83,7 +87,7 @@ function parsePriceFile(
       const precioSinIva = row[7];
       const precioConIva = row[6];
       const version = row[2];
-      const codigoRef = row[0];
+      const codigoRef = row[citCol];
 
       if (
         typeof precioSinIva !== "number" || precioSinIva < 100000 ||
