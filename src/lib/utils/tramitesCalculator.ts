@@ -121,7 +121,7 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
  * Exención Ley 21.505: Eléctricos y PHEV pagan $0 los primeros 2 años.
  */
 export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams): number {
-  const { valorFacturaNeto, utmEnero, fechaFactura, tipoVehiculo } = params;
+  const { valorFacturaNeto, utmEnero, mesFactura, tipoVehiculo } = params;
 
   // Exención Ley 21.505 (eléctricos y PHEV)
   if (tipoEsElectrico(tipoVehiculo) || tipoEsPHEV(tipoVehiculo)) return 0;
