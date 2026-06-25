@@ -512,21 +512,16 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}*`;
       }).join("\n");
       const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
-      // Pares sustitutos UTF-16: encoding nativo que procesa el motor de WhatsApp
-      const eClip  = "📋"; // 📋 U+1F4CB
-      const eCar   = "🚗"; // 🚗 U+1F697
-      const eMoney = "💰"; // 💰 U+1F4B0
-      const eHand  = "🤝"; // 🤝 U+1F91D
       const msg = [
         `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.`,
         "",
-        `${eClip} *Cotización N°*: ${quote.id}`,
-        `${eCar} *Vehículos cotizados*:`,
+        `*Cotización N°*: ${quote.id}`,
+        `*Vehículos cotizados*:`,
         vehicleLines,
         "",
-        `${eMoney} Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-`,
+        `Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-`,
         "",
-        `¡Quedamos atentos a tus consultas${eHand}!`,
+        `¡Quedamos atentos a tus consultas!`,
       ].join("\n");
 
       return (
