@@ -10,6 +10,7 @@ import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
 import CalculadoraModal from "./CalculadoraModal";
+import CalculadoraTramitesModal from "./CalculadoraTramitesModal";
 import { useAuth } from "@/context/AuthContext";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -1199,6 +1200,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [showMedioModal, setShowMedioModal] = useState(false);
   const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
 
+  // --- Estado Modal Calculadora de Trámites ---
+  const [tramitesModalOpen, setTramitesModalOpen] = useState(false);
+
   // --- Estado Modal Calculadora ---
   const [calcModalState, setCalcModalState] = useState<{
     isOpen: boolean;
@@ -1557,6 +1561,23 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     <span>Sólo lectura (Pertenece a otro vendedor)</span>
                   </div>
                 )}
+                <button
+                  onClick={() => setTramitesModalOpen(true)}
+                  className="h-10 px-3 rounded-xl font-semibold text-sm border inline-flex items-center gap-1.5 transition-colors"
+                  style={{ background: "var(--card-bg)", color: "var(--card-text)", borderColor: "var(--card-border)" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "rgba(255,92,0,0.08)";
+                    e.currentTarget.style.borderColor = "rgba(255,92,0,0.4)";
+                    e.currentTarget.style.color = "#ff5c00";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "var(--card-bg)";
+                    e.currentTarget.style.borderColor = "var(--card-border)";
+                    e.currentTarget.style.color = "var(--card-text)";
+                  }}
+                >
+                  <Calculator className="w-4 h-4" /> Calculadora de Trámites
+                </button>
                 <button onClick={() => setIsPDFModalOpen(true)}
                   className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
                   <FileText className="w-4 h-4" /> Cotización Preliminar
@@ -1755,6 +1776,25 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             <p className="text-sm text-center" style={{ color: 'var(--muted-text)' }}>Los cambios han sido guardados.</p>
           </div>
         </div>
+      )}
+
+      {/* MODAL CALCULADORA DE TRÁMITES */}
+      {tramitesModalOpen && (
+        <CalculadoraTramitesModal
+          isOpen={tramitesModalOpen}
+          onClose={() => setTramitesModalOpen(false)}
+          vehicles={(preliminar?.vehicles ?? [])
+            .filter((v) => v.marca)
+            .map((v) => ({
+              id: v.id,
+              marca: v.marca,
+              modelo: v.modelo,
+              version: v.version,
+              tipo: v.tipo,
+              precioUnitarioNet: v.precioUnitarioNet || 0,
+              precioLista: v.precioLista || 0,
+            }))}
+        />
       )}
 
       {/* MODAL CALCULADORA */}
