@@ -11,8 +11,11 @@ export async function GET(req: NextRequest) {
   const version = searchParams.get("version") ?? undefined; // búsqueda fallback por modelo
 
   const where: any = {};
-  if (cit)   where.cit   = { contains: cit,   mode: "insensitive" };
-  if (marca) where.marca = { contains: marca, mode: "insensitive" };
+  // Cuando se busca por CIT no aplicar filtro de marca: el CIT es globalmente
+  // único y los nombres de marca pueden diferir en tildes/acentos entre la
+  // lista de precios y el archivo de homologación (ej: "Citroën" vs "Citroen").
+  if (cit)        where.cit   = { contains: cit,   mode: "insensitive" };
+  else if (marca) where.marca = { contains: marca, mode: "insensitive" };
 
   const rows = await prisma.vehicleHomologacion.findMany({
     where,
@@ -29,10 +32,7 @@ export async function GET(req: NextRequest) {
       const tokens = version.split(/\s+/).filter((t) => t.length > 3);
       for (const token of tokens) {
         const byModel = await prisma.vehicleHomologacion.findFirst({
-          where: {
-            modelo: { contains: token, mode: "insensitive" },
-            ...(marca ? { marca: { contains: marca, mode: "insensitive" } } : {}),
-          },
+          where: { modelo: { contains: token, mode: "insensitive" } },
           orderBy: { vigencia: "desc" },
         });
         if (byModel) return NextResponse.json({ record: byModel, matchedBy: "modelo" });
