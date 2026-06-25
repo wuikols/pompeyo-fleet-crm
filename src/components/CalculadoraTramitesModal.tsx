@@ -365,7 +365,7 @@ export default function CalculadoraTramitesModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowConfig((v) => !v)}
-              title="Configurar UTM y mes de factura"
+              title="Configurar valores UTM"
               className={`p-2 rounded-lg transition-colors text-xs flex items-center gap-1.5 font-semibold ${
                 showConfig
                   ? "bg-corporate-blue/20 text-corporate-blueLight"
@@ -398,17 +398,6 @@ export default function CalculadoraTramitesModal({
               <input type="text" value={formatInput(utmActual)}
                 onChange={(e) => setUtmActual(parseInput(e.target.value) || UTM_MES_ACTUAL)}
                 className={`${inputClass} w-44`} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className={labelClass}>Mes de Factura</label>
-              <div className="relative">
-                <select value={mesFactura} onChange={(e) => setMesFactura(parseInt(e.target.value))}
-                  className={`${selectClass} w-40`}
-                  style={{ background: "var(--input-bg)", color: "var(--input-text)" }}>
-                  {MESES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
-              </div>
             </div>
           </div>
         )}
@@ -606,10 +595,21 @@ export default function CalculadoraTramitesModal({
               {/* Permiso de Circulación */}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <label className={labelClass}>
-                    Permiso Circulación
-                    <span className="ml-1 font-normal normal-case tracking-normal opacity-70">(mes {MESES[mesFactura - 1]})</span>
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label className={labelClass}>Permiso Circulación</label>
+                    <div className="relative">
+                      <select
+                        value={mesFactura}
+                        onChange={(e) => { setMesFactura(parseInt(e.target.value)); setPermisoOverride(null); }}
+                        className={`text-[10px] font-semibold rounded px-1.5 py-0.5 pr-4 outline-none border appearance-none cursor-pointer transition-colors ${
+                          isDark ? "bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-400" : "bg-white border-slate-300 text-slate-600 hover:border-slate-400"
+                        }`}
+                      >
+                        {MESES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
+                      </select>
+                      <ChevronDown className="w-2.5 h-2.5 absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+                    </div>
+                  </div>
                   {permisoOverride !== null && (
                     <button onClick={() => setPermisoOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
                   )}
