@@ -186,8 +186,13 @@ export default function CalculadoraTramitesModal({
           setRendimientoUrbano(rec.rendimiento ?? 0);
           setEmisionesNox(rec.noxGrKm ?? 0);
           setCargaUtilKg(rec.cargaKg ?? 0);
-          if (rec.tipo) setTipoVehiculo(rec.tipo);
-          setSoap(defaultSoapPorTipo(rec.tipo ?? ""));
+          // SII usa rendimiento=-1 y NOx=-1 para eléctricos (convertidos a null por el parser).
+          // Si ambos son null, sobrescribir tipo con "Eléctrico".
+          const tipoFinal = (rec.rendimiento === null && rec.noxGrKm === null)
+            ? "Eléctrico"
+            : (rec.tipo || "");
+          if (tipoFinal) setTipoVehiculo(tipoFinal);
+          setSoap(defaultSoapPorTipo(tipoFinal));
           setImpVerdeOverride(null);
           setHomologFound(true);
         } else {
@@ -659,8 +664,14 @@ export default function CalculadoraTramitesModal({
                     }`}
                   />
                 </div>
-                {impVerdeCalculado === 0 && rendimientoUrbano > 0 && emisionesNox > 0 && (
-                  <p className="text-[10px] text-emerald-500 font-semibold">Exento (eléctrico o carga &gt; 2.000 kg)</p>
+                {impVerdeCalculado === 0 && valorNeto > 0 && (
+                  tipoVehiculo.toLowerCase().includes("eléctric") ||
+                  tipoVehiculo.toLowerCase().includes("electric") ||
+                  tipoVehiculo.toLowerCase().includes("furgon") ||
+                  tipoVehiculo.toLowerCase().includes("furgón") ||
+                  (rendimientoUrbano > 0 && emisionesNox > 0)
+                ) && (
+                  <p className="text-[10px] text-emerald-500 font-semibold">Exento (eléctrico o uso comercial)</p>
                 )}
               </div>
             </div>
