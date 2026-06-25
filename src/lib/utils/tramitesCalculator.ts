@@ -105,7 +105,7 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
 
 // ─── Permiso de Circulación — Vehículo Nuevo ──────────────────────────────
 /**
- * Calcula el Permiso de Circulación para vehículo nuevo (prorrateado por días).
+ * Calcula el Permiso de Circulación para vehículo nuevo (prorrateado por meses).
  *
  * Tabla progresiva (base: UTM de enero del año en curso):
  *   Tramo 1:  0 – 60 UTM   → 1%
@@ -114,22 +114,12 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
  *   Tramo 4: 250 – 400 UTM → 4% sobre excedente
  *   Tramo 5: > 400 UTM     → 4.5% sobre excedente
  *
- * Prorrateo diario: valor_anual × (días_restantes_del_año / días_del_año)
- * días_restantes = desde la fecha de factura (inclusive) hasta el 31/12.
+ * Prorrateo mensual (Ley 3.063 Rentas Municipales): "meses que le reste al ejercicio".
+ * Para compra el 25/06 → 7 meses restantes (jun, jul, ago, sep, oct, nov, dic).
  * Mínimo legal: 0.5 UTM
  *
  * Exención Ley 21.505: Eléctricos y PHEV pagan $0 los primeros 2 años.
  */
-function isLeapYear(year: number): boolean {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-}
-
-function dayOfYear(date: Date): number {
-  const utcDate = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const utcStart = Date.UTC(date.getFullYear(), 0, 1);
-  return Math.floor((utcDate - utcStart) / 86_400_000) + 1;
-}
-
 export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams): number {
   const { valorFacturaNeto, utmEnero, fechaFactura, tipoVehiculo } = params;
 
@@ -169,11 +159,11 @@ export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams
     permisoAnualCLP += t5 * utmEnero * 0.045;
   }
 
-  // Prorrateo diario: días restantes del año incluyendo la fecha de factura
-  const year = fechaFactura.getFullYear();
-  const daysInYear = isLeapYear(year) ? 366 : 365;
-  const daysRemaining = Math.max(1, daysInYear - dayOfYear(fechaFactura) + 1);
-  const permisoProrrateado = permisoAnualCLP * daysRemaining / daysInYear;
+  // Prorrateo mensual: mes de compra cuenta como mes completo (Ley 3.063).
+  // Ej: junio (mes 6) → 13 - 6 = 7 meses (jun, jul, ago, sep, oct, nov, dic).
+  const mesCompra = fechaFactura.getMonth() + 1; // 1-indexado
+  const mesesRestantes = Math.max(1, 13 - mesCompra);
+  const permisoProrrateado = (permisoAnualCLP / 12) * mesesRestantes;
 
   // Mínimo legal: 0.5 UTM
   const minimoLegal = 0.5 * utmEnero;
