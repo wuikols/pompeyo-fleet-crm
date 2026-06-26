@@ -74,12 +74,12 @@ export const createClientSchema = z.object({
   secondaryAddress: z.string().max(300).optional(),
   website: z.string().url("URL inválida").optional().or(z.literal("")),
   status: z.enum(CLIENT_STATUS).optional().default("Activo"),
-  ownerId: uuidSchema.optional(),
+  ownerId: z.string().min(1).max(50).optional(),
   agreementIds: z.array(uuidSchema).optional().default([]),
   lastContact: z.string().optional(),
   fleetRenewalMonths: z.number().int().min(1).max(120).optional().nullable(),
   assigneeName: z.string().max(120).optional(),
-  userId: uuidSchema.optional(),
+  userId: z.string().min(1).max(50).optional(),
   primaryContact: z
     .object({
       name: z.string().min(1).max(120),
@@ -104,8 +104,8 @@ export const createClientSchema = z.object({
 });
 
 export const clientQuerySchema = z.object({
-  ownerId: uuidSchema.optional(),
-  sellerId: uuidSchema.optional(),
+  ownerId: z.string().min(1).max(50).optional(),
+  sellerId: z.string().min(1).max(50).optional(),
   rut: z.string().max(20).optional(),
 });
 
@@ -120,7 +120,7 @@ const ACTIVITY_TYPES = [
 export const createActivitySchema = z.object({
   opportunityId: uuidSchema.optional(),
   clientId: uuidSchema.optional(),
-  userId: uuidSchema.optional(),
+  userId: z.string().min(1).max(50).optional(),
   type: z.string().min(1, "El tipo de actividad es requerido").max(80),
   description: z.string().min(1, "La descripción es requerida").max(5000),
   date: z.string().min(1, "La fecha es requerida"),
@@ -132,7 +132,7 @@ export const createActivitySchema = z.object({
 );
 
 export const activityQuerySchema = z.object({
-  userId: uuidSchema.optional(),
+  userId: z.string().min(1).max(50).optional(),
   clientId: uuidSchema.optional(),
 });
 
@@ -149,7 +149,7 @@ export const createOpportunitySchema = z.object({
   probability: z.number().int().min(0).max(100).optional().default(10),
   date: z.string().optional(),
   stage: z.enum(OPPORTUNITY_STAGES).optional().default("PROSPECTO"),
-  assigneeId: uuidSchema.optional(),
+  assigneeId: z.string().min(1).max(50).optional(),
   notes: z.string().max(5000).optional(),
 });
 
@@ -160,7 +160,7 @@ export const createScheduleSchema = z.object({
   description: z.string().max(2000).optional(),
   date: z.string().min(1, "La fecha es requerida"),
   time: z.string().optional(),
-  userId: uuidSchema.optional(),
+  userId: z.string().min(1).max(50).optional(),
   clientId: uuidSchema.optional(),
   opportunityId: uuidSchema.optional(),
   type: z.string().max(80).optional(),
@@ -171,7 +171,7 @@ export const createScheduleSchema = z.object({
 
 export const createSalesNoteSchema = z.object({
   clientId: uuidSchema,
-  userId: uuidSchema.optional(),
+  userId: z.string().min(1).max(50).optional(),
   content: z.string().min(1, "El contenido es requerido").max(10000),
   title: z.string().max(200).optional(),
 });
