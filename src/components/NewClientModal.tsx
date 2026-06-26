@@ -112,10 +112,10 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   }, [isOpen, isEditMode, initialData, currentUserId]);
 
   // Auto-calculate fleetSize + size based on vehicleCount
-  // Rangos: Pequeña/Tramo 1: 1-5, Mediana/Tramo 2: 6-98, Gran Empresa/Tramo 3: 99+
+  // Rangos: Tramo 1: 1-5, Tramo 2: 6-99, Grandes Cuentas: 100+
   useEffect(() => {
     if (typeof vehicleCount === 'number' && vehicleCount > 0) {
-      if (vehicleCount >= 99) setFormData(prev => ({ ...prev, fleetSize: "Grandes Cuentas", size: "Gran Empresa" }));
+      if (vehicleCount >= 100) setFormData(prev => ({ ...prev, fleetSize: "Grandes Cuentas", size: "Gran Empresa" }));
       else if (vehicleCount >= 6) setFormData(prev => ({ ...prev, fleetSize: "Tramo 2", size: "Mediana" }));
       else setFormData(prev => ({ ...prev, fleetSize: "Tramo 1", size: "Pequeña" }));
     } else {
