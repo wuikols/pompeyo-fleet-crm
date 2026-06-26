@@ -115,9 +115,9 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
   // Rangos: Pequeña/Tramo 1: 1-5, Mediana/Tramo 2: 6-98, Gran Empresa/Tramo 3: 99+
   useEffect(() => {
     if (typeof vehicleCount === 'number' && vehicleCount > 0) {
-      if (vehicleCount >= 99) setFormData(prev => ({ ...prev, fleetSize: "Tramo 3 — Grandes Cuentas (99+)", size: "Gran Empresa" }));
-      else if (vehicleCount >= 6) setFormData(prev => ({ ...prev, fleetSize: "Tramo 2 (6–98)", size: "Mediana" }));
-      else setFormData(prev => ({ ...prev, fleetSize: "Tramo 1 (1–5)", size: "Pequeña" }));
+      if (vehicleCount >= 99) setFormData(prev => ({ ...prev, fleetSize: "Grandes Cuentas", size: "Gran Empresa" }));
+      else if (vehicleCount >= 6) setFormData(prev => ({ ...prev, fleetSize: "Tramo 2", size: "Mediana" }));
+      else setFormData(prev => ({ ...prev, fleetSize: "Tramo 1", size: "Pequeña" }));
     } else {
       setFormData(prev => ({ ...prev, fleetSize: "", size: "" }));
     }

@@ -866,7 +866,8 @@ export default function ClientesPage() {
               setEditingClient(null);
             } else {
               const err = await res.json().catch(() => ({}));
-              alert(err.error || "Error al guardar el cliente");
+              const detail = err.details?.length ? `\n\nDetalles:\n${err.details.join("\n")}` : "";
+              alert((err.error || "Error al guardar el cliente") + detail);
             }
           } catch (e) { console.error(e); }
         }}

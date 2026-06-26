@@ -8,14 +8,14 @@ import { z } from "zod";
 
 export const uuidSchema = z.string().uuid("ID inválido");
 export const emailSchema = z.string().email("Correo electrónico inválido").toLowerCase();
-export const rutSchema = z
-  .string()
-  .regex(/^\d{1,2}\.\d{3}\.\d{3}-[\dkK]$|^\d{7,9}-?[\dkK]$/, "RUT inválido")
-  .optional();
-export const phoneSchema = z
-  .string()
-  .regex(/^(\+?56)?[\s-]?9[\s-]?\d{4}[\s-]?\d{4}$/, "Teléfono inválido")
-  .optional();
+export const rutSchema = z.preprocess(
+  v => (!v || v === "") ? undefined : v,
+  z.string().regex(/^\d{1,2}\.\d{3}\.\d{3}-[\dkK]$|^\d{7,9}-?[\dkK]$/, "RUT inválido").optional()
+);
+export const phoneSchema = z.preprocess(
+  v => (!v || v === "") ? undefined : v,
+  z.string().regex(/^(\+?56)?[\s-]?9[\s-]?\d{4}[\s-]?\d{4}$/, "Teléfono inválido").optional()
+);
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
@@ -64,8 +64,8 @@ export const createClientSchema = z.object({
   name: z.string().min(2, "El nombre de la empresa es obligatorio").max(200),
   rut: rutSchema,
   industry: z.string().max(100).optional(),
-  size: z.enum(CLIENT_SIZE).optional().default("Sin especificar"),
-  fleetSize: z.enum(FLEET_SIZE).optional().default("Sin especificar"),
+  size: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(CLIENT_SIZE).optional().default("Sin especificar")),
+  fleetSize: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(FLEET_SIZE).optional().default("Sin especificar")),
   vehicleCount: z.number().int().min(0).optional().default(0),
   region: z.string().min(1, "La región es obligatoria").max(100),
   provincia: z.string().min(1, "La provincia es obligatoria").max(100),
