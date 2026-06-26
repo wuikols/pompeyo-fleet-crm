@@ -66,7 +66,7 @@ export const createClientSchema = z.object({
   industry: z.string().max(100).optional(),
   size: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(CLIENT_SIZE).optional().default("Sin especificar")),
   fleetSize: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(FLEET_SIZE).optional().default("Sin especificar")),
-  vehicleCount: z.number().int().min(0).optional().default(0),
+  vehicleCount: z.preprocess(v => (!v && v !== 0) ? 0 : Number(v), z.number().int().min(0)).optional().default(0),
   region: z.string().min(1, "La región es obligatoria").max(100),
   provincia: z.string().min(1, "La provincia es obligatoria").max(100),
   comuna: z.string().min(1, "La comuna es obligatoria").max(100),
