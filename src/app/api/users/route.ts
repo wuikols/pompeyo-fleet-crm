@@ -1,8 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateRUT, formatRUT, cleanRUT, formatPhone } from "@/lib/formatters";
+import { requireRole } from "@/lib/server-auth";
+import bcrypt from "bcryptjs";
+import { createUserSchema, validationError } from "@/lib/schemas";
+import { auditLog, getRequestMeta } from "@/lib/audit";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = requireRole(request, ["Administrador", "Jefatura"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
@@ -17,32 +24,16 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = requireRole(request, ["Administrador"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await request.json();
-    const {
-      rut,
-      name,
-      email,
-      password,
-      phone,
-      costCenter,
-      branch,
-      position,
-      role,
-      status,
-      canReassignPortfolios,
-      canApproveDeletions,
-      canExportData,
-      canManageUsers,
-    } = body;
-
-    if (!name || !email || !password || !role) {
-      return NextResponse.json(
-        { error: "Faltan campos obligatorios: name, email, password, role" },
-        { status: 400 }
-      );
-    }
+    const parsed = createUserSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
+    const { rut, name, email, password, phone, costCenter, branch, position,
+            role, status, canReassignPortfolios, canApproveDeletions,
+            canExportData, canManageUsers } = parsed.data;
 
     // Validar y formatear RUT si se provee
     let formattedRut = null;
@@ -56,11 +47,7 @@ export async function POST(request: Request) {
       }
       formattedRut = formatRUT(cleaned);
 
-      // Verificar si el RUT ya existe
-      const existingRut = await prisma.user.findUnique({
-        where: { rut: formattedRut },
-      });
-
+      const existingRut = await prisma.user.findUnique({ where: { rut: formattedRut } });
       if (existingRut) {
         return NextResponse.json(
           { error: "El RUT ya está registrado para otro usuario" },
@@ -70,10 +57,7 @@ export async function POST(request: Request) {
     }
 
     // Verificar si el correo ya existe
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
+    const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       return NextResponse.json(
         { error: "El correo electrónico ya está registrado" },
@@ -84,12 +68,14 @@ export async function POST(request: Request) {
     // Formatear celular si se provee
     const formattedPhone = phone ? formatPhone(phone) : null;
 
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     const newUser = await prisma.user.create({
       data: {
         rut: formattedRut,
         name,
         email,
-        password, // En producción se hashearía
+        password: hashedPassword,
         phone: formattedPhone,
         costCenter: costCenter || null,
         branch: branch || null,
@@ -102,6 +88,11 @@ export async function POST(request: Request) {
         canManageUsers: !!canManageUsers,
       },
     });
+
+    const { ip, userAgent } = getRequestMeta(request);
+    auditLog({ userId: auth.user.id, userEmail: auth.user.email, userRole: auth.user.role,
+      action: "CREATE", entityType: "User", entityId: newUser.id,
+      description: `Usuario creado: ${name} (${email}) — Rol: ${role}`, ip, userAgent });
 
     return NextResponse.json(newUser, { status: 201 });
   } catch (error: any) {

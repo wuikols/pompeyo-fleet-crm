@@ -1228,6 +1228,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   });
 
   const openCalculadora = (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => {
+    setShowSaveSuccessModal(false); // descartar cualquier confirmación previa visible
     setCalcModalState({ isOpen: true, quoteKind, vehicleIndex: idx, vehicleId, priceEntry });
   };
 
@@ -1255,10 +1256,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
     if (quoteKind === "PRELIMINAR") {
       setPreliminar(updatedQuote);
-      saveQuote(updatedQuote, "PRELIMINAR");
     } else {
       setFinal(updatedQuote);
-      saveQuote(updatedQuote, "FINAL");
     }
 
     setCalcModalState((prev) => ({ ...prev, isOpen: false }));
@@ -1313,10 +1312,13 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     setShowMedioModal(false);
     const clientId = initialData?.client?.id || (client as any)?.id;
     const folio = preliminar?.folio || "";
+
     if (medio === "Correo") {
+      // El modal PDF se encarga de enviar y marcar "enviada" vía API
       setAutoOpenSend(true);
       setIsPDFModalOpen(true);
     } else {
+      // WhatsApp o Presencial: registrar actividad + marcar "enviada"
       if (clientId) {
         try {
           await fetch("/api/activities", {
@@ -1331,11 +1333,52 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           });
         } catch {}
       }
+      // Actualizar estado a "enviada" si aún está en borrador
+      if (preliminar?.id && !preliminar.id.startsWith("tmp-")) {
+        const currentStatus = preliminar.status;
+        if (currentStatus === "borrador" || !currentStatus) {
+          try {
+            await fetch(`/api/quotes/${preliminar.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: "enviada" }),
+            });
+            setPreliminar((p) => p ? { ...p, status: "enviada" } : p);
+            showToast("ok", `Cotización marcada como Enviada · ${folio}`);
+          } catch {}
+        }
+      }
     }
   };
 
   // ── Guardar cotización (PATCH /api/quotes/[id]) ───────────────────────
   // Registra el motivo del fracaso en la auditoría del cliente.
+  const handlePreliminarStatusChange = async (status: string) => {
+    if (preliminar?.id && !preliminar.id.startsWith("tmp-")) {
+      try {
+        await fetch(`/api/quotes/${preliminar.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+      } catch {}
+    }
+    setPreliminar((p) => p ? { ...p, status } : p);
+  };
+
+  const handleFinalStatusChange = async (status: string) => {
+    if (final?.id && !final.id.startsWith("tmp-")) {
+      try {
+        await fetch(`/api/quotes/${final.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+      } catch {}
+    }
+    setFinal((f) => f ? { ...f, status } : f);
+  };
+
   const logFracaso = (folio: string, reason: string) => {
     const cid = initialData?.client?.id || (client as any)?.id;
     if (!cid) return;
@@ -1631,7 +1674,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               canEditStructure={!preliminar?.lockedAt && !projectClosed && canEdit}
               onChange={(vehicles) => setPreliminar((p) => p ? { ...p, vehicles } : p)}
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
-              onStatusChange={(s) => setPreliminar((p) => p ? { ...p, status: s } : p)}
+              onStatusChange={handlePreliminarStatusChange}
               onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
               onSendToClient={handleEnviarCliente}
               onFracasar={(reason) => { if (!preliminar) return; const q = { ...preliminar, status: "rechazada", closeReason: reason }; setPreliminar(q); saveQuote(q, "PRELIMINAR"); logFracaso(preliminar.folio, reason); }}
@@ -1667,7 +1710,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               canEditStructure={false}
               onChange={(vehicles) => setFinal((f) => f ? { ...f, vehicles } : f)}
               onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}
-              onStatusChange={(s) => setFinal((f) => f ? { ...f, status: s } : f)}
+              onStatusChange={handleFinalStatusChange}
               onSave={(status) => { if (!final) return; const q = status ? { ...final, status } : final; if (status) setFinal(q); saveQuote(q, "FINAL"); }}
               onFracasar={(reason) => { if (!final) return; const q = { ...final, status: "rechazada", closeReason: reason }; setFinal(q); saveQuote(q, "FINAL"); logFracaso(final.folio, reason); }}
               saving={savingFinal}

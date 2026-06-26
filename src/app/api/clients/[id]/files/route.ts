@@ -1,9 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateBase64File, sanitizeFilename } from "@/lib/upload-validation";
+import { auditLog, getRequestMeta } from "@/lib/audit";
 
 // GET /api/clients/[id]/files
 export async function GET(
-  _req: Request,
+  _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -32,7 +34,7 @@ export async function GET(
 // POST /api/clients/[id]/files
 // Body: { name, originalName, mimeType, sizeBytes, fileData (base64), uploadedById, uploadedByName }
 export async function POST(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -43,21 +45,23 @@ export async function POST(
     if (!name?.trim()) {
       return NextResponse.json({ error: "El nombre del documento es obligatorio." }, { status: 400 });
     }
-    if (!fileData) {
+    if (!fileData || typeof fileData !== "string") {
       return NextResponse.json({ error: "No se recibió el archivo." }, { status: 400 });
     }
 
-    // Límite: 10 MB = 10 * 1024 * 1024 bytes
-    const MAX_SIZE = 10 * 1024 * 1024;
-    if (sizeBytes && sizeBytes > MAX_SIZE) {
-      return NextResponse.json({ error: "El archivo supera el límite de 10 MB." }, { status: 400 });
+    // Validar tipo, tamaño y extensión
+    const validationError = validateBase64File({ fileData, mimeType, sizeBytes, originalName });
+    if (validationError) {
+      return NextResponse.json({ error: validationError.error }, { status: validationError.status });
     }
+
+    const safeOriginalName = originalName ? sanitizeFilename(originalName) : null;
 
     const file = await prisma.clientFile.create({
       data: {
         clientId: id,
         name: name.trim(),
-        originalName: originalName || null,
+        originalName: safeOriginalName,
         mimeType: mimeType || null,
         sizeBytes: sizeBytes || null,
         fileData,
@@ -65,6 +69,11 @@ export async function POST(
         uploadedByName: uploadedByName || null,
       },
     });
+
+    const { ip, userAgent } = getRequestMeta(req);
+    auditLog({ userId: uploadedById, action: "FILE_UPLOAD", entityType: "ClientFile",
+      entityId: file.id, description: `Archivo subido: ${safeOriginalName || name} (${mimeType || "?"}, ${sizeBytes ? Math.round(sizeBytes / 1024) + "KB" : "?"}) → cliente ${id}`,
+      ip, userAgent });
 
     // Retornar sin fileData
     const { fileData: _fd, ...rest } = file;

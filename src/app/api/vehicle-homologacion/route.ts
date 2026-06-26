@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
+import { validateSpreadsheetFile } from "@/lib/upload-validation";
 
 // ── GET: listar registros (filtrables por cit o marca) ──────────────────────
 export async function GET(req: NextRequest) {
@@ -81,6 +82,17 @@ export async function POST(req: NextRequest) {
     const files = formData.getAll("files") as File[];
     if (!files.length) {
       return NextResponse.json({ error: "No se recibieron archivos" }, { status: 400 });
+    }
+
+    // Validar todos los archivos antes de procesar cualquiera
+    for (const file of files) {
+      const validationError = validateSpreadsheetFile(file);
+      if (validationError) {
+        return NextResponse.json(
+          { error: `Archivo "${file.name}": ${validationError.error}` },
+          { status: validationError.status }
+        );
+      }
     }
 
     // Mapa CIT → registro más reciente (deduplicar antes de insertar en DB)

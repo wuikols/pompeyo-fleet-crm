@@ -356,7 +356,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const fmt = (n: number) => n.toLocaleString("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 });
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" onClick={(e) => e.stopPropagation()}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
       <div 
@@ -750,7 +750,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
             Cancelar
           </button>
           <button
-            onClick={handleApply}
+            onClick={(e) => { e.stopPropagation(); handleApply(); }}
             className="flex items-center gap-2 px-6 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-bold shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />

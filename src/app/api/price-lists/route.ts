@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
+import { validateSpreadsheetFile } from "@/lib/upload-validation";
 
 function normalizeString(s: string): string {
   return String(s).toUpperCase().replace(/ /g, '').trim();
@@ -250,6 +251,17 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const files = formData.getAll("files") as File[];
     if (!files.length) return NextResponse.json({ error: "No se recibieron archivos" }, { status: 400 });
+
+    // Validar todos los archivos antes de procesar cualquiera
+    for (const file of files) {
+      const validationError = validateSpreadsheetFile(file);
+      if (validationError) {
+        return NextResponse.json(
+          { error: `Archivo "${file.name}": ${validationError.error}` },
+          { status: validationError.status }
+        );
+      }
+    }
 
     let allPrices: any[] = [];
     let b2bDataCache: Record<string, any> = {};

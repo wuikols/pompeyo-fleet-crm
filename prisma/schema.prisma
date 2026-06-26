@@ -680,4 +680,33 @@ model AssignmentHistory {
   @@index([batchId])
 }
 
+// ── Audit Trail ───────────────────────────────────────────────────────────────
+// Registra todas las acciones sensibles: creación, modificación y eliminación
+// de entidades clave, cambios de contraseña, accesos y errores de autorización.
 
+model AuditLog {
+  id           String   @id @default(uuid())
+  // Quién realizó la acción
+  userId       String?
+  userEmail    String?
+  userRole     String?
+  // Qué acción
+  action       String   // "CREATE" | "UPDATE" | "DELETE" | "LOGIN" | "LOGOUT" | "AUTH_FAIL" | "EXPORT" | "PASSWORD_CHANGE"
+  // Sobre qué entidad
+  entityType   String   // "Client" | "User" | "Opportunity" | "Quote" | etc.
+  entityId     String?
+  // Detalle legible y diff de campos (opcional)
+  description  String?
+  metadata     String?  @db.Text // JSON con campos cambiados: { before: {}, after: {} }
+  // Contexto de red
+  ip           String?
+  userAgent    String?
+  // Resultado
+  success      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validatePurchaseOrderFile, sanitizeFilename } from "@/lib/upload-validation";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,13 +36,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    // Validar tipo y tamaño
+    const validationError = validatePurchaseOrderFile(file);
+    if (validationError) {
+      return NextResponse.json({ error: validationError.error }, { status: validationError.status });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    const safeFileName = sanitizeFilename(file.name);
 
     const order = await prisma.purchaseOrder.update({
       where: { id },
       data: {
-        fileName: file.name,
+        fileName: safeFileName,
         fileData: buffer,
         fileMimeType: file.type,
         status: "recibida",

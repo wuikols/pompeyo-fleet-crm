@@ -110,6 +110,9 @@ export default function CalculadoraTramitesModal({
   const [valorBrutoStr, setValorBrutoStr] = useState(
     initialNeto ? formatInput(Math.round(initialNeto * 1.19)) : ""
   );
+  const [valorNetoStr, setValorNetoStr] = useState(
+    initialNeto ? formatInput(initialNeto) : ""
+  );
   const [permisoOverride, setPermisoOverride] = useState<number | null>(null);
   const [impVerdeOverride, setImpVerdeOverride] = useState<number | null>(null);
 
@@ -523,22 +526,42 @@ export default function CalculadoraTramitesModal({
                   <input
                     type="text"
                     value={valorBrutoStr}
-                    onChange={(e) => { setValorBrutoStr(e.target.value); setPermisoOverride(null); setImpVerdeOverride(null); }}
-                    onBlur={(e) => { const n = parseMoney(e.target.value); setValorBrutoStr(n > 0 ? formatInput(n) : ""); }}
+                    onChange={(e) => {
+                      setValorBrutoStr(e.target.value);
+                      const n = parseMoney(e.target.value);
+                      setValorNetoStr(n > 0 ? formatInput(Math.round(n / 1.19)) : "");
+                      setPermisoOverride(null); setImpVerdeOverride(null);
+                    }}
+                    onBlur={(e) => {
+                      const n = parseMoney(e.target.value);
+                      setValorBrutoStr(n > 0 ? formatInput(n) : "");
+                      setValorNetoStr(n > 0 ? formatInput(Math.round(n / 1.19)) : "");
+                    }}
                     placeholder="0"
                     className={`${inputClass} pl-7`}
                   />
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className={labelClass}>Valor Factura Neto (Bruto / 1,19)</label>
+                <label className={labelClass}>Valor Factura Neto</label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
                   <input
-                    readOnly
-                    value={valorNeto > 0 ? formatInput(valorNeto) : ""}
-                    placeholder="Calculado automáticamente"
-                    className={`${roInputClass} pl-7`}
+                    type="text"
+                    value={valorNetoStr}
+                    onChange={(e) => {
+                      setValorNetoStr(e.target.value);
+                      const n = parseMoney(e.target.value);
+                      setValorBrutoStr(n > 0 ? formatInput(Math.round(n * 1.19)) : "");
+                      setPermisoOverride(null); setImpVerdeOverride(null);
+                    }}
+                    onBlur={(e) => {
+                      const n = parseMoney(e.target.value);
+                      setValorNetoStr(n > 0 ? formatInput(n) : "");
+                      setValorBrutoStr(n > 0 ? formatInput(Math.round(n * 1.19)) : "");
+                    }}
+                    placeholder="0"
+                    className={`${inputClass} pl-7`}
                   />
                 </div>
               </div>

@@ -1,13 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { Resend } from "resend";
+import { activityQuerySchema, createActivitySchema, validationError } from "@/lib/schemas";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-    const clientId = searchParams.get("clientId");
+    const qParsed = activityQuerySchema.safeParse({
+      userId:   searchParams.get("userId")   ?? undefined,
+      clientId: searchParams.get("clientId") ?? undefined,
+    });
+    if (!qParsed.success) return validationError(qParsed.error);
+    const { userId, clientId } = qParsed.data;
 
     const where: any = {};
     if (userId) where.userId = userId;
@@ -43,17 +48,13 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { opportunityId, clientId, userId, type, description, date, assigneeName, notifyAbsentSeller } = body;
+    const parsed = createActivitySchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
+    const { opportunityId, clientId, userId, type, description, date, assigneeName, notifyAbsentSeller } = parsed.data;
 
-    if (!type || !description) {
-      return NextResponse.json(
-        { error: "type y description son requeridos" },
-        { status: 400 }
-      );
-    }
     if (!opportunityId && !clientId) {
       return NextResponse.json(
         { error: "Se requiere opportunityId o clientId" },

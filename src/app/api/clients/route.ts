@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { PrismaClient } from "@prisma/client";
-// notifyManagement removido: jefatura solo recibe notifs de solicitudes de usuarios
-
-const db = new PrismaClient();
+import { clientQuerySchema, createClientSchema, validationError } from "@/lib/schemas";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const ownerId   = searchParams.get("ownerId");   // vendedor ve su propia cartera
-    const sellerId  = searchParams.get("sellerId");  // admin filtra por vendedor específico
-    const rutQuery  = searchParams.get("rut");       // búsqueda puntual por RUT
+    const queryParsed = clientQuerySchema.safeParse({
+      ownerId:  searchParams.get("ownerId")  ?? undefined,
+      sellerId: searchParams.get("sellerId") ?? undefined,
+      rut:      searchParams.get("rut")      ?? undefined,
+    });
+    if (!queryParsed.success) return validationError(queryParsed.error);
+    const { ownerId, sellerId, rut: rutQuery } = queryParsed.data;
 
     // Búsqueda por RUT exacto — retorna solo ese cliente (o vacío)
     if (rutQuery) {
@@ -125,6 +126,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const parsed = createClientSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
     const {
       rut,
       name,
@@ -140,21 +143,14 @@ export async function POST(request: Request) {
       website,
       status,
       ownerId,
-      agreementIds = [],
+      agreementIds,
       lastContact,
       fleetRenewalMonths,
       assigneeName,
       userId,
       primaryContact,
-      additionalContacts = [],
-    } = body;
-
-    if (!name) {
-      return NextResponse.json(
-        { error: "El nombre de la empresa es obligatorio" },
-        { status: 400 }
-      );
-    }
+      additionalContacts,
+    } = parsed.data;
 
     // Verificar si el RUT ya existe
     const existingClient = await prisma.client.findUnique({
@@ -223,7 +219,7 @@ export async function POST(request: Request) {
         website: website || null,
         status: status || "Activo",
         lastContact: lastContact || "Hoy",
-        fleetRenewalMonths: fleetRenewalMonths !== undefined && fleetRenewalMonths !== null && fleetRenewalMonths !== "" ? Number(fleetRenewalMonths) : null,
+        fleetRenewalMonths: fleetRenewalMonths != null ? Number(fleetRenewalMonths) : null,
         creatorId: userId || resolvedOwnerId,
         ownerId: resolvedOwnerId,
         contacts: {

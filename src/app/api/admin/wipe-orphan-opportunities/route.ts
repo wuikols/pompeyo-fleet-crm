@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/server-auth";
 
 /**
  * POST /api/admin/wipe-orphan-opportunities
@@ -11,7 +12,10 @@ import { prisma } from "@/lib/prisma";
  * Útil para limpiar data de pruebas que ensucia el pipeline.
  * Requiere header `x-user-role: Administrador`.
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = requireRole(request, ["Administrador"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const userRole = request.headers.get("x-user-role");
     if (userRole !== "Administrador") {

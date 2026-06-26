@@ -15,7 +15,14 @@ import { usePermissions } from "@/context/PermissionsContext";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 
-const VALIDITY_DAYS = 15; // Días de validez por defecto
+// Una cotización vence al cambiar de mes si no ha alcanzado un estado terminal
+function isQuoteExpired(dateISO: Date, stage: string, quoteStatus?: string): boolean {
+  if (["aprobada", "rechazada"].includes(stage)) return false;
+  if (quoteStatus === "vencida") return false; // ya marcada manualmente
+  const now = new Date();
+  return now.getFullYear() > dateISO.getFullYear() ||
+    (now.getFullYear() === dateISO.getFullYear() && now.getMonth() > dateISO.getMonth());
+}
 
 // Tipo de cotización tal como viene de la API (shape nuevo con quotes anidadas)
 type ApiQuote = {
@@ -121,10 +128,10 @@ function toPdfVehicles(vehicles: any[]): any[] {
 
 function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   const dateISO = new Date(q.dateISO);
-  const validityDate = new Date(dateISO);
-  validityDate.setDate(validityDate.getDate() + VALIDITY_DAYS);
+  const validityDate = new Date(dateISO.getFullYear(), dateISO.getMonth() + 1, 1); // primer día del mes siguiente
   const validity = validityDate.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
-  const isExpired = validityDate.getTime() < Date.now() && !["aprobada", "rechazada"].includes(q.stage);
+  const liveStatus = (q.quotes?.find((x) => x.kind === "FINAL") ?? q.quotes?.find((x) => x.kind === "PRELIMINAR"))?.status;
+  const isExpired = isQuoteExpired(dateISO, q.stage, liveStatus);
 
   const preliminar = q.quotes?.find((x) => x.kind === "PRELIMINAR");
   const final = q.quotes?.find((x) => x.kind === "FINAL");
@@ -1076,7 +1083,20 @@ export default function CotizacionesPage() {
           client={printQuoteData.clientObj}
           seller={printQuoteData.seller || { name: "", phone: "", email: "" }}
           triggerPrint={true}
-          onPrinted={() => setPrintQuoteData(null)}
+          onPrinted={async () => {
+            if (printQuoteData?.id && !printQuoteData.id.startsWith("tmp-") &&
+                (printQuoteData.status === "borrador" || !printQuoteData.status)) {
+              try {
+                await fetch(`/api/quotes/${printQuoteData.id}`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ status: "enviada" }),
+                });
+                fetchQuotes(true);
+              } catch {}
+            }
+            setPrintQuoteData(null);
+          }}
         />
       )}
 

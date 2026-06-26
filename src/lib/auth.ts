@@ -55,7 +55,13 @@ export async function login(email: string, password: string): Promise<{ success:
   }
 }
 
-export function logout(): void {
+export async function logout(): Promise<void> {
+  // Limpiar cookie HttpOnly desde el servidor
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } catch {
+    // Si falla la red, continuar igual
+  }
   if (typeof window !== "undefined") {
     localStorage.removeItem(SESSION_KEY);
   }

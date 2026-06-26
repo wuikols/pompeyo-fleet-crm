@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import bcrypt from "bcryptjs";
+import { signToken } from "@/lib/jwt";
+import { loginSchema, validationError } from "@/lib/schemas";
+import { auditLog } from "@/lib/audit";
 
 /**
  * Mejor esfuerzo para detectar la IP del cliente (cabeceras de Vercel/proxies).
@@ -35,32 +39,47 @@ async function geolocateIp(ip: string | null): Promise<{ city: string | null; re
 
 export async function POST(request: Request) {
   try {
-    const { email, password } = await request.json();
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Correo y contraseña son requeridos" },
-        { status: 400 }
-      );
-    }
+    const body = await request.json();
+    const parsed = loginSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
+    const { email, password } = parsed.data;
 
     const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email },
     });
 
+    const ip = getClientIp(request) ?? undefined;
+    const userAgent = request.headers.get("user-agent") || "";
+
     if (!user) {
+      auditLog({ action: "LOGIN_FAIL", entityType: "User", userEmail: email,
+        description: "Usuario no encontrado", ip, userAgent, success: false });
       return NextResponse.json(
         { error: "Correo o contraseña incorrectos" },
         { status: 401 }
       );
     }
 
-    // Validación de contraseña en texto plano para entorno local
-    if (user.password !== password) {
+    // Verificar contraseña con bcrypt (soporta fallback texto plano durante migración)
+    const isHashed = user.password.startsWith("$2");
+    const passwordValid = isHashed
+      ? await bcrypt.compare(password, user.password)
+      : user.password === password;
+
+    if (!passwordValid) {
+      auditLog({ userId: user.id, userEmail: user.email, userRole: user.role,
+        action: "LOGIN_FAIL", entityType: "User", entityId: user.id,
+        description: "Contraseña incorrecta", ip, userAgent, success: false });
       return NextResponse.json(
         { error: "Correo o contraseña incorrectos" },
         { status: 401 }
       );
+    }
+
+    // Migrar automáticamente contraseña en texto plano a bcrypt
+    if (!isHashed) {
+      const hashed = await bcrypt.hash(password, 10);
+      await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
     }
 
     if (user.status !== "Activo") {
@@ -70,11 +89,13 @@ export async function POST(request: Request) {
       );
     }
 
+    // ── Audit: login exitoso ───────────────────────────────────────────────────
+    auditLog({ userId: user.id, userEmail: user.email, userRole: user.role,
+      action: "LOGIN", entityType: "User", entityId: user.id,
+      description: "Inicio de sesión exitoso", ip, userAgent });
+
     // ── Tracking de dispositivo + notificación si es nuevo ──
     try {
-      const userAgent = request.headers.get("user-agent") || "";
-      const ip = getClientIp(request);
-
       // ¿Dispositivo "conocido"? Buscar el mismo UA+IP en los últimos 90 días
       const ninetyAgo = new Date(); ninetyAgo.setDate(ninetyAgo.getDate() - 90);
       const known = await prisma.loginEvent.findFirst({
@@ -88,7 +109,7 @@ export async function POST(request: Request) {
       const isNewDevice = !known;
 
       // Geo (no bloqueante; tolerante a fallos)
-      const geo = isNewDevice ? await geolocateIp(ip) : { city: null, region: null, country: null };
+      const geo = isNewDevice ? await geolocateIp(ip ?? null) : { city: null, region: null, country: null };
 
       await prisma.loginEvent.create({
         data: {
@@ -127,25 +148,39 @@ export async function POST(request: Request) {
       console.error("Error registrando login event:", e);
     }
 
-    return NextResponse.json({
-      user: {
-        id: user.id,
-        rut: user.rut || "",
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        position: user.position || "",
-        branch: user.branch || "",
-        costCenter: user.costCenter || "",
-        phone: user.phone || "",
-        canReassignPortfolios: user.canReassignPortfolios,
-        canApproveDeletions: user.canApproveDeletions,
-        canExportData: user.canExportData,
-        canManageUsers: user.canManageUsers,
-        photoUrl:      user.photoUrl      || null,
-        branchAddress: user.branchAddress || null,
-      },
+    // Firmar JWT
+    const token = signToken({ id: user.id, email: user.email, role: user.role });
+
+    const userData = {
+      id: user.id,
+      rut: user.rut || "",
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      position: user.position || "",
+      branch: user.branch || "",
+      costCenter: user.costCenter || "",
+      phone: user.phone || "",
+      canReassignPortfolios: user.canReassignPortfolios,
+      canApproveDeletions: user.canApproveDeletions,
+      canExportData: user.canExportData,
+      canManageUsers: user.canManageUsers,
+      photoUrl:      user.photoUrl      || null,
+      branchAddress: user.branchAddress || null,
+    };
+
+    const response = NextResponse.json({ user: userData });
+
+    // Cookie HttpOnly — no accesible por JavaScript (mitiga XSS)
+    response.cookies.set("pompeyo_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 60 * 60 * 8, // 8 horas
+      path: "/",
     });
+
+    return response;
   } catch (error: any) {
     console.error("Error en login API:", error);
     return NextResponse.json(

@@ -7,14 +7,14 @@ import type { User } from "@/lib/auth";
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  logout: () => void;
+  logout: () => Promise<void>;
   refresh: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
-  logout: () => {},
+  logout: async () => {},
   refresh: () => {},
 });
 
@@ -30,8 +30,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { load(); }, []);
 
-  const logout = () => {
-    authLogout();
+  const logout = async () => {
+    await authLogout();
     setUser(null);
   };
 
