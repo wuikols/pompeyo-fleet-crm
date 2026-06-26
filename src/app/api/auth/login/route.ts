@@ -149,7 +149,7 @@ export async function POST(request: Request) {
     }
 
     // Firmar JWT
-    const token = signToken({ id: user.id, email: user.email, role: user.role });
+    const token = await signToken({ id: user.id, email: user.email, role: user.role });
 
     const userData = {
       id: user.id,

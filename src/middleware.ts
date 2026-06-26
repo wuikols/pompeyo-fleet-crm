@@ -74,7 +74,7 @@ function rateLimitedResponse(resetAfterMs: number, allowedOrigin: string | null)
   return res;
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const origin = request.headers.get("origin");
 
@@ -138,7 +138,7 @@ export function middleware(request: NextRequest) {
       );
     }
 
-    const payload = verifyToken(token);
+    const payload = await verifyToken(token);
     if (!payload) {
       // Token inválido o expirado — limpiar cookie
       const res = new NextResponse(
