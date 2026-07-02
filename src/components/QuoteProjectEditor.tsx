@@ -662,7 +662,7 @@ function QuoteColumn({
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
-                      <input type="text" value={formatMonto(v.bonoFi)} disabled={isLocked}
+                      <input type="text" value={formatMonto(v.bonoFi)} disabled={isLocked || quote.conditions.formaPago !== "Crédito"}
                         onChange={(e) => updateLine(v.id, { bonoFi: parseMonto(e.target.value) })}
                         className={`${inputCls} pl-5 text-xs`} placeholder="0" />
                     </div>
@@ -759,25 +759,28 @@ function QuoteColumn({
                   const val = e.target.value;
                   const newFormaPago = val === "Otro" ? "" : val;
                   onConditionsChange({ ...quote.conditions, formaPago: newFormaPago });
-                  
-                  // Recalcular bonos de los vehículos de forma automática
+
+                  // Ajustar solo el bono F&I según la forma de pago, sin tocar bonoStellantis/bonoRed
                   const updated = quote.vehicles.map((v) => {
-                    const entry = allPriceEntries.find(
-                      (pe) =>
-                        pe.marca.toLowerCase() === v.marca.toLowerCase() &&
-                        pe.version.toLowerCase() === v.modelo.toLowerCase()
-                    );
-                    if (!entry) return v;
-                    
-                    const bStellantis = entry.bonoStellantis || 0;
-                    const bRed = entry.bonoRed || 0;
-                    const bFi = newFormaPago === "Crédito" ? (entry.bonoFi || 0) : 0;
                     const pLista = v.precioLista || 0;
-                    
+                    const bStellantis = v.bonoStellantis || 0;
+                    const bRed = v.bonoRed || 0;
+                    let bFi = v.bonoFi || 0;
+                    if (newFormaPago === "Crédito") {
+                      if (!bFi) {
+                        const entry = allPriceEntries.find(
+                          (pe) =>
+                            pe.marca.toLowerCase() === v.marca.toLowerCase() &&
+                            pe.version.toLowerCase() === v.modelo.toLowerCase()
+                        );
+                        bFi = entry?.bonoFi || 0;
+                      }
+                    } else {
+                      bFi = 0;
+                    }
+
                     return {
                       ...v,
-                      bonoStellantis: bStellantis,
-                      bonoRed: bRed,
                       bonoFi: bFi,
                       precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
                     };
@@ -802,25 +805,29 @@ function QuoteColumn({
                   onChange={(e) => {
                     const val = e.target.value;
                     onConditionsChange({ ...quote.conditions, formaPago: val });
-                    
-                    // Recalcular bonos (F&I es 0 para otros medios de pago, a menos que escriba Crédito textualmente)
+
+                    // Ajustar solo el bono F&I (0 salvo que escriba Crédito textualmente), sin tocar bonoStellantis/bonoRed
+                    const esCredito = val.trim().toLowerCase() === "crédito" || val.trim().toLowerCase() === "credito";
                     const updated = quote.vehicles.map((v) => {
-                      const entry = allPriceEntries.find(
-                        (pe) =>
-                          pe.marca.toLowerCase() === v.marca.toLowerCase() &&
-                          pe.version.toLowerCase() === v.modelo.toLowerCase()
-                      );
-                      if (!entry) return v;
-                      
-                      const bStellantis = entry.bonoStellantis || 0;
-                      const bRed = entry.bonoRed || 0;
-                      const bFi = val.trim().toLowerCase() === "crédito" || val.trim().toLowerCase() === "credito" ? (entry.bonoFi || 0) : 0;
                       const pLista = v.precioLista || 0;
-                      
+                      const bStellantis = v.bonoStellantis || 0;
+                      const bRed = v.bonoRed || 0;
+                      let bFi = v.bonoFi || 0;
+                      if (esCredito) {
+                        if (!bFi) {
+                          const entry = allPriceEntries.find(
+                            (pe) =>
+                              pe.marca.toLowerCase() === v.marca.toLowerCase() &&
+                              pe.version.toLowerCase() === v.modelo.toLowerCase()
+                          );
+                          bFi = entry?.bonoFi || 0;
+                        }
+                      } else {
+                        bFi = 0;
+                      }
+
                       return {
                         ...v,
-                        bonoStellantis: bStellantis,
-                        bonoRed: bRed,
                         bonoFi: bFi,
                         precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
                       };

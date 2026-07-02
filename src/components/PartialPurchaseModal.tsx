@@ -112,20 +112,20 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
       };
     }
 
-    const conditions = originalParsedData.conditions || {};
-    const bono = conditions.bonoFinanciamiento || 0;
-
     // Calculate selected vehicles
     const calculatedVehicles = (originalParsedData.vehicles || [])
       .filter((v: any) => selectedVehicles[v.id])
       .map((v: any) => {
         const qty = vehicleQuantities[v.id] || 0;
         const lista = v.precioLista || 0;
-        const descuentoDealer$ = Math.round(lista * (v.descuentoDealerPct || 0) / 100);
-        const descuentoMarca$ = Math.round(lista * (v.descuentoMarcaPct || 0) / 100);
+        const bStellantis = v.bonoStellantis || 0;
+        const bRed = v.bonoRed || 0;
+        const bFi = v.bonoFi || 0;
+        const descuentoDealer$ = bStellantis;
+        const descuentoMarca$ = bRed;
         const descuentoTotal$ = descuentoDealer$ + descuentoMarca$;
-        const precioFinalBruto = lista - descuentoTotal$ - bono;
-        const valorUniNeto = Math.round(precioFinalBruto / 1.19);
+        const valorUniNeto = v.precioUnitarioNet || (lista - descuentoTotal$ - bFi);
+        const precioFinalBruto = Math.round(valorUniNeto * 1.19);
         const totalLineaBruto = precioFinalBruto * qty;
         const totalLineaNeto = valorUniNeto * qty;
 
@@ -135,7 +135,7 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
           descuentoDealer$,
           descuentoMarca$,
           descuentoTotal$,
-          bonoFinanciamiento: bono,
+          bonoFinanciamiento: bFi,
           precioFinalBruto,
           valorUniNeto,
           totalLineaBruto,
@@ -383,7 +383,8 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
                       const isSelected = !!selectedVehicles[v.id];
                       const qty = vehicleQuantities[v.id] || 1;
                       const maxQty = v.cantidad || 1;
-                      
+                      const unitBruto = Math.round((v.precioUnitarioNet || v.precioLista || 0) * 1.19);
+
                       return (
                         <div
                           key={v.id}
@@ -414,7 +415,7 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
                                 {v.version} • {v.anio} • {v.color || "Color no especificado"}
                               </p>
                               <p className="text-xs text-slate-500 mt-1">
-                                Precio original: {formatMoney(v.precioFinalBruto || v.precioLista)} c/u
+                                Precio original: {formatMoney(unitBruto)} c/u
                               </p>
                             </div>
                           </div>
@@ -449,7 +450,7 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
                             <div className="text-right min-w-[6.5rem]">
                               <p className="text-xs text-slate-500">Total Bruto</p>
                               <p className="text-sm font-bold text-white">
-                                {formatMoney((v.precioFinalBruto || v.precioLista || 0) * (isSelected ? qty : 0))}
+                                {formatMoney(unitBruto * (isSelected ? qty : 0))}
                               </p>
                             </div>
                           </div>

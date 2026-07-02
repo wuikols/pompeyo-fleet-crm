@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["xlsx", "playwright", "playwright-core"],
   allowedDevOrigins: ["*.trycloudflare.com"],
   poweredByHeader: false,
+  turbopack: {
+    root: __dirname,
+  },
   async headers() {
     return [
       {
