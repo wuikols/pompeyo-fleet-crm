@@ -1330,9 +1330,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       <button
                         onClick={() => setShowReassignModal(true)}
                         title="Reasignar ejecutivo responsable"
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 border border-slate-700/50 text-corporate-blueLight hover:bg-slate-800 transition-all shrink-0 cursor-pointer"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 cursor-pointer"
+                        style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}
                       >
-                        <ArrowRightLeft className="w-3.5 h-3.5" /> Reasignar
+                        <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar
                       </button>
                     )}
                   </div>
