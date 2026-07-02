@@ -25,7 +25,7 @@ export const loginSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  userId: uuidSchema,
+  userId: z.string().min(1, "ID inválido"),
   currentPassword: z.string().min(1, "La contraseña actual es requerida"),
   newPassword: z.string().min(8, "La nueva contraseña debe tener al menos 8 caracteres"),
 });

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
@@ -85,6 +85,9 @@ function ConfiguracionContent() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [notifs, setNotifs] = useState({
     interaction: true,           // Interacción de terceros en mis clientes
@@ -387,6 +390,11 @@ function ConfiguracionContent() {
       return;
     }
 
+    if (newPassword.length < 8) {
+      setPasswordError("La nueva contraseña debe tener al menos 8 caracteres");
+      return;
+    }
+
     setPasswordSaving(true);
     try {
       const response = await fetch("/api/users/change-password", {
@@ -408,7 +416,10 @@ function ConfiguracionContent() {
         setConfirmPassword("");
       } else {
         const err = await response.json();
-        setPasswordError(err.error || "Error al cambiar contraseña");
+        const detail = Array.isArray(err.details) && err.details.length > 0
+          ? err.details.map((d: string) => d.replace(/^\w+:\s*/, "")).join(" — ")
+          : null;
+        setPasswordError(detail || err.error || "Error al cambiar contraseña");
       }
     } catch (error) {
       console.error("Error al cambiar contraseña:", error);
@@ -785,36 +796,66 @@ function ConfiguracionContent() {
                       <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
                         <div className="space-y-1">
                           <label className="text-xs font-semibold text-slate-400">Contraseña Actual</label>
-                          <input
-                            type="password"
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                            placeholder="Introduce tu clave actual"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              type={showCurrentPassword ? "text" : "password"}
+                              value={currentPassword}
+                              onChange={(e) => setCurrentPassword(e.target.value)}
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                              placeholder="Introduce tu clave actual"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowCurrentPassword((v) => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                              title={showCurrentPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                            >
+                              {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
                         <div className="space-y-1">
                           <label className="text-xs font-semibold text-slate-400">Nueva Contraseña</label>
-                          <input
-                            type="password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                            placeholder="Nueva clave"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              type={showNewPassword ? "text" : "password"}
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                              placeholder="Nueva clave (mínimo 8 caracteres)"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowNewPassword((v) => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                              title={showNewPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                            >
+                              {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
                         <div className="space-y-1">
                           <label className="text-xs font-semibold text-slate-400">Confirmar Nueva Contraseña</label>
-                          <input
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
-                            placeholder="Repite la nueva clave"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              type={showConfirmPassword ? "text" : "password"}
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 pr-10 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                              placeholder="Repite la nueva clave"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword((v) => !v)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                              title={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                            >
+                              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
 
                         {passwordError && (
