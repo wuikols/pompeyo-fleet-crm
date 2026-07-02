@@ -250,6 +250,10 @@ export default function ClientesPage() {
   const { user } = useAuth();
   const isAdminOrJefatura = user?.role === "Administrador" || user?.role === "Jefatura";
   const canBulkActions    = isAdminOrJefatura;
+  // La atribución "Reasignar Carteras" otorga acceso a reasignar aunque el usuario
+  // no tenga rol de jefatura (p.ej. un Vendedor a cargo de una subcartera).
+  const canReassign       = isAdminOrJefatura || !!user?.canReassignPortfolios;
+  const canSelectRows     = canBulkActions || canReassign;
 
   const [clients,          setClients]          = useState<any[]>([]);
   const [sellers,          setSellers]          = useState<any[]>([]);
@@ -274,6 +278,7 @@ export default function ClientesPage() {
   const [bulkDeleteOpen,   setBulkDeleteOpen]   = useState(false);
   const [bulkReassignOpen, setBulkReassignOpen] = useState(false);
   const [bulkAgreementOpen, setBulkAgreementOpen] = useState(false);
+  const [reassignClientId, setReassignClientId] = useState<string | null>(null);
   const [expandedRow,      setExpandedRow]      = useState<string | null>(null);
   const [togglingId,       setTogglingId]       = useState<string | null>(null);
 
@@ -560,7 +565,7 @@ export default function ClientesPage() {
           <table className="w-full text-left" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 1200 }}>
             {/* Todos los anchos en % → siempre suman 100% → sin hueco blanco */}
             <colgroup>
-              {canBulkActions && <col style={{ width: "3%" }} />}
+              {canSelectRows && <col style={{ width: "3%" }} />}
               <col style={{ width: "21%" }} />{/* Razón Social */}
               <col style={{ width: "7%"  }} />{/* Vendedor ID */}
               <col style={{ width: "10%" }} />{/* Convenio */}
@@ -574,7 +579,7 @@ export default function ClientesPage() {
             </colgroup>
             <thead style={{ background: "var(--table-header-bg)" }}>
               <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)" }}>
-                {canBulkActions && (
+                {canSelectRows && (
                   <th className="px-3 py-3" style={{ background: "var(--table-header-bg)" }}>
                     <input type="checkbox" title="Seleccionar todos" checked={allSelected} ref={el => { if (el) el.indeterminate = !allSelected && someSelected; }} onChange={toggleSelectAll} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                   </th>
@@ -594,7 +599,7 @@ export default function ClientesPage() {
             <tbody style={{ color: "var(--table-text)" }}>
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={canBulkActions ? 11 : 10} className="px-6 py-12 text-center" style={{ color: "var(--muted-text)" }}>
+                  <td colSpan={canSelectRows ? 11 : 10} className="px-6 py-12 text-center" style={{ color: "var(--muted-text)" }}>
                     <Search className="w-8 h-8 mx-auto mb-2 opacity-30" />
                     <p className="text-sm font-medium">Sin resultados</p>
                   </td>
@@ -620,7 +625,7 @@ export default function ClientesPage() {
                     onMouseLeave={e => { if (!isSelected && !isExpanded) e.currentTarget.style.background = ""; }}
                     onClick={() => handleRowClick(client.id)}
                   >
-                    {canBulkActions && (
+                    {canSelectRows && (
                       <td className="px-3 py-4" onClick={e => e.stopPropagation()}>
                         <input type="checkbox" title={`Seleccionar ${client.name}`} checked={isSelected} onChange={() => toggleSelect(client.id)} className="w-3.5 h-3.5 cursor-pointer accent-corporate-blue" />
                       </td>
@@ -761,6 +766,11 @@ export default function ClientesPage() {
                                 }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; e.currentTarget.style.color = "#ff5c00"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--dropdown-text)"; }}>
                                   <Edit2 className="w-4 h-4 text-corporate-orange" /> Editar Rápido
                                 </button>
+                                {canReassign && (
+                                  <button onClick={() => { setReassignClientId(client.id); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left" style={{ color: "var(--dropdown-text)" }} onMouseEnter={e => { e.currentTarget.style.background = "var(--dropdown-hover-bg)"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                                    <ArrowRightLeft className="w-4 h-4 text-corporate-blue" /> Reasignar Ejecutivo
+                                  </button>
+                                )}
                                 <div style={{ height: "1px", background: "var(--card-border)", margin: "4px 0" }} />
                                 <button onClick={() => { setClientToDelete(client); setActiveMenu(null); }} className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left text-red-500" onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; }} onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
                                   <Trash2 className="w-4 h-4" /> Eliminar Cliente
@@ -890,25 +900,35 @@ export default function ClientesPage() {
       <DeletionRequestModal isOpen={!!clientToDelete} onClose={() => setClientToDelete(null)} targetType="Client" targetIds={clientToDelete ? [clientToDelete.id] : []} targetLabel={clientToDelete ? `Cliente: ${clientToDelete.name}` : ""} onSuccess={() => { setClientToDelete(null); fetchClients(); }} />
 
       {/* Barra acciones bulk */}
-      {canBulkActions && selectedIds.size > 0 && (
+      {(canBulkActions || canReassign) && selectedIds.size > 0 && (
         <div className="bulk-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] rounded-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-4 duration-200 flex-wrap">
           <span className="text-sm font-semibold" style={{ color: "var(--heading-text)" }}>{selectedIds.size} {selectedIds.size === 1 ? "cliente seleccionado" : "clientes seleccionados"}</span>
           <div className="h-6 w-px" style={{ background: "var(--card-border)" }} />
-          <button type="button" onClick={() => handleBulkStatus("Activo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.2)" }}>
-            Marcar Activos
-          </button>
-          <button type="button" onClick={() => handleBulkStatus("Inactivo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
-            Marcar Inactivos
-          </button>
-          <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-            <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar ejecutivo
-          </button>
-          <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-            <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar convenios
-          </button>
-          <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger">
-            <Trash2 className="w-3.5 h-3.5" /> Eliminar
-          </button>
+          {canBulkActions && (
+            <>
+              <button type="button" onClick={() => handleBulkStatus("Activo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.2)" }}>
+                Marcar Activos
+              </button>
+              <button type="button" onClick={() => handleBulkStatus("Inactivo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+                Marcar Inactivos
+              </button>
+            </>
+          )}
+          {canReassign && (
+            <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+              <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar ejecutivo
+            </button>
+          )}
+          {canBulkActions && (
+            <>
+              <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+                <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar convenios
+              </button>
+              <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger">
+                <Trash2 className="w-3.5 h-3.5" /> Eliminar
+              </button>
+            </>
+          )}
           <button type="button" onClick={clearSelection} className="text-xs transition-colors ml-2" style={{ color: "var(--muted-text)" }}>Cancelar</button>
         </div>
       )}
@@ -922,6 +942,16 @@ export default function ClientesPage() {
         onSuccess={() => {
           setBulkReassignOpen(false);
           clearSelection();
+          fetchClients();
+        }}
+      />
+
+      <PortfolioTransferModal
+        isOpen={!!reassignClientId}
+        onClose={() => setReassignClientId(null)}
+        clientIds={reassignClientId ? [reassignClientId] : []}
+        onSuccess={() => {
+          setReassignClientId(null);
           fetchClients();
         }}
       />

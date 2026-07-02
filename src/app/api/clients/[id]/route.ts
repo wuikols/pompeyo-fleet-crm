@@ -134,12 +134,13 @@ export async function PATCH(
     const actorUserId = request.headers.get("x-user-id") || body.actorUserId || null;
     let actor: any = null;
     if (actorUserId) {
-      actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true } });
+      actor = await prisma.user.findUnique({ where: { id: actorUserId }, select: { id: true, name: true, role: true, canReassignPortfolios: true } });
       if (actor && actor.role === "Vendedor") {
-        // Un vendedor no puede reasignar ejecutivos (comparamos valores null y cadenas vacías de manera equivalente)
+        // Un vendedor no puede reasignar ejecutivos, salvo que tenga la atribución "Reasignar Carteras"
+        // (comparamos valores null y cadenas vacías de manera equivalente)
         const normalizedPayloadOwnerId = ownerId === "" ? null : (ownerId || null);
         const normalizedCurrentOwnerId = client.ownerId || null;
-        if (ownerId !== undefined && normalizedPayloadOwnerId !== normalizedCurrentOwnerId) {
+        if (!actor.canReassignPortfolios && ownerId !== undefined && normalizedPayloadOwnerId !== normalizedCurrentOwnerId) {
           return NextResponse.json({ error: "No tienes permisos para reasignar el ejecutivo de este cliente." }, { status: 403 });
         }
 

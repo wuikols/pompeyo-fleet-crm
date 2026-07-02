@@ -41,6 +41,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No autorizado. x-user-id es requerido en las cabeceras." }, { status: 401 });
     }
 
+    const actor = await prisma.user.findUnique({
+      where: { id: actorUserId },
+      select: { role: true, canReassignPortfolios: true },
+    });
+    if (!actor || (actor.role === "Vendedor" && !actor.canReassignPortfolios)) {
+      return NextResponse.json({ error: "No tienes permisos para reasignar clientes." }, { status: 403 });
+    }
+
     if (!Array.isArray(clientIds) || clientIds.length === 0) {
       return NextResponse.json({ error: "Debes seleccionar al menos un cliente para reasignar" }, { status: 400 });
     }

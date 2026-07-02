@@ -5,7 +5,7 @@ import {
   Clock, Lock, Calendar, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
   CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle, CheckCircle2,
-  PackageOpen, MailIcon, Check, RotateCcw,
+  PackageOpen, MailIcon, Check, RotateCcw, ArrowRightLeft,
 } from "lucide-react";
 import { DOC_TEMPLATES, CATEGORY_COLOR } from "@/lib/docTemplates";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+import PortfolioTransferModal from "@/components/PortfolioTransferModal";
 import { formatPhone } from "@/lib/utils/formatters";
 
 function getTramo(vehicles: number): string {
@@ -125,6 +126,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isQuoteEditorOpen, setIsQuoteEditorOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showReassignModal, setShowReassignModal] = useState(false);
 
   // Modal de éxito al guardar datos del cliente
   const [showClientSavedModal, setShowClientSavedModal] = useState(false);
@@ -282,7 +284,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           user: a.user?.name || "Usuario",
         }));
 
-        const mappedMins = (Array.isArray(mins) ? mins : []).map(m => {
+        const mappedMins = (Array.isArray(mins) ? mins : []).filter(m => m.status && m.status !== "borrador").map(m => {
           let creatorName = "Usuario";
           try {
             const pPompeyo = typeof m.participantesPompeyo === 'string' ? JSON.parse(m.participantesPompeyo || '[]') : (m.participantesPompeyo || []);
@@ -490,7 +492,7 @@ const [projectSearch, setProjectSearch] = useState("");
 
   // Reagendar: cambia fecha/hora del mismo evento sin crear uno nuevo
   const [rescheduleTarget, setRescheduleTarget] = useState<any | null>(null);
-  const [rescheduleDraft,  setRescheduleDraft]  = useState<{ date: string; time: string }>({ date: "", time: "" });
+  const [rescheduleDraft,  setRescheduleDraft]  = useState<{ date: string; time: string; comment: string }>({ date: "", time: "", comment: "" });
   const confirmReschedule = async () => {
     if (!rescheduleTarget || !rescheduleDraft.date) return;
     try {
@@ -501,13 +503,30 @@ const [projectSearch, setProjectSearch] = useState("");
       });
       if (res.ok) {
         addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`);
+        if (rescheduleDraft.comment.trim()) {
+          await fetch("/api/activities", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "Nota",
+              description: `[Reagendado] ${rescheduleTarget.type}: ${rescheduleDraft.comment.trim()}`,
+              clientId: id,
+              userId: user?.id ?? null,
+            }),
+          }).catch(() => {});
+        }
         fetchSchedule();
         fetchMyAgenda();
+        fetchInteractions();
       }
     } catch { /* la BD es la fuente */ }
     setRescheduleTarget(null);
-    setRescheduleDraft({ date: "", time: "" });
+    setRescheduleDraft({ date: "", time: "", comment: "" });
   };
+
+  // Modal de comentario para completar/cancelar una gestión
+  const [scheduleActionPending, setScheduleActionPending] = useState<{ item: any; targetStatus: "completada" | "cancelada" } | null>(null);
+  const [scheduleActionComment, setScheduleActionComment] = useState("");
 
   // Estado de una gestión: etiqueta y colores para badge
   const statusMeta = (s?: string) => {
@@ -519,7 +538,7 @@ const [projectSearch, setProjectSearch] = useState("");
   };
 
   // Cambiar estado de una gestión (completar / cancelar / reabrir)
-  const updateScheduleStatus = async (item: any, status: "completada" | "cancelada" | "pendiente") => {
+  const updateScheduleStatus = async (item: any, status: "completada" | "cancelada" | "pendiente", comment?: string) => {
     try {
       const res = await fetch(`/api/schedule/${item.id}`, {
         method: "PATCH",
@@ -529,10 +548,30 @@ const [projectSearch, setProjectSearch] = useState("");
       if (res.ok) {
         const verbo = status === "completada" ? "completada" : status === "cancelada" ? "cancelada" : "reabierta";
         addChangeLog(`Gestión ${verbo}: "${item.type}"${item.date ? ` (${item.date})` : ""}`);
+        if (comment?.trim()) {
+          await fetch("/api/activities", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "Nota",
+              description: `[${verbo.charAt(0).toUpperCase() + verbo.slice(1)}] ${item.type}: ${comment.trim()}`,
+              clientId: id,
+              userId: user?.id ?? null,
+            }),
+          }).catch(() => {});
+          fetchInteractions();
+        }
         fetchSchedule();
         fetchMyAgenda();
       }
     } catch { /* la BD es la fuente */ }
+  };
+
+  const confirmScheduleAction = async () => {
+    if (!scheduleActionPending) return;
+    await updateScheduleStatus(scheduleActionPending.item, scheduleActionPending.targetStatus, scheduleActionComment);
+    setScheduleActionPending(null);
+    setScheduleActionComment("");
   };
 
   // Lista de usuarios y cargos (para que jefatura/admin pueda asignar tareas)
@@ -624,7 +663,7 @@ const [projectSearch, setProjectSearch] = useState("");
     }
   };
 
-  useEffect(() => {
+  const fetchClientData = () => {
     fetch(`/api/clients/${id}`)
       .then(r => r.json())
       .then(data => {
@@ -663,6 +702,11 @@ const [projectSearch, setProjectSearch] = useState("");
           .catch(() => {});
       })
       .catch(console.error);
+  };
+
+  useEffect(() => {
+    fetchClientData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const handleSaveProject = async (project: any) => {
@@ -1277,14 +1321,37 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               </h3>
               <div className="space-y-4">
                 <div className="p-3 bg-corporate-blue/5 border border-corporate-blue/20 rounded-xl mb-4">
-                  <p className="text-sm text-corporate-blueLight font-bold tracking-wider uppercase mb-1">Vendedor Asignado</p>
-                  <p className="font-bold text-white">{clientData.assignedSeller?.name ?? "Sin asignar"}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm text-corporate-blueLight font-bold tracking-wider uppercase mb-1">Vendedor Asignado</p>
+                      <p className="font-bold text-white">{clientData.assignedSeller?.name ?? "Sin asignar"}</p>
+                    </div>
+                    {(user?.role === "Administrador" || user?.role === "Jefatura" || !!user?.canReassignPortfolios) && (
+                      <button
+                        onClick={() => setShowReassignModal(true)}
+                        title="Reasignar ejecutivo responsable"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 border border-slate-700/50 text-corporate-blueLight hover:bg-slate-800 transition-all shrink-0 cursor-pointer"
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5" /> Reasignar
+                      </button>
+                    )}
+                  </div>
                   {clientData.assignedSeller?.email && (
                     <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {clientData.assignedSeller.email}</span>
                     </div>
                   )}
                 </div>
+
+                <PortfolioTransferModal
+                  isOpen={showReassignModal}
+                  onClose={() => setShowReassignModal(false)}
+                  clientIds={[id]}
+                  onSuccess={() => {
+                    setShowReassignModal(false);
+                    fetchClientData();
+                  }}
+                />
                 <div className="flex items-start gap-3">
                   <Briefcase className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" />
                   <div>
@@ -2073,10 +2140,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       const isEditing = editingInteractionId === h.id;
                       return (
                       <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
-                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Sucursal" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : "bg-corporate-orange"}`} />
+                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Sucursal" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : h.type === "Presencial" ? "bg-amber-400" : h.type === "Nota" ? "bg-slate-400" : "bg-corporate-orange"}`} />
                         <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
                           <div className="flex items-center justify-between mb-2">
-                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Sucursal" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
+                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Sucursal" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : h.type === "Presencial" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : h.type === "Nota" ? "bg-slate-500/10 text-slate-400 border-slate-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-slate-400">{h.date}</span>
                               {!isEditing && h.type !== "Minuta" && (user?.role === "Administrador" || user?.role === "Jefatura") && (
@@ -2225,9 +2292,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             {activeTab === "historial" && historialTab === "agendamiento" && (() => {
               const year = calendarMonth.getFullYear();
               const month = calendarMonth.getMonth();
-              const firstDay = new Date(year, month, 1).getDay();
+              const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // Monday = 0
               const daysInMonth = new Date(year, month + 1, 0).getDate();
-              const dayNames = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+              const dayNames = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
               const monthName = calendarMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
 
               // Tarjeta reutilizable de una gestión (usada en agenda del día y agrupado por mes)
@@ -2255,7 +2322,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       {/* Acciones de gestión de estado */}
                       {item.status !== "completada" && (
                         <button
-                          onClick={() => updateScheduleStatus(item, "completada")}
+                          onClick={() => { setScheduleActionPending({ item, targetStatus: "completada" }); setScheduleActionComment(""); }}
                           className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
                           style={{ background: "rgba(16,185,129,0.10)", color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }}
                         >
@@ -2264,7 +2331,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       )}
                       {item.status !== "cancelada" && (
                         <button
-                          onClick={() => updateScheduleStatus(item, "cancelada")}
+                          onClick={() => { setScheduleActionPending({ item, targetStatus: "cancelada" }); setScheduleActionComment(""); }}
                           className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
                           style={{ background: "rgba(239,68,68,0.10)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }}
                         >
@@ -2282,7 +2349,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       )}
                       {!isClosed && (
                         <button
-                          onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                          onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "", comment: "" }); }}
                           className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
                           style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
                         >
@@ -3022,7 +3089,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             )}
                             {!isClosed && (
                             <button
-                              onClick={() => { setShowAgendamientoModal(false); setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "" }); }}
+                              onClick={() => { setShowAgendamientoModal(false); setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "", comment: "" }); }}
                               className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
                               style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
                             >
@@ -3041,6 +3108,64 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           </div>
         );
       })()}
+
+      {/* ── Modal: Comentario al completar/cancelar gestión ── */}
+      {scheduleActionPending && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setScheduleActionPending(null)} />
+          <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+              <h3 className="font-bold text-sm flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
+                {scheduleActionPending.targetStatus === "completada"
+                  ? <><Check className="w-4 h-4 text-emerald-500" /> Completar Gestión</>
+                  : <><X className="w-4 h-4 text-red-500" /> Cancelar Gestión</>}
+              </h3>
+              <button onClick={() => setScheduleActionPending(null)} className="p-1.5 rounded-lg" style={{ color: 'var(--muted-text)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="p-3 rounded-xl" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
+                <p className="text-xs font-bold" style={{ color: scheduleActionPending.targetStatus === "completada" ? "#10b981" : "#ef4444" }}>{scheduleActionPending.item.type}</p>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--heading-text)' }}>{scheduleActionPending.item.description}</p>
+                {scheduleActionPending.item.date && (
+                  <p className="text-xs mt-1" style={{ color: 'var(--muted-text)' }}>{scheduleActionPending.item.date}{scheduleActionPending.item.time ? ` · ${scheduleActionPending.item.time}` : ""}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-text)' }}>
+                  Comentario <span className="font-normal opacity-60">(opcional)</span>
+                </label>
+                <textarea
+                  value={scheduleActionComment}
+                  onChange={e => setScheduleActionComment(e.target.value)}
+                  placeholder={scheduleActionPending.targetStatus === "completada" ? "Ej: Reunión exitosa, cliente interesado..." : "Ej: Cliente no disponible, se reagendará..."}
+                  rows={3}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+                <p className="text-[10px] mt-1" style={{ color: 'var(--muted-text)' }}>El comentario quedará registrado en Interacciones.</p>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={confirmScheduleAction}
+                  className="flex-1 px-4 py-2 text-white rounded-lg text-sm font-bold transition-colors"
+                  style={{ background: scheduleActionPending.targetStatus === "completada" ? "#10b981" : "#ef4444" }}
+                >
+                  Confirmar
+                </button>
+                <button
+                  onClick={() => setScheduleActionPending(null)}
+                  className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                  style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                >
+                  Volver
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal: Reagendar gestión (mismo evento, sin duplicar) ── */}
       {rescheduleTarget && (
@@ -3076,6 +3201,19 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   value={rescheduleDraft.time}
                   onChange={e => setRescheduleDraft({ ...rescheduleDraft, time: e.target.value })}
                   className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-text)' }}>
+                  Comentario <span className="font-normal opacity-60">(opcional)</span>
+                </label>
+                <textarea
+                  value={rescheduleDraft.comment}
+                  onChange={e => setRescheduleDraft({ ...rescheduleDraft, comment: e.target.value })}
+                  placeholder="Ej: Cliente solicitó cambio de horario..."
+                  rows={2}
+                  className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
                   style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
                 />
               </div>
