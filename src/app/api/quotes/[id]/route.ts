@@ -181,11 +181,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const updated = await prisma.quote.update({ where: { id }, data: quoteData });
 
     // ─── Registrar interacción cuando la cotización se ENVÍA al cliente ───
-    // Solo en la transición hacia "enviada" (no en re-guardados), para evitar duplicados.
-    if (body.status === "enviada" && current.status !== "enviada" && current.project.clientId) {
+    // Si el frontend ya envió `channel` (WhatsApp, Presencial), él mismo registra la interacción;
+    // solo auto-registramos aquí cuando el canal es Correo o no se especificó (ej. envío desde email API).
+    const channel: string | undefined = body.channel;
+    if (body.status === "enviada" && current.status !== "enviada" && current.project.clientId && !channel) {
       try {
         const cli = current.project.client;
-        // Resolver el actor: header x-user-id → dueño/creador del cliente → primer activo.
         let actorId: string | null = userId || cli?.ownerId || cli?.creatorId || null;
         if (actorId) {
           const exists = await prisma.user.findUnique({ where: { id: actorId }, select: { id: true } });

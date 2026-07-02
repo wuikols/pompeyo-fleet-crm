@@ -1341,7 +1341,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             await fetch(`/api/quotes/${preliminar.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ status: "enviada" }),
+              // channel indica que el frontend ya registró la interacción; el API omite la auto-actividad
+              body: JSON.stringify({ status: "enviada", channel: medio }),
             });
             setPreliminar((p) => p ? { ...p, status: "enviada" } : p);
             showToast("ok", `Cotización marcada como Enviada · ${folio}`);
