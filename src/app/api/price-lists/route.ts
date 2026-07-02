@@ -85,8 +85,8 @@ function parsePriceFile(
     for (const row of rows) {
       if (!row || row.length < 25) continue;
 
-      const precioSinIva = row[7];
-      const precioConIva = row[6];
+      let precioSinIva = row[7];
+      let precioConIva = row[6];
       const version = row[2];
       const codigoRef = row[citCol];
 
@@ -96,6 +96,12 @@ function parsePriceFile(
         typeof version !== "string" || version.trim() === "" ||
         version.toUpperCase() === version.toLowerCase()
       ) continue;
+
+      // El IVA (19%) siempre encarece el precio, por lo que CON IVA > SIN IVA.
+      // Si vienen invertidos (error de tipeo en el Excel del fabricante), se corrigen aquí.
+      if (precioConIva < precioSinIva) {
+        [precioConIva, precioSinIva] = [precioSinIva, precioConIva];
+      }
 
       const versionLower = version.toLowerCase();
       if (
