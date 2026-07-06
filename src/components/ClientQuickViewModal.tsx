@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { X, Building2, Phone, Mail, MapPin, User, FileText, Loader2, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import QuoteProjectEditor from "./QuoteProjectEditor";
-import { formatMoney } from "@/lib/utils/formatters";
+
+const formatMoney = (val: number) => {
+  return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(val);
+};
 
 interface ClientQuickViewModalProps {
   isOpen: boolean;
