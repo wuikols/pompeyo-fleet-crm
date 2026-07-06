@@ -1001,7 +1001,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="bg-dark-bg border border-dark-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
         <div className="px-6 py-4 border-b border-dark-border flex items-center justify-between">
           <div>
@@ -1528,7 +1528,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     <>
       <div
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-        className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 print:hidden"
+        className="fixed inset-0 z-[120] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 print:hidden"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -1739,7 +1739,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
       {/* MODAL: ¿Por qué medio se envió? */}
       {showMedioModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMedioModal(false)} />
           <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--card-border)" }}>
@@ -1782,7 +1782,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
       {/* Modal de éxito al guardar cotización preliminar */}
       {showSaveSuccessModal && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 pointer-events-none">
           <div className="pointer-events-auto animate-in fade-in zoom-in-95 duration-200 rounded-2xl shadow-2xl px-8 py-6 flex flex-col items-center gap-3"
             style={{ background: 'var(--card-bg)', border: '1px solid rgba(34,197,94,0.3)' }}>
             <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center">

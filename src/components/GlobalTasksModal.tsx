@@ -5,6 +5,7 @@ import { X, Calendar as CalendarIcon, CheckSquare, Clock, MapPin, Building2, Use
 import { useAuth } from "@/context/AuthContext";
 import { format, isToday, isTomorrow, isPast, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
+import ClientQuickViewModal from "./ClientQuickViewModal";
 
 interface GlobalTasksModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
   const [newDate, setNewDate] = useState("");
   const [newTime, setNewTime] = useState("");
   const [saving, setSaving] = useState(false);
+  const [quickViewClientId, setQuickViewClientId] = useState<string | null>(null);
 
   const fetchTasks = async () => {
     if (!user) return;
@@ -135,7 +137,12 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
                     <span className="text-xs font-bold px-2 py-0.5 bg-slate-800 text-slate-300 border border-slate-700 rounded-md">
                       {task.type}
                     </span>
-                    <span className="text-sm font-semibold text-white truncate">{task.client?.name}</span>
+                    <button 
+                      onClick={() => setQuickViewClientId(task.clientId)}
+                      className="text-sm font-semibold text-white truncate hover:text-corporate-blue hover:underline transition-colors text-left"
+                    >
+                      {task.client?.name}
+                    </button>
                   </div>
                   <p className="text-sm text-slate-400 mt-2 line-clamp-2">{task.description}</p>
                   <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 font-medium">
@@ -253,6 +260,14 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
           )}
         </div>
       </div>
+
+      {quickViewClientId && (
+        <ClientQuickViewModal
+          isOpen={true}
+          onClose={() => setQuickViewClientId(null)}
+          clientId={quickViewClientId}
+        />
+      )}
     </div>
   );
 }
