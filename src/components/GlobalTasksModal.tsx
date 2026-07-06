@@ -1,0 +1,258 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import { X, Calendar as CalendarIcon, CheckSquare, Clock, MapPin, Building2, User, ChevronRight } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { format, isToday, isTomorrow, isPast, parseISO } from "date-fns";
+import { es } from "date-fns/locale";
+
+interface GlobalTasksModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalProps) {
+  const { user } = useAuth();
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // States for inline actions
+  const [actioningId, setActioningId] = useState<string | null>(null);
+  const [actionType, setActionType] = useState<"completar" | "reagendar" | null>(null);
+  const [obs, setObs] = useState("");
+  const [newDate, setNewDate] = useState("");
+  const [newTime, setNewTime] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const fetchTasks = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/schedule?viewerRole=${user.role}&viewerId=${user.id}&status=pendiente`);
+      if (res.ok) {
+        const data = await res.json();
+        setTasks(data);
+      }
+    } catch (e) {
+      console.error("Error fetching tasks:", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchTasks();
+      setActioningId(null);
+      setActionType(null);
+    }
+  }, [isOpen, user]);
+
+  const handleAction = async (taskId: string, e: React.FormEvent) => {
+    e.preventDefault();
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    setSaving(true);
+    try {
+      // 1. Guardar Actividad en el historial del cliente si hay observación
+      const prefix = actionType === "completar" ? "Tarea completada" : "Tarea reagendada";
+      const desc = obs.trim() ? `${prefix}: ${obs.trim()}` : prefix;
+
+      await fetch("/api/activities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId: task.clientId,
+          userId: user?.id,
+          type: "Agendamiento",
+          description: desc,
+        }),
+      });
+
+      // 2. Actualizar el agendamiento
+      if (actionType === "completar") {
+        await fetch(`/api/schedule/${taskId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "completada" }),
+        });
+      } else if (actionType === "reagendar") {
+        await fetch(`/api/schedule/${taskId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: newDate, time: newTime || null }),
+        });
+      }
+
+      // 3. Recargar lista
+      await fetchTasks();
+      setActioningId(null);
+      setActionType(null);
+      setObs("");
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const categorizedTasks = useMemo(() => {
+    const today: any[] = [];
+    const upcoming: any[] = [];
+    const overdue: any[] = [];
+
+    const nowStr = format(new Date(), "yyyy-MM-dd");
+
+    tasks.forEach((t) => {
+      if (t.date < nowStr) {
+        overdue.push(t);
+      } else if (t.date === nowStr) {
+        today.push(t);
+      } else {
+        upcoming.push(t);
+      }
+    });
+
+    return { overdue, today, upcoming };
+  }, [tasks]);
+
+  if (!isOpen) return null;
+
+  const renderSection = (title: string, list: any[], colorClass: string, bgClass: string) => {
+    if (list.length === 0) return null;
+    return (
+      <div className="mb-6">
+        <h3 className={`text-sm font-bold uppercase tracking-wider mb-3 px-2 flex items-center gap-2 ${colorClass}`}>
+          {title} <span className={`px-2 py-0.5 rounded-full text-[10px] ${bgClass}`}>{list.length}</span>
+        </h3>
+        <div className="space-y-3">
+          {list.map((task) => (
+            <div key={task.id} className="bg-dark-surface border border-dark-border p-4 rounded-xl shadow-sm hover:border-corporate-blue/30 transition-colors">
+              <div className="flex flex-col sm:flex-row justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-bold px-2 py-0.5 bg-slate-800 text-slate-300 border border-slate-700 rounded-md">
+                      {task.type}
+                    </span>
+                    <span className="text-sm font-semibold text-white truncate">{task.client?.name}</span>
+                  </div>
+                  <p className="text-sm text-slate-400 mt-2 line-clamp-2">{task.description}</p>
+                  <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 font-medium">
+                    <span className="flex items-center gap-1"><CalendarIcon className="w-3.5 h-3.5" /> {format(parseISO(task.date), "dd MMM yyyy", { locale: es })}</span>
+                    {task.time && <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {task.time}</span>}
+                    {task.location && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {task.location}</span>}
+                  </div>
+                </div>
+                
+                {/* Actions */}
+                <div className="shrink-0 flex flex-row sm:flex-col gap-2 justify-start sm:justify-center">
+                  <button 
+                    onClick={() => { setActioningId(task.id); setActionType("completar"); setObs(""); }}
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-colors"
+                  >
+                    Completar
+                  </button>
+                  <button 
+                    onClick={() => { setActioningId(task.id); setActionType("reagendar"); setObs(""); setNewDate(task.date); setNewTime(task.time || ""); }}
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition-colors"
+                  >
+                    Reagendar
+                  </button>
+                </div>
+              </div>
+
+              {/* Inline Action Form */}
+              {actioningId === task.id && (
+                <div className="mt-4 p-4 bg-slate-900/50 rounded-lg border border-dark-border animate-in slide-in-from-top-2 fade-in">
+                  <form onSubmit={(e) => handleAction(task.id, e)}>
+                    <h4 className="text-sm font-bold text-white mb-3">
+                      {actionType === "completar" ? "Completar Tarea" : "Reagendar Tarea"}
+                    </h4>
+                    
+                    {actionType === "reagendar" && (
+                      <div className="flex gap-3 mb-3">
+                        <div className="flex-1">
+                          <label className="block text-xs text-slate-400 mb-1">Nueva Fecha</label>
+                          <input type="date" required value={newDate} onChange={e => setNewDate(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-corporate-blue" />
+                        </div>
+                        <div className="flex-1">
+                          <label className="block text-xs text-slate-400 mb-1">Nueva Hora</label>
+                          <input type="time" value={newTime} onChange={e => setNewTime(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-corporate-blue" />
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="mb-4">
+                      <label className="block text-xs text-slate-400 mb-1">Observación (se guardará en historial)</label>
+                      <textarea 
+                        value={obs} onChange={e => setObs(e.target.value)}
+                        placeholder="Ej: Cliente solicitó envío de propuesta actualizada..."
+                        className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-corporate-blue"
+                        rows={2}
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => setActioningId(null)}
+                        className="px-4 py-2 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition-colors">
+                        Cancelar
+                      </button>
+                      <button type="submit" disabled={saving}
+                        className="px-4 py-2 text-xs font-bold rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white disabled:opacity-50 transition-colors">
+                        {saving ? "Guardando..." : "Guardar Cambios"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="w-full max-w-xl bg-dark-bg h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border">
+        
+        {/* Header */}
+        <div className="h-16 border-b border-dark-border bg-dark-surface flex items-center justify-between px-6 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-corporate-blue/20 flex items-center justify-center border border-corporate-blue/30">
+              <CheckSquare className="w-4 h-4 text-corporate-blue" />
+            </div>
+            <h2 className="text-lg font-bold text-white">Gestor de Tareas</h2>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {loading ? (
+            <div className="flex items-center justify-center h-40">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-corporate-blue"></div>
+            </div>
+          ) : tasks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center text-center h-40 text-slate-500">
+              <CheckSquare className="w-12 h-12 mb-3 opacity-20" />
+              <p>No tienes tareas pendientes.</p>
+              <p className="text-xs mt-1">¡Buen trabajo!</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {renderSection("Atrasados", categorizedTasks.overdue, "text-red-400", "bg-red-400/10 border border-red-400/20")}
+              {renderSection("Para Hoy", categorizedTasks.today, "text-green-400", "bg-green-400/10 border border-green-400/20")}
+              {renderSection("Próximos", categorizedTasks.upcoming, "text-corporate-blue", "bg-corporate-blue/10 border border-corporate-blue/20")}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

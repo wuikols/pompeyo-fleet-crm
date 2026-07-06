@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye, RefreshCw, XCircle } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye, RefreshCw, XCircle, CheckSquare } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import FracasarReasonModal from "./FracasarReasonModal";
+import GlobalTasksModal from "./GlobalTasksModal";
 
 const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; mgmt?: boolean }> = {
   interaction:    { icon: CheckCircle2, color: "text-blue-400",        bg: "bg-blue-400/10" },
@@ -42,6 +43,7 @@ export function Header() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen,        setIsProfileOpen]        = useState(false);
   const [isThemeMenuOpen,      setIsThemeMenuOpen]      = useState(false);
+  const [isGlobalTasksOpen,    setIsGlobalTasksOpen]    = useState(false);
   const [globalSearch,         setGlobalSearch]         = useState("");
   const [globalResults,        setGlobalResults]        = useState<any[]>([]);
   const [searchLoading,        setSearchLoading]        = useState(false);
@@ -454,6 +456,19 @@ export function Header() {
       {/* Right — notifications + theme + profile */}
       <div className="flex items-center gap-3 md:gap-6">
 
+        {/* ── Gestor de Tareas ── */}
+        <button
+          type="button"
+          onClick={() => setIsGlobalTasksOpen(true)}
+          className="relative p-2 transition-colors rounded-full cursor-pointer hover:bg-corporate-orange/10"
+          style={{ color: "var(--muted-text)" }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = "#ff5c00"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; }}
+          title="Gestor de Tareas"
+        >
+          <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+        </button>
+
         {/* ── Notificaciones ── */}
         <div className="relative" ref={notifRef}>
           <button
@@ -787,6 +802,11 @@ export function Header() {
       isOpen={!!fracasarTarget}
       onClose={() => setFracasarTarget(null)}
       onConfirm={handleFracasarFromToast}
+    />
+
+    <GlobalTasksModal
+      isOpen={isGlobalTasksOpen}
+      onClose={() => setIsGlobalTasksOpen(false)}
     />
   </>
   );
