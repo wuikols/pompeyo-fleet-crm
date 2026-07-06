@@ -43,6 +43,9 @@ export async function GET(request: Request) {
       include: {
         client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, ownerId: true, address: true, comuna: true, region: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
         quotes: {
+          // Solo la cotización ACTIVA de cada kind — las reemplazadas por una
+          // recotización quedan fuera de esta lista (siguen existiendo como historial).
+          where: { active: true },
           include: { vehicles: { orderBy: { orden: "asc" } } },
           orderBy: { kind: "asc" }, // FINAL ('F'), PRELIMINAR ('P') — asc pone FINAL primero; resolvemos en cliente
         },
@@ -67,7 +70,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { clientId, name, date, projectedUnits } = body;
+    const { clientId, name, date, projectedUnits, estimatedPurchaseMonth, estimatedPurchaseYear } = body;
 
     if (!clientId || !name) {
       return NextResponse.json({ error: "clientId y name son requeridos" }, { status: 400 });
@@ -87,6 +90,8 @@ export async function POST(request: Request) {
           stage: "preliminar",
           clientId,
           projectedUnits: typeof projectedUnits === "number" && projectedUnits > 0 ? projectedUnits : null,
+          estimatedPurchaseMonth: typeof estimatedPurchaseMonth === "number" && estimatedPurchaseMonth >= 1 && estimatedPurchaseMonth <= 12 ? estimatedPurchaseMonth : null,
+          estimatedPurchaseYear: typeof estimatedPurchaseYear === "number" && estimatedPurchaseYear > 2000 ? estimatedPurchaseYear : null,
           quotes: {
             create: {
               folio,

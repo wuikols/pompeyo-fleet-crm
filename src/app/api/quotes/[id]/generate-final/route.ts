@@ -44,7 +44,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (preliminar.kind !== "PRELIMINAR") {
       return NextResponse.json({ error: "Solo se puede generar FINAL desde una PRELIMINAR" }, { status: 400 });
     }
-    const existingFinal = preliminar.project.quotes.find((q) => q.kind === "FINAL");
+    if (!preliminar.active) {
+      return NextResponse.json({ error: "Esta preliminar fue reemplazada por una recotización más reciente" }, { status: 400 });
+    }
+    const existingFinal = preliminar.project.quotes.find((q) => q.kind === "FINAL" && q.active);
     if (existingFinal) {
       return NextResponse.json({ error: "Ya existe una cotización FINAL para este proyecto" }, { status: 409 });
     }

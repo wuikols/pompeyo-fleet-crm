@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag } from "lucide-react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag, RefreshCw, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { CompanySelectModal } from "@/components/CompanySelectModal";
 import NewClientModal from "@/components/NewClientModal";
@@ -46,6 +46,8 @@ type ApiQuoteProject = {
   clientId: string;
   client: { id: string; name: string; rut: string | null; portfolio: string; creator?: any } | null;
   quotes: ApiQuote[];
+  estimatedPurchaseMonth?: number | null;
+  estimatedPurchaseYear?: number | null;
 };
 
 // Vista normalizada para la tabla (campos display + flag derivado de vencimiento)
@@ -73,6 +75,9 @@ type QuoteRow = {
   conditions: any;
   seller: any;
   clientObj: any;
+  estimatedPurchaseMonth: number | null;
+  estimatedPurchaseYear: number | null;
+  preliminarId: string; // id de la cotización PRELIMINAR (para Recotizar), no del proyecto
 };
 
 const fmtCLP = (v: number) =>
@@ -178,6 +183,9 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     conditions: conditions,
     seller: q.client?.creator || null,
     clientObj: q.client || null,
+    estimatedPurchaseMonth: q.estimatedPurchaseMonth ?? null,
+    estimatedPurchaseYear: q.estimatedPurchaseYear ?? null,
+    preliminarId: preliminar?.id ?? "",
   };
 }
 
@@ -190,6 +198,7 @@ export default function CotizacionesPage() {
   const [filterEndDate, setFilterEndDate] = useState("");
   const [vendedores, setVendedores] = useState<any[]>([]);
   const [selectedVendedor, setSelectedVendedor] = useState("");
+  const [selectedEstimatedMonth, setSelectedEstimatedMonth] = useState<{ year: number; month: number } | null>(null);
 
   // Data real desde la API
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
@@ -263,7 +272,13 @@ export default function CotizacionesPage() {
   const [isPartialPurchaseModalOpen, setIsPartialPurchaseModalOpen] = useState(false);
   const [selectedQuoteIdForPurchase, setSelectedQuoteIdForPurchase] = useState<string | null>(null);
 
-  const handleConfirmProjectName = async (projectName: string) => {
+  const handleConfirmProjectName = async (
+    projectName: string,
+    projectedUnits: number | null,
+    _observations: string,
+    estimatedPurchaseMonth: number | null,
+    estimatedPurchaseYear: number | null
+  ) => {
     try {
       const today = new Date();
       const dateStr = today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
@@ -274,6 +289,9 @@ export default function CotizacionesPage() {
           name: projectName,
           date: dateStr,
           clientId: pendingClientForProjectName.id,
+          projectedUnits,
+          estimatedPurchaseMonth,
+          estimatedPurchaseYear,
         }),
       });
       if (res.ok) {
@@ -329,8 +347,6 @@ export default function CotizacionesPage() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen]);
 
-  // Tab counts (computed from full data, not filtered)
-  // Los valores deben coincidir con STAGE_DISPLAY del normalizeQuote
   const STATUS_TABS = [
     { id: "",            label: "Todas"        },
     { id: "Preliminar",  label: "Preliminares" },
@@ -339,21 +355,21 @@ export default function CotizacionesPage() {
     { id: "Fracasada",   label: "Fracasadas"   },
     { id: "Vencida",     label: "Vencidas"     },
   ];
-  const tabCount = (id: string) =>
-    id === "" ? quotes.length : quotes.filter(q => q.status === id).length;
 
-  // Filters logic (sobre data real)
-  const filteredQuotes = useMemo(() => quotes.filter(q => {
+  // Filtros compartidos por la tabla y por los conteos de las pestañas (todo menos el
+  // estado): buscador, rango de fechas y vendedor seleccionado. Así cada pestaña
+  // muestra "cuántas habría si además hiciera clic en ella" dado lo demás ya filtrado
+  // (ej: si el jefe elige un vendedor, cada pestaña cuenta solo las de ese vendedor).
+  const matchesFiltersExceptEstado = (q: QuoteRow) => {
     const matchesSearch =
       q.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
       q.folio.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesEstado = filterEstado ? q.status === filterEstado : true;
-    
+
     let matchesFecha = true;
     if (filterStartDate || filterEndDate) {
       const qDate = new Date(q.dateISO);
       const qTime = new Date(qDate.getFullYear(), qDate.getMonth(), qDate.getDate()).getTime();
-      
+
       if (filterStartDate) {
         const start = new Date(filterStartDate);
         const startTime = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
@@ -368,8 +384,44 @@ export default function CotizacionesPage() {
 
     const matchesVendedor = selectedVendedor ? q.seller?.id === selectedVendedor : true;
 
-    return matchesSearch && matchesEstado && matchesFecha && matchesVendedor;
-  }), [quotes, searchTerm, filterEstado, filterStartDate, filterEndDate, selectedVendedor]);
+    return matchesSearch && matchesFecha && matchesVendedor;
+  };
+
+  const matchesEstimatedMonth = (q: QuoteRow) =>
+    !selectedEstimatedMonth ||
+    (q.estimatedPurchaseYear === selectedEstimatedMonth.year && q.estimatedPurchaseMonth === selectedEstimatedMonth.month);
+
+  const tabCount = (id: string) =>
+    quotes.filter(q => matchesFiltersExceptEstado(q) && matchesEstimatedMonth(q) && (id === "" || q.status === id)).length;
+
+  // Filters logic (sobre data real)
+  const filteredQuotes = useMemo(() => quotes.filter(q => {
+    const matchesEstado = filterEstado ? q.status === filterEstado : true;
+    return matchesFiltersExceptEstado(q) && matchesEstimatedMonth(q) && matchesEstado;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [quotes, searchTerm, filterEstado, filterStartDate, filterEndDate, selectedVendedor, selectedEstimatedMonth]);
+
+  // Resumen "clientes propensos a comprar" por mes estimado (tarjetas arriba de la
+  // tabla). Se calcula sobre buscador/fechas/vendedor/estado ya aplicados, pero SIN el
+  // filtro de mes en sí (para que todas las tarjetas se sigan viendo al hacer clic en
+  // una). Cuenta por PROYECTO: un cliente con 2 proyectos en meses distintos aparece
+  // en ambos meses (decisión ya validada con el usuario).
+  const MESES_LABEL = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  const estimatedMonthSummary = useMemo(() => {
+    const buckets = new Map<string, { year: number; month: number; count: number }>();
+    for (const q of quotes) {
+      if (!matchesFiltersExceptEstado(q)) continue;
+      const matchesEstadoLocal = filterEstado ? q.status === filterEstado : true;
+      if (!matchesEstadoLocal) continue;
+      if (q.estimatedPurchaseYear == null || q.estimatedPurchaseMonth == null) continue;
+      const key = `${q.estimatedPurchaseYear}-${q.estimatedPurchaseMonth}`;
+      const existing = buckets.get(key);
+      if (existing) existing.count++;
+      else buckets.set(key, { year: q.estimatedPurchaseYear, month: q.estimatedPurchaseMonth, count: 1 });
+    }
+    return Array.from(buckets.values()).sort((a, b) => a.year - b.year || a.month - b.month);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quotes, searchTerm, filterEstado, filterStartDate, filterEndDate, selectedVendedor]);
 
   const handleOpenQuote = async (quote: QuoteRow) => {
     // Cargar projectData completo desde la API (incluye relaciones)
@@ -413,6 +465,44 @@ export default function CotizacionesPage() {
       }
     } catch {
       alert("Error de conexión");
+    }
+  };
+
+  const [recotizandoId, setRecotizandoId] = useState<string | null>(null);
+  const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
+  const [actionMenuOpenUp, setActionMenuOpenUp] = useState(false);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) setActiveActionMenu(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleRecotizar = async (quote: QuoteRow) => {
+    if (!quote.preliminarId) return;
+    if (!window.confirm(`¿Recotizar ${quote.folio}? Se creará una cotización nueva con los precios del mes siguiente (o quedará "Pendiente de precios" si aún no están cargados), y esta quedará como reemplazada.`)) return;
+    setRecotizandoId(quote.id);
+    try {
+      const res = await fetch(`/api/quotes/${quote.preliminarId}/recotizar`, {
+        method: "POST",
+        headers: {
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
+      });
+      if (res.ok) {
+        await fetchQuotes();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Error al recotizar");
+      }
+    } catch {
+      alert("Error de conexión");
+    } finally {
+      setRecotizandoId(null);
     }
   };
 
@@ -588,6 +678,37 @@ export default function CotizacionesPage() {
         </div>
       </div>
 
+      {/* Resumen: clientes propensos a comprar por mes estimado */}
+      {estimatedMonthSummary.length > 0 && (
+        <div className="flex gap-3 overflow-x-auto pb-1">
+          {estimatedMonthSummary.map((bucket) => {
+            const isActive = selectedEstimatedMonth?.year === bucket.year && selectedEstimatedMonth?.month === bucket.month;
+            return (
+              <button
+                key={`${bucket.year}-${bucket.month}`}
+                type="button"
+                onClick={() => setSelectedEstimatedMonth(isActive ? null : { year: bucket.year, month: bucket.month })}
+                className="shrink-0 rounded-xl px-4 py-3 text-left transition-all cursor-pointer min-w-[150px]"
+                style={{
+                  background: isActive ? 'rgba(0,77,230,0.1)' : 'var(--card-bg)',
+                  border: isActive ? '1px solid #004de6' : '1px solid var(--card-border)',
+                }}
+              >
+                <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: isActive ? '#004de6' : 'var(--muted-text)' }}>
+                  {MESES_LABEL[bucket.month - 1]} {bucket.year}
+                </div>
+                <div className="text-2xl font-bold mt-1" style={{ color: isActive ? '#004de6' : 'var(--heading-text)' }}>
+                  {bucket.count}
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--muted-text)' }}>
+                  {bucket.count === 1 ? "cliente propenso" : "clientes propensos"}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Tarjeta de Control */}
       <div
         className="backdrop-blur-xl rounded-2xl overflow-hidden transition-colors duration-300"
@@ -595,7 +716,7 @@ export default function CotizacionesPage() {
       >
         {/* Tabs de estado */}
         <div
-          className="flex items-end gap-0.5 px-4 pt-3 overflow-x-auto"
+          className="flex items-end gap-0.5 px-4 pt-3 overflow-x-auto overflow-y-hidden"
           style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--table-header-bg)' }}
         >
           {STATUS_TABS.map((tab) => {
@@ -771,97 +892,141 @@ export default function CotizacionesPage() {
                       {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end gap-2">
-                      {quote.isBlocked ? (
+                  <td className="px-6 py-4 text-right" style={{ overflow: 'visible' }}>
+                    <div className="flex justify-end items-center gap-2">
+                      {quote.isBlocked && (
                         <div
-                          className="p-2 rounded-lg border border-red-500/25 bg-red-500/10 text-red-400 cursor-not-allowed flex items-center justify-center h-[38px] w-[38px]"
+                          className="p-2 rounded-lg border border-red-500/25 bg-red-500/10 text-red-400 flex items-center justify-center h-[38px] w-[38px]"
                           title="Cotización Bloqueada (Compra Real Generada)"
                         >
                           <Lock className="w-4 h-4" />
                         </div>
-                      ) : (
+                      )}
+
+                      {quote.isExpired && !quote.isBlocked && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedQuoteIdForPurchase(quote.id);
-                            setIsPartialPurchaseModalOpen(true);
-                          }}
-                          className="p-2 rounded-lg transition-all cursor-pointer animate-pulse-subtle"
+                          disabled={recotizandoId === quote.id}
+                          onClick={() => handleRecotizar(quote)}
+                          className="p-2 rounded-lg transition-all cursor-pointer disabled:opacity-50"
                           style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                          onMouseEnter={e => { e.currentTarget.style.color = '#f97316'; e.currentTarget.style.background = 'rgba(249,115,22,0.1)'; e.currentTarget.style.borderColor = 'rgba(249,115,22,0.3)'; }}
+                          onMouseEnter={e => { e.currentTarget.style.color = '#004de6'; e.currentTarget.style.background = 'rgba(0,77,230,0.1)'; e.currentTarget.style.borderColor = 'rgba(0,77,230,0.3)'; }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                          title="Generar Compra Real B2B"
+                          title="Recotizar con precios del mes siguiente"
                         >
-                          <ShoppingBag className="w-4 h-4" />
+                          <RefreshCw className={`w-4 h-4 ${recotizandoId === quote.id ? "animate-spin" : ""}`} />
                         </button>
                       )}
 
-                      <button
-                        onClick={() => setPrintQuoteData(quote)}
-                        className="p-2 rounded-lg transition-all cursor-pointer"
-                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#60a5fa'; e.currentTarget.style.background = 'rgba(59,130,246,0.1)'; e.currentTarget.style.borderColor = 'rgba(59,130,246,0.3)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Descargar PDF"
-                      >
-                        <Download className="w-4 h-4" />
-                      </button>
+                      <div className="relative inline-block" ref={activeActionMenu === quote.id ? actionMenuRef : null}>
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            if (activeActionMenu === quote.id) {
+                              setActiveActionMenu(null);
+                            } else {
+                              const spaceBelow = window.innerHeight - e.currentTarget.getBoundingClientRect().bottom;
+                              setActionMenuOpenUp(spaceBelow < 320);
+                              setActiveActionMenu(quote.id);
+                            }
+                          }}
+                          className="p-2 rounded-lg transition-all cursor-pointer"
+                          style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                          onMouseEnter={e => { e.currentTarget.style.background = 'var(--table-row-hover)'; e.currentTarget.style.color = 'var(--heading-text)'; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--muted-text)'; }}
+                          title="Más acciones"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const confirmSend = window.confirm(`¿Está seguro de que desea enviar de inmediato la cotización ${quote.folio} al correo de ${quote.client}?`);
-                          if (confirmSend) {
-                            alert(`¡Envío Exitoso! La cotización ${quote.folio} fue enviada automáticamente a través del servidor a la dirección de contacto registrada para ${quote.client}.`);
-                          }
-                        }}
-                        className="p-2 rounded-lg transition-all cursor-pointer"
-                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#34d399'; e.currentTarget.style.background = 'rgba(52,211,153,0.1)'; e.currentTarget.style.borderColor = 'rgba(52,211,153,0.3)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Enviar por correo"
-                      >
-                        <Mail className="w-4 h-4" />
-                      </button>
+                        {activeActionMenu === quote.id && (
+                          <div
+                            className={`absolute right-0 w-56 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${actionMenuOpenUp ? "bottom-full mb-1" : "top-full mt-1"}`}
+                            style={{ background: 'var(--dropdown-bg)', border: '1px solid var(--card-border)' }}
+                          >
+                            <div className="p-1">
+                              {!quote.isBlocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setSelectedQuoteIdForPurchase(quote.id); setIsPartialPurchaseModalOpen(true); setActiveActionMenu(null); }}
+                                  className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                  style={{ color: 'var(--dropdown-text)' }}
+                                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#f97316'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                                >
+                                  <ShoppingBag className="w-4 h-4 text-orange-500" /> Generar Compra Real B2B
+                                </button>
+                              )}
 
-                      <button
-                        type="button"
-                        onClick={() => handleOpenReassignModal(quote)}
-                        className="p-2 rounded-lg transition-all cursor-pointer"
-                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#a78bfa'; e.currentTarget.style.background = 'rgba(167,139,250,0.1)'; e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Reasignar a otro vendedor"
-                      >
-                        <ArrowRightLeft className="w-4 h-4" />
-                      </button>
+                              <button
+                                type="button"
+                                onClick={() => { setPrintQuoteData(quote); setActiveActionMenu(null); }}
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                style={{ color: 'var(--dropdown-text)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#60a5fa'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                              >
+                                <Download className="w-4 h-4 text-blue-400" /> Descargar PDF
+                              </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleOpenQuote(quote)}
-                        className="p-2 rounded-lg transition-all cursor-pointer"
-                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#f59e0b'; e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; e.currentTarget.style.borderColor = 'rgba(245,158,11,0.3)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Editar Cotización"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveActionMenu(null);
+                                  const confirmSend = window.confirm(`¿Está seguro de que desea enviar de inmediato la cotización ${quote.folio} al correo de ${quote.client}?`);
+                                  if (confirmSend) {
+                                    alert(`¡Envío Exitoso! La cotización ${quote.folio} fue enviada automáticamente a través del servidor a la dirección de contacto registrada para ${quote.client}.`);
+                                  }
+                                }}
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                style={{ color: 'var(--dropdown-text)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#34d399'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                              >
+                                <Mail className="w-4 h-4 text-emerald-400" /> Enviar por correo
+                              </button>
 
-                      {can("cotizaciones", "delete") && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteQuote(quote)}
-                        className="p-2 rounded-lg transition-all cursor-pointer"
-                        style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248,113,113,0.1)'; e.currentTarget.style.borderColor = 'rgba(248,113,113,0.3)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                        title="Eliminar Cotización"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                      )}
+                              <button
+                                type="button"
+                                onClick={() => { handleOpenReassignModal(quote); setActiveActionMenu(null); }}
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                style={{ color: 'var(--dropdown-text)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#a78bfa'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                              >
+                                <ArrowRightLeft className="w-4 h-4 text-purple-400" /> Reasignar a otro vendedor
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => { handleOpenQuote(quote); setActiveActionMenu(null); }}
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                style={{ color: 'var(--dropdown-text)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#f59e0b'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                              >
+                                <Pencil className="w-4 h-4 text-amber-500" /> Editar Cotización
+                              </button>
+
+                              {can("cotizaciones", "delete") && (
+                                <>
+                                  <div style={{ height: '1px', background: 'var(--card-border)', margin: '4px 0' }} />
+                                  <button
+                                    type="button"
+                                    onClick={() => { handleDeleteQuote(quote); setActiveActionMenu(null); }}
+                                    className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left text-red-500"
+                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                  >
+                                    <Trash2 className="w-4 h-4" /> Eliminar Cotización
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>

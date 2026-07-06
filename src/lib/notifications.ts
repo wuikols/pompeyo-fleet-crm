@@ -18,6 +18,8 @@ const PREF_KEY_BY_TYPE: Record<string, string> = {
   cambio_datos:      "cambioDatos",
   eliminacion:       "eliminacion",
   login_nuevo:       "loginNuevo",
+  quote_expiring:          "quoteExpiring", // cotización preliminar por vencer (1-2 días antes)
+  quote_expiring_resolved: "quoteExpiring", // recotización ya tiene precios nuevos, revisar
 };
 
 async function shouldNotify(userId: string, type: string): Promise<boolean> {

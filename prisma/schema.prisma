@@ -337,6 +337,8 @@ model QuoteProject {
   dateISO         DateTime  @default(now())
   closedAt        DateTime?                              // Cuando se cierra por aprobación/rechazo
   projectedUnits  Int?                                   // Unidades que el vendedor proyecta que comprará el cliente
+  estimatedPurchaseMonth Int?                             // Mes estimado de compra (1-12), lo llena el vendedor a mano
+  estimatedPurchaseYear  Int?                             // Año estimado de compra
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -349,6 +351,7 @@ model QuoteProject {
 
   @@index([clientId])
   @@index([stage])
+  @@index([estimatedPurchaseYear, estimatedPurchaseMonth])
 }
 
 // ─── Cotización (preliminar o final) ───
@@ -356,7 +359,7 @@ model Quote {
   id              String    @id @default(uuid())
   folio           String    @unique                     // "COT-2026-0142" o "COT-2026-0142-F"
   kind            String                                // "PRELIMINAR" | "FINAL"
-  status          String    @default("borrador")        // borrador | enviada | en_evaluacion | aprobada | rechazada(fracasada) | vencida
+  status          String    @default("borrador")        // borrador | enviada | en_evaluacion | aprobada | rechazada(fracasada) | vencida | pendiente_precios
   amount          Float     @default(0)                 // Monto total neto
   vehicleCount    Int       @default(0)                 // Suma de cantidades
   notes           String?                               // Observaciones / condiciones
@@ -366,6 +369,9 @@ model Quote {
   decidedAt       DateTime?                             // Aprobación/rechazo
   validUntil      DateTime?                             // Vencimiento
   lockedAt        DateTime?                             // Bloqueada para edición (preliminar tras generar final)
+  active            Boolean   @default(true)             // false cuando fue reemplazada por una recotización
+  replacedAt        DateTime?                            // Cuándo se reemplazó (recotización)
+  replacedByQuoteId  String?                             // Id de la cotización que la reemplazó (histórico, sin FK)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -373,7 +379,10 @@ model Quote {
   project         QuoteProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   vehicles        QuoteVehicle[]
 
-  @@unique([projectId, kind])                           // Máx. 1 preliminar y 1 final por proyecto
+  // Antes: @@unique([projectId, kind]) — limitaba a 1 preliminar y 1 final POR SIEMPRE.
+  // Ahora puede haber varias preliminares en el tiempo (recotizaciones); la regla de
+  // "solo 1 activa por kind" se controla en el código dentro de una transacción.
+  @@index([projectId, kind, active])
   @@index([projectId])
   @@index([status])
 }

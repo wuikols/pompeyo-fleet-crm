@@ -3,25 +3,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Save, AlertCircle, Calculator } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import {
+  getTopeRed as getTopeRedPure,
+  computeDefaultStateValues,
+  computeBestPricing,
+  type CalcConfig,
+} from "@/lib/calculadora";
 
-// Configuración persistida del cotizador (para reabrirlo idéntico)
-export interface CalcConfig {
-  tipoVenta: "retail" | "comercial";
-  excepcionTopes: boolean;
-  tramoB2b: "tramo1" | "tramo2" | "gc";
-  tipoConcesionario: "prof" | "noprof";
-  medioPago: "contado" | "credito_convencional" | "compra_inteligente";
-  stateValues: {
-    retail_bonoRedVal: number;
-    retail_aporteStellantisVal: number;
-    retail_aporteFiVal: number;
-    retail_accesoriosVal: number;
-    comercial_bonoRedVal: number;
-    comercial_aporteStellantisVal: number;
-    comercial_aporteFiVal: number;
-    comercial_accesoriosVal: number;
-  };
-}
+// Re-exportado para no romper imports existentes de `CalcConfig` desde este archivo.
+export type { CalcConfig };
 
 interface CalculadoraModalProps {
   isOpen: boolean;
@@ -67,75 +57,16 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   });
 
   // --- Cargar Valores por Defecto ---
+  // Delegado a src/lib/calculadora.ts (computeDefaultStateValues) para que el servidor
+  // pueda reproducir exactamente la misma lógica al recalcular precios automáticamente.
   const loadDefaults = () => {
     if (!priceEntry) return;
-
-    const pNeto = priceEntry.precioSinIva || 0;
-    const mpData = priceEntry.mediosPago?.[medioPago] || { aporte_stellantis_neto: 0, aporte_red_neto: 0, aporte_fi_neto: 0 };
-
-    // --- RETAIL ---
-    // Sin Math.round: conservamos 3 decimales para que neto*1.19 redondee exacto al bruto del Excel
-    const retailStellantis = mpData.aporte_stellantis_neto || 0;
-    const retailFi = mpData.aporte_fi_neto || 0;
-
-    const mrRaw = priceEntry.mediosPago?.margen_red;
-    const ver = (priceEntry.version ?? '').toLowerCase();
-    const margenCompraPctLocal = (typeof mrRaw === 'number' && mrRaw > 0) ? mrRaw : (ver.includes('b10') ? 0.09 : 0.10);
-    const topesRedRetail = margenCompraPctLocal * 100;
-    const redNeto = mpData.aporte_red_neto || 0;
-    const defaultBonoRedPctRetail = pNeto > 0 ? (redNeto / pNeto * 100) : topesRedRetail;
-    const safePctRetail = excepcionTopes ? defaultBonoRedPctRetail : Math.min(defaultBonoRedPctRetail, topesRedRetail);
-    const retailRed = Math.round(pNeto * (safePctRetail / 100));
-
-    // --- COMERCIAL ---
-    let b2bStellantis = 0;
-    let b2bRedTope = 0;
-
-    const tramoKey = tramoB2b === "tramo1" ? "t1" : (tramoB2b === "tramo2" ? "t2" : "gc");
-    const b2bProfKey = tipoConcesionario === "prof" ? `prof_${tramoKey}` : `noprof_${tramoKey}`;
-
-    if (priceEntry.b2bData) {
-      const b2b = priceEntry.b2bData;
-      if (b2b.stellantis && b2b.stellantis[b2bProfKey] !== undefined) {
-        b2bStellantis = Math.round(pNeto * b2b.stellantis[b2bProfKey]);
-      } else if (b2b.stellantis && b2b.stellantis[tramoKey] !== undefined) {
-        b2bStellantis = Math.round(pNeto * b2b.stellantis[tramoKey]);
-      }
-      
-      if (b2b.red && b2b.red[b2bProfKey] !== undefined) {
-        b2bRedTope = b2b.red[b2bProfKey] * 100;
-      } else if (b2b.red && b2b.red[tramoKey] !== undefined) {
-        b2bRedTope = b2b.red[tramoKey] * 100;
-      }
-    }
-
-    const comercialStellantis = priceEntry.b2bData ? b2bStellantis : retailStellantis;
-    const safePctComercial = excepcionTopes ? b2bRedTope : Math.min(b2bRedTope, b2bRedTope);
-    const comercialRed = Math.round(pNeto * (safePctComercial / 100));
-
-    const next = {
-      retail_bonoRedVal: retailRed,
-      retail_aporteStellantisVal: retailStellantis,
-      retail_aporteFiVal: retailFi,
-      retail_accesoriosVal: 0,
-      comercial_bonoRedVal: comercialRed,
-      comercial_aporteStellantisVal: comercialStellantis,
-      comercial_aporteFiVal: retailFi,
-      comercial_accesoriosVal: 0,
-    };
-
-    // Fallback para cotizaciones guardadas ANTES de la persistencia de config:
-    // si no hay config guardada pero la línea ya tiene bonos aplicados, partir de esos
-    // (en ambas pestañas) para no mostrar valores base/cero.
-    if (!initialConfig && appliedBonos && (appliedBonos.bonoStellantis || appliedBonos.bonoRed || appliedBonos.bonoFi)) {
-      next.retail_aporteStellantisVal = Math.round(appliedBonos.bonoStellantis || 0);
-      next.retail_bonoRedVal = Math.round(appliedBonos.bonoRed || 0);
-      next.retail_aporteFiVal = Math.round(appliedBonos.bonoFi || 0);
-      next.comercial_aporteStellantisVal = Math.round(appliedBonos.bonoStellantis || 0);
-      next.comercial_bonoRedVal = Math.round(appliedBonos.bonoRed || 0);
-      next.comercial_aporteFiVal = Math.round(appliedBonos.bonoFi || 0);
-    }
-
+    const next = computeDefaultStateValues(
+      priceEntry,
+      { medioPago, tramoB2b, tipoConcesionario, excepcionTopes },
+      appliedBonos,
+      !!initialConfig
+    );
     setStateValues(next);
   };
 
@@ -173,25 +104,9 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, userTouchedConfig]);
 
-  // Helper to get active limits (topes)
-  const getTopeRed = (ventaType: "retail" | "comercial") => {
-    if (ventaType === "retail") {
-      const mr = priceEntry?.mediosPago?.margen_red;
-      return (typeof mr === 'number' && mr > 0) ? mr * 100 : 2.5;
-    }
-    let b2bRedTope = 0;
-    const tramoKey = tramoB2b === "tramo1" ? "t1" : (tramoB2b === "tramo2" ? "t2" : "gc");
-    const b2bProfKey = tipoConcesionario === "prof" ? `prof_${tramoKey}` : `noprof_${tramoKey}`;
-    if (priceEntry?.b2bData) {
-      const b2b = priceEntry.b2bData;
-      if (b2b.red && b2b.red[b2bProfKey] !== undefined) {
-        b2bRedTope = b2b.red[b2bProfKey] * 100;
-      } else if (b2b.red && b2b.red[tramoKey] !== undefined) {
-        b2bRedTope = b2b.red[tramoKey] * 100;
-      }
-    }
-    return b2bRedTope;
-  };
+  // Helper to get active limits (topes) — delegado a src/lib/calculadora.ts
+  const getTopeRed = (ventaType: "retail" | "comercial") =>
+    getTopeRedPure(priceEntry, ventaType, tramoB2b, tipoConcesionario);
 
   // Constrain/cap existing values to limits if exception is deactivated or configuration changes
   useEffect(() => {
@@ -294,28 +209,19 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
 
   const handleApply = () => {
     // Aplica SIEMPRE la mejor opción que recomienda la calculadora (no la pestaña
-    // activa). El Bono Red ya refleja la excepción de topes (retRed/comRed se topan
-    // solo cuando excepcionTopes está desactivada), por lo que la excepción se incluye.
-    const stellantis = bestIsRetail ? retStellantis : comStellantis;
-    const red        = bestIsRetail ? retRed        : comRed;
-    const fi         = bestIsRetail ? retFi         : comFi;
-    const precioNeto = bestIsRetail ? retPrecioNeto : comPrecioNeto;
-    const totalDesc  = stellantis + red + fi;
+    // activa). Delegado a computeBestPricing() en src/lib/calculadora.ts — la misma
+    // función que usa el servidor al recalcular precios automáticamente, para que el
+    // resultado sea idéntico sea cual sea el origen del cálculo.
+    const config: CalcConfig = { tipoVenta, excepcionTopes, tramoB2b, tipoConcesionario, medioPago, stateValues };
+    const best = computeBestPricing(priceEntry, config);
     onApply({
-      precioNetoFinal: Math.round(precioNeto),
-      bonoStellantisFinal: Math.round(stellantis),
-      bonoRedFinal: Math.round(red),
-      bonoFiFinal: Math.round(fi),
-      descuentoPct: precioListaNeto > 0 ? (totalDesc / precioListaNeto) * 100 : 0,
+      precioNetoFinal: best.precioUnitarioNet,
+      bonoStellantisFinal: best.bonoStellantis,
+      bonoRedFinal: best.bonoRed,
+      bonoFiFinal: best.bonoFi,
+      descuentoPct: best.descuentoPct,
       // Config para reabrir el cotizador idéntico
-      config: {
-        tipoVenta,
-        excepcionTopes,
-        tramoB2b,
-        tipoConcesionario,
-        medioPago,
-        stateValues,
-      },
+      config,
     });
   };
 

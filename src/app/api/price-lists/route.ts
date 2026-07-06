@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 import { validateSpreadsheetFile } from "@/lib/upload-validation";
+import { recalcPendingQuotesForBrands } from "@/lib/recalcPendingQuotes";
 
 function normalizeString(s: string): string {
   return String(s).toUpperCase().replace(/ /g, '').trim();
@@ -208,6 +209,18 @@ function addDiscountKeys(cache: Record<string, any>, name: any, entry: any) {
       const m = part.match(/^(new|nuevo)\s+(.+)$/i);
       if (m && m[2]) for (const k of synonymKeys(m[2])) cache[k] = entry;
     }
+  } else {
+    // Fila con nombre de modelo específico en vez de "Familia X" (ej. "COMBO MCA
+    // LITE 1,5 TD"): la ficha técnica de la lista de descuentos suele redactar el
+    // motor/versión distinto a como aparece en la lista de precios ("Combo Lite
+    // Diesel 100HP MT"), por lo que el nombre completo no calza. Se indexa también
+    // la primera palabra (el modelo, ej. "COMBO") como respaldo — mismo criterio
+    // que ya usamos para "Familia X" — para no depender de renombrar el Excel.
+    const sinPrefijo = n.replace(/^(new|nuevo)\s+/i, '');
+    const primeraPalabra = sinPrefijo.split(/\s+/)[0];
+    if (primeraPalabra && primeraPalabra.length >= 4) {
+      for (const k of synonymKeys(primeraPalabra)) cache[k] = entry;
+    }
   }
 }
 
@@ -386,7 +399,17 @@ export async function POST(request: NextRequest) {
       saved++;
     }
 
-    return NextResponse.json({ saved, total: allPrices.length });
+    // Recalcular automáticamente las cotizaciones "Pendiente de precios" (creadas por
+    // Recotizar) cuyos vehículos sean de alguna de las marcas recién actualizadas.
+    // No debe frenar la respuesta de la subida si algo falla acá.
+    let recalc = { quotesResolved: 0, quotesChecked: 0 };
+    try {
+      recalc = await recalcPendingQuotesForBrands(Array.from(brandDates.keys()));
+    } catch (e) {
+      console.error("Error en recálculo automático de cotizaciones pendientes de precios:", e);
+    }
+
+    return NextResponse.json({ saved, total: allPrices.length, pendingQuotesResolved: recalc.quotesResolved });
   } catch (error: any) {
     console.error("Error en /api/price-lists POST:", error);
     return NextResponse.json({ error: error.message || "Error al procesar archivos" }, { status: 500 });

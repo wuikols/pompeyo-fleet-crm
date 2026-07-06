@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye } from "lucide-react";
+import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye, RefreshCw, XCircle } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
+import FracasarReasonModal from "./FracasarReasonModal";
 
 const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; mgmt?: boolean }> = {
   interaction:    { icon: CheckCircle2, color: "text-blue-400",        bg: "bg-blue-400/10" },
@@ -15,6 +16,8 @@ const NOTIF_ICONS: Record<string, { icon: any; color: string; bg: string; mgmt?:
   task:           { icon: UserPlus,     color: "text-cyan-400",         bg: "bg-cyan-400/10" },
   soporte:        { icon: LifeBuoy,     color: "text-amber-400",        bg: "bg-amber-400/10" },
   schedule_mgmt:  { icon: Eye,          color: "text-slate-400",        bg: "bg-slate-500/10", mgmt: true },
+  quote_expiring:          { icon: AlertCircle,  color: "text-amber-400",   bg: "bg-amber-400/10" },
+  quote_expiring_resolved: { icon: CheckCircle2, color: "text-emerald-400", bg: "bg-emerald-400/10" },
 };
 
 function formatRelative(iso: string) {
@@ -242,6 +245,61 @@ export function Header() {
     setIsNotificationsOpen(false);
     fetchNotifications();
     if (n.link) router.push(n.link);
+  };
+
+  const markNotifRead = async (notifId: string) => {
+    try {
+      await fetch(`/api/notifications/${notifId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ read: true }),
+      });
+    } catch {}
+    fetchNotifications();
+  };
+
+  // Acciones del aviso de "cotización por vencer" (type: quote_expiring)
+  const [recotizando, setRecotizando] = useState(false);
+  const [fracasarTarget, setFracasarTarget] = useState<{ quoteId: string; notifId: string } | null>(null);
+
+  const handleRecotizarFromToast = async (quoteId: string, notifId: string) => {
+    setRecotizando(true);
+    try {
+      const res = await fetch(`/api/quotes/${quoteId}/recotizar`, {
+        method: "POST",
+        headers: { "x-user-role": user?.role || "", "x-user-id": user?.id || "" },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        alert(body?.error || "No se pudo recotizar. Intenta desde el módulo Cotizaciones.");
+      }
+    } catch {
+      alert("Error de conexión al recotizar.");
+    } finally {
+      setRecotizando(false);
+    }
+    await markNotifRead(notifId);
+    setCurrentToast(null);
+    router.push("/cotizaciones");
+  };
+
+  const handleFracasarFromToast = async (reason: string) => {
+    if (!fracasarTarget) return;
+    const { quoteId, notifId } = fracasarTarget;
+    setFracasarTarget(null);
+    try {
+      await fetch(`/api/quotes/${quoteId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
+        body: JSON.stringify({ status: "rechazada", closeReason: reason }),
+      });
+    } catch {}
+    await markNotifRead(notifId);
+    setCurrentToast(null);
   };
 
   const handleMarkAllRead = async () => {
@@ -668,6 +726,34 @@ export function Header() {
             <span className="text-[10px] font-semibold mt-2 block opacity-70" style={{ color: "var(--muted-text)" }}>
               {formatRelative(currentToast.createdAt)}
             </span>
+
+            {/* Acciones rápidas: solo para el aviso de cotización por vencer */}
+            {currentToast.type === "quote_expiring" && currentToast.entityId && (
+              <div className="flex gap-2 mt-3">
+                <button
+                  type="button"
+                  disabled={recotizando}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRecotizarFromToast(currentToast.entityId, currentToast.id);
+                  }}
+                  className="flex-1 h-8 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors bg-corporate-blue hover:bg-corporate-blueDark text-white disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${recotizando ? "animate-spin" : ""}`} /> Recotizar
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFracasarTarget({ quoteId: currentToast.entityId, notifId: currentToast.id });
+                  }}
+                  className="flex-1 h-8 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors border cursor-pointer"
+                  style={{ background: "rgba(239,68,68,0.08)", color: "#ef4444", borderColor: "rgba(239,68,68,0.25)" }}
+                >
+                  <XCircle className="w-3.5 h-3.5" /> Fracasar
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Botón de Cerrar */}
@@ -694,6 +780,14 @@ export function Header() {
         </div>
       )}
     </div>
+
+    {/* Cuadro de motivo para "Fracasar" desde el aviso — independiente de currentToast
+        para que no desaparezca si el toast se autocierra mientras el usuario escribe. */}
+    <FracasarReasonModal
+      isOpen={!!fracasarTarget}
+      onClose={() => setFracasarTarget(null)}
+      onConfirm={handleFracasarFromToast}
+    />
   </>
   );
 }

@@ -95,6 +95,7 @@ function ConfiguracionContent() {
     scheduleReminderDays: 1,     // Días de anticipación del recordatorio
     scheduleOverdue: true,       // Agendamientos vencidos sin completar
     cotizacion: true,            // Cambios de estado de cotización
+    quoteExpiring: true,         // Cotización preliminar por vencer / recotización con precios nuevos
     ordenCompra: true,           // Orden de compra creada
     notaVenta: true,             // Nota de venta creada / completada
     minuta: true,                // Minuta emitida
@@ -675,6 +676,7 @@ function ConfiguracionContent() {
                   { key: "scheduleReminder",label: "Recordatorio de agendamientos próximos",  desc: "Aviso días antes de un evento agendado (reunión, cita, llamada)" },
                   { key: "scheduleOverdue", label: "Agendamientos vencidos",                  desc: "Cuando un agendamiento pasa su fecha sin completarse" },
                   { key: "cotizacion",      label: "Cambios de estado de cotización",         desc: "Al enviarse, aprobarse o rechazarse una cotización vinculada" },
+                  { key: "quoteExpiring",   label: "Cotización por vencer",                   desc: "Aviso 1-2 días antes de que una cotización preliminar venza, con opción de recotizar o fracasar" },
                   { key: "ordenCompra",     label: "Orden de Compra creada",                  desc: "Cuando se genera una orden de compra para un cliente" },
                   { key: "notaVenta",       label: "Nota de Venta",                           desc: "Al crearse o marcarse como completada una nota de venta" },
                   { key: "minuta",          label: "Minuta emitida",                          desc: "Cuando un vendedor emite una minuta de reunión" },

@@ -3,10 +3,21 @@
 import { useState, useEffect, useRef } from "react";
 import { X, FolderOpen, ChevronRight } from "lucide-react";
 
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+
 interface ProjectNameModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (projectName: string, projectedUnits: number | null, observations: string) => void;
+  onConfirm: (
+    projectName: string,
+    projectedUnits: number | null,
+    observations: string,
+    estimatedPurchaseMonth: number | null,
+    estimatedPurchaseYear: number | null
+  ) => void;
   clientName?: string;
 }
 
@@ -14,16 +25,14 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
   const [projectName, setProjectName] = useState("");
   const [projectedUnits, setProjectedUnits] = useState<string>("");
   const [observations, setObservations] = useState("");
+  const [estimatedMonth, setEstimatedMonth] = useState<string>("");
+  const [estimatedYear, setEstimatedYear] = useState<string>("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       const now = new Date();
-      const months = [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-      ];
-      const monthYear = `${months[now.getMonth()]} ${now.getFullYear()}`;
+      const monthYear = `${MESES[now.getMonth()]} ${now.getFullYear()}`;
       const defaultName = clientName
         ? `Proyecto ${clientName} - ${monthYear}`
         : `Proyecto de Flota - ${monthYear}`;
@@ -31,6 +40,8 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
       setProjectName(defaultName);
       setProjectedUnits("");
       setObservations("");
+      setEstimatedMonth("");
+      setEstimatedYear("");
 
       setTimeout(() => {
         if (inputRef.current) {
@@ -59,9 +70,22 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
     e.preventDefault();
     if (projectName.trim()) {
       const units = projectedUnits.trim() !== "" ? parseInt(projectedUnits, 10) : null;
-      onConfirm(projectName.trim(), units && units > 0 ? units : null, observations.trim());
+      const month = estimatedMonth !== "" ? parseInt(estimatedMonth, 10) : null;
+      const year = estimatedYear !== "" ? parseInt(estimatedYear, 10) : null;
+      onConfirm(
+        projectName.trim(),
+        units && units > 0 ? units : null,
+        observations.trim(),
+        month && year ? month : null,
+        month && year ? year : null
+      );
     }
   };
+
+  const yearOptions = (() => {
+    const currentYear = new Date().getFullYear();
+    return [currentYear, currentYear + 1, currentYear + 2];
+  })();
 
   return (
     <div
@@ -127,6 +151,40 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
               />
               <p className="mt-1.5 text-xs text-slate-500">
                 Este dato se usará para calcular la precisión de tus proyecciones de venta.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                ¿En qué mes estimas que comprará?
+                <span className="ml-2 normal-case font-normal text-slate-500">(opcional)</span>
+              </label>
+              <div className="flex gap-2">
+                <select
+                  id="estimatedMonth"
+                  value={estimatedMonth}
+                  onChange={(e) => setEstimatedMonth(e.target.value)}
+                  className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm"
+                >
+                  <option value="">Mes</option>
+                  {MESES.map((m, idx) => (
+                    <option key={m} value={idx + 1}>{m}</option>
+                  ))}
+                </select>
+                <select
+                  id="estimatedYear"
+                  value={estimatedYear}
+                  onChange={(e) => setEstimatedYear(e.target.value)}
+                  className="w-40 bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm"
+                >
+                  <option value="">Año</option>
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">
+                Se usa para el resumen de &ldquo;clientes propensos a comprar&rdquo; del módulo Cotizaciones.
               </p>
             </div>
 

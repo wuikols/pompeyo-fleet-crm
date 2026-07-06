@@ -10,6 +10,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       include: {
         client: { select: { id: true, name: true, rut: true, portfolio: true, creatorId: true, ownerId: true, address: true, comuna: true, region: true, creator: { select: { id: true, name: true, email: true, phone: true } } } },
         quotes: {
+          // Solo la cotización ACTIVA de cada kind (ver misma nota en /api/quote-projects).
+          where: { active: true },
           include: { vehicles: { orderBy: { orden: "asc" } } },
           orderBy: { kind: "asc" },
         },
@@ -55,6 +57,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.name !== undefined) data.name = body.name;
     if (body.stage !== undefined) data.stage = body.stage;
     if (body.closedAt !== undefined) data.closedAt = body.closedAt ? new Date(body.closedAt) : null;
+    if (body.estimatedPurchaseMonth !== undefined) data.estimatedPurchaseMonth = body.estimatedPurchaseMonth;
+    if (body.estimatedPurchaseYear !== undefined) data.estimatedPurchaseYear = body.estimatedPurchaseYear;
 
     const updated = await prisma.quoteProject.update({ where: { id }, data });
     return NextResponse.json(updated);

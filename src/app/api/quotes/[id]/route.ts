@@ -74,6 +74,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (isLocked) {
         return NextResponse.json({ error: "Cotización bloqueada" }, { status: 403 });
       }
+      // Mientras espera el precio del mes nuevo (recotización automática), no se
+      // permite editar los vehículos a mano — el recálculo automático los pisaría.
+      // Sí se permite seguir cambiando el status (ej. Fracasar manualmente).
+      if (current.status === "pendiente_precios") {
+        return NextResponse.json(
+          { error: "Esta cotización está esperando el precio del mes nuevo — no se puede editar hasta que se actualice sola." },
+          { status: 403 }
+        );
+      }
 
       if (isFinal) {
         // FINAL: solo edita filas existentes (match por id). No añade ni elimina ni cambia estructura.

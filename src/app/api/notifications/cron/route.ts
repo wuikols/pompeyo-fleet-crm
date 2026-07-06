@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import { computeQuoteExpiryDate } from "@/lib/quoteExpiry";
 
 /**
  * Cron de notificaciones programadas.
@@ -150,7 +151,59 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, remindersCreated, overdueCreated, scanned: items.length });
+    // ─── Avisos de cotizaciones preliminares por vencer (1-2 días antes) ───
+    // Solo a la preliminar ACTIVA de cada proyecto (no a las ya reemplazadas por una
+    // recotización), y no a proyectos ya cerrados (aprobado/rechazado) ni a
+    // cotizaciones "pendiente_precios" (recién recotizadas, no corresponde re-avisar).
+    let quoteExpiringCreated = 0;
+    const expiringQuotes = await prisma.quote.findMany({
+      where: {
+        active: true,
+        kind: "PRELIMINAR",
+        status: { notIn: ["aprobada", "rechazada", "pendiente_precios"] },
+        project: { stage: { notIn: ["aprobada", "rechazada"] } },
+      },
+      include: { project: { include: { client: { select: { name: true, ownerId: true, creatorId: true } } } } },
+    });
+
+    const existingQuoteNotifs = await prisma.notification.findMany({
+      where: {
+        entityType: "quote",
+        entityId: { in: expiringQuotes.map((q) => q.id) },
+        type: "quote_expiring",
+      },
+      select: { entityId: true, userId: true },
+    });
+    const existingQuoteKey = new Set(existingQuoteNotifs.map((n) => `${n.userId}|${n.entityId}`));
+
+    for (const quote of expiringQuotes) {
+      const cli = quote.project.client;
+      const targetUserId = cli?.ownerId || cli?.creatorId;
+      if (!targetUserId) continue;
+
+      const expiryDate = computeQuoteExpiryDate(quote.project.dateISO, quote.validUntil);
+      const expiryDay = new Date(expiryDate.getFullYear(), expiryDate.getMonth(), expiryDate.getDate());
+      const diffDays = Math.round((expiryDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0 || diffDays > 2) continue;
+
+      const key = `${targetUserId}|${quote.id}`;
+      if (existingQuoteKey.has(key)) continue;
+
+      const diasTexto = diffDays === 0 ? "hoy" : diffDays === 1 ? "en 1 día" : `en ${diffDays} días`;
+      await createNotification({
+        userId: targetUserId,
+        type: "quote_expiring",
+        title: "Cotización por vencer",
+        description: `${quote.folio} (${cli?.name || "Cliente"}) vence ${diasTexto}. Recotízala o márcala como fracasada.`,
+        link: "/cotizaciones",
+        entityType: "quote",
+        entityId: quote.id,
+      });
+      quoteExpiringCreated++;
+    }
+
+    return NextResponse.json({ success: true, remindersCreated, overdueCreated, quoteExpiringCreated, scanned: items.length });
   } catch (e: any) {
     console.error("Error en cron de notificaciones:", e);
     return NextResponse.json({ error: "Error interno", detail: e?.message }, { status: 500 });
