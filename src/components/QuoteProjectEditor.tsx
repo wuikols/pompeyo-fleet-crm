@@ -1149,6 +1149,12 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");
   const [projectStage, setProjectStage] = useState("preliminar");
   const [projectDate, setProjectDate] = useState("");
+  
+  const [dealTemperature, setDealTemperature] = useState("");
+  const [lastContactDate, setLastContactDate] = useState("");
+  const [nextActionDate, setNextActionDate] = useState("");
+  const [nextActionDesc, setNextActionDesc] = useState("");
+
   const [preliminar, setPreliminar] = useState<QuoteState | null>(null);
   const [final, setFinal] = useState<QuoteState | null>(null);
 
@@ -1233,6 +1239,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       setProjectName(initialData.name || "Nuevo Proyecto");
       setProjectStage(initialData.stage || "preliminar");
       setProjectDate(initialData.date || "");
+      setDealTemperature(initialData.dealTemperature || "");
+      setLastContactDate(initialData.lastContactDate ? initialData.lastContactDate.split('T')[0] : "");
+      setNextActionDate(initialData.nextActionDate ? initialData.nextActionDate.split('T')[0] : "");
+      setNextActionDesc(initialData.nextActionDesc || "");
       const quotes = Array.isArray(initialData.quotes) ? initialData.quotes : [];
       const prel = quotes.find((q: any) => q.kind === "PRELIMINAR");
       const fin = quotes.find((q: any) => q.kind === "FINAL");
@@ -1464,7 +1474,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     }
   };
 
-  // ── Renombrar proyecto ──────────────────────────────────────────────────
+  // ── Renombrar proyecto / Actualizar CRM ─────────────────────────────────
   const handleProjectNameBlur = async () => {
     if (!initialData?.id || projectName === initialData.name) return;
     try {
@@ -1476,6 +1486,21 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           "x-user-id": user?.id || "",
         },
         body: JSON.stringify({ name: projectName }),
+      });
+    } catch {}
+  };
+
+  const updateCrmField = async (field: string, value: any) => {
+    if (!initialData?.id) return;
+    try {
+      await fetch(`/api/quote-projects/${initialData.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
+        body: JSON.stringify({ [field]: value }),
       });
     } catch {}
   };
@@ -1627,6 +1652,46 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 {toast.msg}
               </div>
             )}
+          </div>
+
+          {/* Barra CRM */}
+          <div className="flex items-center gap-4 px-6 py-2 border-b border-dark-border bg-dark-surface/50 text-xs shrink-0 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 font-semibold">Temperatura:</span>
+              <select 
+                value={dealTemperature} 
+                onChange={(e) => { setDealTemperature(e.target.value); updateCrmField("dealTemperature", e.target.value); }}
+                disabled={!canEdit}
+                className="bg-slate-900/50 border border-dark-border rounded px-2 py-1 text-white focus:outline-none focus:ring-1 focus:ring-corporate-blue"
+              >
+                <option value="">--</option>
+                <option value="caliente">🔥 Caliente</option>
+                <option value="tibio">☀️ Tibio</option>
+                <option value="frio">❄️ Frío</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 font-semibold">Último Contacto:</span>
+              <input type="date" value={lastContactDate} 
+                onChange={(e) => { setLastContactDate(e.target.value); updateCrmField("lastContactDate", e.target.value); }}
+                disabled={!canEdit}
+                className="bg-slate-900/50 border border-dark-border rounded px-2 py-1 text-white focus:outline-none focus:ring-1 focus:ring-corporate-blue"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 font-semibold">Próxima Acción:</span>
+              <input type="date" value={nextActionDate} 
+                onChange={(e) => { setNextActionDate(e.target.value); updateCrmField("nextActionDate", e.target.value); }}
+                disabled={!canEdit}
+                className="bg-slate-900/50 border border-dark-border rounded px-2 py-1 text-white focus:outline-none focus:ring-1 focus:ring-corporate-blue"
+              />
+              <input type="text" value={nextActionDesc} placeholder="Ej: Llamar al cliente..."
+                onChange={(e) => setNextActionDesc(e.target.value)}
+                onBlur={() => updateCrmField("nextActionDesc", nextActionDesc)}
+                disabled={!canEdit}
+                className="bg-slate-900/50 border border-dark-border rounded px-2 py-1 text-white focus:outline-none focus:ring-1 focus:ring-corporate-blue w-56 placeholder:text-slate-600"
+              />
+            </div>
           </div>
 
           {/* Body: 2 columnas */}
