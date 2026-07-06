@@ -59,10 +59,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.closedAt !== undefined) data.closedAt = body.closedAt ? new Date(body.closedAt) : null;
     if (body.estimatedPurchaseMonth !== undefined) data.estimatedPurchaseMonth = body.estimatedPurchaseMonth;
     if (body.estimatedPurchaseYear !== undefined) data.estimatedPurchaseYear = body.estimatedPurchaseYear;
-    if (body.lastContactDate !== undefined) data.lastContactDate = body.lastContactDate ? new Date(body.lastContactDate) : null;
-    if (body.nextActionDate !== undefined) data.nextActionDate = body.nextActionDate ? new Date(body.nextActionDate) : null;
-    if (body.nextActionDesc !== undefined) data.nextActionDesc = body.nextActionDesc;
-    if (body.dealTemperature !== undefined) data.dealTemperature = body.dealTemperature;
 
     const updated = await prisma.quoteProject.update({ where: { id }, data });
     return NextResponse.json(updated);

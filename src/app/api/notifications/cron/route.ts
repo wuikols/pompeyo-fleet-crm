@@ -203,48 +203,7 @@ export async function GET(request: Request) {
       quoteExpiringCreated++;
     }
 
-    // ─── Avisos CRM: Seguimiento para hoy o atrasado ───
-    let crmActionCreated = 0;
-    const crmProjects = await prisma.quoteProject.findMany({
-      where: {
-        stage: { notIn: ["aprobada", "rechazada"] },
-        nextActionDate: { not: null, lte: new Date(today.getTime() + 24 * 60 * 60 * 1000) },
-      },
-      include: { client: { select: { name: true, ownerId: true, creatorId: true } } },
-    });
-
-    for (const p of crmProjects) {
-      if (!p.nextActionDate) continue;
-      const targetUserId = p.client?.ownerId || p.client?.creatorId;
-      if (!targetUserId) continue;
-
-      const dateStr = p.nextActionDate.toISOString().slice(0, 10);
-      const customEntityId = `${p.id}_${dateStr}`;
-      
-      const exists = await prisma.notification.findFirst({
-        where: {
-          entityType: "crm_action",
-          entityId: customEntityId,
-          type: "crm_action_due",
-          userId: targetUserId,
-        }
-      });
-
-      if (!exists) {
-        await createNotification({
-          userId: targetUserId,
-          type: "crm_action_due",
-          title: "Acción de Seguimiento",
-          description: `Para ${p.name}: ${p.nextActionDesc || "Seguimiento programado"}.`,
-          link: `/cotizaciones`,
-          entityType: "crm_action",
-          entityId: customEntityId,
-        });
-        crmActionCreated++;
-      }
-    }
-
-    return NextResponse.json({ success: true, remindersCreated, overdueCreated, quoteExpiringCreated, crmActionCreated, scanned: items.length });
+    return NextResponse.json({ success: true, remindersCreated, overdueCreated, quoteExpiringCreated, scanned: items.length });
   } catch (e: any) {
     console.error("Error en cron de notificaciones:", e);
     return NextResponse.json({ error: "Error interno", detail: e?.message }, { status: 500 });

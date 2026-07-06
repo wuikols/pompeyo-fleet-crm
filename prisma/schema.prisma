@@ -339,10 +339,6 @@ model QuoteProject {
   projectedUnits  Int?                                   // Unidades que el vendedor proyecta que comprará el cliente
   estimatedPurchaseMonth Int?                             // Mes estimado de compra (1-12), lo llena el vendedor a mano
   estimatedPurchaseYear  Int?                             // Año estimado de compra
-  lastContactDate        DateTime?                              // Última vez que se interactuó con el cliente
-  nextActionDate         DateTime?                              // Fecha programada para el siguiente seguimiento
-  nextActionDesc         String?                                // Qué hay que hacer ("Llamar", "Enviar propuesta corregida", etc)
-  dealTemperature        String?                                // "caliente", "tibio", "frio"
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
