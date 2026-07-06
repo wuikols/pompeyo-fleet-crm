@@ -172,8 +172,8 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId }: Clie
                 ) : (
                   projects.map((proj) => {
                     const quotes = Array.isArray(proj.quotes) ? proj.quotes : [];
-                    const preliminar = quotes.find((q) => q.kind === "PRELIMINAR");
-                    const final = quotes.find((q) => q.kind === "FINAL");
+                    const preliminar = quotes.find((q: any) => q.kind === "PRELIMINAR");
+                    const final = quotes.find((q: any) => q.kind === "FINAL");
                     const live = final || preliminar;
                     
                     return (
