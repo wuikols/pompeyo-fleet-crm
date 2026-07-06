@@ -643,7 +643,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   return (
     <div
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex flex-col justify-start items-center p-4 sm:p-6 md:p-8 bg-slate-950/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static animate-in fade-in duration-300"
+      className="fixed inset-0 z-[160] flex flex-col justify-start items-center p-4 sm:p-6 md:p-8 bg-slate-950/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static animate-in fade-in duration-300"
     >
       {/* Barra de herramientas — fondo blanco, igual que el documento */}
       <div
@@ -984,7 +984,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
       {/* ── Modal: Enviar correo al cliente ── */}
       {showSendModal && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.75)" }} onClick={() => { if (!sendingEmail) setShowSendModal(false); }}>
+        <div className="fixed inset-0 z-[170] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.75)" }} onClick={() => { if (!sendingEmail) setShowSendModal(false); }}>
           <div className="w-full max-w-md rounded-2xl shadow-2xl bg-slate-900 border border-slate-700" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-slate-700">
               <div className="flex items-center gap-3">
