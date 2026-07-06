@@ -1493,7 +1493,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const updateCrmField = async (field: string, value: any) => {
     if (!initialData?.id) return;
     try {
-      await fetch(`/api/quote-projects/${initialData.id}`, {
+      const res = await fetch(`/api/quote-projects/${initialData.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -1502,6 +1502,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         },
         body: JSON.stringify({ [field]: value }),
       });
+      if (res.ok) {
+        showToast("ok", "CRM actualizado automáticamente");
+      }
     } catch {}
   };
 
