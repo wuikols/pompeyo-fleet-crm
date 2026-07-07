@@ -18,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import OrdenCompraTab from "@/components/OrdenCompraTab";
 import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
+import FnITab from "@/components/FnITab";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 import PortfolioTransferModal from "@/components/PortfolioTransferModal";
@@ -92,7 +93,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const [activeTab, setActiveTab] = useState("datos_basicos");
-  const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "minutas" | "orden_compra" | "nota_venta" | "historial_ventas" | "ventas">("cotizaciones");
+  const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "f_and_i" | "minutas" | "orden_compra" | "nota_venta" | "historial_ventas" | "ventas">("cotizaciones");
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
   const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos" | "expedientes">("empresa");
 
@@ -1794,6 +1795,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 <div className="flex border-b border-dark-border px-5 overflow-x-auto overflow-y-hidden custom-scrollbar">
                   {([
                     { key: "cotizaciones", label: "Cotizaciones" },
+                    { key: "f_and_i", label: "F&I" },
                     { key: "orden_compra", label: "Orden de Compra" },
                     { key: "nota_venta", label: "Nota de Venta" },
                     { key: "ventas", label: "Ventas" },
@@ -1914,6 +1916,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* ── Sub-Tab: F&I ── */}
+            {negociosSubTab === "f_and_i" && (
+              <div className="p-5 animate-in fade-in duration-200">
+                <FnITab clientId={id} />
               </div>
             )}
 

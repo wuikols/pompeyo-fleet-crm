@@ -438,8 +438,18 @@ model CreditSimulation {
   tasaInteres      Float    @default(0)
   valorCuota       Float    @default(0)
   incluyeSeguro    Boolean  @default(false)
-  estadoAprobacion String   @default("Pendiente de Simulación") // "Pendiente de Simulación" | "Enviado a Financiera" | "Aprobado" | "Rechazado" | "Cursado"
+  segurosAsociados String?  // Lista de seguros o descripción
+  estadoAprobacion String   @default("En Evaluación") // "En Evaluación" | "Aprobado" | "Aprobación Instantánea" | "Rechazado" | "Cursado" | "Caducado"
   observaciones    String?
+  montoSolicitado  Float    @default(0)
+  montoAprobado    Float    @default(0)
+  ejecutivoFi      String?
+  montoAFinanciar  Float    @default(0)
+  montoCredito     Float    @default(0)
+  cae              Float    @default(0)
+  tipoCredito      String   @default("Convencional") // "Convencional" | "Inteligente"
+  fechaPrimerPago  DateTime?
+  
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

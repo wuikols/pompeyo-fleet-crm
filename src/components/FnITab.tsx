@@ -1,0 +1,398 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Plus, Edit2, Trash2, FileText, CheckCircle2, Clock, XCircle, AlertCircle, FileDown, RefreshCcw } from "lucide-react";
+import jsPDF from "jspdf";
+
+export default function FnITab({ clientId }: { clientId: string }) {
+  const [simulations, setSimulations] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const initialForm = {
+    quoteVehicleId: "",
+    financiera: "Forum",
+    tipoCredito: "Convencional",
+    estadoAprobacion: "En Evaluación",
+    montoSolicitado: 0,
+    montoAprobado: 0,
+    montoAFinanciar: 0,
+    montoCredito: 0,
+    pie: 0,
+    tasaInteres: 0,
+    cae: 0,
+    plazo: 36,
+    valorCuota: 0,
+    fechaPrimerPago: "",
+    incluyeSeguro: false,
+    segurosAsociados: "",
+    ejecutivoFi: "",
+    observaciones: "",
+  };
+  const [formData, setFormData] = useState<any>(initialForm);
+
+  const fetchSimulations = async () => {
+    try {
+      const res = await fetch(`/api/clients/${clientId}/fni`);
+      if (res.ok) {
+        const data = await res.json();
+        setSimulations(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchVehicles = async () => {
+    try {
+      const res = await fetch(`/api/clients/${clientId}/fni/vehicles`);
+      if (res.ok) {
+        const data = await res.json();
+        setVehicles(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const loadData = async () => {
+    setLoading(true);
+    await Promise.all([fetchSimulations(), fetchVehicles()]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [clientId]);
+
+  const generatePDF = (sim: any) => {
+    const doc = new jsPDF();
+    doc.setFontSize(20);
+    doc.text("Cotización de Crédito - F&I", 14, 22);
+    
+    doc.setFontSize(12);
+    doc.text(`Vehículo: ${sim.quoteVehicle?.marca} ${sim.quoteVehicle?.modelo} (${sim.quoteVehicle?.version})`, 14, 40);
+    doc.text(`Institución Financiera: ${sim.financiera}`, 14, 50);
+    doc.text(`Tipo de Crédito: ${sim.tipoCredito}`, 14, 60);
+    doc.text(`Estado: ${sim.estadoAprobacion}`, 14, 70);
+    
+    doc.text(`Monto a Financiar: $${sim.montoAFinanciar.toLocaleString("es-CL")}`, 14, 90);
+    doc.text(`Pie: $${sim.pie.toLocaleString("es-CL")}`, 14, 100);
+    doc.text(`Plazo: ${sim.plazo} meses`, 14, 110);
+    doc.text(`Tasa de Interés: ${sim.tasaInteres}%`, 14, 120);
+    doc.text(`CAE: ${sim.cae}%`, 14, 130);
+    doc.text(`Valor Cuota: $${sim.valorCuota.toLocaleString("es-CL")}`, 14, 140);
+    
+    if (sim.incluyeSeguro) {
+      doc.text(`Seguros Incluidos: ${sim.segurosAsociados}`, 14, 160);
+    }
+
+    if (sim.observaciones) {
+      doc.text(`Observaciones: ${sim.observaciones}`, 14, 180);
+    }
+
+    doc.save(`Cotizacion_Credito_${sim.quoteVehicle?.marca}_${sim.quoteVehicle?.modelo}.pdf`);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const url = editingId ? `/api/fni/${editingId}` : `/api/fni`;
+      const method = editingId ? "PATCH" : "POST";
+      
+      const payload = { ...formData };
+      
+      // Convert number fields explicitly
+      const numberFields = ["montoSolicitado", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
+      numberFields.forEach(field => {
+        payload[field] = Number(payload[field]) || 0;
+      });
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        setEditingId(null);
+        setFormData(initialForm);
+        fetchSimulations();
+      }
+    } catch (error) {
+      console.error("Error saving simulation:", error);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("¿Eliminar esta cotización de crédito?")) return;
+    try {
+      const res = await fetch(`/api/fni/${id}`, { method: "DELETE" });
+      if (res.ok) fetchSimulations();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleEdit = (sim: any) => {
+    setEditingId(sim.id);
+    setFormData({
+      quoteVehicleId: sim.quoteVehicleId,
+      financiera: sim.financiera,
+      tipoCredito: sim.tipoCredito,
+      estadoAprobacion: sim.estadoAprobacion,
+      montoSolicitado: sim.montoSolicitado,
+      montoAprobado: sim.montoAprobado,
+      montoAFinanciar: sim.montoAFinanciar,
+      montoCredito: sim.montoCredito,
+      pie: sim.pie,
+      tasaInteres: sim.tasaInteres,
+      cae: sim.cae,
+      plazo: sim.plazo,
+      valorCuota: sim.valorCuota,
+      fechaPrimerPago: sim.fechaPrimerPago ? sim.fechaPrimerPago.slice(0, 10) : "",
+      incluyeSeguro: sim.incluyeSeguro,
+      segurosAsociados: sim.segurosAsociados || "",
+      ejecutivoFi: sim.ejecutivoFi || "",
+      observaciones: sim.observaciones || "",
+    });
+    setIsModalOpen(true);
+  };
+
+  const fmt = (val: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(val);
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "Aprobado":
+      case "Aprobación Instantánea":
+      case "Cursado":
+        return <span className="px-2 py-1 bg-green-500/10 text-green-400 border border-green-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+      case "Rechazado":
+      case "Caducado":
+        return <span className="px-2 py-1 bg-red-500/10 text-red-400 border border-red-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+      default:
+        return <span className="px-2 py-1 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+    }
+  };
+
+  if (loading) {
+    return <div className="text-center py-10 text-slate-500">Cargando datos de F&I...</div>;
+  }
+
+  return (
+    <div className="animate-in fade-in duration-200">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider">Seguimiento F&I</h3>
+        <button
+          onClick={() => {
+            setEditingId(null);
+            setFormData(initialForm);
+            setIsModalOpen(true);
+          }}
+          className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5"
+        >
+          <Plus className="w-3.5 h-3.5" /> Nueva Cotización de Crédito
+        </button>
+      </div>
+
+      {simulations.length === 0 ? (
+        <div className="py-12 text-center border border-dashed border-dark-border rounded-xl">
+          <FileText className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+          <p className="text-sm text-slate-500">No hay cotizaciones de crédito registradas para este cliente.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-dark-border text-left">
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Vehículo / Proyecto</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Financiera</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Estado</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Pie</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">M. Financiado</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Cuota</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {simulations.map((sim) => (
+                <tr key={sim.id} className="border-b border-dark-border/30 hover:bg-slate-800/30 transition-colors">
+                  <td className="py-3 px-2">
+                    <p className="text-white font-semibold">{sim.quoteVehicle?.marca} {sim.quoteVehicle?.modelo}</p>
+                    <p className="text-[10px] text-slate-500">{sim.quoteVehicle?.quote?.project?.name} ({sim.quoteVehicle?.quote?.folio})</p>
+                  </td>
+                  <td className="py-3 px-2 text-slate-300 font-medium">{sim.financiera}</td>
+                  <td className="py-3 px-2">{getStatusBadge(sim.estadoAprobacion)}</td>
+                  <td className="py-3 px-2 text-slate-400 text-right">{fmt(sim.pie)}</td>
+                  <td className="py-3 px-2 text-white font-medium text-right">{fmt(sim.montoAFinanciar)}</td>
+                  <td className="py-3 px-2 text-corporate-blueLight font-bold text-right">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-500">x{sim.plazo}</span></td>
+                  <td className="py-3 px-2">
+                    <div className="flex gap-1">
+                      <button onClick={() => generatePDF(sim)} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors" title="Descargar PDF">
+                        <FileDown className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => handleEdit(sim)} className="p-1.5 text-slate-400 hover:text-corporate-blueLight hover:bg-corporate-blue/10 rounded-lg transition-colors" title="Editar">
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => handleDelete(sim.id)} className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors" title="Eliminar">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-3xl flex flex-col shadow-2xl max-h-[90vh]">
+            <div className="flex items-center justify-between p-5 border-b border-dark-border">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <FileText className="w-5 h-5 text-corporate-blueLight" />
+                {editingId ? "Editar Cotización de Crédito" : "Nueva Cotización de Crédito"}
+              </h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition-colors">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="p-5 overflow-y-auto custom-scrollbar flex-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                {/* Vehículo Asociado */}
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Vehículo Asociado *</label>
+                  <select
+                    required
+                    value={formData.quoteVehicleId}
+                    onChange={(e) => setFormData({ ...formData, quoteVehicleId: e.target.value })}
+                    className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none"
+                  >
+                    <option value="">-- Seleccionar Vehículo --</option>
+                    {vehicles.map(v => (
+                      <option key={v.id} value={v.id}>
+                        {v.marca} {v.modelo} ({v.version}) - {v.quote?.project?.name} [Folio: {v.quote?.folio}]
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Financiera y Tipo de Crédito */}
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Institución Financiera</label>
+                  <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                    <option>Forum</option>
+                    <option>Santander Consumer</option>
+                    <option>Tanner</option>
+                    <option>Nuevo Capital</option>
+                    <option>Global</option>
+                    <option>Banco Falabella</option>
+                    <option>Autofin</option>
+                    <option>Mundo Crédito</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Tipo de Crédito</label>
+                  <select value={formData.tipoCredito} onChange={(e) => setFormData({ ...formData, tipoCredito: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                    <option>Convencional</option>
+                    <option>Inteligente</option>
+                  </select>
+                </div>
+
+                {/* Estado y Ejecutivo */}
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Estado de Aprobación</label>
+                  <select value={formData.estadoAprobacion} onChange={(e) => setFormData({ ...formData, estadoAprobacion: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                    <option>En Evaluación</option>
+                    <option>Aprobado</option>
+                    <option>Aprobación Instantánea</option>
+                    <option>Rechazado</option>
+                    <option>Cursado</option>
+                    <option>Caducado</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Ejecutivo F&I</label>
+                  <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" placeholder="Nombre ejecutivo" />
+                </div>
+
+                {/* Montos */}
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto Solicitado</label>
+                  <input type="number" value={formData.montoSolicitado} onChange={(e) => setFormData({ ...formData, montoSolicitado: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto Aprobado</label>
+                  <input type="number" value={formData.montoAprobado} onChange={(e) => setFormData({ ...formData, montoAprobado: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto a Financiar</label>
+                  <input type="number" value={formData.montoAFinanciar} onChange={(e) => setFormData({ ...formData, montoAFinanciar: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto de Crédito (Total)</label>
+                  <input type="number" value={formData.montoCredito} onChange={(e) => setFormData({ ...formData, montoCredito: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+
+                {/* Condiciones Comerciales */}
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Pie ($)</label>
+                  <input type="number" value={formData.pie} onChange={(e) => setFormData({ ...formData, pie: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Tasa de Interés (%)</label>
+                  <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">% CAE</label>
+                  <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Plazo (meses)</label>
+                  <input type="number" value={formData.plazo} onChange={(e) => setFormData({ ...formData, plazo: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Valor Cuota</label>
+                  <input type="number" value={formData.valorCuota} onChange={(e) => setFormData({ ...formData, valorCuota: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Fecha Primer Pago</label>
+                  <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                </div>
+
+                {/* Seguros */}
+                <div className="md:col-span-2">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300 cursor-pointer">
+                    <input type="checkbox" checked={formData.incluyeSeguro} onChange={(e) => setFormData({ ...formData, incluyeSeguro: e.target.checked })} className="rounded border-dark-border bg-slate-900 text-corporate-blue focus:ring-corporate-blue" />
+                    Incluye Seguros
+                  </label>
+                  {formData.incluyeSeguro && (
+                    <input type="text" value={formData.segurosAsociados} onChange={(e) => setFormData({ ...formData, segurosAsociados: e.target.value })} className="w-full mt-2 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)" />
+                  )}
+                </div>
+
+                {/* Observaciones */}
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Observaciones</label>
+                  <textarea rows={3} value={formData.observaciones} onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none resize-none" placeholder="Condiciones especiales, motivos de rechazo, etc." />
+                </div>
+                
+              </div>
+              
+              <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-dark-border">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors">Cancelar</button>
+                <button type="submit" className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors">Guardar Cotización</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
