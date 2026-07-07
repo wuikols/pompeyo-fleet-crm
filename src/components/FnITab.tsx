@@ -12,6 +12,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const initialForm = {
+    projectId: "",
     quoteVehicleId: "",
     financiera: "Forum",
     tipoCredito: "Convencional",
@@ -140,6 +141,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
   const handleEdit = (sim: any) => {
     setEditingId(sim.id);
     setFormData({
+      projectId: sim.quoteVehicle?.quote?.projectId || "",
       quoteVehicleId: sim.quoteVehicleId,
       financiera: sim.financiera,
       tipoCredito: sim.tipoCredito,
@@ -251,13 +253,13 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-3xl flex flex-col shadow-2xl max-h-[90vh]">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-5xl flex flex-col shadow-2xl max-h-[90vh]">
             <div className="flex items-center justify-between p-5 border-b border-dark-border">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
                 <FileText className="w-5 h-5 text-corporate-blueLight" />
                 {editingId ? "Editar Cotización de Crédito" : "Nueva Cotización de Crédito"}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition-colors">
+              <button onClick={() => setIsModalOpen(false)} className="p-1 rounded-md transition-colors hover:bg-slate-500/10" style={{ color: 'var(--muted-text)' }}>
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
@@ -265,19 +267,40 @@ export default function FnITab({ clientId }: { clientId: string }) {
             <form onSubmit={handleSubmit} className="p-5 overflow-y-auto custom-scrollbar flex-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
-                {/* Vehículo Asociado */}
-                <div className="md:col-span-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Vehículo Asociado *</label>
+                {/* Proyecto y Vehículo Asociado */}
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Proyecto Asociado *</label>
+                  <select
+                    required
+                    value={formData.projectId || ""}
+                    onChange={(e) => {
+                      setFormData({ ...formData, projectId: e.target.value, quoteVehicleId: "" });
+                    }}
+                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none"
+                    style={{ color: 'var(--input-text)' }}
+                  >
+                    <option value="">-- Seleccionar Proyecto --</option>
+                    {Array.from(new Map(vehicles.map(v => [v.quote?.project?.id, v.quote?.project])).values()).filter(Boolean).map((p: any) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Vehículo Asociado *</label>
                   <select
                     required
                     value={formData.quoteVehicleId}
                     onChange={(e) => setFormData({ ...formData, quoteVehicleId: e.target.value })}
-                    className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none"
+                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none disabled:opacity-50"
+                    style={{ color: 'var(--input-text)' }}
+                    disabled={!formData.projectId}
                   >
                     <option value="">-- Seleccionar Vehículo --</option>
-                    {vehicles.map(v => (
+                    {vehicles.filter(v => v.quote?.project?.id === formData.projectId).map(v => (
                       <option key={v.id} value={v.id}>
-                        {v.marca} {v.modelo} ({v.version}) - {v.quote?.project?.name} [Folio: {v.quote?.folio}]
+                        {v.marca} {v.modelo} ({v.version}) [Folio: {v.quote?.folio}]
                       </option>
                     ))}
                   </select>
@@ -285,8 +308,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                 {/* Financiera y Tipo de Crédito */}
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Institución Financiera</label>
-                  <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Institución Financiera</label>
+                  <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
                     <option>Forum</option>
                     <option>Santander Consumer</option>
                     <option>Tanner</option>
@@ -298,8 +321,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Tipo de Crédito</label>
-                  <select value={formData.tipoCredito} onChange={(e) => setFormData({ ...formData, tipoCredito: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tipo de Crédito</label>
+                  <select value={formData.tipoCredito} onChange={(e) => setFormData({ ...formData, tipoCredito: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
                     <option>Convencional</option>
                     <option>Inteligente</option>
                   </select>
@@ -307,8 +330,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                 {/* Estado y Ejecutivo */}
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Estado de Aprobación</label>
-                  <select value={formData.estadoAprobacion} onChange={(e) => setFormData({ ...formData, estadoAprobacion: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:ring-2 focus:ring-corporate-blue outline-none">
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Estado de Aprobación</label>
+                  <select value={formData.estadoAprobacion} onChange={(e) => setFormData({ ...formData, estadoAprobacion: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
                     <option>En Evaluación</option>
                     <option>Aprobado</option>
                     <option>Aprobación Instantánea</option>
@@ -318,75 +341,75 @@ export default function FnITab({ clientId }: { clientId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Ejecutivo F&I</label>
-                  <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" placeholder="Nombre ejecutivo" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Ejecutivo F&I</label>
+                  <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Nombre ejecutivo" />
                 </div>
 
                 {/* Montos */}
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto Solicitado</label>
-                  <input type="number" value={formData.montoSolicitado} onChange={(e) => setFormData({ ...formData, montoSolicitado: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Solicitado</label>
+                  <input type="number" value={formData.montoSolicitado} onChange={(e) => setFormData({ ...formData, montoSolicitado: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto Aprobado</label>
-                  <input type="number" value={formData.montoAprobado} onChange={(e) => setFormData({ ...formData, montoAprobado: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Aprobado</label>
+                  <input type="number" value={formData.montoAprobado} onChange={(e) => setFormData({ ...formData, montoAprobado: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto a Financiar</label>
-                  <input type="number" value={formData.montoAFinanciar} onChange={(e) => setFormData({ ...formData, montoAFinanciar: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
+                  <input type="number" value={formData.montoAFinanciar} onChange={(e) => setFormData({ ...formData, montoAFinanciar: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Monto de Crédito (Total)</label>
-                  <input type="number" value={formData.montoCredito} onChange={(e) => setFormData({ ...formData, montoCredito: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto de Crédito (Total)</label>
+                  <input type="number" value={formData.montoCredito} onChange={(e) => setFormData({ ...formData, montoCredito: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
 
                 {/* Condiciones Comerciales */}
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Pie ($)</label>
-                  <input type="number" value={formData.pie} onChange={(e) => setFormData({ ...formData, pie: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie ($)</label>
+                  <input type="number" value={formData.pie} onChange={(e) => setFormData({ ...formData, pie: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Tasa de Interés (%)</label>
-                  <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tasa de Interés (%)</label>
+                  <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">% CAE</label>
-                  <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>% CAE</label>
+                  <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Plazo (meses)</label>
-                  <input type="number" value={formData.plazo} onChange={(e) => setFormData({ ...formData, plazo: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Plazo (meses)</label>
+                  <input type="number" value={formData.plazo} onChange={(e) => setFormData({ ...formData, plazo: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Valor Cuota</label>
-                  <input type="number" value={formData.valorCuota} onChange={(e) => setFormData({ ...formData, valorCuota: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Cuota</label>
+                  <input type="number" value={formData.valorCuota} onChange={(e) => setFormData({ ...formData, valorCuota: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Fecha Primer Pago</label>
-                  <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Fecha Primer Pago</label>
+                  <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
 
                 {/* Seguros */}
                 <div className="md:col-span-2">
-                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300 cursor-pointer">
-                    <input type="checkbox" checked={formData.incluyeSeguro} onChange={(e) => setFormData({ ...formData, incluyeSeguro: e.target.checked })} className="rounded border-dark-border bg-slate-900 text-corporate-blue focus:ring-corporate-blue" />
+                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer" style={{ color: 'var(--input-text)' }}>
+                    <input type="checkbox" checked={formData.incluyeSeguro} onChange={(e) => setFormData({ ...formData, incluyeSeguro: e.target.checked })} className="rounded border-dark-border bg-dark-bg text-corporate-blue focus:ring-corporate-blue" />
                     Incluye Seguros
                   </label>
                   {formData.incluyeSeguro && (
-                    <input type="text" value={formData.segurosAsociados} onChange={(e) => setFormData({ ...formData, segurosAsociados: e.target.value })} className="w-full mt-2 bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none" placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)" />
+                    <input type="text" value={formData.segurosAsociados} onChange={(e) => setFormData({ ...formData, segurosAsociados: e.target.value })} className="w-full mt-2 bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)" />
                   )}
                 </div>
 
                 {/* Observaciones */}
                 <div className="md:col-span-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">Observaciones</label>
-                  <textarea rows={3} value={formData.observaciones} onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })} className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-3 py-2 text-sm text-white focus:ring-2 focus:ring-corporate-blue outline-none resize-none" placeholder="Condiciones especiales, motivos de rechazo, etc." />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Observaciones</label>
+                  <textarea rows={3} value={formData.observaciones} onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none resize-none" style={{ color: 'var(--input-text)' }} placeholder="Condiciones especiales, motivos de rechazo, etc." />
                 </div>
                 
               </div>
               
               <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-dark-border">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors">Cancelar</button>
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium transition-colors" style={{ color: 'var(--muted-text)' }}>Cancelar</button>
                 <button type="submit" className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors">Guardar Cotización</button>
               </div>
             </form>
