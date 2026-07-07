@@ -416,6 +416,8 @@ model QuoteVehicle {
   orden             Int     @default(0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  
+  creditSimulations CreditSimulation[]
 
   @@index([quoteId])
   @@index([sourceVehicleId])
@@ -425,6 +427,27 @@ model QuoteVehicle {
 model QuoteCounter {
   year       Int @id
   lastNumber Int @default(0)
+}
+
+// ─── Simulación de Crédito (F&I) ───
+model CreditSimulation {
+  id               String   @id @default(uuid())
+  financiera       String   // Ej: "Forum", "Santander", "Tanner", etc.
+  pie              Float    @default(0)
+  plazo            Int      @default(36) // 12, 24, 36, 48, 60...
+  tasaInteres      Float    @default(0)
+  valorCuota       Float    @default(0)
+  incluyeSeguro    Boolean  @default(false)
+  estadoAprobacion String   @default("Pendiente de Simulación") // "Pendiente de Simulación" | "Enviado a Financiera" | "Aprobado" | "Rechazado" | "Cursado"
+  observaciones    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  quoteVehicleId   String
+  quoteVehicle     QuoteVehicle @relation(fields: [quoteVehicleId], references: [id], onDelete: Cascade)
+
+  @@index([quoteVehicleId])
+  @@index([estadoAprobacion])
 }
 
 // ─── NUEVO: Minuta (múltiples por proyecto) ───

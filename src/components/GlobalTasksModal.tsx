@@ -30,7 +30,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
     if (!user) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/schedule?viewerRole=${user.role}&viewerId=${user.id}&status=pendiente`);
+      const res = await fetch(`/api/schedule?viewerRole=${user.role}&viewerId=${user.id}&assigneeId=${user.id}&status=pendiente`);
       if (res.ok) {
         const data = await res.json();
         setTasks(data);
