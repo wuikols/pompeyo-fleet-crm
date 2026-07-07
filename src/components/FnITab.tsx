@@ -34,6 +34,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
     montoAFinanciar: 0,
     montoCredito: 0,
     pie: 0,
+    piePorcentaje: 0,
     tasaInteres: 0,
     cae: 0,
     plazo: 36,
@@ -109,6 +110,20 @@ export default function FnITab({ clientId }: { clientId: string }) {
     doc.save(`Cotizacion_Credito_${sim.quoteVehicle?.marca}_${sim.quoteVehicle?.modelo}.pdf`);
   };
 
+  const handlePiePctChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const pctNum = parseFloat(e.target.value) || 0;
+    const monto = formData.montoSolicitado || 0;
+    const amt = Math.round(monto * (pctNum / 100));
+    setFormData({ ...formData, piePorcentaje: e.target.value, pie: amt });
+  };
+
+  const handlePieAmtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const amt = parseCurrency(e.target.value);
+    const monto = formData.montoSolicitado || 0;
+    const pct = monto > 0 ? Number(((amt / monto) * 100).toFixed(2)) : 0;
+    setFormData({ ...formData, pie: amt, piePorcentaje: pct });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -116,6 +131,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
       const method = editingId ? "PATCH" : "POST";
       
       const payload = { ...formData };
+      delete payload.projectId;
+      delete payload.piePorcentaje;
       
       // Convert number fields explicitly
       const numberFields = ["montoSolicitado", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
@@ -163,6 +180,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
       montoAFinanciar: sim.montoAFinanciar,
       montoCredito: sim.montoCredito,
       pie: sim.pie,
+      piePorcentaje: sim.montoSolicitado > 0 ? Number(((sim.pie / sim.montoSolicitado) * 100).toFixed(2)) : 0,
       tasaInteres: sim.tasaInteres,
       cae: sim.cae,
       plazo: sim.plazo,
@@ -308,7 +326,9 @@ export default function FnITab({ clientId }: { clientId: string }) {
                       const vId = e.target.value;
                       const selectedV = vehicles.find(v => v.id === vId);
                       const bruto = selectedV ? Math.round((selectedV.precioUnitarioNet || 0) * 1.19) : 0;
-                      setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto });
+                      const currentPct = Number(formData.piePorcentaje) || 0;
+                      const newPie = Math.round(bruto * (currentPct / 100));
+                      setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto, pie: newPie });
                     }}
                     className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none disabled:opacity-50"
                     style={{ color: 'var(--input-text)' }}
@@ -364,8 +384,13 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                 {/* Montos */}
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Solicitado</label>
-                  <input type="text" value={formatCurrency(formData.montoSolicitado)} onChange={(e) => setFormData({ ...formData, montoSolicitado: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Vehículo</label>
+                  <input type="text" value={formatCurrency(formData.montoSolicitado)} onChange={(e) => {
+                    const newVal = parseCurrency(e.target.value);
+                    const currentPct = Number(formData.piePorcentaje) || 0;
+                    const newPie = Math.round(newVal * (currentPct / 100));
+                    setFormData({ ...formData, montoSolicitado: newVal, pie: newPie });
+                  }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                 </div>
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Aprobado</label>
@@ -381,9 +406,15 @@ export default function FnITab({ clientId }: { clientId: string }) {
                 </div>
 
                 {/* Condiciones Comerciales */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie ($)</label>
-                  <input type="text" value={formatCurrency(formData.pie)} onChange={(e) => setFormData({ ...formData, pie: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie (%)</label>
+                    <input type="number" step="0.01" value={formData.piePorcentaje} onChange={handlePiePctChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie ($)</label>
+                    <input type="text" value={formatCurrency(formData.pie)} onChange={handlePieAmtChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
                 </div>
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tasa de Interés (%)</label>
