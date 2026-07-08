@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, FileText, CheckCircle2, Clock, XCircle, AlertCircle, FileDown, RefreshCcw } from "lucide-react";
 import jsPDF from "jspdf";
+import { createPortal } from "react-dom";
 
 const formatCurrency = (val: number | string) => {
   if (val === 0 || !val) return "$ 0";
@@ -281,9 +282,9 @@ export default function FnITab({ clientId }: { clientId: string }) {
         </div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-5xl flex flex-col shadow-2xl max-h-[90vh]">
+      {isModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-dark-surface border border-dark-border rounded-2xl w-full max-w-[90vw] xl:max-w-7xl flex flex-col shadow-2xl max-h-[95vh]">
             <div className="flex items-center justify-between p-5 border-b border-dark-border">
               <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
                 <FileText className="w-5 h-5 text-corporate-blueLight" />
@@ -462,7 +463,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
