@@ -148,8 +148,9 @@ export async function POST(request: Request) {
       console.error("Error registrando login event:", e);
     }
 
-    // Firmar JWT
-    const token = await signToken({ id: user.id, email: user.email, role: user.role });
+    // Firmar JWT — loginAt marca el inicio de sesión original (tope absoluto al renovar)
+    const loginAt = Date.now();
+    const token = await signToken({ id: user.id, email: user.email, role: user.role, loginAt });
 
     const userData = {
       id: user.id,
@@ -169,14 +170,18 @@ export async function POST(request: Request) {
       branchAddress: user.branchAddress || null,
     };
 
-    const response = NextResponse.json({ user: userData });
+    const SESSION_MAX_AGE_S = 60 * 60 * 8; // 8 horas — debe coincidir con JWT_EXPIRES_IN
+    const response = NextResponse.json({
+      user: userData,
+      expiresAt: loginAt + SESSION_MAX_AGE_S * 1000,
+    });
 
     // Cookie HttpOnly — no accesible por JavaScript (mitiga XSS)
     response.cookies.set("pompeyo_token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 60 * 60 * 8, // 8 horas
+      maxAge: SESSION_MAX_AGE_S,
       path: "/",
     });
 

@@ -19,9 +19,13 @@ export interface User {
 export interface Session {
   user: User;
   loginAt: string;
+  /** Epoch ms — sincronizado con la expiración del JWT del servidor */
+  expiresAt?: number;
 }
 
 const SESSION_KEY = "pompeyo_session";
+// Debe coincidir con JWT_EXPIRES_IN del servidor (fallback para sesiones antiguas sin expiresAt)
+const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
 export async function login(email: string, password: string): Promise<{ success: boolean; error?: string }> {
   if (!email.toLowerCase().endsWith("@pompeyo.cl")) {
@@ -42,6 +46,7 @@ export async function login(email: string, password: string): Promise<{ success:
       const session: Session = {
         user: data.user,
         loginAt: new Date().toISOString(),
+        expiresAt: typeof data.expiresAt === "number" ? data.expiresAt : Date.now() + SESSION_MAX_AGE_MS,
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       return { success: true };
@@ -72,9 +77,34 @@ export function getSession(): Session | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as Session;
+    const session = JSON.parse(raw) as Session;
+    // Sesiones antiguas sin expiresAt: derivarlo del loginAt
+    const expiresAt =
+      session.expiresAt ??
+      (session.loginAt ? new Date(session.loginAt).getTime() + SESSION_MAX_AGE_MS : 0);
+    if (Date.now() > expiresAt) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return session;
   } catch {
     return null;
+  }
+}
+
+/** Extiende la expiración local — llamado cuando el servidor renueva el token (sesión deslizante) */
+export function touchSession(expiresAt: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const session = JSON.parse(raw) as Session;
+    if (!session.expiresAt || expiresAt > session.expiresAt) {
+      session.expiresAt = expiresAt;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    }
+  } catch {
+    // Ignorar — la sesión se revalidará en el próximo fetch
   }
 }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyToken } from "@/lib/jwt";
+import { verifyToken, signToken } from "@/lib/jwt";
 import { rateLimit } from "@/lib/rate-limit";
 
 // ── Orígenes permitidos ───────────────────────────────────────────────────────
@@ -20,6 +20,12 @@ const PUBLIC_ROUTES = new Set([
 const PUBLIC_PREFIXES = [
   "/api/quotes/public/", // cotizaciones compartidas sin login
 ];
+
+// ── Sesión deslizante ─────────────────────────────────────────────────────────
+// Duración de cada token/cookie — debe coincidir con JWT_EXPIRES_IN y el login
+const SESSION_MAX_AGE_S = 60 * 60 * 8; // 8 horas
+// Tope absoluto: pasados 7 días desde el login original, no se renueva más
+const SESSION_ABSOLUTE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 // ── Límites de rate limiting ──────────────────────────────────────────────────
 // Login: máximo 10 intentos por IP cada 15 minutos (anti-fuerza-bruta)
@@ -156,6 +162,35 @@ export async function middleware(request: NextRequest) {
     requestHeaders.set("x-user-email", payload.email);
 
     const response = NextResponse.next({ request: { headers: requestHeaders } });
+
+    // ── Sesión deslizante: renovar el token si ya consumió media vida ────────
+    const nowS = Math.floor(Date.now() / 1000);
+    const iat = payload.iat ?? nowS;
+    const exp = payload.exp ?? nowS;
+    const loginAt = payload.loginAt ?? iat * 1000;
+    let sessionExpiresAtMs = exp * 1000;
+
+    const pastHalfLife = exp - nowS < (exp - iat) / 2;
+    const withinAbsoluteCap = Date.now() - loginAt < SESSION_ABSOLUTE_MAX_MS;
+    if (pastHalfLife && withinAbsoluteCap) {
+      const freshToken = await signToken({
+        id: payload.id,
+        email: payload.email,
+        role: payload.role,
+        loginAt,
+      });
+      response.cookies.set("pompeyo_token", freshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        maxAge: SESSION_MAX_AGE_S,
+        path: "/",
+      });
+      sessionExpiresAtMs = Date.now() + SESSION_MAX_AGE_S * 1000;
+    }
+
+    // El cliente lee este header para mantener su sesión de localStorage en sincronía
+    response.headers.set("x-session-expires-at", String(sessionExpiresAtMs));
 
     // Cabeceras CORS en respuesta
     if (allowedOrigin) {

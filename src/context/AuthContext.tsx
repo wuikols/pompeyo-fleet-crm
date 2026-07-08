@@ -30,6 +30,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { load(); }, []);
 
+  // Revalidar al volver a la pestaña: si la sesión local expiró mientras
+  // estaba en segundo plano, redirigir a login antes de mostrar pantallas vacías
+  useEffect(() => {
+    const revalidate = () => {
+      if (document.visibilityState === "hidden") return;
+      if (user && !getSession() && !window.location.pathname.startsWith("/login")) {
+        setUser(null);
+        window.location.replace("/login?expired=1");
+      }
+    };
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    return () => {
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
+  }, [user]);
+
   const logout = async () => {
     await authLogout();
     setUser(null);

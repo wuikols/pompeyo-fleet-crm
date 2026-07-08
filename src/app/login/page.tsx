@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Eye, EyeOff, LogIn, AlertCircle, KeyRound } from "lucide-react";
+import { Eye, EyeOff, LogIn, AlertCircle, KeyRound, Clock } from "lucide-react";
 import { login } from "@/lib/auth";
 import { useAuth } from "@/context/AuthContext";
 
@@ -16,7 +16,13 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
+  // Leído de window en vez de useSearchParams para no requerir <Suspense>
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("expired") === "1") setSessionExpired(true);
+  }, []);
 
   const handleForgotPassword = () => {
     if (!email) { setError("Ingresa tu correo para recuperar la contraseña."); return; }
@@ -27,6 +33,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSessionExpired(false);
 
     if (!email) { setError("Ingresa tu correo corporativo."); return; }
     if (!email.toLowerCase().endsWith("@pompeyo.cl")) {
@@ -99,6 +106,16 @@ export default function LoginPage() {
               Ingresa con tu cuenta corporativa Pompeyo
             </p>
           </div>
+
+          {/* Aviso de sesión expirada */}
+          {sessionExpired && (
+            <div className="flex items-center gap-2 p-3 mb-5 rounded-xl bg-amber-500/10 border border-amber-500/30 animate-in fade-in duration-200">
+              <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+              <p className="text-sm text-amber-600 font-medium">
+                Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+              </p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}

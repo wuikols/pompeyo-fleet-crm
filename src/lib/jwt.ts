@@ -11,6 +11,8 @@ export interface JwtPayload {
   id: string;
   email: string;
   role: string;
+  /** Epoch ms del login original — se conserva al renovar el token (tope absoluto de sesión) */
+  loginAt?: number;
   iat?: number;
   exp?: number;
 }
