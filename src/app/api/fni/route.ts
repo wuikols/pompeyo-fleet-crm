@@ -25,6 +25,8 @@ export async function POST(request: Request) {
         observaciones: data.observaciones || null,
         montoSolicitado: data.montoSolicitado || 0,
         adicionales: data.adicionales || 0,
+        compraParaRut: data.compraParaRut || null,
+        compraParaNombre: data.compraParaNombre || null,
         montoAprobado: data.montoAprobado || 0,
         ejecutivoFi: data.ejecutivoFi || null,
         montoAFinanciar: data.montoAFinanciar || 0,

@@ -443,6 +443,8 @@ model CreditSimulation {
   observaciones    String?
   montoSolicitado  Float    @default(0)
   adicionales      Float    @default(0)
+  compraParaRut    String?
+  compraParaNombre String?
   montoAprobado    Float    @default(0)
   ejecutivoFi      String?
   montoAFinanciar  Float    @default(0)

@@ -30,6 +30,9 @@ export default function FnITab({ clientId }: { clientId: string }) {
     financiera: "Forum",
     tipoCredito: "Convencional",
     estadoAprobacion: "En Evaluación",
+    esCompraPara: false,
+    compraParaRut: "",
+    compraParaNombre: "",
     montoSolicitado: 0,
     adicionales: 0,
     montoAprobado: 0,
@@ -82,6 +85,22 @@ export default function FnITab({ clientId }: { clientId: string }) {
   useEffect(() => {
     loadData();
   }, [clientId]);
+
+  const handleRutBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    const val = e.target.value.trim();
+    if (!val) return;
+    try {
+      const res = await fetch(`/api/clients?rut=${encodeURIComponent(val)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.length > 0 && data[0].name) {
+          setFormData(prev => ({ ...prev, compraParaNombre: data[0].name }));
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const generatePDF = (sim: any) => {
     const doc = new jsPDF();
@@ -140,6 +159,12 @@ export default function FnITab({ clientId }: { clientId: string }) {
       delete payload.projectId;
       delete payload.piePorcentaje;
       
+      if (!payload.esCompraPara) {
+        payload.compraParaRut = null;
+        payload.compraParaNombre = null;
+      }
+      delete payload.esCompraPara;
+      
       // Convert number fields explicitly
       const numberFields = ["montoSolicitado", "adicionales", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
       numberFields.forEach(field => {
@@ -181,6 +206,9 @@ export default function FnITab({ clientId }: { clientId: string }) {
       financiera: sim.financiera,
       tipoCredito: sim.tipoCredito,
       estadoAprobacion: sim.estadoAprobacion,
+      esCompraPara: !!sim.compraParaRut,
+      compraParaRut: sim.compraParaRut || "",
+      compraParaNombre: sim.compraParaNombre || "",
       montoSolicitado: sim.montoSolicitado,
       adicionales: sim.adicionales || 0,
       montoAprobado: sim.montoAprobado,
@@ -246,28 +274,28 @@ export default function FnITab({ clientId }: { clientId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left">
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Vehículo / Proyecto</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Financiera</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Estado Solicitud</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Pie</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">M. Financiado</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Cuota</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Acciones</th>
+              <tr className="border-b border-slate-200/20 text-left dark:border-dark-border">
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Vehículo / Proyecto</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Financiera</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Estado Solicitud</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Pie</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">M. Financiado</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Cuota</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-left">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {simulations.map((sim) => (
-                <tr key={sim.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
-                  <td className="py-3 px-2">
-                    <p className="text-slate-900 font-semibold">{sim.quoteVehicle?.marca} {sim.quoteVehicle?.modelo}</p>
+                <tr key={sim.id} className="border-b border-slate-200/20 dark:border-dark-border/30 hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-colors">
+                  <td className="py-3 px-2 text-left">
+                    <p className="text-slate-900 dark:text-white font-semibold">{sim.quoteVehicle?.marca} {sim.quoteVehicle?.modelo}</p>
                     <p className="text-[10px] text-slate-500">{sim.quoteVehicle?.quote?.project?.name} ({sim.quoteVehicle?.quote?.folio})</p>
                   </td>
-                  <td className="py-3 px-2 text-slate-700 font-medium">{sim.financiera}</td>
-                  <td className="py-3 px-2">{getStatusBadge(sim.estadoAprobacion)}</td>
-                  <td className="py-3 px-2 text-slate-600 text-right">{fmt(sim.pie)}</td>
-                  <td className="py-3 px-2 text-slate-900 font-medium text-right">{fmt(sim.montoAFinanciar)}</td>
-                  <td className="py-3 px-2 text-corporate-blue font-bold text-right">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-500">x{sim.plazo}</span></td>
+                  <td className="py-3 px-2 text-slate-700 dark:text-slate-300 font-medium text-left">{sim.financiera}</td>
+                  <td className="py-3 px-2 text-left">{getStatusBadge(sim.estadoAprobacion)}</td>
+                  <td className="py-3 px-2 text-slate-600 dark:text-slate-400 text-left">{fmt(sim.pie)}</td>
+                  <td className="py-3 px-2 text-slate-900 dark:text-white font-medium text-left">{fmt(sim.montoAFinanciar)}</td>
+                  <td className="py-3 px-2 text-corporate-blue font-bold text-left">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-500">x{sim.plazo}</span></td>
                   <td className="py-3 px-2">
                     <div className="flex gap-1">
                       <button onClick={() => generatePDF(sim)} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors" title="Descargar PDF">
@@ -392,6 +420,25 @@ export default function FnITab({ clientId }: { clientId: string }) {
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Ejecutivo F&I</label>
                     <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Nombre ejecutivo" />
+                  </div>
+
+                  <div className="border border-dark-border rounded-lg p-3 bg-dark-bg/50">
+                    <label className="flex items-center gap-2 text-sm font-bold cursor-pointer" style={{ color: 'var(--input-text)' }}>
+                      <input type="checkbox" checked={formData.esCompraPara} onChange={(e) => setFormData({ ...formData, esCompraPara: e.target.checked })} className="rounded border-dark-border bg-dark-bg text-corporate-blue focus:ring-corporate-blue" />
+                      Compra Para (Tercero)
+                    </label>
+                    {formData.esCompraPara && (
+                      <div className="grid grid-cols-1 gap-3 mt-3">
+                        <div>
+                          <label className="text-[10px] font-bold uppercase block mb-1" style={{ color: 'var(--muted-text)' }}>RUT</label>
+                          <input type="text" value={formData.compraParaRut} onChange={(e) => setFormData({ ...formData, compraParaRut: e.target.value })} onBlur={handleRutBlur} className="w-full bg-dark-bg border border-dark-border rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Ej: 76.123.456-7" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold uppercase block mb-1" style={{ color: 'var(--muted-text)' }}>Nombre / Razón Social</label>
+                          <input type="text" value={formData.compraParaNombre} onChange={(e) => setFormData({ ...formData, compraParaNombre: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded px-2 py-1.5 text-xs focus:ring-1 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Nombre" />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
