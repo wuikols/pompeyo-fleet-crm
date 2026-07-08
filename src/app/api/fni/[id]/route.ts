@@ -15,6 +15,8 @@ export async function PATCH(
     const updateData: any = { ...data };
     if (data.fechaPrimerPago) {
       updateData.fechaPrimerPago = new Date(data.fechaPrimerPago);
+    } else if (data.fechaPrimerPago === "") {
+      updateData.fechaPrimerPago = null;
     }
 
     const sim = await prisma.creditSimulation.update({
