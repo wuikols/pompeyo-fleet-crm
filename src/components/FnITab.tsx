@@ -115,14 +115,14 @@ export default function FnITab({ clientId }: { clientId: string }) {
     const pctNum = parseFloat(e.target.value) || 0;
     const monto = formData.montoSolicitado || 0;
     const amt = Math.round(monto * (pctNum / 100));
-    setFormData({ ...formData, piePorcentaje: e.target.value, pie: amt });
+    setFormData({ ...formData, piePorcentaje: e.target.value, pie: amt, montoAFinanciar: monto - amt });
   };
 
   const handlePieAmtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const amt = parseCurrency(e.target.value);
     const monto = formData.montoSolicitado || 0;
     const pct = monto > 0 ? Number(((amt / monto) * 100).toFixed(2)) : 0;
-    setFormData({ ...formData, pie: amt, piePorcentaje: pct });
+    setFormData({ ...formData, pie: amt, piePorcentaje: pct, montoAFinanciar: monto - amt });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -243,7 +243,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
               <tr className="border-b border-dark-border text-left">
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Vehículo / Proyecto</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Financiera</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Estado</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Estado Solicitud</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Pie</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">M. Financiado</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Cuota</th>
@@ -296,169 +296,183 @@ export default function FnITab({ clientId }: { clientId: string }) {
             </div>
             
             <form onSubmit={handleSubmit} className="p-5 overflow-y-auto custom-scrollbar flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 
-                {/* Proyecto y Vehículo Asociado */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Proyecto Asociado *</label>
-                  <select
-                    required
-                    value={formData.projectId || ""}
-                    onChange={(e) => {
-                      setFormData({ ...formData, projectId: e.target.value, quoteVehicleId: "" });
-                    }}
-                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none"
-                    style={{ color: 'var(--input-text)' }}
-                  >
-                    <option value="">-- Seleccionar Proyecto --</option>
-                    {Array.from(new Map(vehicles.map(v => [v.quote?.project?.id, v.quote?.project])).values()).filter(Boolean).map((p: any) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Vehículo Asociado *</label>
-                  <select
-                    required
-                    value={formData.quoteVehicleId}
-                    onChange={(e) => {
-                      const vId = e.target.value;
-                      const selectedV = vehicles.find(v => v.id === vId);
-                      const bruto = selectedV ? Math.round((selectedV.precioUnitarioNet || 0) * 1.19) : 0;
+                {/* ---------------- COLUMNA IZQUIERDA ---------------- */}
+                <div className="flex flex-col gap-4">
+                  
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Proyecto Asociado *</label>
+                    <select
+                      required
+                      value={formData.projectId || ""}
+                      onChange={(e) => {
+                        setFormData({ ...formData, projectId: e.target.value, quoteVehicleId: "" });
+                      }}
+                      className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none"
+                      style={{ color: 'var(--input-text)' }}
+                    >
+                      <option value="">-- Seleccionar Proyecto --</option>
+                      {Array.from(new Map(vehicles.map(v => [v.quote?.project?.id, v.quote?.project])).values()).filter(Boolean).map((p: any) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Vehículo Asociado *</label>
+                    <select
+                      required
+                      value={formData.quoteVehicleId}
+                      onChange={(e) => {
+                        const vId = e.target.value;
+                        const selectedV = vehicles.find(v => v.id === vId);
+                        const bruto = selectedV ? Math.round((selectedV.precioUnitarioNet || 0) * 1.19) : 0;
+                        const currentPct = Number(formData.piePorcentaje) || 0;
+                        const newPie = Math.round(bruto * (currentPct / 100));
+                        setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto, pie: newPie, montoAFinanciar: bruto - newPie });
+                      }}
+                      className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none disabled:opacity-50"
+                      style={{ color: 'var(--input-text)' }}
+                      disabled={!formData.projectId}
+                    >
+                      <option value="">-- Seleccionar Vehículo --</option>
+                      {vehicles.filter(v => v.quote?.project?.id === formData.projectId).map(v => (
+                        <option key={v.id} value={v.id}>
+                          {v.marca} {v.modelo} ({v.version}) [Folio: {v.quote?.folio}]
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Institución Financiera</label>
+                    <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
+                      <option>Forum</option>
+                      <option>Santander Consumer</option>
+                      <option>Tanner</option>
+                      <option>Nuevo Capital</option>
+                      <option>Global</option>
+                      <option>Banco Falabella</option>
+                      <option>Autofin</option>
+                      <option>Mundo Crédito</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tipo de Crédito</label>
+                    <select value={formData.tipoCredito} onChange={(e) => setFormData({ ...formData, tipoCredito: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
+                      <option>Convencional</option>
+                      <option>Inteligente</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Estado de Solicitud</label>
+                    <select value={formData.estadoAprobacion} onChange={(e) => setFormData({ ...formData, estadoAprobacion: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
+                      <option>En Evaluación</option>
+                      <option>Aprobado</option>
+                      <option>Aprobación Instantánea</option>
+                      <option>Rechazado</option>
+                      <option>Cursado</option>
+                      <option>Caducado</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Ejecutivo F&I</label>
+                    <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Nombre ejecutivo" />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Vehículo</label>
+                    <input type="text" value={formatCurrency(formData.montoSolicitado)} onChange={(e) => {
+                      const newVal = parseCurrency(e.target.value);
                       const currentPct = Number(formData.piePorcentaje) || 0;
-                      const newPie = Math.round(bruto * (currentPct / 100));
-                      setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto, pie: newPie });
-                    }}
-                    className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none disabled:opacity-50"
-                    style={{ color: 'var(--input-text)' }}
-                    disabled={!formData.projectId}
-                  >
-                    <option value="">-- Seleccionar Vehículo --</option>
-                    {vehicles.filter(v => v.quote?.project?.id === formData.projectId).map(v => (
-                      <option key={v.id} value={v.id}>
-                        {v.marca} {v.modelo} ({v.version}) [Folio: {v.quote?.folio}]
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Financiera y Tipo de Crédito */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Institución Financiera</label>
-                  <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
-                    <option>Forum</option>
-                    <option>Santander Consumer</option>
-                    <option>Tanner</option>
-                    <option>Nuevo Capital</option>
-                    <option>Global</option>
-                    <option>Banco Falabella</option>
-                    <option>Autofin</option>
-                    <option>Mundo Crédito</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tipo de Crédito</label>
-                  <select value={formData.tipoCredito} onChange={(e) => setFormData({ ...formData, tipoCredito: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
-                    <option>Convencional</option>
-                    <option>Inteligente</option>
-                  </select>
-                </div>
-
-                {/* Estado y Ejecutivo */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Estado de Aprobación</label>
-                  <select value={formData.estadoAprobacion} onChange={(e) => setFormData({ ...formData, estadoAprobacion: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
-                    <option>En Evaluación</option>
-                    <option>Aprobado</option>
-                    <option>Aprobación Instantánea</option>
-                    <option>Rechazado</option>
-                    <option>Cursado</option>
-                    <option>Caducado</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Ejecutivo F&I</label>
-                  <input type="text" value={formData.ejecutivoFi} onChange={(e) => setFormData({ ...formData, ejecutivoFi: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Nombre ejecutivo" />
-                </div>
-
-                {/* Montos */}
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Vehículo</label>
-                  <input type="text" value={formatCurrency(formData.montoSolicitado)} onChange={(e) => {
-                    const newVal = parseCurrency(e.target.value);
-                    const currentPct = Number(formData.piePorcentaje) || 0;
-                    const newPie = Math.round(newVal * (currentPct / 100));
-                    setFormData({ ...formData, montoSolicitado: newVal, pie: newPie });
-                  }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Aprobado</label>
-                  <input type="text" value={formatCurrency(formData.montoAprobado)} onChange={(e) => setFormData({ ...formData, montoAprobado: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
-                  <input type="text" value={formatCurrency(formData.montoAFinanciar)} onChange={(e) => setFormData({ ...formData, montoAFinanciar: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto de Crédito (Total)</label>
-                  <input type="text" value={formatCurrency(formData.montoCredito)} onChange={(e) => setFormData({ ...formData, montoCredito: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-
-                {/* Condiciones Comerciales */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie (%)</label>
-                    <input type="number" step="0.01" value={formData.piePorcentaje} onChange={handlePiePctChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                      const newPie = Math.round(newVal * (currentPct / 100));
+                      setFormData({ ...formData, montoSolicitado: newVal, pie: newPie, montoAFinanciar: newVal - newPie });
+                    }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                   </div>
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie ($)</label>
-                    <input type="text" value={formatCurrency(formData.pie)} onChange={handlePieAmtChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie (%)</label>
+                      <input type="number" step="0.01" value={formData.piePorcentaje} onChange={handlePiePctChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Pie ($)</label>
+                      <input type="text" value={formatCurrency(formData.pie)} onChange={handlePieAmtChange} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tasa de Interés (%)</label>
-                  <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>% CAE</label>
-                  <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Plazo (meses)</label>
-                  <input type="number" value={formData.plazo} onChange={(e) => setFormData({ ...formData, plazo: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Cuota</label>
-                  <input type="text" value={formatCurrency(formData.valorCuota)} onChange={(e) => setFormData({ ...formData, valorCuota: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Fecha Primer Pago</label>
-                  <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+
                 </div>
 
-                {/* Seguros */}
-                <div className="md:col-span-2">
-                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer" style={{ color: 'var(--input-text)' }}>
-                    <input type="checkbox" checked={formData.incluyeSeguro} onChange={(e) => setFormData({ ...formData, incluyeSeguro: e.target.checked })} className="rounded border-dark-border bg-dark-bg text-corporate-blue focus:ring-corporate-blue" />
-                    Incluye Seguros
-                  </label>
-                  {formData.incluyeSeguro && (
-                    <input type="text" value={formData.segurosAsociados} onChange={(e) => setFormData({ ...formData, segurosAsociados: e.target.value })} className="w-full mt-2 bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)" />
-                  )}
+                {/* ---------------- COLUMNA DERECHA ---------------- */}
+                <div className="flex flex-col gap-4">
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
+                    <input type="text" value={formatCurrency(formData.montoAFinanciar)} onChange={(e) => setFormData({ ...formData, montoAFinanciar: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Aprobado</label>
+                    <input type="text" value={formatCurrency(formData.montoAprobado)} onChange={(e) => setFormData({ ...formData, montoAprobado: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto de Crédito (Total)</label>
+                    <input type="text" value={formatCurrency(formData.montoCredito)} onChange={(e) => setFormData({ ...formData, montoCredito: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tasa de Interés (%)</label>
+                    <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>% CAE</label>
+                    <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Plazo (meses)</label>
+                    <input type="number" value={formData.plazo} onChange={(e) => setFormData({ ...formData, plazo: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Cuota</label>
+                    <input type="text" value={formatCurrency(formData.valorCuota)} onChange={(e) => setFormData({ ...formData, valorCuota: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Fecha Primer Pago</label>
+                    <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium cursor-pointer mb-1" style={{ color: 'var(--input-text)' }}>
+                      <input type="checkbox" checked={formData.incluyeSeguro} onChange={(e) => setFormData({ ...formData, incluyeSeguro: e.target.checked })} className="rounded border-dark-border bg-dark-bg text-corporate-blue focus:ring-corporate-blue" />
+                      Incluye Seguros
+                    </label>
+                    {formData.incluyeSeguro && (
+                      <input type="text" value={formData.segurosAsociados} onChange={(e) => setFormData({ ...formData, segurosAsociados: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)" />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Observaciones</label>
+                    <textarea rows={3} value={formData.observaciones} onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none resize-none" style={{ color: 'var(--input-text)' }} placeholder="Condiciones especiales, motivos de rechazo, etc." />
+                  </div>
+
                 </div>
 
-                {/* Observaciones */}
-                <div className="md:col-span-2">
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Observaciones</label>
-                  <textarea rows={3} value={formData.observaciones} onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none resize-none" style={{ color: 'var(--input-text)' }} placeholder="Condiciones especiales, motivos de rechazo, etc." />
-                </div>
-                
               </div>
               
               <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-dark-border">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium transition-colors" style={{ color: 'var(--muted-text)' }}>Cancelar</button>
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-500/10 rounded-lg" style={{ color: 'var(--muted-text)' }}>Cancelar</button>
                 <button type="submit" className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors">Guardar Cotización</button>
               </div>
             </form>
