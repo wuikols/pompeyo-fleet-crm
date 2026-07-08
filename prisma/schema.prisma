@@ -332,7 +332,7 @@ model DeletionRequest {
 model QuoteProject {
   id              String    @id @default(uuid())
   name            String                                 // Nombre del proyecto (ej "Renovación flota Q2")
-  stage           String    @default("preliminar")       // preliminar | compra_real | aprobada | rechazada | vencida
+  stage           String    @default("vigente")          // vigente | compra_real | rechazada | vencida
   date            String                                 // Fecha display (creación)
   dateISO         DateTime  @default(now())
   closedAt        DateTime?                              // Cuando se cierra por aprobación/rechazo
@@ -359,7 +359,7 @@ model Quote {
   id              String    @id @default(uuid())
   folio           String    @unique                     // "COT-2026-0142" o "COT-2026-0142-F"
   kind            String                                // "PRELIMINAR" | "FINAL"
-  status          String    @default("borrador")        // borrador | enviada | en_evaluacion | aprobada | rechazada(fracasada) | vencida | pendiente_precios
+  status          String    @default("vigente")         // vigente | compra_real | rechazada(fracasada) | vencida | pendiente_precios
   amount          Float     @default(0)                 // Monto total neto
   vehicleCount    Int       @default(0)                 // Suma de cantidades
   notes           String?                               // Observaciones / condiciones

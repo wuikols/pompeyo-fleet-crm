@@ -77,7 +77,7 @@ export default function ExecutiveKpiCards() {
     const contactabilidad = nuevos > 0 ? (contactados / nuevos) * 100 : 0;
     const cotizaciones = scopedQuotes.filter(q => inBounds(q.createdAt || q.dateISO)).length;
     const vehiculos = scopedQuotes
-      .filter(q => q.status === "aprobada")
+      .filter(q => q.status === "compra_real")
       .reduce((s, q) => s + (q.vehicleCount || 0), 0);
 
     return { nuevos, contactados, contactabilidad, reunionesAgendadas, reunionesRealizadas, cotizaciones, vehiculos };

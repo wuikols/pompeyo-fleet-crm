@@ -160,8 +160,8 @@ export async function GET(request: Request) {
       where: {
         active: true,
         kind: "PRELIMINAR",
-        status: { notIn: ["aprobada", "rechazada", "pendiente_precios"] },
-        project: { stage: { notIn: ["aprobada", "rechazada"] } },
+        status: { notIn: ["compra_real", "rechazada", "pendiente_precios"] },
+        project: { stage: { notIn: ["compra_real", "rechazada"] } },
       },
       include: { project: { include: { client: { select: { name: true, ownerId: true, creatorId: true } } } } },
     });

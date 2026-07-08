@@ -31,18 +31,15 @@ import { useAuth } from "@/context/AuthContext";
  * ───────────────────────────────────────────────────────────────────────── */
 
 const QUOTE_STATUSES = [
-  { key: "borrador",      label: "Borrador",      color: "bg-slate-500/10 text-slate-400 border-slate-500/20",   dotClass: "bg-slate-400" },
-  { key: "enviada",       label: "Enviada",       color: "bg-blue-500/10 text-blue-400 border-blue-500/20",      dotClass: "bg-blue-400" },
-  { key: "en_evaluacion", label: "En evaluación", color: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20", dotClass: "bg-indigo-400" },
-  { key: "aprobada",      label: "Aprobada",      color: "bg-green-500/10 text-green-400 border-green-500/20",   dotClass: "bg-green-400" },
+  { key: "vigente",       label: "Vigente",       color: "bg-blue-500/10 text-blue-400 border-blue-500/20",      dotClass: "bg-blue-400" },
+  { key: "compra_real",   label: "Compra real",   color: "bg-green-500/10 text-green-400 border-green-500/20",   dotClass: "bg-green-400" },
   { key: "rechazada",     label: "Fracasada",     color: "bg-red-500/10 text-red-400 border-red-500/20",         dotClass: "bg-red-400" },
   { key: "vencida",       label: "Vencida",       color: "bg-amber-500/10 text-amber-400 border-amber-500/20",   dotClass: "bg-amber-400" },
 ];
 
 const STAGE_LABELS: Record<string, string> = {
-  preliminar: "Preliminar",
+  vigente: "Vigente",
   compra_real: "Compra real",
-  aprobada: "Aprobada",
   rechazada: "Rechazada",
   vencida: "Vencida",
 };
@@ -142,7 +139,7 @@ function quoteFromApi(q: any): QuoteState {
     id: q.id,
     folio: q.folio,
     kind: q.kind,
-    status: q.status || "borrador",
+    status: q.status || "vigente",
     closeReason: q.closeReason ?? null,
     lockedAt: q.lockedAt,
     notes: q.notes || "",
@@ -404,7 +401,7 @@ function QuoteColumn({
           <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
           <span>
             {isFinal
-              ? "Cotización aprobada/cerrada — solo lectura."
+              ? "Cotización en compra real/cerrada — solo lectura."
               : "Preliminar bloqueada porque ya se generó la FINAL. Elimina la FINAL para reabrir."}
           </span>
         </div>
@@ -891,7 +888,7 @@ function QuoteColumn({
               </button>
             )}
             <button
-              onClick={() => onSave(quote.status || "borrador")}
+              onClick={() => onSave(quote.status || "vigente")}
               disabled={saving}
               className={`flex-1 h-9 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
                 isFinal
@@ -1296,21 +1293,16 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           });
         } catch {}
       }
-      // Actualizar estado a "enviada" si aún está en borrador
+      // Actualizar sentAt si es la primera vez (opcional, ahora status es vigente pero guardamos sentAt)
       if (preliminar?.id && !preliminar.id.startsWith("tmp-")) {
-        const currentStatus = preliminar.status;
-        if (currentStatus === "borrador" || !currentStatus) {
-          try {
-            await fetch(`/api/quotes/${preliminar.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              // channel indica que el frontend ya registró la interacción; el API omite la auto-actividad
-              body: JSON.stringify({ status: "enviada", channel: medio }),
-            });
-            setPreliminar((p) => p ? { ...p, status: "enviada" } : p);
-            showToast("ok", `Cotización marcada como Enviada · ${folio}`);
-          } catch {}
-        }
+        try {
+          await fetch(`/api/quotes/${preliminar.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sentAt: new Date().toISOString(), channel: medio }),
+          });
+          showToast("ok", `Cotización marcada como Enviada · ${folio}`);
+        } catch {}
       }
     }
   };
@@ -1522,7 +1514,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
   if (!isOpen) return null;
 
-  const projectClosed = ["aprobada", "rechazada"].includes(projectStage);
+  const projectClosed = ["compra_real", "rechazada"].includes(projectStage);
 
   return (
     <>
@@ -1557,7 +1549,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     <span className="text-slate-500">{projectDate}</span>
                     <span className="text-slate-600">•</span>
                     <span className={`px-2 py-0.5 rounded font-semibold uppercase text-[10px] tracking-wider ${
-                      projectStage === "aprobada" ? "bg-green-500/10 text-green-400 border border-green-500/20" :
+                      projectStage === "compra_real" ? "bg-green-500/10 text-green-400 border border-green-500/20" :
                       projectStage === "rechazada" ? "bg-red-500/10 text-red-400 border border-red-500/20" :
                       projectStage === "compra_real" ? "bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20" :
                       "bg-slate-500/10 text-slate-400 border border-slate-500/20"
@@ -1717,7 +1709,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         <QuotePDFPreviewModal
           isOpen={isPDFModalOpen}
           quote={{
-            id: preliminar?.folio || "COT-BORRADOR",
+            id: preliminar?.folio || "COT-VIGENTE",
             client: client?.name || "",
             date: projectDate,
             amount: formatMoney(totalsForHeader.totalBruto),

@@ -22,11 +22,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
  *
  * Reglas críticas:
  *  - PRELIMINAR bloqueada (lockedAt != null) → solo se permite cambiar `status`
- *    (para marcar aprobada/rechazada/vencida en el ciclo final).
+ *    (para marcar compra_real/rechazada/vencida en el ciclo final).
  *  - FINAL NO permite añadir/quitar filas ni cambiar marca/modelo/version/anio.
  *    Solo cantidad/precioUnitarioNet/descuentoPct/observaciones.
  *  - Si vehicles llega en PRELIMINAR no bloqueada → reemplazo full (replace all).
- *  - Si status pasa a "aprobada" en FINAL → cierra proyecto (stage=aprobada, closedAt)
+ *  - Si status pasa a "compra_real" en FINAL → cierra proyecto (stage=compra_real, closedAt)
  *    y auto-crea PurchaseOrder.
  *  - Si status pasa a "rechazada" en FINAL → stage=rechazada, closedAt.
  */
@@ -178,7 +178,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.status !== undefined) {
       quoteData.status = body.status;
       if (body.status === "enviada" && !current.sentAt) quoteData.sentAt = new Date();
-      if (["aprobada", "rechazada"].includes(body.status)) quoteData.decidedAt = new Date();
+      if (["compra_real", "rechazada"].includes(body.status)) quoteData.decidedAt = new Date();
     }
     if (body.notes !== undefined) quoteData.notes = body.notes;
     if (body.closeReason !== undefined) quoteData.closeReason = body.closeReason || null;
@@ -220,10 +220,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     // ─── Side effects sobre el proyecto cuando se decide la FINAL ───
-    if (isFinal && body.status === "aprobada" && current.status !== "aprobada") {
+    if (isFinal && body.status === "compra_real" && current.status !== "compra_real") {
       await prisma.quoteProject.update({
         where: { id: current.projectId },
-        data: { stage: "aprobada", closedAt: new Date() },
+        data: { stage: "compra_real", closedAt: new Date() },
       });
       // Bloquear ambas cotizaciones (preliminar y final) tras aprobación
       await prisma.quote.updateMany({

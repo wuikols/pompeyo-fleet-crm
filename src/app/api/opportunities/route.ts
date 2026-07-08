@@ -68,9 +68,8 @@ export async function GET() {
 
     // ── Disparador 3, 4: Avance por cotizaciones (QuoteProject) ────────────
     // Cada cliente con QuoteProject activo determina la etapa de su oportunidad:
-    //  - Cotización aprobada → ORDEN_COMPRA / Ventas (100%)
-    //  - Cotización en compra real → COTIZACION_ENVIADA (80%)
-    //  - Cotización borrador/enviada/pendiente → COTIZACION_ENVIADA (60%)
+    //  - Cotización en compra real → ORDEN_COMPRA / Ventas (100%)
+    //  - Cotización vigente → COTIZACION_ENVIADA (60%)
     // Se respeta FRACASADO (no se reactiva automáticamente).
     const clientsWithQuotes = await prisma.client.findMany({
       where: { quoteProjects: { some: {} } },
@@ -96,13 +95,10 @@ export async function GET() {
       }, 0);
       let nextStage: string | null = null;
       let nextProb = 0;
-      if (projectStages.includes("aprobada")) {
+      if (projectStages.includes("compra_real")) {
         nextStage = "ORDEN_COMPRA";
         nextProb = 100;
-      } else if (projectStages.includes("compra_real")) {
-        nextStage = "COTIZACION_ENVIADA";
-        nextProb = 80;
-      } else if (projectStages.includes("preliminar")) {
+      } else if (projectStages.includes("vigente")) {
         nextStage = "COTIZACION_ENVIADA";
         nextProb = 60;
       }

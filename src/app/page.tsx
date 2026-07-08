@@ -236,9 +236,9 @@ export default function DashboardPage() {
     // 5. Cotizaciones Generadas = cotizaciones creadas en el período
     const cotizaciones = scoped.quotes.filter(q => inBounds(q.createdAt || q.dateISO)).length;
 
-    // 6. Vehículos en Facturación = unidades de cotizaciones aprobadas (estado actual)
+    // 6. Vehículos en Facturación = unidades de cotizaciones en compra real (estado actual)
     const vehiculos = scoped.quotes
-      .filter(q => q.status === "aprobada")
+      .filter(q => q.status === "compra_real")
       .reduce((s, q) => s + (q.vehicleCount || 0), 0);
 
     return { nuevos, contactados, contactabilidad, reunionesAgendadas, reunionesRealizadas, cotizaciones, vehiculos };

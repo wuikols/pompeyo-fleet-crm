@@ -35,12 +35,13 @@ type ApiQuote = {
   lockedAt: string | null;
   conditionsJson: string;
   vehicles: any[];
+  sentAt?: string | null;
 };
 
 type ApiQuoteProject = {
   id: string;
   name: string;
-  stage: string;          // preliminar | compra_real | aprobada | rechazada | vencida
+  stage: string;          // vigente | compra_real | rechazada | vencida
   date: string;
   dateISO: string;
   clientId: string;
@@ -84,20 +85,14 @@ const fmtCLP = (v: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(v);
 
 const STAGE_DISPLAY: Record<string, string> = {
-  preliminar: "Preliminar",
+  vigente: "Vigente",
   compra_real: "Compra real",
-  aprobada: "Aprobada",
   rechazada: "Fracasada",
   vencida: "Vencida",
 };
 
-// En etapa preliminar, el badge muestra el estado REAL de la cotización
-// (borrador → "Borrador", enviada → "Enviada", etc.) en vez de la etapa.
-const QUOTE_SEND_DISPLAY: Record<string, string> = {
-  borrador: "Borrador",
-  enviada: "Enviada",
-  en_evaluacion: "En evaluación",
-};
+// En estado vigente, si hay fecha de envío, lo mostramos en el displayStatus
+// No usamos un mapa estático, lo procesaremos en la función de normalización.
 
 // Transforma los vehículos crudos (QuoteVehicle) al formato calculado que espera el
 // PDF/preview (descuentoTotal$, bonoFinanciamiento, valorUniNeto, totalLinea…).
@@ -166,13 +161,13 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     amountFormatted: fmtCLP(live?.amount ?? 0),
     vehicles: live?.vehicleCount ?? 0,
     rawStatus: q.stage,
-    // status: clave de etapa (para pestañas/filtros). NO incluye estados de envío.
+    // status: clave de etapa (para pestañas/filtros).
     status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
-    // displayStatus: lo que ve el usuario en el badge. En etapa preliminar vigente
-    // refleja el estado real de la cotización (Enviada / En evaluación).
+    // displayStatus: lo que ve el usuario en el badge. En etapa vigente
+    // refleja si fue enviada basándose en sentAt.
     displayStatus:
-      !isExpired && q.stage === "preliminar" && live?.status && QUOTE_SEND_DISPLAY[live.status]
-        ? QUOTE_SEND_DISPLAY[live.status]
+      !isExpired && q.stage === "vigente" && live?.sentAt
+        ? `Enviada el ${new Date(live.sentAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`
         : (isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage),
     validity,
     isExpired,
@@ -349,9 +344,8 @@ export default function CotizacionesPage() {
 
   const STATUS_TABS = [
     { id: "",            label: "Todas"        },
-    { id: "Preliminar",  label: "Preliminares" },
+    { id: "Vigente",     label: "Vigentes"     },
     { id: "Compra real", label: "Compra real"  },
-    { id: "Aprobada",    label: "Aprobadas"    },
     { id: "Fracasada",   label: "Fracasadas"   },
     { id: "Vencida",     label: "Vencidas"     },
   ];

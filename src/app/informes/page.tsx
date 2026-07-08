@@ -28,11 +28,11 @@ const clientsData = [
 ];
 
 const quotesData = [
-  { Folio: "PCT-4001", Cliente: "Transportes Andina SpA", Vehiculos: 5, Modelo: "Maxus T90 EV Eléctrica", "Neto CLP": 139500000, "Total CLP": 166005000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-15", Estado: "Aprobada" },
-  { Folio: "PCT-4002", Cliente: "Constructora San José SpA", Vehiculos: 3, Modelo: "Toyota Hilux B2B Cargo", "Neto CLP": 68700000, "Total CLP": 81753000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-20", Estado: "Enviada" },
-  { Folio: "PCT-4003", Cliente: "Agrícola Los Maitenes Ltda", Vehiculos: 8, Modelo: "Hyundai H100 Cargo 2.5D", "Neto CLP": 151200000, "Total CLP": 179928000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-05-30", Estado: "Borrador" },
-  { Folio: "PCT-4004", Cliente: "Minera Del Pacífico SpA", Vehiculos: 12, Modelo: "Peugeot Partner Maxi Cargo", "Neto CLP": 226800000, "Total CLP": 269892000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-10", Estado: "Aprobada" },
-  { Folio: "PCT-4005", Cliente: "Servicios Logísticos del Sur SpA", Giro: "Maxus V90 Larga", Vehiculos: 2, "Neto CLP": 55800000, "Total CLP": 66402000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-25", Estado: "Borrador" }
+  { Folio: "PCT-4001", Cliente: "Transportes Andina SpA", Vehiculos: 5, Modelo: "Maxus T90 EV Eléctrica", "Neto CLP": 139500000, "Total CLP": 166005000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-15", Estado: "Compra real" },
+  { Folio: "PCT-4002", Cliente: "Constructora San José SpA", Vehiculos: 3, Modelo: "Toyota Hilux B2B Cargo", "Neto CLP": 68700000, "Total CLP": 81753000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-20", Estado: "Vigente" },
+  { Folio: "PCT-4003", Cliente: "Agrícola Los Maitenes Ltda", Vehiculos: 8, Modelo: "Hyundai H100 Cargo 2.5D", "Neto CLP": 151200000, "Total CLP": 179928000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-05-30", Estado: "Vigente" },
+  { Folio: "PCT-4004", Cliente: "Minera Del Pacífico SpA", Vehiculos: 12, Modelo: "Peugeot Partner Maxi Cargo", "Neto CLP": 226800000, "Total CLP": 269892000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-10", Estado: "Compra real" },
+  { Folio: "PCT-4005", Cliente: "Servicios Logísticos del Sur SpA", Giro: "Maxus V90 Larga", Vehiculos: 2, "Neto CLP": 55800000, "Total CLP": 66402000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-25", Estado: "Vigente" }
 ];
 
 const pipelineData = [

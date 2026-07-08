@@ -85,7 +85,7 @@ async function recalcOneQuoteIfReady(quoteId: string): Promise<{ userId: string 
     const updatedVehicles = await tx.quoteVehicle.findMany({ where: { quoteId } });
     const amount = updatedVehicles.reduce((a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0), 0);
     const vehicleCount = updatedVehicles.reduce((a, v) => a + (v.cantidad || 0), 0);
-    await tx.quote.update({ where: { id: quoteId }, data: { status: "borrador", amount, vehicleCount } });
+    await tx.quote.update({ where: { id: quoteId }, data: { status: "vigente", amount, vehicleCount } });
 
     const cli = quote.project.client;
     return { userId: cli?.ownerId || cli?.creatorId || null, folio: quote.folio };

@@ -33,7 +33,7 @@ const STAGE_META: Record<string, Omit<Column, "id" | "items">> = {
   PROSPECTO:          { title: "Nuevos Clientes Ingresados", subtitle: "Cliente activo identificado",                  color: "bg-slate-400",   triggerLabel: "Auto: cliente activo sin gestión abierta",             defaultProb: 10  },
   REUNION_REALIZADA:  { title: "Clientes Contactados",       subtitle: "Reunión o llamada registrada",                  color: "bg-blue-500",    triggerLabel: "Auto: reunión / llamada en historial",                 defaultProb: 30  },
   COTIZACION_ENVIADA: { title: "Cotizaciones Generadas",     subtitle: "Cotización activa generada",                    color: "bg-orange-500",  triggerLabel: "Auto: primera cotización creada",                      defaultProb: 50  },
-  ORDEN_COMPRA:       { title: "Ventas",                     subtitle: "Negocio cerrado exitosamente",                  color: "bg-emerald-500", triggerLabel: "Auto: cotización aprobada",                            defaultProb: 100 },
+  ORDEN_COMPRA:       { title: "Ventas",                     subtitle: "Negocio cerrado exitosamente",                  color: "bg-emerald-500", triggerLabel: "Auto: cotización en compra real",                            defaultProb: 100 },
 };
 
 const VISIBLE_STAGES = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA"];

@@ -59,13 +59,12 @@ const startOf = {
 };
 
 const stageLabel: Record<string, string> = {
-  preliminar: "Preliminar", compra_real: "Compra Real",
-  aprobada: "Aprobada", rechazada: "Rechazada", vencida: "Vencida",
+  vigente: "Vigente", compra_real: "Compra Real",
+  rechazada: "Rechazada", vencida: "Vencida",
 };
 const stageBadge: Record<string, { bg: string; color: string }> = {
-  preliminar:  { bg: "rgba(100,116,139,0.15)", color: "var(--muted-text)" },
-  compra_real: { bg: "rgba(59,130,246,0.15)",  color: "#3b82f6" },
-  aprobada:    { bg: "rgba(34,197,94,0.15)",   color: "#16a34a" },
+  vigente:  { bg: "rgba(59,130,246,0.15)", color: "#3b82f6" },
+  compra_real: { bg: "rgba(34,197,94,0.15)",   color: "#16a34a" },
   rechazada:   { bg: "rgba(239,68,68,0.15)",   color: "#ef4444" },
   vencida:     { bg: "rgba(234,179,8,0.15)",   color: "#ca8a04" },
 };

@@ -189,10 +189,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             name: q.name,
             vehicleCount: live?.vehicleCount ?? 0,
             amount: live?.amount ?? 0,
-            status: q.stage,           // preliminar | compra_real | aprobada | rechazada | vencida
+            status: q.stage,           // vigente | compra_real | rechazada | vencida
             stage: q.stage,
             statusLabel: q.stage,
-            liveStatus: live?.status ?? null, // borrador | enviada | en_evaluacion … (estado real de la cotización)
+            sentAt: live?.sentAt ?? null,
             date: q.date,
             dateISO: q.dateISO,
             hasFinal: !!final,
@@ -626,7 +626,7 @@ const [projectSearch, setProjectSearch] = useState("");
       const activeProjects = projectsList.filter((p: any) => p.status !== "rechazada");
       const totalProjectAmount = activeProjects.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
 
-      const hasApprovedProject = projectsList.some((p: any) => p.status === "aprobada");
+      const hasApprovedProject = projectsList.some((p: any) => p.status === "compra_real");
       const hasNegociacionOrMinuta = projectsList.some((p: any) => p.status === "compra_real") || (currentMinuta && currentMinuta.motivo);
       const hasAnyProject = projectsList.length > 0;
       const hasAnyInteractionOrEvent = currentInteractions.length > 0 || currentSchedule.length > 0;
@@ -793,45 +793,33 @@ const [projectSearch, setProjectSearch] = useState("");
   });
 
   const STATUS_COLORS: Record<string, string> = {
-    preliminar: "bg-slate-500/10 text-slate-400 border-slate-500/20",
-    compra_real: "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20",
-    aprobada: "bg-green-500/10 text-green-400 border-green-500/20",
+    vigente: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    compra_real: "bg-green-500/10 text-green-400 border-green-500/20",
     rechazada: "bg-red-500/10 text-red-400 border-red-500/20",
     vencida: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
   };
   const CARD_STATUS_STYLES: Record<string, string> = {
-    preliminar: "project-card-preliminar",
+    vigente: "project-card-vigente",
     compra_real: "project-card-compra_real",
-    aprobada: "project-card-aprobada",
     rechazada: "project-card-rechazada",
     vencida: "project-card-vencida",
   };
   const STAGE_LABELS: Record<string, string> = {
-    preliminar: "Preliminar",
+    vigente: "Vigente",
     compra_real: "Compra real",
-    aprobada: "Aprobada",
     rechazada: "Rechazada",
     vencida: "Vencida",
   };
-  // En etapa preliminar, el badge refleja el estado real de la cotización
-  // (Borrador / Enviada / En evaluación) en vez de "Preliminar".
-  const QUOTE_SEND_DISPLAY: Record<string, string> = {
-    borrador: "Borrador",
-    enviada: "Enviada",
-    en_evaluacion: "En evaluación",
-  };
-  const projectBadge = (stage: string, liveStatus?: string | null): { label: string; color: string } => {
-    if (stage === "preliminar" && liveStatus && QUOTE_SEND_DISPLAY[liveStatus]) {
-      const label = QUOTE_SEND_DISPLAY[liveStatus];
-      const isSent = liveStatus === "enviada" || liveStatus === "en_evaluacion";
+  const projectBadge = (stage: string, sentAt?: string | null): { label: string; color: string } => {
+    if (stage === "vigente" && sentAt) {
       return {
-        label,
-        color: isSent ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : STATUS_COLORS.preliminar,
+        label: `Enviada el ${new Date(sentAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`,
+        color: STATUS_COLORS.vigente,
       };
     }
     return {
       label: STAGE_LABELS[stage] || stage,
-      color: STATUS_COLORS[stage] || STATUS_COLORS.preliminar,
+      color: STATUS_COLORS[stage] || STATUS_COLORS.vigente,
     };
   };
 
@@ -1840,9 +1828,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <select value={projectStatusFilter} onChange={(e) => setProjectStatusFilter(e.target.value)} className="bg-slate-900/50 border border-dark-border rounded-lg pl-9 pr-8 py-2 text-sm text-white appearance-none focus:ring-2 focus:ring-corporate-blue outline-none cursor-pointer">
                       <option value="todos">Todos los estados</option>
-                      <option value="preliminar">Preliminar</option>
+                      <option value="vigente">Vigente</option>
                       <option value="compra_real">Compra real</option>
-                      <option value="aprobada">Aprobada</option>
                       <option value="rechazada">Rechazada</option>
                       <option value="vencida">Vencida</option>
                     </select>
@@ -1854,7 +1841,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {filteredProjects.map((project) => (
                       <div key={project.id} className={`p-5 rounded-xl flex flex-col gap-3 group border transition-all duration-300 ${
-                        CARD_STATUS_STYLES[project.status] || CARD_STATUS_STYLES.preliminar
+                        CARD_STATUS_STYLES[project.status] || CARD_STATUS_STYLES.vigente
                       }`}>
                         <div className="flex items-start justify-between">
                           <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setSelectedProjectData(project); setIsQuoteEditorOpen(true); }}>

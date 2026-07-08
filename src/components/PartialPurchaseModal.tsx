@@ -224,7 +224,7 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
 
       const originalConditions = originalParsedData?.conditions || {};
 
-      // 1. Create the new partial quote (Borrador)
+      // 1. Create the new partial quote (Vigente)
       const createResponse = await fetch("/api/quote-projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -233,14 +233,14 @@ export default function PartialPurchaseModal({ isOpen, onClose, quoteId, onSucce
           name: newQuoteName.trim(),
           amount: calculations.totalBruto,
           vehicleCount: calculations.vehicleCount,
-          status: "borrador",
-          statusLabel: "Borrador",
+          status: "vigente",
+          statusLabel: "Vigente",
           date: currentFormattedDate,
           dateISO: now.toISOString(),
           projectData: {
             name: newQuoteName.trim(),
-            status: "borrador",
-            statusLabel: "Borrador",
+            status: "vigente",
+            statusLabel: "Vigente",
             date: currentFormattedDate,
             dateISO: now.toISOString(),
             vehicleCount: calculations.vehicleCount,

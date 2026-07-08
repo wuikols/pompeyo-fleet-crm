@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
         },
         // Proyectos con compra real para calcular histórico de adquisiciones
         quoteProjects: {
-          where: { stage: { in: ["compra_real", "aprobada"] } },
+          where: { stage: { in: ["compra_real"] } },
           include: {
             quotes: {
               where: { kind: "FINAL" },

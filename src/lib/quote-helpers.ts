@@ -41,20 +41,17 @@ export function activeFolio(project?: QuoteProjectLike | null): string {
   return getFinal(project)?.folio ?? getPreliminar(project)?.folio ?? "";
 }
 
-/** Mapea stage del proyecto a etiqueta legible. */
 export const STAGE_LABELS: Record<string, string> = {
-  preliminar: "Preliminar",
+  vigente: "Vigente",
   compra_real: "Compra real",
-  aprobada: "Aprobada",
   rechazada: "Rechazada",
   vencida: "Vencida",
 };
 
 /** Mapea status de una Quote individual a etiqueta legible. */
 export const QUOTE_STATUS_LABELS: Record<string, string> = {
-  borrador: "Borrador",
-  enviada: "Enviada",
-  aprobada: "Aprobada",
+  vigente: "Vigente",
+  compra_real: "Compra real",
   rechazada: "Rechazada",
   vencida: "Vencida",
 };

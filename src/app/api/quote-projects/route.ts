@@ -87,7 +87,7 @@ export async function POST(request: Request) {
         data: {
           name,
           date: dateStr,
-          stage: "preliminar",
+          stage: "vigente",
           clientId,
           projectedUnits: typeof projectedUnits === "number" && projectedUnits > 0 ? projectedUnits : null,
           estimatedPurchaseMonth: typeof estimatedPurchaseMonth === "number" && estimatedPurchaseMonth >= 1 && estimatedPurchaseMonth <= 12 ? estimatedPurchaseMonth : null,
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
             create: {
               folio,
               kind: "PRELIMINAR",
-              status: "borrador",
+              status: "vigente",
             },
           },
         },
