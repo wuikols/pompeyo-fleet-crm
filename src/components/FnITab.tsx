@@ -31,6 +31,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
     tipoCredito: "Convencional",
     estadoAprobacion: "En Evaluación",
     montoSolicitado: 0,
+    adicionales: 0,
     montoAprobado: 0,
     montoAFinanciar: 0,
     montoCredito: 0,
@@ -114,15 +115,19 @@ export default function FnITab({ clientId }: { clientId: string }) {
   const handlePiePctChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const pctNum = parseFloat(e.target.value) || 0;
     const monto = formData.montoSolicitado || 0;
-    const amt = Math.round(monto * (pctNum / 100));
-    setFormData({ ...formData, piePorcentaje: e.target.value, pie: amt, montoAFinanciar: monto - amt });
+    const adicionales = formData.adicionales || 0;
+    const totalBase = monto + adicionales;
+    const amt = Math.round(totalBase * (pctNum / 100));
+    setFormData({ ...formData, piePorcentaje: e.target.value, pie: amt, montoAFinanciar: totalBase - amt });
   };
 
   const handlePieAmtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const amt = parseCurrency(e.target.value);
     const monto = formData.montoSolicitado || 0;
-    const pct = monto > 0 ? Number(((amt / monto) * 100).toFixed(2)) : 0;
-    setFormData({ ...formData, pie: amt, piePorcentaje: pct, montoAFinanciar: monto - amt });
+    const adicionales = formData.adicionales || 0;
+    const totalBase = monto + adicionales;
+    const pct = totalBase > 0 ? Number(((amt / totalBase) * 100).toFixed(2)) : 0;
+    setFormData({ ...formData, pie: amt, piePorcentaje: pct, montoAFinanciar: totalBase - amt });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,7 +141,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
       delete payload.piePorcentaje;
       
       // Convert number fields explicitly
-      const numberFields = ["montoSolicitado", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
+      const numberFields = ["montoSolicitado", "adicionales", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
       numberFields.forEach(field => {
         payload[field] = Number(payload[field]) || 0;
       });
@@ -177,11 +182,12 @@ export default function FnITab({ clientId }: { clientId: string }) {
       tipoCredito: sim.tipoCredito,
       estadoAprobacion: sim.estadoAprobacion,
       montoSolicitado: sim.montoSolicitado,
+      adicionales: sim.adicionales || 0,
       montoAprobado: sim.montoAprobado,
       montoAFinanciar: sim.montoAFinanciar,
       montoCredito: sim.montoCredito,
       pie: sim.pie,
-      piePorcentaje: sim.montoSolicitado > 0 ? Number(((sim.pie / sim.montoSolicitado) * 100).toFixed(2)) : 0,
+      piePorcentaje: (sim.montoSolicitado + (sim.adicionales || 0)) > 0 ? Number(((sim.pie / (sim.montoSolicitado + (sim.adicionales || 0))) * 100).toFixed(2)) : 0,
       tasaInteres: sim.tasaInteres,
       cae: sim.cae,
       plazo: sim.plazo,
@@ -240,28 +246,28 @@ export default function FnITab({ clientId }: { clientId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-dark-border text-left">
+              <tr className="border-b border-slate-200 text-left">
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Vehículo / Proyecto</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Financiera</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Estado Solicitud</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Pie</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">M. Financiado</th>
-                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase text-right">Cuota</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Pie</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">M. Financiado</th>
+                <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Cuota</th>
                 <th className="pb-3 px-2 text-xs font-bold text-slate-500 uppercase">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {simulations.map((sim) => (
-                <tr key={sim.id} className="border-b border-dark-border/30 hover:bg-slate-800/30 transition-colors">
+                <tr key={sim.id} className="border-b border-slate-200 hover:bg-slate-50 transition-colors">
                   <td className="py-3 px-2">
-                    <p className="text-white font-semibold">{sim.quoteVehicle?.marca} {sim.quoteVehicle?.modelo}</p>
+                    <p className="text-slate-900 font-semibold">{sim.quoteVehicle?.marca} {sim.quoteVehicle?.modelo}</p>
                     <p className="text-[10px] text-slate-500">{sim.quoteVehicle?.quote?.project?.name} ({sim.quoteVehicle?.quote?.folio})</p>
                   </td>
-                  <td className="py-3 px-2 text-slate-300 font-medium">{sim.financiera}</td>
+                  <td className="py-3 px-2 text-slate-700 font-medium">{sim.financiera}</td>
                   <td className="py-3 px-2">{getStatusBadge(sim.estadoAprobacion)}</td>
-                  <td className="py-3 px-2 text-slate-400 text-right">{fmt(sim.pie)}</td>
-                  <td className="py-3 px-2 text-white font-medium text-right">{fmt(sim.montoAFinanciar)}</td>
-                  <td className="py-3 px-2 text-corporate-blueLight font-bold text-right">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-500">x{sim.plazo}</span></td>
+                  <td className="py-3 px-2 text-slate-600 text-right">{fmt(sim.pie)}</td>
+                  <td className="py-3 px-2 text-slate-900 font-medium text-right">{fmt(sim.montoAFinanciar)}</td>
+                  <td className="py-3 px-2 text-corporate-blue font-bold text-right">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-500">x{sim.plazo}</span></td>
                   <td className="py-3 px-2">
                     <div className="flex gap-1">
                       <button onClick={() => generatePDF(sim)} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors" title="Descargar PDF">
@@ -330,9 +336,11 @@ export default function FnITab({ clientId }: { clientId: string }) {
                         const vId = e.target.value;
                         const selectedV = vehicles.find(v => v.id === vId);
                         const bruto = selectedV ? Math.round((selectedV.precioUnitarioNet || 0) * 1.19) : 0;
+                        const adicionales = formData.adicionales || 0;
+                        const totalBase = bruto + adicionales;
                         const currentPct = Number(formData.piePorcentaje) || 0;
-                        const newPie = Math.round(bruto * (currentPct / 100));
-                        setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto, pie: newPie, montoAFinanciar: bruto - newPie });
+                        const newPie = Math.round(totalBase * (currentPct / 100));
+                        setFormData({ ...formData, quoteVehicleId: vId, montoSolicitado: bruto, pie: newPie, montoAFinanciar: totalBase - newPie });
                       }}
                       className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none disabled:opacity-50"
                       style={{ color: 'var(--input-text)' }}
@@ -341,7 +349,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
                       <option value="">-- Seleccionar Vehículo --</option>
                       {vehicles.filter(v => v.quote?.project?.id === formData.projectId).map(v => (
                         <option key={v.id} value={v.id}>
-                          {v.marca} {v.modelo} ({v.version}) [Folio: {v.quote?.folio}]
+                          {v.marca} {v.modelo} [Folio: {v.quote?.folio}]
                         </option>
                       ))}
                     </select>
@@ -390,9 +398,23 @@ export default function FnITab({ clientId }: { clientId: string }) {
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Valor Vehículo</label>
                     <input type="text" value={formatCurrency(formData.montoSolicitado)} onChange={(e) => {
                       const newVal = parseCurrency(e.target.value);
+                      const adicionales = formData.adicionales || 0;
+                      const totalBase = newVal + adicionales;
                       const currentPct = Number(formData.piePorcentaje) || 0;
-                      const newPie = Math.round(newVal * (currentPct / 100));
-                      setFormData({ ...formData, montoSolicitado: newVal, pie: newPie, montoAFinanciar: newVal - newPie });
+                      const newPie = Math.round(totalBase * (currentPct / 100));
+                      setFormData({ ...formData, montoSolicitado: newVal, pie: newPie, montoAFinanciar: totalBase - newPie });
+                    }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Adicionales</label>
+                    <input type="text" value={formatCurrency(formData.adicionales)} onChange={(e) => {
+                      const newAdic = parseCurrency(e.target.value);
+                      const monto = formData.montoSolicitado || 0;
+                      const totalBase = monto + newAdic;
+                      const currentPct = Number(formData.piePorcentaje) || 0;
+                      const newPie = Math.round(totalBase * (currentPct / 100));
+                      setFormData({ ...formData, adicionales: newAdic, pie: newPie, montoAFinanciar: totalBase - newPie });
                     }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                   </div>
 

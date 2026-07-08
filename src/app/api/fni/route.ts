@@ -24,6 +24,7 @@ export async function POST(request: Request) {
         estadoAprobacion: data.estadoAprobacion || "En Evaluación",
         observaciones: data.observaciones || null,
         montoSolicitado: data.montoSolicitado || 0,
+        adicionales: data.adicionales || 0,
         montoAprobado: data.montoAprobado || 0,
         ejecutivoFi: data.ejecutivoFi || null,
         montoAFinanciar: data.montoAFinanciar || 0,
