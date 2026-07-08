@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Edit2, Trash2, FileText, CheckCircle2, Clock, XCircle, AlertCircle, FileDown, RefreshCcw } from "lucide-react";
-import jsPDF from "jspdf";
+import { Plus, Edit2, Trash2, FileText, CheckCircle2, Clock, XCircle, AlertCircle, FileDown, RefreshCcw, Loader2 } from "lucide-react";
 import { createPortal } from "react-dom";
+import { useAuth } from "@/context/AuthContext";
+import { FnIPDFDocument } from "./FnIPDF";
 
 const formatCurrency = (val: number | string) => {
   if (val === 0 || !val) return "$ 0";
@@ -18,11 +19,14 @@ const parseCurrency = (val: string) => {
 };
 
 export default function FnITab({ clientId }: { clientId: string }) {
+  const { user } = useAuth();
   const [simulations, setSimulations] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
+  const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [exportingPdfId, setExportingPdfId] = useState<string | null>(null);
 
   const initialForm = {
     projectId: "",
@@ -76,9 +80,21 @@ export default function FnITab({ clientId }: { clientId: string }) {
     }
   };
 
+  const fetchClient = async () => {
+    try {
+      const res = await fetch(`/api/clients/${clientId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setClient(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const loadData = async () => {
     setLoading(true);
-    await Promise.all([fetchSimulations(), fetchVehicles()]);
+    await Promise.all([fetchSimulations(), fetchVehicles(), fetchClient()]);
     setLoading(false);
   };
 
@@ -102,33 +118,59 @@ export default function FnITab({ clientId }: { clientId: string }) {
     }
   };
 
-  const generatePDF = (sim: any) => {
-    const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.text("Cotización de Crédito - F&I", 14, 22);
-    
-    doc.setFontSize(12);
-    doc.text(`Vehículo: ${sim.quoteVehicle?.marca} ${sim.quoteVehicle?.modelo} (${sim.quoteVehicle?.version})`, 14, 40);
-    doc.text(`Institución Financiera: ${sim.financiera}`, 14, 50);
-    doc.text(`Tipo de Crédito: ${sim.tipoCredito}`, 14, 60);
-    doc.text(`Estado: ${sim.estadoAprobacion}`, 14, 70);
-    
-    doc.text(`Monto a Financiar: $${sim.montoAFinanciar.toLocaleString("es-CL")}`, 14, 90);
-    doc.text(`Pie: $${sim.pie.toLocaleString("es-CL")}`, 14, 100);
-    doc.text(`Plazo: ${sim.plazo} meses`, 14, 110);
-    doc.text(`Tasa de Interés: ${sim.tasaInteres}%`, 14, 120);
-    doc.text(`CAE: ${sim.cae}%`, 14, 130);
-    doc.text(`Valor Cuota: $${sim.valorCuota.toLocaleString("es-CL")}`, 14, 140);
-    
-    if (sim.incluyeSeguro) {
-      doc.text(`Seguros Incluidos: ${sim.segurosAsociados}`, 14, 160);
-    }
+  // Genera el PDF con @react-pdf/renderer — mismo diseño corporativo que QuotePDF
+  const generatePDF = async (sim: any) => {
+    setExportingPdfId(sim.id);
+    try {
+      const { pdf } = await import("@react-pdf/renderer");
 
-    if (sim.observaciones) {
-      doc.text(`Observaciones: ${sim.observaciones}`, 14, 180);
-    }
+      // Logo como data URL (fetch desde public/, igual que QuotePDFPreviewModal)
+      let logoDataUrl: string | undefined;
+      try {
+        const res = await fetch("/flotas-logo-1.png");
+        const blob = await res.blob();
+        logoDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      } catch { /* sin logo fallback */ }
 
-    doc.save(`Cotizacion_Credito_${sim.quoteVehicle?.marca}_${sim.quoteVehicle?.modelo}.pdf`);
+      const doc = (
+        <FnIPDFDocument
+          sim={sim}
+          client={client}
+          sellerName={user?.name}
+          sellerPosition={user?.position}
+          sellerEmail={user?.email}
+          sellerPhone={user?.phone}
+          logoDataUrl={logoDataUrl}
+        />
+      );
+
+      // Timeout de 30s: react-pdf puede colgar en ciertos entornos
+      const blob = await Promise.race([
+        pdf(doc).toBlob(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Tiempo de espera agotado al generar PDF.")), 30_000)
+        ),
+      ]);
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const nombreArchivo = `Cotizacion_Credito_${[sim.quoteVehicle?.marca, sim.quoteVehicle?.modelo].filter(Boolean).join("_")}`
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
+      a.download = `${nombreArchivo}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) {
+      console.error("Error generando PDF F&I:", err);
+      alert("Error al generar PDF: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setExportingPdfId(null);
+    }
   };
 
   const handlePiePctChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -298,8 +340,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
                   <td className="py-3 px-2 text-corporate-blue font-bold text-left">{fmt(sim.valorCuota)} <span className="text-[10px] font-normal text-slate-400">x{sim.plazo}</span></td>
                   <td className="py-3 px-2">
                     <div className="flex gap-1">
-                      <button onClick={() => generatePDF(sim)} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors" title="Descargar PDF">
-                        <FileDown className="w-4 h-4" />
+                      <button onClick={() => generatePDF(sim)} disabled={exportingPdfId === sim.id} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50" title="Descargar PDF">
+                        {exportingPdfId === sim.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
                       </button>
                       <button onClick={() => handleEdit(sim)} className="p-1.5 text-slate-400 hover:text-corporate-blueLight hover:bg-corporate-blue/10 rounded-lg transition-colors" title="Editar">
                         <Edit2 className="w-4 h-4" />
