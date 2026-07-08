@@ -94,7 +94,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
       if (res.ok) {
         const data = await res.json();
         if (data && data.length > 0 && data[0].name) {
-          setFormData(prev => ({ ...prev, compraParaNombre: data[0].name }));
+          setFormData((prev: any) => ({ ...prev, compraParaNombre: data[0].name }));
         }
       }
     } catch (e) {
