@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { LayoutWrapper } from "@/components/LayoutWrapper";
 import { SessionGuard } from "@/components/SessionGuard";
+import { VersionGuard } from "@/components/VersionGuard";
 
 export const metadata: Metadata = {
   title: "Pompeyo Enterprise | CRM B2B Automotriz",
@@ -24,6 +25,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <SessionGuard />
+            <VersionGuard />
             <LayoutWrapper>{children}</LayoutWrapper>
           </AuthProvider>
         </ThemeProvider>
