@@ -44,6 +44,28 @@ export async function PATCH(
       if (body.status !== "completada") data.completedAt = null;
     }
     const item = await prisma.scheduleItem.update({ where: { id }, data });
+    
+    // Auto-registrar observación como interacción (Activity) al reagendar/editar
+    if (data.description && data.description.trim() !== "") {
+      try {
+        const userIdHeader = request.headers.get("x-user-id");
+        const activityUserId = userIdHeader || item.createdById || item.assigneeId;
+        
+        if (activityUserId) {
+          await prisma.activity.create({
+            data: {
+              type: "Agendamiento",
+              description: String(data.description),
+              clientId: item.clientId,
+              userId: activityUserId,
+            },
+          });
+        }
+      } catch (e) {
+        console.error("Auto-activity reschedule error:", e);
+      }
+    }
+
     return NextResponse.json(item);
   } catch (error: any) {
     console.error("Error PATCH schedule:", error);
