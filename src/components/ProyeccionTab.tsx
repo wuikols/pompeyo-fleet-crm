@@ -60,7 +60,7 @@ const startOf = {
 
 const stageLabel: Record<string, string> = {
   vigente: "Vigente", compra_real: "Compra Real",
-  rechazada: "Rechazada", vencida: "Vencida",
+  rechazada: "Fracasada", vencida: "Vencida",
 };
 const stageBadge: Record<string, { bg: string; color: string }> = {
   vigente:  { bg: "rgba(59,130,246,0.15)", color: "#3b82f6" },

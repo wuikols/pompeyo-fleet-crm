@@ -1493,6 +1493,24 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         </div>
                       ))}
                     </div>
+                    {clientData.legalRepresentatives && clientData.legalRepresentatives.length > 0 && (
+                      <div className="mt-6 border-t border-dark-border/50 pt-5">
+                        <h4 className="text-sm font-bold text-corporate-blue uppercase tracking-wider flex items-center gap-2 mb-4">
+                          <User className="w-4 h-4" />
+                          Representantes Legales
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {clientData.legalRepresentatives.map((rep: any, idx: number) => (
+                            <div key={idx} className="flex flex-col gap-1 p-3 bg-dark-surface/30 rounded-xl border border-dark-border/50">
+                              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Nombre</p>
+                              <p className="font-medium text-white">{rep.name}</p>
+                              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider mt-1">RUT</p>
+                              <p className="font-medium text-slate-300 text-sm">{rep.rut}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

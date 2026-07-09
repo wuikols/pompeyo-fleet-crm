@@ -55,7 +55,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
       email: c.email || "",
       phone: c.phone ? formatPhone(c.phone) : "",
       role: c.role || ""
-    })) as { id?: string; name: string; email: string; phone: string; role: string }[]
+    })) as { id?: string; name: string; email: string; phone: string; role: string }[],
+    legalRepresentatives: (initialData?.legalRepresentatives || []).map((lr: any) => ({ name: lr.name || "", rut: lr.rut || "" })) as { name: string; rut: string }[]
   });
 
   const [vehicleCount, setVehicleCount] = useState<number | "">(
@@ -198,7 +199,8 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
           email: c.email || "",
           phone: c.phone ? formatPhone(c.phone) : "",
           role: c.role || ""
-        })) as { id?: string; name: string; email: string; phone: string; role: string }[]
+        })) as { id?: string; name: string; email: string; phone: string; role: string }[],
+        legalRepresentatives: (initialData.legalRepresentatives || []).map((lr: any) => ({ name: lr.name || "", rut: lr.rut || "" })) as { name: string; rut: string }[]
       });
       setVehicleCount(initialData.vehicles !== undefined ? initialData.vehicles : (initialData.vehiclesCount || ""));
       setSelectedOwnerId(initialData.ownerId || initialData.creatorId || "");
@@ -225,6 +227,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
         renewalUnit: "meses",
         primaryContact: { id: "", name: "", email: "", phone: "", role: "" },
         additionalContacts: [],
+        legalRepresentatives: [],
       });
       setVehicleCount("");
       setSelectedOwnerId(currentUserId || "");
@@ -295,6 +298,28 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
     }
 
     setErrors(newErrors);
+  };
+
+  const addLegalRepresentative = () => {
+    setFormData(prev => ({
+      ...prev,
+      legalRepresentatives: [...prev.legalRepresentatives, { name: "", rut: "" }]
+    }));
+  };
+
+  const removeLegalRepresentative = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      legalRepresentatives: prev.legalRepresentatives.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateLegalRepresentative = (index: number, field: "name" | "rut", value: string) => {
+    setFormData(prev => {
+      const updated = [...prev.legalRepresentatives];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, legalRepresentatives: updated };
+    });
   };
 
   const validateForm = () => {
@@ -717,6 +742,35 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                     />
                   </div>
                 </div>
+
+                {/* Representantes Legales */}
+                <div className="pt-6 mt-8 border-t border-dark-border/50">
+                  <h3 className="text-sm font-bold text-corporate-blue uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    Representantes Legales
+                  </h3>
+                  <div className="space-y-4">
+                    {formData.legalRepresentatives && formData.legalRepresentatives.map((rep, index) => (
+                      <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-dark-surface/40 rounded-xl border border-dark-border relative group">
+                        <button type="button" onClick={() => removeLegalRepresentative(index)} className="absolute top-3 right-3 text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-slate-300">Nombre Completo *</label>
+                          <input required type="text" value={rep.name} onChange={(e) => updateLegalRepresentative(index, 'name', e.target.value)} className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm placeholder:text-slate-500" placeholder="Ej: Juan Pérez" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-slate-300">RUT *</label>
+                          <input required type="text" value={rep.rut} onChange={(e) => updateLegalRepresentative(index, 'rut', formatRut(e.target.value))} className="w-full bg-slate-800/50 border border-dark-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm placeholder:text-slate-500" placeholder="Ej: 12.345.678-9" />
+                        </div>
+                      </div>
+                    ))}
+                    <button type="button" onClick={addLegalRepresentative} className="w-full py-3 border-2 border-dashed border-dark-border hover:border-corporate-blue text-slate-400 hover:text-corporate-blue rounded-xl font-medium transition-all flex items-center justify-center gap-2 text-sm">
+                      <Plus className="w-4 h-4" /> Añadir Representante Legal
+                    </button>
+                  </div>
+                </div>
+
               </div>
             </div>
             {/* Contacto Principal */}

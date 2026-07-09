@@ -15,6 +15,7 @@ export async function GET(
         creator: { select: { id: true, name: true, email: true, phone: true } },
         owner: { select: { id: true, name: true, email: true, phone: true } },
         agreements: { include: { agreement: true } },
+        legalRepresentatives: true,
       },
     });
 
@@ -117,6 +118,7 @@ export async function PATCH(
       fleetRenewalMonths,
       primaryContact,
       additionalContacts = [],
+      legalRepresentatives,
     } = body;
 
     const client = await prisma.client.findUnique({
@@ -395,6 +397,22 @@ export async function PATCH(
         }
       }
 
+      // 5. Reemplazar Representantes Legales
+      if (legalRepresentatives !== undefined) {
+        await tx.legalRepresentative.deleteMany({
+          where: { clientId: id }
+        });
+        if (Array.isArray(legalRepresentatives) && legalRepresentatives.length > 0) {
+          await tx.legalRepresentative.createMany({
+            data: legalRepresentatives.map((lr: any) => ({
+              clientId: id,
+              name: lr.name.trim().toUpperCase(),
+              rut: lr.rut
+            }))
+          });
+        }
+      }
+
       return tx.client.findUnique({
         where: { id },
         include: {
@@ -402,6 +420,7 @@ export async function PATCH(
           creator: { select: { id: true, name: true, email: true, phone: true } },
           owner: { select: { id: true, name: true, email: true, phone: true } },
           agreements: { include: { agreement: true } },
+          legalRepresentatives: true,
         },
       });
     });

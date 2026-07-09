@@ -353,19 +353,28 @@ export default function ClientesPage() {
       const q    = norm(search);
       const qRut = normRut(search);
       const contacts: any[] = c.contacts || [];
+      const legalReps: any[] = c.legalRepresentatives || [];
       const matchName     = norm(c.name).includes(q);
       const matchRut      = normRut(c.rut).includes(qRut) || normRut(c.rut).includes(q);
       const matchIndustry = norm(c.industry).includes(q);
       const matchSeller   = norm(c.creator?.name).includes(q);
       const matchPortfolio = norm(c.portfolio).includes(q);
       const matchRegion   = norm(c.region).includes(q);
-      const matchContact  = contacts.some(ct =>
+      const matchedContact  = contacts.find(ct =>
         norm(ct.name).includes(q) ||
         norm(ct.email).includes(q) ||
         (ct.phone || "").replace(/[\s\-+()]/g, "").includes(search.replace(/[\s\-+()]/g, "")) ||
         norm(ct.role).includes(q)
       );
-      if (!matchName && !matchRut && !matchIndustry && !matchSeller && !matchPortfolio && !matchRegion && !matchContact) return false;
+      const matchedRep = legalReps.find(r => normRut(r.rut).includes(qRut) || norm(r.name).includes(q));
+      
+      c._matchedRep = matchedRep;
+      c._matchedContact = matchedContact;
+
+      if (!matchName && !matchRut && !matchIndustry && !matchSeller && !matchPortfolio && !matchRegion && !matchedContact && !matchedRep) return false;
+    } else {
+      c._matchedRep = undefined;
+      c._matchedContact = undefined;
     }
     // Filtro estado
     if (filterStatus !== "Todos" && c.status !== filterStatus) return false;
@@ -784,6 +793,36 @@ export default function ClientesPage() {
                   </tr>
                 );
 
+                const repRow = client._matchedRep ? (
+                  <tr key={`${client.id}-rep`} style={{ background: "var(--table-header-bg)" }}>
+                    <td colSpan={canSelectRows ? 11 : 10} className="px-6 py-2.5 text-sm" style={{ borderBottom: "1px solid var(--card-border)" }}>
+                      <div className="flex items-center gap-2 pl-6">
+                        <span className="text-slate-500 font-mono">└─</span>
+                        <User className="w-3.5 h-3.5 text-corporate-blue" />
+                        <span className="font-semibold" style={{ color: "var(--heading-text)" }}>Representante Legal:</span>
+                        <span style={{ color: "var(--heading-text)" }}>{client._matchedRep.name}</span>
+                        <span className="text-slate-500">-</span>
+                        <span className="text-slate-400 font-mono text-xs">{client._matchedRep.rut}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : null;
+
+                const contactRow = client._matchedContact ? (
+                  <tr key={`${client.id}-contact`} style={{ background: "var(--table-header-bg)" }}>
+                    <td colSpan={canSelectRows ? 11 : 10} className="px-6 py-2.5 text-sm" style={{ borderBottom: "1px solid var(--card-border)" }}>
+                      <div className="flex items-center gap-2 pl-6">
+                        <span className="text-slate-500 font-mono">└─</span>
+                        <User className="w-3.5 h-3.5 text-corporate-orange" />
+                        <span className="font-semibold" style={{ color: "var(--heading-text)" }}>Contacto:</span>
+                        <span style={{ color: "var(--heading-text)" }}>{client._matchedContact.name}</span>
+                        <span className="text-slate-500">-</span>
+                        <span className="text-slate-400 text-xs">{[client._matchedContact.role, client._matchedContact.email, client._matchedContact.phone].filter(Boolean).join(" · ")}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : null;
+
                 const panel = isExpanded ? (
                   <RowPanel
                     key={`panel-${client.id}`}
@@ -800,7 +839,11 @@ export default function ClientesPage() {
                   />
                 ) : null;
 
-                return panel ? [row, panel] : [row];
+                const returnRows = [row];
+                if (repRow) returnRows.push(repRow);
+                if (contactRow) returnRows.push(contactRow);
+                if (panel) returnRows.push(panel);
+                return returnRows;
               })}
             </tbody>
           </table>

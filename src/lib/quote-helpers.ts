@@ -44,7 +44,7 @@ export function activeFolio(project?: QuoteProjectLike | null): string {
 export const STAGE_LABELS: Record<string, string> = {
   vigente: "Vigente",
   compra_real: "Compra real",
-  rechazada: "Rechazada",
+  rechazada: "Fracasada",
   vencida: "Vencida",
 };
 
@@ -52,6 +52,6 @@ export const STAGE_LABELS: Record<string, string> = {
 export const QUOTE_STATUS_LABELS: Record<string, string> = {
   vigente: "Vigente",
   compra_real: "Compra real",
-  rechazada: "Rechazada",
+  rechazada: "Fracasada",
   vencida: "Vencida",
 };

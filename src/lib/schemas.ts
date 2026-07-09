@@ -101,6 +101,15 @@ export const createClientSchema = z.object({
     )
     .optional()
     .default([]),
+  legalRepresentatives: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(120),
+        rut: z.string().min(1),
+      })
+    )
+    .optional()
+    .default([]),
 });
 
 export const clientQuerySchema = z.object({

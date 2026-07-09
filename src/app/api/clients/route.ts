@@ -150,6 +150,7 @@ export async function POST(request: Request) {
       userId,
       primaryContact,
       additionalContacts,
+      legalRepresentatives,
     } = parsed.data;
 
     // Verificar si el RUT ya existe
@@ -229,6 +230,12 @@ export async function POST(request: Request) {
           create: agreementIds.map((aid: string) => ({
             agreementId: aid
           }))
+        },
+        legalRepresentatives: {
+          create: (legalRepresentatives || []).map((lr: any) => ({
+            name: lr.name.trim().toUpperCase(),
+            rut: lr.rut
+          }))
         }
       },
       include: {
@@ -236,6 +243,7 @@ export async function POST(request: Request) {
         creator: { select: { id: true, name: true, email: true, phone: true } },
         owner: { select: { id: true, name: true, email: true, phone: true } },
         agreements: { include: { agreement: true } },
+        legalRepresentatives: true,
       },
     });
 

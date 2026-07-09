@@ -31,7 +31,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
   const initialForm = {
     projectId: "",
     quoteVehicleId: "",
-    financiera: "Forum",
+    financiera: "Santander Consumer",
     tipoCredito: "Convencional",
     estadoAprobacion: "En Evaluación",
     esCompraPara: false,
@@ -224,9 +224,13 @@ export default function FnITab({ clientId }: { clientId: string }) {
         setEditingId(null);
         setFormData(initialForm);
         fetchSimulations();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(`Error al guardar: ${errData.error || res.statusText}`);
       }
     } catch (error) {
       console.error("Error saving simulation:", error);
+      alert("Error saving simulation");
     }
   };
 
@@ -428,8 +432,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Institución Financiera</label>
                     <select value={formData.financiera} onChange={(e) => setFormData({ ...formData, financiera: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }}>
-                      <option>Forum</option>
                       <option>Santander Consumer</option>
+                      <option>Forum</option>
                       <option>Tanner</option>
                       <option>Nuevo Capital</option>
                       <option>Global</option>

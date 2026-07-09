@@ -40,7 +40,7 @@ const QUOTE_STATUSES = [
 const STAGE_LABELS: Record<string, string> = {
   vigente: "Vigente",
   compra_real: "Compra real",
-  rechazada: "Rechazada",
+  rechazada: "Fracasada",
   vencida: "Vencida",
 };
 

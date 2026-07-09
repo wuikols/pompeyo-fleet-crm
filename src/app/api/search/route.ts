@@ -37,6 +37,17 @@ function contactWordOR(w: string) {
   };
 }
 
+function legalRepWordOR(w: string) {
+  return {
+    OR: [
+      { name: { contains: w, mode: "insensitive" as const } },
+      { rut:  { contains: w, mode: "insensitive" as const } },
+      { client: { name: { contains: w, mode: "insensitive" as const } } },
+      { client: { rut:  { contains: w, mode: "insensitive" as const } } },
+    ],
+  };
+}
+
 function oppWordOR(w: string) {
   return {
     OR: [
@@ -118,6 +129,23 @@ export async function GET(request: NextRequest) {
         clientId: ct.client?.id,
         title: ct.name,
         subtitle: [ct.role, ct.email, ct.phone, ct.client?.name].filter(Boolean).join(" · "),
+      });
+    }
+
+    // ── Representantes Legales ─────────────────────────────────────────────
+    const legalReps = await prisma.legalRepresentative.findMany({
+      where: { AND: words.map(legalRepWordOR) },
+      include: { client: { select: { id: true, name: true } } },
+      take: 5,
+    });
+
+    for (const lr of legalReps) {
+      results.push({
+        type: "contact",
+        id: lr.id,
+        clientId: lr.client?.id,
+        title: lr.name,
+        subtitle: ["Representante Legal", lr.rut, lr.client?.name].filter(Boolean).join(" · "),
       });
     }
 

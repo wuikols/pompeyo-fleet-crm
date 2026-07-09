@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag, RefreshCw, MoreVertical } from "lucide-react";
+import { Plus, Search, Download, Mail, Pencil, Trash2, FileSpreadsheet, ArrowRightLeft, Lock, ShoppingBag, RefreshCw, MoreVertical, Calendar } from "lucide-react";
 import Link from "next/link";
 import { CompanySelectModal } from "@/components/CompanySelectModal";
 import NewClientModal from "@/components/NewClientModal";
@@ -14,6 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/context/PermissionsContext";
 import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
+import EditProjectMonthModal from "@/components/EditProjectMonthModal";
 
 // Una cotización vence al cambiar de mes si no ha alcanzado un estado terminal
 function isQuoteExpired(dateISO: Date, stage: string, quoteStatus?: string): boolean {
@@ -165,10 +166,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     // displayStatus: lo que ve el usuario en el badge. En etapa vigente
     // refleja si fue enviada basándose en sentAt.
-    displayStatus:
-      !isExpired && q.stage === "vigente" && live?.sentAt
-        ? `Enviada el ${new Date(live.sentAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`
-        : (isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage),
+    displayStatus: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     validity,
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
@@ -267,6 +265,30 @@ export default function CotizacionesPage() {
   const [isPartialPurchaseModalOpen, setIsPartialPurchaseModalOpen] = useState(false);
   const [selectedQuoteIdForPurchase, setSelectedQuoteIdForPurchase] = useState<string | null>(null);
 
+  // States for Edit Project Month Modal
+  const [isEditMonthModalOpen, setIsEditMonthModalOpen] = useState(false);
+  const [quoteToEditMonth, setQuoteToEditMonth] = useState<QuoteRow | null>(null);
+
+  const handleUpdateMonth = async (month: number | null, year: number | null) => {
+    if (!quoteToEditMonth) return;
+    try {
+      const res = await fetch(`/api/quote-projects/${quoteToEditMonth.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estimatedPurchaseMonth: month, estimatedPurchaseYear: year })
+      });
+      if (res.ok) {
+        await fetchQuotes();
+        setIsEditMonthModalOpen(false);
+        setQuoteToEditMonth(null);
+      } else {
+        alert("Error al actualizar el mes");
+      }
+    } catch (err) {
+      alert("Error de conexión");
+    }
+  };
+
   const handleConfirmProjectName = async (
     projectName: string,
     projectedUnits: number | null,
@@ -336,11 +358,12 @@ export default function CotizacionesPage() {
         if (isClientInfoOpen) { setIsClientInfoOpen(false); setSelectedClientId(""); }
         if (isProjectNameModalOpen) { setIsProjectNameModalOpen(false); setPendingClientForProjectName(null); }
         if (isPartialPurchaseModalOpen) { setIsPartialPurchaseModalOpen(false); setSelectedQuoteIdForPurchase(null); }
+        if (isEditMonthModalOpen) { setIsEditMonthModalOpen(false); setQuoteToEditMonth(null); }
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen]);
+  }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen, isEditMonthModalOpen]);
 
   const STATUS_TABS = [
     { id: "",            label: "Todas"        },
@@ -825,6 +848,7 @@ export default function CotizacionesPage() {
                 <th className="px-6 py-4 text-right">Monto Total</th>
                 <th className="px-6 py-4 text-center">Vehículos</th>
                 <th className="px-6 py-4 text-center">Estado</th>
+                <th className="px-6 py-4 text-center">Mes Venta</th>
                 <th className="px-6 py-4 text-right">Acciones</th>
               </tr>
             </thead>
@@ -875,16 +899,19 @@ export default function CotizacionesPage() {
                   <td className="px-6 py-4 text-center font-semibold">{quote.vehicles}</td>
                   <td className="px-6 py-4 text-center">
                     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      quote.displayStatus === 'Aprobada' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
                       quote.displayStatus === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
-                      quote.displayStatus === 'Enviada' || quote.displayStatus === 'En evaluación' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
-                      quote.displayStatus === 'Preliminar' || quote.displayStatus === 'Borrador' ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20' :
+                      quote.displayStatus === 'Vigente' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
                       quote.displayStatus === 'Fracasada' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
                       'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                     }`}>
                       {quote.displayStatus}
                       {quote.hasFinal && <span className="ml-1.5 text-[9px] text-corporate-orange font-bold">+ FINAL</span>}
                     </span>
+                  </td>
+                  <td className="px-6 py-4 text-center font-medium" style={{ color: 'var(--muted-text)' }}>
+                    {quote.estimatedPurchaseMonth && quote.estimatedPurchaseYear
+                      ? `${MESES_LABEL[quote.estimatedPurchaseMonth - 1]} ${quote.estimatedPurchaseYear}`
+                      : "Sin mes"}
                   </td>
                   <td className="px-6 py-4 text-right" style={{ overflow: 'visible' }}>
                     <div className="flex justify-end items-center gap-2">
@@ -1001,6 +1028,17 @@ export default function CotizacionesPage() {
                                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
                               >
                                 <Pencil className="w-4 h-4 text-amber-500" /> Editar Cotización
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => { setQuoteToEditMonth(quote); setIsEditMonthModalOpen(true); setActiveActionMenu(null); }}
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
+                                style={{ color: 'var(--dropdown-text)' }}
+                                onMouseEnter={e => { e.currentTarget.style.background = 'var(--dropdown-hover-bg)'; e.currentTarget.style.color = '#22d3ee'; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--dropdown-text)'; }}
+                              >
+                                <Calendar className="w-4 h-4 text-cyan-400" /> Editar Mes Venta
                               </button>
 
                               {can("cotizaciones", "delete") && (
@@ -1280,6 +1318,21 @@ export default function CotizacionesPage() {
             setSelectedQuoteIdForPurchase(null);
           }}
           onSuccess={fetchQuotes}
+        />
+      )}
+
+      {/* Modal para Editar Mes de Venta */}
+      {isEditMonthModalOpen && quoteToEditMonth && (
+        <EditProjectMonthModal
+          isOpen={isEditMonthModalOpen}
+          onClose={() => {
+            setIsEditMonthModalOpen(false);
+            setQuoteToEditMonth(null);
+          }}
+          onConfirm={handleUpdateMonth}
+          currentMonth={quoteToEditMonth.estimatedPurchaseMonth}
+          currentYear={quoteToEditMonth.estimatedPurchaseYear}
+          projectName={quoteToEditMonth.client}
         />
       )}
     </div>
