@@ -118,9 +118,30 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-6">
             {loading ? (
-              <div className="flex items-center justify-center h-full gap-3 text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin" />
-                <span className="text-sm font-medium">Cargando datos...</span>
+              <div className="space-y-6">
+                <div>
+                  <div className="h-4 w-24 bg-slate-800 rounded animate-pulse mb-3"></div>
+                  <div className="flex items-start gap-3 p-4 rounded-xl bg-slate-900/50 border border-dark-border animate-pulse">
+                    <div className="w-10 h-10 rounded-full bg-slate-800 shrink-0"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-5 w-40 bg-slate-800 rounded"></div>
+                      <div className="h-4 w-32 bg-slate-800 rounded"></div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div className="h-4 w-24 bg-slate-800 rounded animate-pulse mb-3"></div>
+                  <div className="p-4 rounded-xl bg-slate-900/50 border border-dark-border animate-pulse space-y-4">
+                    <div className="flex gap-3">
+                      <div className="w-5 h-5 rounded bg-slate-800"></div>
+                      <div className="h-5 w-48 bg-slate-800 rounded"></div>
+                    </div>
+                    <div className="flex gap-3">
+                      <div className="w-5 h-5 rounded bg-slate-800"></div>
+                      <div className="h-5 w-32 bg-slate-800 rounded"></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : activeTab === "info" ? (
               /* TAB INFO */

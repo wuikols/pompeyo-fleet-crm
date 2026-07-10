@@ -289,8 +289,21 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
-            <div className="flex items-center justify-center h-40">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-corporate-blue"></div>
+            <div className="space-y-4">
+              <div className="h-6 w-32 bg-slate-800 rounded animate-pulse mb-4"></div>
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="p-4 rounded-xl border border-dark-border bg-slate-900/40 animate-pulse">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="h-5 w-1/3 bg-slate-800 rounded"></div>
+                    <div className="h-5 w-20 bg-slate-800 rounded"></div>
+                  </div>
+                  <div className="h-4 w-2/3 bg-slate-800 rounded mb-4"></div>
+                  <div className="flex gap-4">
+                    <div className="h-4 w-24 bg-slate-800 rounded"></div>
+                    <div className="h-4 w-24 bg-slate-800 rounded"></div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : tasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center h-40 text-slate-500">
