@@ -54,11 +54,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "La cotización no tiene vehículos" }, { status: 400 });
     }
 
-    // Mes siguiente al actual (rueda de año si es diciembre)
+    // Mes actual para recotizar con precios del mes en curso
     const now = new Date();
-    const targetMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const targetMes = targetMonthDate.getMonth() + 1;
-    const targetAnio = targetMonthDate.getFullYear();
+    const targetMes = now.getMonth() + 1;
+    const targetAnio = now.getFullYear();
 
     // Buscar precio del mes siguiente para cada vehículo
     const priceEntries = await Promise.all(
@@ -171,6 +170,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await tx.quote.update({
         where: { id: source.id },
         data: { active: false, replacedAt: new Date(), replacedByQuoteId: newQuote.id },
+      });
+
+      await tx.quoteProject.update({
+        where: { id: source.projectId },
+        data: { dateISO: new Date(), stage: "vigente" },
       });
 
       return newQuote;

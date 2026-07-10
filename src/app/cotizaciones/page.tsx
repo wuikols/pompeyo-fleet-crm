@@ -512,7 +512,7 @@ export default function CotizacionesPage() {
 
   const handleRecotizar = async (quote: QuoteRow) => {
     if (!quote.preliminarId) return;
-    if (!window.confirm(`¿Recotizar ${quote.folio}? Se creará una cotización nueva con los precios del mes siguiente (o quedará "Pendiente de precios" si aún no están cargados), y esta quedará como reemplazada.`)) return;
+    if (!window.confirm(`¿Recotizar ${quote.folio}? Se creará una cotización nueva con los precios del mes en curso, se reiniciará la fecha de vigencia a hoy, y esta quedará como reemplazada.`)) return;
     setRecotizandoId(quote.id);
     try {
       const res = await fetch(`/api/quotes/${quote.preliminarId}/recotizar`, {
@@ -524,6 +524,9 @@ export default function CotizacionesPage() {
       });
       if (res.ok) {
         await fetchQuotes();
+        await handleOpenQuote(quote);
+        setQuoteToEditMonth(quote);
+        setIsEditMonthModalOpen(true);
       } else {
         const err = await res.json().catch(() => ({}));
         alert(err.error || "Error al recotizar");
@@ -945,7 +948,7 @@ export default function CotizacionesPage() {
                           style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
                           onMouseEnter={e => { e.currentTarget.style.color = '#004de6'; e.currentTarget.style.background = 'rgba(0,77,230,0.1)'; e.currentTarget.style.borderColor = 'rgba(0,77,230,0.3)'; }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                          title="Recotizar con precios del mes siguiente"
+                          title="Recotizar con precios del mes en curso"
                         >
                           <RefreshCw className={`w-4 h-4 ${recotizandoId === quote.id ? "animate-spin" : ""}`} />
                         </button>
