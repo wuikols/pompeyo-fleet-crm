@@ -1533,12 +1533,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   return (
     <>
       <div
-        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-        className="fixed inset-0 z-[120] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 print:hidden"
+        className="fixed inset-y-0 right-0 z-[120] flex justify-end pointer-events-none print:hidden"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500"
+          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full flex flex-col animate-in slide-in-from-right duration-500 pointer-events-auto shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)]"
           style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--card-border)' }}
         >
           {/* Header proyecto */}

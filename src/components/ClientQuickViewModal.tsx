@@ -49,13 +49,10 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
   return (
     <>
       <div
-        className={`fixed inset-0 z-[110] flex justify-end backdrop-blur-sm animate-in fade-in duration-300 ${
-          softOverlay ? "bg-black/20" : "bg-black/60"
-        }`}
-        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        className="fixed inset-y-0 right-0 z-[110] flex justify-end pointer-events-none"
       >
         <div
-          className="w-full max-w-2xl bg-dark-bg h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border"
+          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
