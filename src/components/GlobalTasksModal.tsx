@@ -33,7 +33,30 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
       const res = await fetch(`/api/schedule?viewerRole=${user.role}&viewerId=${user.id}&assigneeId=${user.id}&status=pendiente`);
       if (res.ok) {
         const data = await res.json();
-        setTasks(data);
+        
+        const now = new Date();
+        const nowMs = now.getTime();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
+
+        const sortedData = data.sort((a: any, b: any) => {
+          const aTime = new Date(a.date).getTime();
+          const bTime = new Date(b.date).getTime();
+          
+          const getPriority = (t: number) => {
+            if (t < nowMs) return 1; // Vencidas
+            if (t >= nowMs && t <= endOfToday) return 2; // Pendientes del día
+            return 3; // Futuras
+          };
+
+          const pA = getPriority(aTime);
+          const pB = getPriority(bTime);
+          
+          if (pA !== pB) return pA - pB;
+          return aTime - bTime;
+        });
+
+        setTasks(sortedData);
       }
     } catch (e) {
       console.error("Error fetching tasks:", e);

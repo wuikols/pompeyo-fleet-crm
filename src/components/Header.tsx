@@ -180,6 +180,7 @@ export function Header() {
       .then((data) => {
         if (!Array.isArray(data)) return;
         const now = new Date();
+        const nowMs = now.getTime();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
 
@@ -188,9 +189,9 @@ export function Header() {
 
         data.forEach(t => {
           const tTime = new Date(t.date).getTime();
-          if (tTime < startOfToday) {
+          if (tTime < nowMs) {
             vencidas++;
-          } else if (tTime >= startOfToday && tTime <= endOfToday) {
+          } else if (tTime >= nowMs && tTime <= endOfToday) {
             hoy++;
           }
         });
