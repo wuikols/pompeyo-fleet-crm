@@ -66,7 +66,7 @@ export default function EditProjectMonthModal({
 
   const yearOptions = (() => {
     const currentYr = new Date().getFullYear();
-    return [currentYr - 1, currentYr, currentYr + 1, currentYr + 2];
+    return [currentYr, currentYr + 1, currentYr + 2, currentYr + 3];
   })();
 
   return (
