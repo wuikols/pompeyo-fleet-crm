@@ -323,9 +323,9 @@ export function FnIPDFDocument({
 
   return (
     <Document
-      title={`Cotización de Crédito F&I — ${vehiculoDesc}`}
+      title={`Simulación de Crédito F&I — ${vehiculoDesc}`}
       author="Pompeyo Carrasco SpA"
-      subject="Cotización de Crédito Automotriz F&I"
+      subject="Simulación de Crédito Automotriz F&I"
       creator="Pompeyo Flotas CRM"
     >
       <Page size="A4" style={S.page}>
@@ -352,7 +352,7 @@ export function FnIPDFDocument({
           </View>
 
           <View style={S.folioBox}>
-            <Text style={S.folioLabel}>Cotización de Crédito F&I</Text>
+            <Text style={S.folioLabel}>Simulación de Crédito F&I</Text>
             <Text style={S.folioNumber}>FOLIO: {folio}</Text>
             <View style={S.folioMeta}>
               <Text style={S.folioMetaLabel}>Fecha Emisión:</Text>
