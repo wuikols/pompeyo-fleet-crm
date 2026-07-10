@@ -174,11 +174,11 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
         </h3>
         <div className="space-y-3">
           {list.map((task) => (
-            <div key={task.id} className="bg-dark-surface border border-dark-border p-4 rounded-xl shadow-sm hover:border-corporate-blue/30 transition-colors">
+            <div key={task.id} className={`${bgClass} p-4 rounded-xl shadow-sm hover:border-corporate-blue/30 transition-colors border border-transparent`}>
               <div className="flex flex-col sm:flex-row justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-bold px-2 py-0.5 bg-slate-800 text-slate-300 border border-slate-700 rounded-md">
+                    <span className="text-xs font-bold px-2 py-0.5 bg-slate-800/50 text-slate-300 border border-slate-700 rounded-md">
                       {task.type}
                     </span>
                     <button 
