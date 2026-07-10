@@ -210,16 +210,24 @@ function addDiscountKeys(cache: Record<string, any>, name: any, entry: any) {
       if (m && m[2]) for (const k of synonymKeys(m[2])) cache[k] = entry;
     }
   } else {
-    // Fila con nombre de modelo específico en vez de "Familia X" (ej. "COMBO MCA
-    // LITE 1,5 TD"): la ficha técnica de la lista de descuentos suele redactar el
-    // motor/versión distinto a como aparece en la lista de precios ("Combo Lite
-    // Diesel 100HP MT"), por lo que el nombre completo no calza. Se indexa también
-    // la primera palabra (el modelo, ej. "COMBO") como respaldo — mismo criterio
-    // que ya usamos para "Familia X" — para no depender de renombrar el Excel.
+    // Fila con nombre de modelo específico en vez de "Familia X" (ej. "COMBO MCA LITE 1,5 TD")
+    // Se extraen los tokens principales ignorando palabras basura comunes como MCA, para generar
+    // claves más precisas (ej: "COMBO" y "COMBOLITE").
     const sinPrefijo = n.replace(/^(new|nuevo)\s+/i, '');
-    const primeraPalabra = sinPrefijo.split(/\s+/)[0];
-    if (primeraPalabra && primeraPalabra.length >= 4) {
-      for (const k of synonymKeys(primeraPalabra)) cache[k] = entry;
+    const tokens = sinPrefijo
+      .toUpperCase()
+      .split(/\s+/)
+      .filter((w: string) => w.length >= 2 && !['MCA', 'DIESEL', 'BLUEHDI', 'PURETECH', 'GASOLINA', 'MT', 'AT', 'HP', 'TD', 'CC'].includes(w));
+    
+    if (tokens.length > 0) {
+      // 1. Primera palabra sola (ej: COMBO) como fallback base
+      for (const k of synonymKeys(tokens[0])) cache[k] = entry;
+      
+      // 2. Primeras dos palabras (ej: COMBO LITE) para alta precisión contra otras versiones (ej: COMBO CARGO)
+      if (tokens.length >= 2) {
+        const t2 = tokens[0] + ' ' + tokens[1];
+        for (const k of synonymKeys(t2)) cache[k] = entry;
+      }
     }
   }
 }
