@@ -653,6 +653,52 @@ tr.bulk-row-selected > td:first-child,
   border-color: rgba(234, 179, 8, 0.6) !important;
 }
 
+  /* ── ESTILOS DE TARJETAS DE TAREAS (DÍA / NOCHE) ── */
+  .task-card-atrasados {
+    background-color: rgba(239, 68, 68, 0.05) !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+  }
+  .task-card-atrasados:hover {
+    border-color: rgba(239, 68, 68, 0.7) !important;
+  }
+  .light-theme .task-card-atrasados {
+    background-color: rgba(239, 68, 68, 0.03) !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  }
+  .light-theme .task-card-atrasados:hover {
+    border-color: rgba(239, 68, 68, 0.65) !important;
+  }
+
+  .task-card-hoy {
+    background-color: rgba(34, 197, 94, 0.05) !important;
+    border: 1px solid rgba(34, 197, 94, 0.3) !important;
+  }
+  .task-card-hoy:hover {
+    border-color: rgba(34, 197, 94, 0.7) !important;
+  }
+  .light-theme .task-card-hoy {
+    background-color: rgba(34, 197, 94, 0.03) !important;
+    border: 1px solid rgba(34, 197, 94, 0.35) !important;
+  }
+  .light-theme .task-card-hoy:hover {
+    border-color: rgba(34, 197, 94, 0.65) !important;
+  }
+
+  .task-card-proximos {
+    background-color: rgba(59, 130, 246, 0.05) !important;
+    border: 1px solid rgba(59, 130, 246, 0.3) !important;
+  }
+  .task-card-proximos:hover {
+    border-color: rgba(59, 130, 246, 0.7) !important;
+  }
+  .light-theme .task-card-proximos {
+    background-color: rgba(59, 130, 246, 0.03) !important;
+    border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  }
+  .light-theme .task-card-proximos:hover {
+    border-color: rgba(59, 130, 246, 0.65) !important;
+  }
+
 /* ═══════════════════════════════════════════════════════════
    PRINT — Uses a portal div (#print-portal) placed directly
    on <body> so it can be shown while hiding everything else.
