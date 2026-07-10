@@ -348,11 +348,15 @@ function QuoteColumn({
   };
 
   return (
-    <div className={`flex-1 flex flex-col bg-dark-surface/40 border rounded-2xl overflow-hidden ${
-      isFinal ? "border-corporate-orange/30" : "border-corporate-blue/30"
-    }`}>
+    <div 
+      className="flex-1 flex flex-col bg-dark-surface/40 border rounded-2xl overflow-hidden"
+      style={{ borderColor: isFinal ? 'rgba(255, 92, 0, 0.3)' : 'rgba(0, 77, 230, 0.3)' }}
+    >
       {/* Header columna */}
-      <div className="px-5 py-4 border-b border-dark-border bg-dark-surface/60 flex items-center justify-between gap-3 shrink-0">
+      <div 
+        className="px-5 py-4 flex items-center justify-between gap-3 shrink-0"
+        style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--card-border)' }}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
             isFinal ? "bg-corporate-orange/15 border border-corporate-orange/30" : "bg-corporate-blue/15 border border-corporate-blue/30"
@@ -1534,10 +1538,14 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[95vw] 2xl:max-w-[1700px] bg-dark-bg h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border"
+          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-500"
+          style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--card-border)' }}
         >
           {/* Header proyecto */}
-          <div className="h-auto min-h-[80px] border-b border-dark-border bg-dark-surface/80 backdrop-blur-xl flex flex-col gap-2 px-6 py-4 shrink-0">
+          <div 
+            className="h-auto min-h-[80px] backdrop-blur-xl flex flex-col gap-2 px-6 py-4 shrink-0"
+            style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--card-border)' }}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4 flex-1 min-w-0">
                 <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0">
