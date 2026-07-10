@@ -39,7 +39,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const [tramoB2b, setTramoB2b] = useState<"tramo1" | "tramo2" | "gc">("tramo1");
   const [tipoConcesionario, setTipoConcesionario] = useState<"prof" | "noprof">("prof");
   const [medioPago, setMedioPago] = useState<"contado" | "credito_convencional" | "compra_inteligente">("contado");
-  const [excepcionTopes, setExcepcionTopes] = useState(false);
+  const excepcionTopes = true; // Forzado a true siempre (requerimiento de negocio)
   const [umbralRojo, setUmbralRojo] = useState(3.0); // 3% por defecto
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState<string>("");
@@ -85,7 +85,6 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     if (initialConfig && !hydratedRef.current) {
       hydratedRef.current = true;
       setTipoVenta(initialConfig.tipoVenta);
-      setExcepcionTopes(initialConfig.excepcionTopes);
       setTramoB2b(initialConfig.tramoB2b);
       setTipoConcesionario(initialConfig.tipoConcesionario);
       setMedioPago(initialConfig.medioPago);
@@ -102,42 +101,13 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     if (initialConfig && !userTouchedConfig) return; // mantener lo restaurado
     loadDefaults();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, userTouchedConfig]);
+  }, [isOpen, priceEntry, userTouchedConfig]);
 
   // Helper to get active limits (topes) — delegado a src/lib/calculadora.ts
   const getTopeRed = (ventaType: "retail" | "comercial") =>
     getTopeRedPure(priceEntry, ventaType, tramoB2b, tipoConcesionario);
 
-  // Constrain/cap existing values to limits if exception is deactivated or configuration changes
-  useEffect(() => {
-    // Al restaurar una config guardada (sin que el usuario toque nada) NO recortamos:
-    // los valores ya eran válidos al aplicarse y, en el primer render, excepcionTopes
-    // aún no refleja el valor restaurado, lo que recortaría el Bono Red erróneamente.
-    if (initialConfig && !userTouchedConfig) return;
-    if (!excepcionTopes && priceEntry) {
-      const pNeto = priceEntry.precioSinIva || 0;
-      if (pNeto > 0) {
-        const topeRetail = getTopeRed("retail");
-        const maxRetail = Math.round(pNeto * (topeRetail / 100));
-
-        const topeComercial = getTopeRed("comercial");
-        const maxComercial = Math.round(pNeto * (topeComercial / 100));
-
-        setStateValues((prev) => {
-          const newRetail = prev.retail_bonoRedVal > maxRetail ? maxRetail : prev.retail_bonoRedVal;
-          const newComercial = prev.comercial_bonoRedVal > maxComercial ? maxComercial : prev.comercial_bonoRedVal;
-          if (newRetail !== prev.retail_bonoRedVal || newComercial !== prev.comercial_bonoRedVal) {
-            return {
-              ...prev,
-              retail_bonoRedVal: newRetail,
-              comercial_bonoRedVal: newComercial,
-            };
-          }
-          return prev;
-        });
-      }
-    }
-  }, [excepcionTopes, tramoB2b, tipoConcesionario, priceEntry, userTouchedConfig]);
+  // Constrain/cap effect removed as per requirement
 
   if (!isOpen) return null;
 
@@ -146,9 +116,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   // Lógica de cálculo (valores seleccionados activos)
   const currentKeyPrefix = tipoVenta;
   const rawBonoRedNeto = stateValues[`${currentKeyPrefix}_bonoRedVal` as keyof typeof stateValues];
-  const bonoRedNeto = (!excepcionTopes && precioListaNeto > 0)
-    ? Math.min(rawBonoRedNeto, Math.round(precioListaNeto * (getTopeRed(tipoVenta) / 100)))
-    : rawBonoRedNeto;
+  const bonoRedNeto = rawBonoRedNeto;
   const aporteStellantisNeto = stateValues[`${currentKeyPrefix}_aporteStellantisVal` as keyof typeof stateValues];
   const aporteFiNeto = stateValues[`${currentKeyPrefix}_aporteFiVal` as keyof typeof stateValues];
   const accesoriosNeto = stateValues[`${currentKeyPrefix}_accesoriosVal` as keyof typeof stateValues];
@@ -169,9 +137,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   // RETAIL
   const retStellantis = stateValues.retail_aporteStellantisVal;
   const retRedRaw = stateValues.retail_bonoRedVal;
-  const retRed = (!excepcionTopes && precioListaNeto > 0)
-    ? Math.min(retRedRaw, Math.round(precioListaNeto * (getTopeRed("retail") / 100)))
-    : retRedRaw;
+  const retRed = retRedRaw;
   const retFi = stateValues.retail_aporteFiVal;
   const retTotalDesc = Math.round(retStellantis) + retRed + Math.round(retFi);
   const retPrecioNeto = precioListaNeto - retTotalDesc;
@@ -182,9 +148,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   // COMERCIAL
   const comStellantis = stateValues.comercial_aporteStellantisVal;
   const comRedRaw = stateValues.comercial_bonoRedVal;
-  const comRed = (!excepcionTopes && precioListaNeto > 0)
-    ? Math.min(comRedRaw, Math.round(precioListaNeto * (getTopeRed("comercial") / 100)))
-    : comRedRaw;
+  const comRed = comRedRaw;
   const comFi = stateValues.comercial_aporteFiVal;
   const comTotalDesc = Math.round(comStellantis) + comRed + Math.round(comFi);
   const comPrecioNeto = precioListaNeto - comTotalDesc;
@@ -225,16 +189,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     });
   };
 
-  const updateValue = (key: keyof typeof stateValues, value: number) => {
+    const updateValue = (key: keyof typeof stateValues, value: number) => {
     let finalValue = Math.round(value * 1000) / 1000; // 3 decimales para round-trip bruto exacto
-    if (!excepcionTopes && (key === "retail_bonoRedVal" || key === "comercial_bonoRedVal")) {
-      const ventaType = key === "retail_bonoRedVal" ? "retail" : "comercial";
-      const topePct = getTopeRed(ventaType);
-      const maxNeto = Math.round(precioListaNeto * (topePct / 100));
-      if (finalValue > maxNeto) {
-        finalValue = maxNeto;
-      }
-    }
     setStateValues((prev) => ({ ...prev, [key]: finalValue }));
   };
 
@@ -367,19 +323,6 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 </div>
               </>
             )}
-          </div>
-
-          {/* Excepción de Topes */}
-          <div className="flex items-center self-end h-9">
-            <label className="flex items-center gap-2 text-xs font-semibold select-none cursor-pointer">
-              <input 
-                type="checkbox" 
-                checked={excepcionTopes} 
-                onChange={(e) => { setExcepcionTopes(e.target.checked); }}
-                className={`rounded text-corporate-orange focus:ring-corporate-orange ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`} 
-              />
-              Excepción de Topes
-            </label>
           </div>
         </div>
 
