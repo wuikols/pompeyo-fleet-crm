@@ -188,7 +188,11 @@ export function Header() {
         let hoy = 0;
 
         data.forEach(t => {
-          const tTime = new Date(t.date).getTime();
+          if (!t.date) return;
+          const [yyyy, mm, dd] = t.date.split("-").map(Number);
+          const [hr, min] = (t.time || "23:59").split(":").map(Number);
+          const tTime = new Date(yyyy, mm - 1, dd, hr, min).getTime();
+          
           if (tTime < nowMs) {
             vencidas++;
           } else if (tTime >= nowMs && tTime <= endOfToday) {

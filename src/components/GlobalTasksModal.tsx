@@ -40,8 +40,19 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
         const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
 
         const sortedData = data.sort((a: any, b: any) => {
-          const aTime = new Date(a.date).getTime();
-          const bTime = new Date(b.date).getTime();
+          let aTime = 0;
+          if (a.date) {
+            const [aY, aM, aD] = a.date.split("-").map(Number);
+            const [aHr, aMin] = (a.time || "23:59").split(":").map(Number);
+            aTime = new Date(aY, aM - 1, aD, aHr, aMin).getTime();
+          }
+          
+          let bTime = 0;
+          if (b.date) {
+            const [bY, bM, bD] = b.date.split("-").map(Number);
+            const [bHr, bMin] = (b.time || "23:59").split(":").map(Number);
+            bTime = new Date(bY, bM - 1, bD, bHr, bMin).getTime();
+          }
           
           const getPriority = (t: number) => {
             if (t < nowMs) return 1; // Vencidas
@@ -127,12 +138,22 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
     const upcoming: any[] = [];
     const overdue: any[] = [];
 
-    const nowStr = format(new Date(), "yyyy-MM-dd");
+    const now = new Date();
+    const nowMs = now.getTime();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
 
     tasks.forEach((t) => {
-      if (t.date < nowStr) {
+      let tTime = 0;
+      if (t.date) {
+        const [yyyy, mm, dd] = t.date.split("-").map(Number);
+        const [hr, min] = (t.time || "23:59").split(":").map(Number);
+        tTime = new Date(yyyy, mm - 1, dd, hr, min).getTime();
+      }
+
+      if (tTime < nowMs) {
         overdue.push(t);
-      } else if (t.date === nowStr) {
+      } else if (tTime >= nowMs && tTime <= endOfToday) {
         today.push(t);
       } else {
         upcoming.push(t);
