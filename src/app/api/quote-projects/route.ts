@@ -81,13 +81,25 @@ export async function POST(request: Request) {
       date ||
       today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
 
+    let initialStage = "vigente";
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth() + 1; // 1-12
+
+    if (
+      typeof estimatedPurchaseYear === "number" &&
+      typeof estimatedPurchaseMonth === "number" &&
+      (estimatedPurchaseYear > currentYear || (estimatedPurchaseYear === currentYear && estimatedPurchaseMonth > currentMonth))
+    ) {
+      initialStage = "venta_futura";
+    }
+
     const project = await prisma.$transaction(async (tx) => {
       const folio = await generateFolio("PRELIMINAR", undefined, tx);
       return tx.quoteProject.create({
         data: {
           name,
           date: dateStr,
-          stage: "vigente",
+          stage: initialStage,
           clientId,
           projectedUnits: typeof projectedUnits === "number" && projectedUnits > 0 ? projectedUnits : null,
           estimatedPurchaseMonth: typeof estimatedPurchaseMonth === "number" && estimatedPurchaseMonth >= 1 && estimatedPurchaseMonth <= 12 ? estimatedPurchaseMonth : null,
@@ -96,7 +108,7 @@ export async function POST(request: Request) {
             create: {
               folio,
               kind: "PRELIMINAR",
-              status: "vigente",
+              status: initialStage,
             },
           },
         },

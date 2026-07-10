@@ -1172,6 +1172,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     }
   };
 
+  const [alertModalMessage, setAlertModalMessage] = useState<string | null>(null);
+
   // --- Estado Modal Calculadora ---
   const [calcModalState, setCalcModalState] = useState<{
     isOpen: boolean;
@@ -1188,6 +1190,14 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   });
 
   const openCalculadora = (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => {
+    const targetQuote = quoteKind === "PRELIMINAR" ? preliminar : final;
+    const vehicle = targetQuote?.vehicles.find((v) => v.id === vehicleId);
+    
+    if (!vehicle?.marca || !vehicle?.modelo) {
+      setAlertModalMessage("Por favor selecciona un vehículo antes de abrir la calculadora de precios.");
+      return;
+    }
+
     setShowSaveSuccessModal(false); // descartar cualquier confirmación previa visible
     setCalcModalState({ isOpen: true, quoteKind, vehicleIndex: idx, vehicleId, priceEntry });
   };
@@ -1793,6 +1803,27 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           onClose={() => setTramitesModalOpen(false)}
           onPegarComentario={handlePegarTramitesEnComentario}
         />
+      )}
+
+      {/* MODAL ALERTA VEHÍCULO FALTANTE */}
+      {alertModalMessage && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-[#111827] border border-corporate-blue/20 rounded-xl max-w-sm w-full p-6 shadow-xl">
+            <div className="flex items-center gap-3 text-red-400 mb-4">
+              <AlertTriangle className="w-6 h-6" />
+              <h3 className="text-lg font-semibold text-white">Atención</h3>
+            </div>
+            <p className="text-slate-300 text-sm mb-6">{alertModalMessage}</p>
+            <div className="flex justify-end">
+              <button
+                onClick={() => setAlertModalMessage(null)}
+                className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueLight text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* MODAL CALCULADORA */}

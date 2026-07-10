@@ -17,10 +17,20 @@ import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 import EditProjectMonthModal from "@/components/EditProjectMonthModal";
 
 // Una cotización vence al cambiar de mes si no ha alcanzado un estado terminal
-function isQuoteExpired(dateISO: Date, stage: string, quoteStatus?: string): boolean {
-  if (["aprobada", "rechazada"].includes(stage)) return false;
+function isQuoteExpired(dateISO: Date, stage: string, quoteStatus?: string, estimatedMonth?: number | null, estimatedYear?: number | null): boolean {
+  if (["compra_real", "rechazada"].includes(stage)) return false;
   if (quoteStatus === "vencida") return false; // ya marcada manualmente
   const now = new Date();
+
+  if (stage === "venta_futura") {
+    if (estimatedYear && estimatedMonth) {
+      if (now.getFullYear() > estimatedYear || (now.getFullYear() === estimatedYear && now.getMonth() + 1 >= estimatedMonth)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   return now.getFullYear() > dateISO.getFullYear() ||
     (now.getFullYear() === dateISO.getFullYear() && now.getMonth() > dateISO.getMonth());
 }
@@ -90,6 +100,7 @@ const STAGE_DISPLAY: Record<string, string> = {
   compra_real: "Compra real",
   rechazada: "Fracasada",
   vencida: "Vencida",
+  venta_futura: "Venta futura",
 };
 
 // En estado vigente, si hay fecha de envío, lo mostramos en el displayStatus
@@ -132,7 +143,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   const validityDate = new Date(dateISO.getFullYear(), dateISO.getMonth() + 1, 1); // primer día del mes siguiente
   const validity = validityDate.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
   const liveStatus = (q.quotes?.find((x) => x.kind === "FINAL") ?? q.quotes?.find((x) => x.kind === "PRELIMINAR"))?.status;
-  const isExpired = isQuoteExpired(dateISO, q.stage, liveStatus);
+  const isExpired = isQuoteExpired(dateISO, q.stage, liveStatus, q.estimatedPurchaseMonth, q.estimatedPurchaseYear);
 
   const preliminar = q.quotes?.find((x) => x.kind === "PRELIMINAR");
   const final = q.quotes?.find((x) => x.kind === "FINAL");
@@ -366,11 +377,12 @@ export default function CotizacionesPage() {
   }, [isQuoteEditorOpen, isPDFPreviewOpen, isClientInfoOpen, isProjectNameModalOpen, isPartialPurchaseModalOpen, isEditMonthModalOpen]);
 
   const STATUS_TABS = [
-    { id: "",            label: "Todas"        },
     { id: "Vigente",     label: "Vigentes"     },
+    { id: "Vencida",     label: "Vencidas"     },
+    { id: "Venta futura",label: "Venta Futura" },
     { id: "Compra real", label: "Compra real"  },
     { id: "Fracasada",   label: "Fracasadas"   },
-    { id: "Vencida",     label: "Vencidas"     },
+    { id: "",            label: "Todas"        },
   ];
 
   // Filtros compartidos por la tabla y por los conteos de las pestañas (todo menos el

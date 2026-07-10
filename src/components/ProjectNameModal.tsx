@@ -27,6 +27,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
   const [observations, setObservations] = useState("");
   const [estimatedMonth, setEstimatedMonth] = useState<string>("");
   const [estimatedYear, setEstimatedYear] = useState<string>("");
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
       setObservations("");
       setEstimatedMonth("");
       setEstimatedYear("");
+      setError(null);
 
       setTimeout(() => {
         if (inputRef.current) {
@@ -68,18 +70,23 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (projectName.trim()) {
-      const units = projectedUnits.trim() !== "" ? parseInt(projectedUnits, 10) : null;
-      const month = estimatedMonth !== "" ? parseInt(estimatedMonth, 10) : null;
-      const year = estimatedYear !== "" ? parseInt(estimatedYear, 10) : null;
-      onConfirm(
-        projectName.trim(),
-        units && units > 0 ? units : null,
-        observations.trim(),
-        month && year ? month : null,
-        month && year ? year : null
-      );
+    if (!projectName.trim() || !projectedUnits.trim() || !estimatedMonth || !estimatedYear) {
+      setError("Por favor completa todos los campos requeridos.");
+      return;
     }
+    
+    setError(null);
+    const units = parseInt(projectedUnits, 10);
+    const month = parseInt(estimatedMonth, 10);
+    const year = parseInt(estimatedYear, 10);
+    
+    onConfirm(
+      projectName.trim(),
+      units > 0 ? units : null,
+      observations.trim(),
+      month,
+      year
+    );
   };
 
   const yearOptions = (() => {
@@ -138,7 +145,6 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
             <div>
               <label htmlFor="projectedUnits" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
                 ¿Cuántas unidades proyectas que comprará el cliente?
-                <span className="ml-2 normal-case font-normal text-slate-500">(opcional)</span>
               </label>
               <input
                 type="number"
@@ -157,7 +163,6 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
             <div>
               <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
                 ¿En qué mes estimas que comprará?
-                <span className="ml-2 normal-case font-normal text-slate-500">(opcional)</span>
               </label>
               <div className="flex gap-2">
                 <select
@@ -208,21 +213,28 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
           </div>
 
           {/* Footer */}
-          <div className="p-6 border-t border-dark-border bg-slate-900/50 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition-all text-sm cursor-pointer border border-dark-border"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 text-sm cursor-pointer shadow-[0_0_15px_rgba(0,77,230,0.3)]"
-            >
-              Continuar al Editor
-              <ChevronRight className="w-4 h-4" />
-            </button>
+          <div className="p-6 border-t border-dark-border bg-slate-900/50 flex flex-col gap-4">
+            {error && (
+              <div className="text-red-400 text-sm font-medium bg-red-500/10 p-3 rounded-lg border border-red-500/20 text-center">
+                {error}
+              </div>
+            )}
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition-all text-sm cursor-pointer border border-dark-border"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 text-sm cursor-pointer shadow-[0_0_15px_rgba(0,77,230,0.3)]"
+              >
+                Continuar al Editor
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </form>
       </div>

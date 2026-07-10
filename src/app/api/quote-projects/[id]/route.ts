@@ -60,6 +60,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.estimatedPurchaseMonth !== undefined) data.estimatedPurchaseMonth = body.estimatedPurchaseMonth;
     if (body.estimatedPurchaseYear !== undefined) data.estimatedPurchaseYear = body.estimatedPurchaseYear;
 
+    if (body.stage === undefined && (body.estimatedPurchaseMonth !== undefined || body.estimatedPurchaseYear !== undefined)) {
+      if (project.stage === "vigente" || project.stage === "venta_futura") {
+        const estMonth = body.estimatedPurchaseMonth !== undefined ? body.estimatedPurchaseMonth : project.estimatedPurchaseMonth;
+        const estYear = body.estimatedPurchaseYear !== undefined ? body.estimatedPurchaseYear : project.estimatedPurchaseYear;
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const currentMonth = today.getMonth() + 1;
+
+        if (estYear && estMonth) {
+          if (estYear > currentYear || (estYear === currentYear && estMonth > currentMonth)) {
+            data.stage = "venta_futura";
+          } else {
+            data.stage = "vigente";
+          }
+        } else {
+          data.stage = "vigente";
+        }
+      }
+    }
+
     const updated = await prisma.quoteProject.update({ where: { id }, data });
     return NextResponse.json(updated);
   } catch (error) {
