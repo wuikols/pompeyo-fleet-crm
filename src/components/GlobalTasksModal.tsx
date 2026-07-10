@@ -313,6 +313,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
           isOpen={true}
           onClose={() => setQuickViewClientId(null)}
           clientId={quickViewClientId}
+          softOverlay={true}
         />
       )}
     </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, Building2, Phone, Mail, MapPin, User, FileText, Loader2, ArrowRight } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import QuoteProjectEditor from "./QuoteProjectEditor";
 
 const formatMoney = (val: number) => {
@@ -13,9 +14,10 @@ interface ClientQuickViewModalProps {
   isOpen: boolean;
   onClose: () => void;
   clientId: string;
+  softOverlay?: boolean;
 }
 
-export default function ClientQuickViewModal({ isOpen, onClose, clientId }: ClientQuickViewModalProps) {
+export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOverlay = false }: ClientQuickViewModalProps) {
   const [activeTab, setActiveTab] = useState<"info" | "proyectos">("info");
   const [client, setClient] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
@@ -47,7 +49,9 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId }: Clie
   return (
     <>
       <div
-        className="fixed inset-0 z-[110] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300"
+        className={`fixed inset-0 z-[110] flex justify-end backdrop-blur-sm animate-in fade-in duration-300 ${
+          softOverlay ? "bg-black/20" : "bg-black/60"
+        }`}
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <div
@@ -58,22 +62,34 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId }: Clie
           <div className="bg-dark-surface border-b border-dark-border px-6 py-4 flex flex-col gap-4 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-corporate-blue/10 flex items-center justify-center border border-corporate-blue/30">
+                <div className="w-10 h-10 rounded-xl bg-corporate-blue/10 flex items-center justify-center border border-corporate-blue/30 shrink-0">
                   <Building2 className="w-5 h-5 text-corporate-blue" />
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-white leading-tight">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold text-white leading-tight truncate">
                     {client?.name || "Cargando cliente..."}
                   </h3>
                   {client?.rut && <p className="text-xs text-slate-400 mt-0.5">RUT: {client.rut}</p>}
                 </div>
               </div>
-              <button
-                onClick={onClose}
-                className="p-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {clientId && (
+                  <Link
+                    href={`/clientes/${clientId}`}
+                    onClick={onClose}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-corporate-blue bg-corporate-blue/10 hover:bg-corporate-blue/20 border border-corporate-blue/20 rounded-lg transition-colors"
+                  >
+                    Ficha
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+                <button
+                  onClick={onClose}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Tabs */}
