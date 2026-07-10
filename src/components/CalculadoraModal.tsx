@@ -57,6 +57,12 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   });
 
   // --- Cargar Valores por Defecto ---
+  // Si el usuario toca algún control de configuración, permitimos recalcular defaults.
+  // Mientras no lo toque y exista config guardada, mantenemos lo restaurado.
+  const [userTouchedConfig, setUserTouchedConfig] = useState(false);
+  const hydratedRef = useRef(false);
+  const isFirstLoadRef = useRef(true);
+
   // Delegado a src/lib/calculadora.ts (computeDefaultStateValues) para que el servidor
   // pueda reproducir exactamente la misma lógica al recalcular precios automáticamente.
   const loadDefaults = () => {
@@ -67,23 +73,31 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
       appliedBonos,
       !!initialConfig
     );
-    setStateValues(next);
+    
+    setStateValues((prev) => {
+      if (isFirstLoadRef.current) {
+        isFirstLoadRef.current = false;
+        return next;
+      }
+      return {
+        ...next,
+        retail_bonoRedVal: prev.retail_bonoRedVal,
+        comercial_bonoRedVal: prev.comercial_bonoRedVal
+      };
+    });
   };
-
-  // Si el usuario toca algún control de configuración, permitimos recalcular defaults.
-  // Mientras no lo toque y exista config guardada, mantenemos lo restaurado.
-  const [userTouchedConfig, setUserTouchedConfig] = useState(false);
-  const hydratedRef = useRef(false);
 
   // Restaurar la configuración guardada al abrir (tipo de venta, excepción, tramo, montos…)
   useEffect(() => {
     if (!isOpen) {
       hydratedRef.current = false;
+      isFirstLoadRef.current = true;
       setUserTouchedConfig(false);
       return;
     }
     if (initialConfig && !hydratedRef.current) {
       hydratedRef.current = true;
+      isFirstLoadRef.current = false;
       setTipoVenta(initialConfig.tipoVenta);
       setTramoB2b(initialConfig.tramoB2b);
       setTipoConcesionario(initialConfig.tipoConcesionario);
@@ -101,7 +115,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     if (initialConfig && !userTouchedConfig) return; // mantener lo restaurado
     loadDefaults();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, priceEntry, userTouchedConfig]);
+  }, [isOpen, priceEntry, medioPago, tramoB2b, tipoConcesionario, userTouchedConfig]);
 
   // Helper to get active limits (topes) — delegado a src/lib/calculadora.ts
   const getTopeRed = (ventaType: "retail" | "comercial") =>
@@ -218,7 +232,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const fmt = (n: number) => n.toLocaleString("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 });
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" style={{ zIndex: 9999 }} onClick={(e) => e.stopPropagation()}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
       <div 

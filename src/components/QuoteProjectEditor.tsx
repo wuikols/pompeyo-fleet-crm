@@ -1807,7 +1807,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
 
       {/* MODAL ALERTA VEHÍCULO FALTANTE */}
       {alertModalMessage && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" style={{ zIndex: 9999 }}>
           <div className="bg-[#111827] border border-corporate-blue/20 rounded-xl max-w-sm w-full p-6 shadow-xl">
             <div className="flex items-center gap-3 text-red-400 mb-4">
               <AlertTriangle className="w-6 h-6" />
