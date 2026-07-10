@@ -682,13 +682,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         {/* Botón cerrar */}
         <button
           onClick={onClose}
-          className="p-2 rounded-lg transition-colors cursor-pointer shrink-0"
-          style={{ color: "var(--muted-text)" }}
+          className="relative p-2 rounded-lg transition-all duration-300 cursor-pointer shrink-0 border group"
+          style={{ color: "var(--muted-text)", borderColor: "var(--card-border)", backgroundColor: "var(--dropdown-bg)" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = "var(--heading-text)"; e.currentTarget.style.backgroundColor = "var(--hover-bg)"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.backgroundColor = "transparent"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.backgroundColor = "var(--dropdown-bg)"; }}
           title="Cerrar Previsualización"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
         </button>
       </div>
 

@@ -88,7 +88,10 @@ export default function EditProjectMonthModal({
           </div>
           <button
             onClick={onClose}
-            className="relative p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/40 hover:bg-corporate-orange/10 border border-slate-700/50 hover:border-corporate-orange/40 transition-all duration-300 group shadow-md shrink-0 cursor-pointer"
+            className="relative p-2 rounded-lg transition-all duration-300 cursor-pointer shrink-0 border group"
+            style={{ color: "var(--muted-text)", borderColor: "var(--card-border)", backgroundColor: "var(--dropdown-bg)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--heading-text)"; e.currentTarget.style.backgroundColor = "var(--hover-bg)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.backgroundColor = "var(--dropdown-bg)"; }}
             title="Cerrar"
           >
             <X className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
