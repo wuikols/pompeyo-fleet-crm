@@ -352,7 +352,7 @@ export function FnIPDFDocument({
           </View>
 
           <View style={S.folioBox}>
-            <Text style={S.folioLabel}>SIMULACIÓN DE CRÉDITO</Text>
+            <Text style={S.folioLabel}>Cotización de Crédito F&I</Text>
             <Text style={S.folioNumber}>FOLIO: {folio}</Text>
             <View style={S.folioMeta}>
               <Text style={S.folioMetaLabel}>Fecha Emisión:</Text>
@@ -366,6 +366,10 @@ export function FnIPDFDocument({
             </View>
           </View>
         </View>
+
+        <Text style={{ fontSize: 16, fontFamily: "Helvetica-Bold", color: "#1e293b", textAlign: "center", marginTop: 8, marginBottom: 12, letterSpacing: 1 }}>
+          SIMULACIÓN DE CRÉDITO
+        </Text>
 
         {/* ══ CLIENTE / VEHÍCULO / CONTACTO ═══════════════════════════════ */}
         <View style={S.grid3}>
@@ -524,10 +528,6 @@ export function FnIPDFDocument({
                 <View style={S.totRow}>
                   <Text style={S.totLabel}>Plazo:</Text>
                   <Text style={S.totValue}>{sim.plazo} meses</Text>
-                </View>
-                <View style={S.totRow}>
-                  <Text style={S.totLabel}>CAE:</Text>
-                  <Text style={S.totValue}>{sim.cae}%</Text>
                 </View>
                 <View style={S.totDivider} />
                 <View style={S.totRow}>
