@@ -128,7 +128,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
           <div className="p-6 space-y-4">
             <div>
               <label htmlFor="projectName" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                Nombre del Proyecto
+                Nombre del Proyecto <span className="text-red-400">*</span>
               </label>
               <input
                 ref={inputRef}
@@ -144,7 +144,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
 
             <div>
               <label htmlFor="projectedUnits" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                ¿Cuántas unidades proyectas que comprará el cliente?
+                ¿Cuántas unidades proyectas que comprará el cliente? <span className="text-red-400">*</span>
               </label>
               <input
                 type="number"
@@ -154,6 +154,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
                 placeholder="Ej: 5"
                 min="1"
                 className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all placeholder:text-slate-600 text-sm"
+                required
               />
               <p className="mt-1.5 text-xs text-slate-500">
                 Este dato se usará para calcular la precisión de tus proyecciones de venta.
@@ -162,7 +163,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
 
             <div>
               <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                ¿En qué mes estimas que comprará?
+                ¿En qué mes estimas que comprará? <span className="text-red-400">*</span>
               </label>
               <div className="flex gap-2">
                 <select
@@ -170,6 +171,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
                   value={estimatedMonth}
                   onChange={(e) => setEstimatedMonth(e.target.value)}
                   className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm"
+                  required
                 >
                   <option value="">Mes</option>
                   {MESES.map((m, idx) => (
@@ -181,6 +183,7 @@ export default function ProjectNameModal({ isOpen, onClose, onConfirm, clientNam
                   value={estimatedYear}
                   onChange={(e) => setEstimatedYear(e.target.value)}
                   className="w-40 bg-slate-900/50 border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue focus:border-transparent transition-all text-sm"
+                  required
                 >
                   <option value="">Año</option>
                   {yearOptions.map((y) => (
