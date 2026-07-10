@@ -171,6 +171,40 @@ export function Header() {
   const [currentToast, setCurrentToast] = useState<any | null>(null);
   const isFirstFetchRef = useRef(true);
   const prevNotifIds = useRef<Set<string>>(new Set());
+  const [taskBubble, setTaskBubble] = useState<{ count: number, type: "vencidas" | "hoy" | null }>({ count: 0, type: null });
+
+  const fetchTasksBubble = useCallback(() => {
+    if (!user?.id) return;
+    fetch(`/api/schedule?viewerRole=${user.role}&viewerId=${user.id}&assigneeId=${user.id}&status=pendiente`)
+      .then(r => r.ok ? r.json() : [])
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
+
+        let vencidas = 0;
+        let hoy = 0;
+
+        data.forEach(t => {
+          const tTime = new Date(t.date).getTime();
+          if (tTime < startOfToday) {
+            vencidas++;
+          } else if (tTime >= startOfToday && tTime <= endOfToday) {
+            hoy++;
+          }
+        });
+
+        if (vencidas > 0) {
+          setTaskBubble({ count: vencidas, type: "vencidas" });
+        } else if (hoy > 0) {
+          setTaskBubble({ count: hoy, type: "hoy" });
+        } else {
+          setTaskBubble({ count: 0, type: null });
+        }
+      })
+      .catch(() => {});
+  }, [user?.id, user?.role]);
 
   const fetchNotifications = useCallback(() => {
     if (!user?.id) return;
@@ -229,12 +263,16 @@ export function Header() {
   useEffect(() => {
     if (!user?.id) return;
     fetchNotifications();
-    const onFocus = () => fetchNotifications();
+    fetchTasksBubble();
+    const onFocus = () => {
+      fetchNotifications();
+      fetchTasksBubble();
+    };
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
     };
-  }, [user?.id, fetchNotifications]);
+  }, [user?.id, fetchNotifications, fetchTasksBubble]);
 
   const handleNotifClick = async (n: any) => {
     try {
@@ -467,6 +505,14 @@ export function Header() {
           title="Gestor de Tareas"
         >
           <CheckSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+          {taskBubble.type && (
+            <span
+              className={`absolute top-0 right-0 min-w-[18px] h-[18px] px-1 text-[10px] font-bold flex items-center justify-center rounded-full border-2 text-white ${taskBubble.type === "vencidas" ? "bg-red-500 animate-pulse" : "bg-corporate-blue"}`}
+              style={{ borderColor: "var(--sidebar-bg)" }}
+            >
+              {taskBubble.count > 99 ? "99+" : taskBubble.count}
+            </span>
+          )}
         </button>
 
         {/* ── Notificaciones ── */}

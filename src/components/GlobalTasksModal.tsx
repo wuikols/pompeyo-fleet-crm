@@ -234,7 +234,10 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
             </div>
             <h2 className="text-lg font-bold text-white">Gestor de Tareas</h2>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+          <button onClick={onClose} className="p-2 transition-colors rounded-lg flex items-center justify-center"
+            style={{ color: "var(--muted-text)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--heading-text)"; e.currentTarget.style.backgroundColor = "var(--hover-bg)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; e.currentTarget.style.backgroundColor = "transparent"; }}>
             <X className="w-5 h-5" />
           </button>
         </div>
