@@ -31,19 +31,15 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
     setProjects([]);
     setActiveTab("info");
 
-    const t = setTimeout(() => {
-      Promise.all([
-        fetch(`/api/clients/${clientId}`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`/api/quote-projects?clientId=${clientId}`).then((r) => (r.ok ? r.json() : [])),
-      ])
-        .then(([clientData, projectsData]) => {
-          setClient(clientData);
-          setProjects(Array.isArray(projectsData) ? projectsData : []);
-        })
-        .finally(() => setLoading(false));
-    }, 400);
-
-    return () => clearTimeout(t);
+    Promise.all([
+      fetch(`/api/clients/${clientId}`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/quote-projects?clientId=${clientId}`).then((r) => (r.ok ? r.json() : [])),
+    ])
+      .then(([clientData, projectsData]) => {
+        setClient(clientData);
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+      })
+      .finally(() => setLoading(false));
   }, [isOpen, clientId]);
 
   if (!isOpen) return null;
@@ -56,7 +52,7 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
         className="fixed inset-y-0 right-0 z-[110] flex justify-end pointer-events-none"
       >
         <div
-          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right fade-in duration-500 ease-out border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
+          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
