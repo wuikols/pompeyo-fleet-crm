@@ -352,7 +352,7 @@ export function FnIPDFDocument({
           </View>
 
           <View style={S.folioBox}>
-            <Text style={S.folioLabel}>Cotización de Crédito F&I</Text>
+            <Text style={S.folioLabel}>SIMULACIÓN DE CRÉDITO</Text>
             <Text style={S.folioNumber}>FOLIO: {folio}</Text>
             <View style={S.folioMeta}>
               <Text style={S.folioMetaLabel}>Fecha Emisión:</Text>
@@ -449,38 +449,26 @@ export function FnIPDFDocument({
               <Text style={[S.td, S.cDetalle]}>Precio bruto (IVA incluido)</Text>
             </View>
             <View style={S.trow}>
-              <Text style={[S.tdB, S.cConcepto]}>Adicionales</Text>
-              <Text style={[S.td, S.cValor]}>{adicionales > 0 ? fmt(adicionales) : "—"}</Text>
-              <Text style={[S.td, S.cDetalle]}>Accesorios y otros cargos</Text>
-            </View>
-            <View style={S.trow}>
               <Text style={[S.tdB, S.cConcepto]}>Pie</Text>
               <Text style={[S.tdRed, S.cValor]}>{pie > 0 ? `-${fmt(pie)}` : "—"}</Text>
               <Text style={[S.td, S.cDetalle]}>{piePct}% del total</Text>
             </View>
             <View style={S.trow}>
-              <Text style={[S.tdB, S.cConcepto]}>Monto a Financiar</Text>
+              <Text style={[S.tdB, S.cConcepto]}>Monto Solicitado</Text>
               <Text style={[S.tdB, S.cValor]}>{fmt(sim.montoAFinanciar)}</Text>
               <Text style={[S.td, S.cDetalle]}>Capital solicitado</Text>
             </View>
-            {sim.montoAprobado > 0 ? (
-              <View style={S.trow}>
-                <Text style={[S.tdB, S.cConcepto]}>Monto Aprobado</Text>
-                <Text style={[S.tdB, S.cValor]}>{fmt(sim.montoAprobado)}</Text>
-                <Text style={[S.td, S.cDetalle]}>Aprobado por {sim.financiera}</Text>
-              </View>
-            ) : null}
             {sim.montoCredito > 0 ? (
               <View style={S.trow}>
-                <Text style={[S.tdB, S.cConcepto]}>Monto Crédito Total</Text>
+                <Text style={[S.tdB, S.cConcepto]}>Monto a Financiar</Text>
                 <Text style={[S.tdB, S.cValor]}>{fmt(sim.montoCredito)}</Text>
                 <Text style={[S.td, S.cDetalle]}>Incluye intereses y cargos</Text>
               </View>
             ) : null}
             <View style={S.trow}>
-              <Text style={[S.tdB, S.cConcepto]}>Tasa de Interés</Text>
-              <Text style={[S.td, S.cValor]}>{sim.tasaInteres}% mensual</Text>
-              <Text style={[S.td, S.cDetalle]}>CAE: {sim.cae}%</Text>
+              <Text style={[S.tdB, S.cConcepto]}>Adicionales</Text>
+              <Text style={[S.td, S.cValor]}>{adicionales > 0 ? fmt(adicionales) : "—"}</Text>
+              <Text style={[S.td, S.cDetalle]}>Accesorios y otros cargos</Text>
             </View>
             <View style={[S.trow, S.trowLast]}>
               <Text style={[S.tdB, S.cConcepto]}>Plazo</Text>
@@ -530,7 +518,7 @@ export function FnIPDFDocument({
             <View style={S.g2right}>
               <View style={S.totalsBox}>
                 <View style={S.totRow}>
-                  <Text style={S.totLabel}>Monto a Financiar:</Text>
+                  <Text style={S.totLabel}>Monto Solicitado:</Text>
                   <Text style={S.totValue}>{fmt(sim.montoAFinanciar)}</Text>
                 </View>
                 <View style={S.totRow}>

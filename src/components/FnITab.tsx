@@ -528,17 +528,12 @@ export default function FnITab({ clientId }: { clientId: string }) {
                 <div className="flex flex-col gap-4">
 
                   <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Solicitado</label>
                     <input type="text" value={formatCurrency(formData.montoAFinanciar)} onChange={(e) => setFormData({ ...formData, montoAFinanciar: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Aprobado</label>
-                    <input type="text" value={formatCurrency(formData.montoAprobado)} onChange={(e) => setFormData({ ...formData, montoAprobado: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto de Crédito (Total)</label>
+                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
                     <input type="text" value={formatCurrency(formData.montoCredito)} onChange={(e) => setFormData({ ...formData, montoCredito: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                   </div>
 

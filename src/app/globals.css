@@ -540,9 +540,18 @@ tr.bulk-row-selected > td:first-child,
   border-color: #fca5a5 !important;
 }
 
-/* ─────────────────────────────────────────────────────────────
+/* ───────────────────────────────────────────────────────────────────────────
    ESTILOS DE TARJETAS DE PROYECTO (DÍA / NOCHE)
-   ───────────────────────────────────────────────────────────── */
+   ─────────────────────────────────────────────────────────────────────────── */
+.project-card-vigente {
+  background-color: rgba(59, 130, 246, 0.06) !important;
+  border: 1px solid rgba(59, 130, 246, 0.45) !important;
+  border-left: 4px solid #3b82f6 !important;
+}
+.project-card-vigente:hover {
+  border-color: rgba(59, 130, 246, 0.75) !important;
+}
+
 .project-card-preliminar {
   background-color: rgba(30, 41, 59, 0.45) !important;
   border: 1px solid #475569 !important;
@@ -590,6 +599,15 @@ tr.bulk-row-selected > td:first-child,
 }
 
 /* Overrides para el tema claro (Light theme) */
+.light-theme .project-card-vigente {
+  background-color: rgba(59, 130, 246, 0.03) !important;
+  border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-left: 4px solid #3b82f6 !important;
+}
+.light-theme .project-card-vigente:hover {
+  border-color: rgba(59, 130, 246, 0.65) !important;
+}
+
 .light-theme .project-card-preliminar {
   background-color: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
