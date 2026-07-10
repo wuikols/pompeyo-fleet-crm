@@ -1537,7 +1537,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full flex flex-col animate-in slide-in-from-right duration-500 pointer-events-auto shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)]"
+          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full flex flex-col animate-in slide-in-from-right fade-in duration-500 ease-out pointer-events-auto shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)]"
           style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--card-border)' }}
         >
           {/* Header proyecto */}

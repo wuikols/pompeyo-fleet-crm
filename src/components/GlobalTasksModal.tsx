@@ -272,7 +272,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
 
   return (
     <div className="fixed inset-y-0 right-0 z-[100] flex justify-end pointer-events-none">
-      <div className="w-full max-w-xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto">
+      <div className="w-full max-w-xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right fade-in duration-500 ease-out border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto">
         
         {/* Header */}
         <div className="h-16 border-b border-dark-border bg-dark-surface flex items-center justify-between px-6 shrink-0">

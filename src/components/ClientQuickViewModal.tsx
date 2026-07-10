@@ -56,7 +56,7 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
         className="fixed inset-y-0 right-0 z-[110] flex justify-end pointer-events-none"
       >
         <div
-          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right duration-500 border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
+          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col animate-in slide-in-from-right fade-in duration-500 ease-out border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
