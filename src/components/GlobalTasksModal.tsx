@@ -77,12 +77,18 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
   };
 
   useEffect(() => {
+    if (user) {
+      fetchTasks();
+    }
+  }, [user]);
+
+  useEffect(() => {
     if (isOpen) {
       fetchTasks();
       setActioningId(null);
       setActionType(null);
     }
-  }, [isOpen, user]);
+  }, [isOpen]);
 
   const handleAction = async (taskId: string, e: React.FormEvent) => {
     e.preventDefault();
@@ -164,6 +170,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
   }, [tasks]);
 
   if (!isOpen) return null;
+  if (loading && tasks.length === 0) return null;
 
   const renderSection = (title: string, list: any[], colorClass: string, bgClass: string) => {
     if (list.length === 0) return null;
@@ -268,9 +275,10 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
 
   return (
     <div className="fixed inset-y-0 right-0 z-[100] flex justify-end pointer-events-none">
-      <div className="w-full max-w-xl bg-dark-bg h-full flex flex-col border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto">
-        
-        {/* Header */}
+      {!quickViewClientId && (
+        <div className="w-full max-w-xl bg-dark-bg h-full flex flex-col border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto">
+          
+          {/* Header */}
         <div className="h-16 border-b border-dark-border bg-dark-surface flex items-center justify-between px-6 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-corporate-blue/20 flex items-center justify-center border border-corporate-blue/30">
@@ -286,26 +294,9 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
           </button>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {loading ? (
-            <div className="space-y-4">
-              <div className="h-6 w-32 bg-slate-800 rounded animate-pulse mb-4"></div>
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="p-4 rounded-xl border border-dark-border bg-slate-900/40 animate-pulse">
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="h-5 w-1/3 bg-slate-800 rounded"></div>
-                    <div className="h-5 w-20 bg-slate-800 rounded"></div>
-                  </div>
-                  <div className="h-4 w-2/3 bg-slate-800 rounded mb-4"></div>
-                  <div className="flex gap-4">
-                    <div className="h-4 w-24 bg-slate-800 rounded"></div>
-                    <div className="h-4 w-24 bg-slate-800 rounded"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : tasks.length === 0 ? (
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            {tasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center h-40 text-slate-500">
               <CheckSquare className="w-12 h-12 mb-3 opacity-20" />
               <p>No tienes tareas pendientes.</p>
@@ -320,6 +311,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
           )}
         </div>
       </div>
+      )}
 
       {quickViewClientId && (
         <ClientQuickViewModal

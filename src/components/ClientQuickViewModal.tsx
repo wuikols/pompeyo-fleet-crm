@@ -43,6 +43,7 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
   }, [isOpen, clientId]);
 
   if (!isOpen) return null;
+  if (loading) return null;
 
   const primaryContact = client?.contacts?.find((c: any) => c.isPrimary) ?? client?.contacts?.[0];
 
@@ -57,16 +58,16 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
         >
           {/* Header */}
           <div className="bg-dark-surface border-b border-dark-border px-6 py-4 flex flex-col gap-4 shrink-0">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-corporate-blue/10 flex items-center justify-center border border-corporate-blue/30 shrink-0">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-xl bg-corporate-blue/20 border border-corporate-blue/30 flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5 text-corporate-blue" />
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold text-white leading-tight truncate">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-lg font-bold text-white leading-tight break-words pr-2">
                     {client?.name || "Cargando cliente..."}
                   </h3>
-                  {client?.rut && <p className="text-xs text-slate-400 mt-0.5">RUT: {client.rut}</p>}
+                  {client?.rut && <p className="text-xs text-slate-400 mt-0.5 break-words">RUT: {client.rut}</p>}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -117,33 +118,7 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-6">
-            {loading ? (
-              <div className="space-y-6">
-                <div>
-                  <div className="h-4 w-24 bg-slate-800 rounded animate-pulse mb-3"></div>
-                  <div className="flex items-start gap-3 p-4 rounded-xl bg-slate-900/50 border border-dark-border animate-pulse">
-                    <div className="w-10 h-10 rounded-full bg-slate-800 shrink-0"></div>
-                    <div className="flex-1 space-y-2">
-                      <div className="h-5 w-40 bg-slate-800 rounded"></div>
-                      <div className="h-4 w-32 bg-slate-800 rounded"></div>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <div className="h-4 w-24 bg-slate-800 rounded animate-pulse mb-3"></div>
-                  <div className="p-4 rounded-xl bg-slate-900/50 border border-dark-border animate-pulse space-y-4">
-                    <div className="flex gap-3">
-                      <div className="w-5 h-5 rounded bg-slate-800"></div>
-                      <div className="h-5 w-48 bg-slate-800 rounded"></div>
-                    </div>
-                    <div className="flex gap-3">
-                      <div className="w-5 h-5 rounded bg-slate-800"></div>
-                      <div className="h-5 w-32 bg-slate-800 rounded"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : activeTab === "info" ? (
+            {activeTab === "info" ? (
               /* TAB INFO */
               <div className="space-y-4">
                 <h4 className="text-xs font-bold text-corporate-orange uppercase tracking-wider mb-2">Contacto</h4>
