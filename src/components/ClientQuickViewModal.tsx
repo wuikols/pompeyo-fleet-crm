@@ -31,15 +31,19 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
     setProjects([]);
     setActiveTab("info");
 
-    Promise.all([
-      fetch(`/api/clients/${clientId}`).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/quote-projects?clientId=${clientId}`).then((r) => (r.ok ? r.json() : [])),
-    ])
-      .then(([clientData, projectsData]) => {
-        setClient(clientData);
-        setProjects(Array.isArray(projectsData) ? projectsData : []);
-      })
-      .finally(() => setLoading(false));
+    const t = setTimeout(() => {
+      Promise.all([
+        fetch(`/api/clients/${clientId}`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/quote-projects?clientId=${clientId}`).then((r) => (r.ok ? r.json() : [])),
+      ])
+        .then(([clientData, projectsData]) => {
+          setClient(clientData);
+          setProjects(Array.isArray(projectsData) ? projectsData : []);
+        })
+        .finally(() => setLoading(false));
+    }, 400);
+
+    return () => clearTimeout(t);
   }, [isOpen, clientId]);
 
   if (!isOpen) return null;

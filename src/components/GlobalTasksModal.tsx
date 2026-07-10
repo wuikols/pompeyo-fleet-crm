@@ -78,9 +78,13 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
 
   useEffect(() => {
     if (isOpen) {
-      fetchTasks();
+      // Delay fetching to prevent React rendering from blocking the CSS slide-in animation
+      const t = setTimeout(() => {
+        fetchTasks();
+      }, 400);
       setActioningId(null);
       setActionType(null);
+      return () => clearTimeout(t);
     }
   }, [isOpen, user]);
 
