@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { prisma } from "@/lib/prisma";
 
 const fmt = (v: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(v);
@@ -373,6 +374,25 @@ export async function POST(req: Request) {
         });
       } catch (logErr) {
         console.warn("No se pudo registrar actividad de email:", logErr);
+      }
+    }
+
+    if (projectName) {
+      try {
+        const currentQuote = await prisma.quote.findUnique({ where: { id: projectName } });
+        if (currentQuote && (currentQuote.status === "borrador" || currentQuote.status === "vigente")) {
+          await prisma.quote.update({
+            where: { id: projectName },
+            data: { sentAt: new Date(), status: "enviada" }
+          });
+        } else if (currentQuote) {
+          await prisma.quote.update({
+            where: { id: projectName },
+            data: { sentAt: new Date() }
+          });
+        }
+      } catch (prismaErr) {
+        console.warn("No se pudo actualizar estado de la cotización en DB:", prismaErr);
       }
     }
 

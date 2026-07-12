@@ -359,6 +359,9 @@ export default function CotizacionesPage() {
 
   // Print state for direct high-fidelity downloads
   const [printQuoteData, setPrintQuoteData] = useState<any>(null);
+  
+  // Email state for sending via QuotePDFPreviewModal
+  const [emailQuoteData, setEmailQuoteData] = useState<any>(null);
 
   // Cerrar editor con Escape
   useEffect(() => {
@@ -370,6 +373,8 @@ export default function CotizacionesPage() {
         if (isProjectNameModalOpen) { setIsProjectNameModalOpen(false); setPendingClientForProjectName(null); }
         if (isPartialPurchaseModalOpen) { setIsPartialPurchaseModalOpen(false); setSelectedQuoteIdForPurchase(null); }
         if (isEditMonthModalOpen) { setIsEditMonthModalOpen(false); setQuoteToEditMonth(null); }
+        if (printQuoteData) setPrintQuoteData(null);
+        if (emailQuoteData) setEmailQuoteData(null);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -1010,10 +1015,7 @@ export default function CotizacionesPage() {
                                 type="button"
                                 onClick={() => {
                                   setActiveActionMenu(null);
-                                  const confirmSend = window.confirm(`¿Está seguro de que desea enviar de inmediato la cotización ${quote.folio} al correo de ${quote.client}?`);
-                                  if (confirmSend) {
-                                    alert(`¡Envío Exitoso! La cotización ${quote.folio} fue enviada automáticamente a través del servidor a la dirección de contacto registrada para ${quote.client}.`);
-                                  }
+                                  setEmailQuoteData(quote);
                                 }}
                                 className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors w-full text-left"
                                 style={{ color: 'var(--dropdown-text)' }}
@@ -1309,6 +1311,19 @@ export default function CotizacionesPage() {
             }
             setPrintQuoteData(null);
           }}
+        />
+      )}
+
+      {/* Modal para Envío de Correo (reutiliza el de PDF pero forzando envío) */}
+      {emailQuoteData && (
+        <QuotePDFPreviewModal
+          isOpen={true}
+          onClose={() => {
+            setEmailQuoteData(null);
+            fetchQuotes(true);
+          }}
+          quote={emailQuoteData}
+          autoOpenSend={true}
         />
       )}
 

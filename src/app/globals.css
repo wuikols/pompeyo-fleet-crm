@@ -288,6 +288,13 @@ body {
   color: #475569 !important;
 }
 
+/* ── Badge text overrides to improve contrast in Light Mode ── */
+.light-theme .text-purple-400 { color: #6b21a8 !important; } /* purple-800 */
+.light-theme .text-orange-400 { color: #c2410c !important; } /* orange-700 */
+.light-theme .text-blue-400 { color: #1d4ed8 !important; } /* blue-700 */
+.light-theme .text-violet-400 { color: #5b21b6 !important; } /* violet-800 */
+.light-theme .text-blue-100 { color: #1e3a8a !important; } /* blue-900 */
+
 /* ── Hover text overrides ── */
 .light-theme .hover\:text-white:hover {
   color: #004de6 !important;

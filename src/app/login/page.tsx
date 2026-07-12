@@ -24,10 +24,30 @@ export default function LoginPage() {
     if (params.get("expired") === "1") setSessionExpired(true);
   }, []);
 
-  const handleForgotPassword = () => {
+  const handleForgotPassword = async () => {
     if (!email) { setError("Ingresa tu correo para recuperar la contraseña."); return; }
-    setForgotSent(true);
-    setTimeout(() => setForgotSent(false), 5000);
+    
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      
+      if (!res.ok) {
+        const data = await res.json();
+        setError(data.error || "Ocurrió un error al procesar la solicitud.");
+        return;
+      }
+      
+      setForgotSent(true);
+      setTimeout(() => setForgotSent(false), 5000);
+    } catch (err) {
+      setError("Error de red al intentar recuperar la contraseña.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
