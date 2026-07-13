@@ -170,6 +170,23 @@ function quoteFromApi(q: any): QuoteState {
   };
 }
 
+function emptyAdicionalLine(): QuoteVehicleLine {
+  return {
+    id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    tipo: "Adicional",
+    marca: "Ítem Adicional",
+    modelo: "",
+    version: "",
+    cantidad: 1,
+    precioUnitarioNet: 0,
+    descuentoPct: 0,
+    precioLista: 0,
+    bonoStellantis: 0,
+    bonoRed: 0,
+    bonoFi: 0
+  };
+}
+
 function emptyVehicleLine(): QuoteVehicleLine {
   return {
     id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -192,7 +209,7 @@ function computeTotals(vehicles: QuoteVehicleLine[]) {
   }, 0);
   const totalImpuesto = Math.round(totalNeto * 0.19);
   const totalBruto = Math.round(totalNeto + totalImpuesto);
-  const vehicleCount = vehicles.reduce((acc, v) => acc + (v.cantidad || 0), 0);
+  const vehicleCount = vehicles.reduce((acc, v) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0);
   return { totalNeto, totalImpuesto, totalBruto, vehicleCount };
 }
 
@@ -338,11 +355,15 @@ function QuoteColumn({
     onChange(quote.vehicles.map((v) => {
       if (v.id !== id) return v;
       const updated = { ...v, ...patch };
-      const pLista = updated.precioLista || 0;
-      const bStellantis = updated.bonoStellantis || 0;
-      const bRed = updated.bonoRed || 0;
-      const bFi = updated.bonoFi || 0;
-      updated.precioUnitarioNet = pLista - (bStellantis + bRed) - bFi;
+      
+      if (updated.tipo !== "Adicional") {
+        const pLista = updated.precioLista || 0;
+        const bStellantis = updated.bonoStellantis || 0;
+        const bRed = updated.bonoRed || 0;
+        const bFi = updated.bonoFi || 0;
+        updated.precioUnitarioNet = pLista - (bStellantis + bRed) - bFi;
+      }
+      
       return updated;
     }));
   };
@@ -355,6 +376,11 @@ function QuoteColumn({
   const addLine = () => {
     if (!canEditStructure) return;
     onChange([...quote.vehicles, emptyVehicleLine()]);
+  };
+
+  const addAdicionalLine = () => {
+    if (!canEditStructure) return;
+    onChange([...quote.vehicles, emptyAdicionalLine()]);
   };
 
   return (
@@ -479,7 +505,9 @@ function QuoteColumn({
               <div key={v.id} className={`p-2 rounded-lg flex flex-col gap-1.5 group border transition-all duration-300 relative ${
                 isFinal 
                   ? "border-corporate-orange/20 hover:border-corporate-orange/40 bg-corporate-orange/5 border-l-4 border-l-corporate-orange shadow-[0_0_15px_rgba(255,92,0,0.03)]" 
-                  : "border-corporate-blue/20 hover:border-corporate-blue/40 bg-corporate-blue/5 border-l-4 border-l-corporate-blue"
+                  : v.tipo === "Adicional"
+                    ? "border-emerald-500/20 hover:border-emerald-500/40 bg-emerald-500/5 border-l-4 border-l-emerald-500"
+                    : "border-corporate-blue/20 hover:border-corporate-blue/40 bg-corporate-blue/5 border-l-4 border-l-corporate-blue"
               }`}>
                 <div className="flex items-center justify-between cursor-pointer" onClick={() => toggleVehicle(v.id)}>
                   <div className="flex items-center gap-2">
@@ -492,23 +520,29 @@ function QuoteColumn({
                       {isVehicleExpanded(v) ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                     </button>
                     <span className={`text-[13px] font-semibold ${
-                      isFinal ? "text-corporate-orange" : "text-corporate-blue"
-                    }`}>Vehículo #{idx + 1} {v.marca ? `· ${v.marca} ${v.modelo}` : ""}</span>
+                      isFinal ? "text-corporate-orange" : (v.tipo === "Adicional" ? "text-emerald-500" : "text-corporate-blue")
+                    }`}>
+                      {v.tipo === "Adicional" ? `Ítem Adicional ${v.modelo ? `· ${v.modelo}` : ""}` : `Vehículo #${idx + 1} ${v.marca ? `· ${v.marca} ${v.modelo}` : ""}`}
+                    </span>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={(e) => {
-                      e.stopPropagation();
-                      const entry = allPriceEntries.find((pe) => pe.marca.toLowerCase() === (v.marca || "").toLowerCase() && pe.version.toLowerCase() === (v.modelo || "").toLowerCase());
-                      openCalculadora(isFinal ? "FINAL" : "PRELIMINAR", idx, v.id, entry || null);
-                    }} className="p-1 text-slate-400 hover:text-corporate-blue hover:bg-corporate-blue/10 rounded flex items-center gap-1 text-[10px] font-medium" title="Abrir Simulación Óptima">
-                      <Calculator className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={(e) => {
-                      e.stopPropagation();
-                      setFniModalData({ kind: isFinal ? "FINAL" : "PRELIMINAR", idx, vehicle: v });
-                    }} className={`p-1 ${v.calcConfig?.fni ? "text-corporate-orange bg-orange-500/10" : "text-slate-400 hover:text-corporate-orange hover:bg-orange-500/10"} rounded flex items-center gap-1 text-[10px] font-medium`} title={v.calcConfig?.fni ? "Crédito Configurado (Clic para editar)" : "Configurar Simulación F&I"}>
-                      <CreditCard className="w-3.5 h-3.5" />
-                    </button>
+                    {v.tipo !== "Adicional" && (
+                      <>
+                        <button onClick={(e) => {
+                          e.stopPropagation();
+                          const entry = allPriceEntries.find((pe) => pe.marca.toLowerCase() === (v.marca || "").toLowerCase() && pe.version.toLowerCase() === (v.modelo || "").toLowerCase());
+                          openCalculadora(isFinal ? "FINAL" : "PRELIMINAR", idx, v.id, entry || null);
+                        }} className="p-1 text-slate-400 hover:text-corporate-blue hover:bg-corporate-blue/10 rounded flex items-center gap-1 text-[10px] font-medium" title="Abrir Simulación Óptima">
+                          <Calculator className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={(e) => {
+                          e.stopPropagation();
+                          setFniModalData({ kind: isFinal ? "FINAL" : "PRELIMINAR", idx, vehicle: v });
+                        }} className={`p-1 ${v.calcConfig?.fni ? "text-corporate-orange bg-orange-500/10" : "text-slate-400 hover:text-corporate-orange hover:bg-orange-500/10"} rounded flex items-center gap-1 text-[10px] font-medium`} title={v.calcConfig?.fni ? "Crédito Configurado (Clic para editar)" : "Configurar Simulación F&I"}>
+                          <CreditCard className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
                       <button onClick={(e) => { e.stopPropagation(); removeLine(v.id); }} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
                         <Trash2 className="w-3.5 h-3.5" />
@@ -518,6 +552,69 @@ function QuoteColumn({
                 </div>
 
                 {isVehicleExpanded(v) && (
+                  v.tipo === "Adicional" ? (
+                    <div className="flex flex-col gap-3 mt-2 pt-2 border-t border-dark-border/40">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        {/* Cant. */}
+                        <div className="col-span-1 sm:col-span-1">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
+                          <input type="text" value={v.cantidad || ""} disabled={isLocked}
+                            onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
+                            className={inputCls} placeholder="1" />
+                        </div>
+
+                        {/* Descripción */}
+                        <div className="col-span-1 sm:col-span-3 relative">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Descripción</label>
+                          <input type="text" value={v.modelo || ""} disabled={isLocked}
+                            onChange={(e) => updateLine(v.id, { modelo: e.target.value, version: e.target.value })}
+                            className={inputCls} placeholder="Ej. Accesorios..." />
+                        </div>
+
+                        {/* Precio U. Neto */}
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. U. Neto</label>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                            <input type="text" value={formatMonto(v.precioUnitarioNet)} disabled={isLocked}
+                              onChange={(e) => updateLine(v.id, { precioUnitarioNet: parseMonto(e.target.value) })}
+                              className={`${inputCls} pl-5 text-xs`} placeholder="0" />
+                          </div>
+                        </div>
+
+                        {/* Precio U. Bruto */}
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. U. Bruto</label>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                            <input type="text" value={formatMonto(Math.round((v.precioUnitarioNet || 0) * 1.19))} disabled={isLocked}
+                              onChange={(e) => updateLine(v.id, { precioUnitarioNet: Math.round(parseMonto(e.target.value) / 1.19) })}
+                              className={`${inputCls} pl-5 text-xs`} placeholder="0" />
+                          </div>
+                        </div>
+
+                        {/* Total Neto */}
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Neto</label>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                            <input type="text" value={formatMonto(lineNeto)} disabled
+                              className={`${inputCls} pl-5 bg-slate-900/30 text-emerald-400 font-semibold text-xs`} />
+                          </div>
+                        </div>
+
+                        {/* Total Bruto */}
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Bruto</label>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
+                            <input type="text" value={formatMonto(Math.round(lineNeto * 1.19))} disabled
+                              className={`${inputCls} pl-5 bg-slate-900/30 text-emerald-400 font-semibold text-xs`} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="flex flex-col gap-3 mt-2 pt-2 border-t border-dark-border/40">
                     {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -770,6 +867,7 @@ function QuoteColumn({
                   </div>
                 </div>
                 </div>
+                  )
                 )}
               </div>
             );
@@ -777,10 +875,16 @@ function QuoteColumn({
         )}
 
         {quote.vehicles.length > 0 && allowAdd && (
-          <button onClick={addLine}
-            className="w-full px-3 py-2 bg-dark-bg border border-dashed border-dark-border hover:bg-slate-800 text-white rounded-lg inline-flex items-center justify-center gap-1.5 text-xs">
-            <Plus className="w-3.5 h-3.5 text-corporate-blue" /> Agregar Línea
-          </button>
+          <div className="flex gap-2">
+            <button onClick={addLine}
+              className="flex-1 px-3 py-2 bg-dark-bg border border-dashed border-dark-border hover:bg-slate-800 text-white rounded-lg inline-flex items-center justify-center gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5 text-corporate-blue" /> Agregar Vehículo
+            </button>
+            <button onClick={addAdicionalLine}
+              className="flex-1 px-3 py-2 bg-dark-bg border border-dashed border-dark-border hover:bg-slate-800 text-white rounded-lg inline-flex items-center justify-center gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5 text-corporate-blue" /> Agregar Ítem Adicional
+            </button>
+          </div>
         )}
 
         {/* Condiciones — acordeón */}
@@ -1609,7 +1713,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const previewVehiclesForPdf = useMemo(() => {
     const q = preliminar;
     if (!q) return [];
-    return q.vehicles.map((v) => {
+    return q.vehicles.filter(v => v.tipo !== "Adicional").map((v) => {
       const lista = v.precioLista || 0;
       const bStellantis = v.bonoStellantis || 0;
       const bRed = v.bonoRed || 0;
@@ -1632,6 +1736,20 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         descuentoMarcaPct: 0,
         tipoVehiculo: v.tipo || "",
         color: "",
+      };
+    });
+  }, [preliminar]);
+
+  const previewAccessoriesForPdf = useMemo(() => {
+    const q = preliminar;
+    if (!q) return [];
+    return q.vehicles.filter(v => v.tipo === "Adicional").map((v) => {
+      const lista = v.precioUnitarioNet || 0;
+      return {
+        ...v,
+        precioUniNeto: lista,
+        totalNeto: lista * (v.cantidad || 1),
+        descripcion: v.marca ? `${v.marca} - ${v.modelo}` : (v.modelo || "Accesorio"),
       };
     });
   }, [preliminar]);
@@ -1867,7 +1985,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       <PrintableQuote
         project={{ id: initialData?.id || "PRJ-001", name: projectName }}
         vehicles={previewVehiclesForPdf}
-        accessories={[]}
+        accessories={previewAccessoriesForPdf}
         conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
         client={client}
         seller={originalSeller}
@@ -1888,7 +2006,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             validity: preliminar?.conditions.fechaValidez ?? "",
           }}
           calculatedVehicles={previewVehiclesForPdf}
-          calculatedAccessories={[]}
+          calculatedAccessories={previewAccessoriesForPdf}
           conditions={{ ...(preliminar?.conditions ?? DEFAULT_CONDITIONS), bonoFinanciamiento: 0 }}
           seller={originalSeller}
           client={client}

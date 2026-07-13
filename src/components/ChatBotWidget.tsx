@@ -53,7 +53,7 @@ function saveMessages(userId: string | undefined, msgs: Message[]) {
 function renderAssistantMessage(content: string) {
   const parts = content.split(/(\[\[EXCEL_DOWNLOAD::[^:]+::[^\]]+\]\]|\[[^\]]+\]\(data:[^;]+;base64,[^)]+\))/g);
   return (
-    <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-slate-800 prose-pre:text-slate-100 prose-a:text-corporate-blue prose-a:font-bold prose-a:underline">
+    <div className="prose prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-slate-800 prose-pre:text-slate-100 prose-a:text-corporate-blue prose-a:font-bold prose-a:underline !text-[var(--foreground)] prose-p:text-[var(--foreground)] prose-headings:text-[var(--heading-text)] prose-strong:text-[var(--heading-text)]">
       {parts.map((part, index) => {
         if (!part) return null;
         
@@ -438,6 +438,7 @@ export default function ChatBotWidget() {
                     ? {
                         background: "linear-gradient(135deg, #004de6, #0062ff)",
                         boxShadow:  "0 2px 12px rgba(0,77,230,0.3)",
+                        color:      "white"
                       }
                     : {
                         background: "var(--card-bg)",
@@ -448,7 +449,7 @@ export default function ChatBotWidget() {
               >
                 {msg.role === "assistant"
                   ? renderAssistantMessage(msg.content)
-                  : <p className="!text-white whitespace-pre-wrap">{msg.content}</p>
+                  : <p className="text-white whitespace-pre-wrap">{msg.content}</p>
                 }
               </div>
             </div>

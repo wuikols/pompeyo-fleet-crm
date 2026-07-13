@@ -177,7 +177,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let countUpd: number | undefined;
     if (Array.isArray(body.vehicles) || body.recalc) {
       const vs = await prisma.quoteVehicle.findMany({ where: { quoteId: id } });
-      countUpd = vs.reduce((a, v) => a + (v.cantidad || 0), 0);
+      countUpd = vs.reduce((a, v) => a + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0);
       amountUpd = vs.reduce(
         (a, v) => a + (v.cantidad || 0) * (v.precioUnitarioNet || 0),
         0
