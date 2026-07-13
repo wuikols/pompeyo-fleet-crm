@@ -33,8 +33,8 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
 
     // Add past activities
     activities.forEach(a => {
-      // Intentar parsear ISO, si no, fallback
-      const ts = new Date(a.rawDate || a.date).getTime() || 0;
+      // Usar dateIso que viene del padre, o rawDate
+      const ts = new Date(a.dateIso || a.rawDate || a.date).getTime() || 0;
       list.push({
         id: `act_${a.id}`,
         source: "activity",
