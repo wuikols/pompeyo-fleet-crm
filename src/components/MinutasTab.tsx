@@ -517,8 +517,10 @@ export default function MinutasTab({
       const a = document.createElement("a");
       a.href = url;
       a.download = `Minuta-${minutaObj.folio || "Nueva"}.pdf`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      setTimeout(() => { URL.revokeObjectURL(url); }, 5000);
     } catch (err) {
       console.error("Error generando PDF:", err);
       alert("No se pudo generar el PDF. Intenta nuevamente.");

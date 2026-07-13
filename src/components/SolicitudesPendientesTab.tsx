@@ -255,7 +255,7 @@ export default function SolicitudesPendientesTab() {
       const a = document.createElement("a");
       a.href = url; a.download = `backup-${id}.json`;
       document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => { URL.revokeObjectURL(url); }, 5000);
     } catch { alert("Error al descargar respaldo"); }
   };
 

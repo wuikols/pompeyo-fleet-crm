@@ -288,13 +288,18 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       const url      = URL.createObjectURL(blob);
       const b64      = await blobToBase64(blob);
 
-      return {
-        save: (filename: string) => {
-          window.open(url, "_blank");
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-        },
-        output: (_type: string) => b64,
-      };
+        return {
+          save: (filename: string) => {
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+          },
+          output: (_type: string) => b64,
+        };
     } catch (err) {
       console.error("react-pdf error:", err);
       return null;

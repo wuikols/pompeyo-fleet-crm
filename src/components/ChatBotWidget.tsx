@@ -88,7 +88,7 @@ function renderAssistantMessage(content: string) {
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
-              URL.revokeObjectURL(url);
+              setTimeout(() => { URL.revokeObjectURL(url); }, 5000);
             } catch (err) {
               console.error("Error al descargar Excel", err);
             }
@@ -133,7 +133,7 @@ function renderAssistantMessage(content: string) {
                       document.body.appendChild(a);
                       a.click();
                       document.body.removeChild(a);
-                      URL.revokeObjectURL(url);
+                      setTimeout(() => { URL.revokeObjectURL(url); }, 5000);
                     } catch (err) {
                       console.error("Error fallback download", err);
                     }
