@@ -49,8 +49,8 @@ export function VersionGuard() {
         <Info className="w-5 h-5 text-blue-100" />
       </div>
       <div>
-        <h3 className="font-bold text-sm">Nueva versión disponible</h3>
-        <p className="text-xs text-blue-100 mt-0.5">Por favor actualiza para ver los últimos cambios.</p>
+        <h3 className="font-bold text-sm text-white">Nueva versión disponible</h3>
+        <p className="text-xs text-white/90 mt-0.5">Por favor actualiza para ver los últimos cambios.</p>
       </div>
       <button 
         onClick={() => window.location.reload()}
