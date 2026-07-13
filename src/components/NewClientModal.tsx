@@ -18,6 +18,7 @@ interface NewClientModalProps {
 
 export default function NewClientModal({ isOpen, onClose, initialData, onSave, currentUserId, currentUserRole }: NewClientModalProps) {
   const router = useRouter();
+  const [isSaving, setIsSaving] = useState(false);
   const initialRenewal = initialData?.fleetRenewalMonths ?? null;
   const initialRenewalValue = initialRenewal
     ? (initialRenewal % 12 === 0 ? String(initialRenewal / 12) : String(initialRenewal))
@@ -370,19 +371,24 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
 
   // Construye el payload y dispara onSave (creación/edición real).
   const submitClient = async () => {
-    const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
-    const fleetRenewalMonths = renewalNum
-      ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
-      : null;
-    const clientData = {
-      ...formData,
-      vehicleCount,
-      fleetRenewalMonths,
-      ownerId: selectedOwnerId || null,
-      agreementIds: hasAgreement ? selectedAgreementIds : [],
-    };
-    if (onSave) {
-      await onSave(clientData);
+    setIsSaving(true);
+    try {
+      const renewalNum = formData.renewalValue ? Number(formData.renewalValue) : null;
+      const fleetRenewalMonths = renewalNum
+        ? (formData.renewalUnit === "años" ? renewalNum * 12 : renewalNum)
+        : null;
+      const clientData = {
+        ...formData,
+        vehicleCount,
+        fleetRenewalMonths,
+        ownerId: selectedOwnerId || null,
+        agreementIds: hasAgreement ? selectedAgreementIds : [],
+      };
+      if (onSave) {
+        await onSave(clientData);
+      }
+    } finally {
+      setIsSaving(false);
     }
   };
 

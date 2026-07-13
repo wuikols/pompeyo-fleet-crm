@@ -99,6 +99,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [negociosSubTab, setNegociosSubTab] = useState<"cotizaciones" | "f_and_i" | "minutas" | "orden_compra" | "nota_venta" | "historial_ventas" | "ventas">("cotizaciones");
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
   const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos" | "expedientes">("empresa");
+  const [isSavingInteraction, setIsSavingInteraction] = useState(false);
 
   // Expedientes state
   const [clientFiles, setClientFiles] = useState<any[]>([]);
@@ -2128,11 +2129,15 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         Cancelar
                       </button>
                       <button onClick={async () => {
-                        if (!newInteraction.description.trim()) return;
-                        const d = newInteraction.date ? new Date(newInteraction.date) : new Date();
-                        const dateStr = d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+                        if (!newInteraction.type || !newInteraction.description) return;
+                        setIsSavingInteraction(true);
+                        
+                        let d = new Date();
+                        if (newInteraction.date) {
+                          const dateObj = new Date(newInteraction.date);
+                          if (!isNaN(dateObj.getTime())) d = dateObj;
+                        }
 
-                        // Persistir en la BD vía /api/activities
                         try {
                           const res = await fetch("/api/activities", {
                             method: "POST",
@@ -2170,9 +2175,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           } catch (e) { console.error("Error creating schedule item:", e); }
                           fetchSchedule();
                         }
+                        
+                        setIsSavingInteraction(false);
                         setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
-                      }} className="px-6 py-2 bg-gradient-to-r from-corporate-blue to-blue-600 !text-white shadow-lg shadow-corporate-blue/20 rounded-xl text-sm font-bold hover:shadow-corporate-blue/40 hover:-translate-y-0.5 transition-all flex items-center gap-2">
-                        <Check className="w-4 h-4" /> Guardar Interacción
+                      }} disabled={isSavingInteraction} className="px-6 py-2 bg-gradient-to-r from-corporate-blue to-blue-600 !text-white shadow-lg shadow-corporate-blue/20 rounded-xl text-sm font-bold hover:shadow-corporate-blue/40 hover:-translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed">
+                        <Check className="w-4 h-4" /> {isSavingInteraction ? "Guardando..." : "Guardar Interacción"}
                       </button>
                     </div>
                   </div>
@@ -2181,6 +2188,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   <GlobalTimeline
                     activities={filteredInteractions}
                     scheduleItems={scheduleItems}
+                    canDelete={["Administrador", "Jefatura"].includes(user?.role || "")}
+                    onDeleteInteraction={async (actId) => {
+                      if (!confirm("¿Seguro que deseas eliminar esta interacción?")) return;
+                      try {
+                        const res = await fetch(`/api/activities/${actId}`, { method: "DELETE" });
+                        if (res.ok) fetchInteractions();
+                      } catch (e) { console.error("Error deleting interaction:", e); }
+                    }}
                     onCompleteSchedule={(item) => {
                       setScheduleActionPending({ item, targetStatus: "completada" });
                     }}

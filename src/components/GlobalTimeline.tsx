@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Check, X, RotateCcw, Clock, Calendar, CheckCircle2, Circle } from "lucide-react";
+import { Check, X, RotateCcw, Clock, Calendar, CheckCircle2, Circle, Trash2 } from "lucide-react";
 
 interface TimelineEvent {
   id: string;
@@ -23,9 +23,11 @@ interface GlobalTimelineProps {
   onCompleteSchedule: (item: any) => void;
   onCancelSchedule: (item: any) => void;
   onViewMinuta: (minutaId: string) => void;
+  canDelete?: boolean;
+  onDeleteInteraction?: (id: string) => void;
 }
 
-export default function GlobalTimeline({ activities, scheduleItems, onCompleteSchedule, onCancelSchedule, onViewMinuta }: GlobalTimelineProps) {
+export default function GlobalTimeline({ activities, scheduleItems, onCompleteSchedule, onCancelSchedule, onViewMinuta, canDelete, onDeleteInteraction }: GlobalTimelineProps) {
   
   // Merge and sort events
   const events = useMemo(() => {
@@ -152,10 +154,21 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
                 </button>
               )}
 
-              <p className="text-[10px] font-medium text-slate-500 mt-2">
-                {isSchedule ? "Agendado por: " : "Registrado por: "}
-                <span className="text-slate-400">{ev.user}</span>
-              </p>
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-[10px] font-medium text-slate-500">
+                  {isSchedule ? "Agendado por: " : "Registrado por: "}
+                  <span className="text-slate-400">{ev.user}</span>
+                </p>
+                {!isSchedule && canDelete && onDeleteInteraction && (
+                  <button
+                    onClick={() => onDeleteInteraction(ev.raw.id)}
+                    className="text-slate-500 hover:text-red-400 transition-colors"
+                    title="Eliminar interacción"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         );
