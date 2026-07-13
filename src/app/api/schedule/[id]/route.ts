@@ -43,10 +43,16 @@ export async function PATCH(
       if (body.status === "completada") data.completedAt = new Date();
       if (body.status !== "completada") data.completedAt = null;
     }
+    const originalItem = await prisma.scheduleItem.findUnique({ where: { id } });
     const item = await prisma.scheduleItem.update({ where: { id }, data });
     
-    // Auto-registrar observación como interacción (Activity) al reagendar/editar
-    if (data.description && data.description.trim() !== "") {
+    // Auto-registrar observación como interacción (Activity) al reagendar
+    const isReschedule = originalItem && (
+      (data.date !== undefined && data.date !== originalItem.date) || 
+      (data.time !== undefined && data.time !== originalItem.time)
+    );
+
+    if (isReschedule) {
       try {
         const userIdHeader = request.headers.get("x-user-id");
         const activityUserId = userIdHeader || item.createdById || item.assigneeId;
@@ -55,7 +61,7 @@ export async function PATCH(
           await prisma.activity.create({
             data: {
               type: "Agendamiento",
-              description: String(data.description),
+              description: `REAGENDAMIENTO: ${item.type} para el ${item.date}${item.time ? ' a las ' + item.time : ''}${item.description ? ' | ' + item.description : ''}`,
               clientId: item.clientId,
               userId: activityUserId,
             },

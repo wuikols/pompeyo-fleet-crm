@@ -117,7 +117,7 @@ export async function POST(request: Request) {
           await prisma.activity.create({
             data: {
               type: "Agendamiento",
-              description: String(description),
+              description: `AGENDAMIENTO: ${type} | ${description}`,
               clientId,
               userId: activityUserId,
             },
