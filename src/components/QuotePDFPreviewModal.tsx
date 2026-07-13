@@ -18,6 +18,8 @@ interface QuotePDFPreviewModalProps {
     vehicles: number;
     status: string;
     validity: string;
+    folio?: string;
+    project?: { name?: string };
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   calculatedVehicles?: any[];
@@ -235,6 +237,29 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         qrDataUrl = await QRCode.toDataURL(sellerQrUrl, { width: 130, margin: 1 });
       } catch { /* sin QR fallback */ }
 
+      const fniSims = (calculatedVehicles ?? []).filter((v: any) => v.calcConfig?.fni)
+        .map((v: any) => {
+          const precioBruto = (v.precioUnitarioNet || 0) * 1.19;
+          return {
+            ...v.calcConfig.fni,
+            estadoAprobacion: v.calcConfig.fni.estadoAprobacion || "En Evaluación",
+            montoSolicitado: v.calcConfig.fni.montoSolicitado || precioBruto, // <-- Valor del vehículo
+            montoAFinanciar: Math.max(0, precioBruto - (v.calcConfig.fni.pie || 0)),
+            quoteVehicle: {
+              marca: v.marca,
+              modelo: v.modelo,
+              version: v.version,
+              anio: v.anio,
+              quote: {
+                folio: quote.folio, // <-- Folio
+                project: {
+                  name: quote.project?.name // <-- Nombre Proyecto
+                }
+              }
+            }
+          };
+        });
+
       const doc = (
         <QuotePDFDocument
           quote={quote}
@@ -248,6 +273,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
           client={client}
           logoDataUrl={logoDataUrl}
           qrDataUrl={qrDataUrl}
+          fniSimulations={fniSims}
         />
       );
 
@@ -264,10 +290,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
       return {
         save: (filename: string) => {
-          const a = document.createElement("a");
-          a.href     = url;
-          a.download = filename;
-          a.click();
+          window.open(url, "_blank");
           setTimeout(() => URL.revokeObjectURL(url), 5000);
         },
         output: (_type: string) => b64,
@@ -623,7 +646,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50"
             >
               {exportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Descargar PDF
+              Ver PDF
             </button>
           </div>
         </div>
@@ -718,7 +741,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         ref={printAreaRef}
         id="quote-print-area"
         style={{ width: "21.6cm", maxWidth: "100%" }}
-        className="bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
+        className="bg-white dark:bg-white text-slate-900 border border-slate-200 rounded-xl shadow-2xl p-10 sm:p-12 font-sans text-sm mx-auto flex flex-col quote-container-print print:border-none print:shadow-none print:p-0 print:m-0 print:w-full print:static"
       >
 
         {/* ══ SECCIÓN SUPERIOR — crece para empujar footer al fondo ══ */}

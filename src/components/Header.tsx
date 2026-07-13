@@ -644,13 +644,15 @@ export function Header() {
           <button
             type="button"
             onClick={() => setIsThemeMenuOpen((v) => !v)}
-            className="p-2 transition-colors rounded-full cursor-pointer hover:bg-slate-800/50 outline-none flex items-center justify-center"
+            className="relative p-2 transition-colors rounded-full cursor-pointer outline-none flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
             style={{ color: "var(--muted-text)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--heading-text)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--muted-text)"; }}
             title="Seleccionar tema"
           >
-            {themeOption === "light" && <Sun className="w-5 h-5 text-yellow-500 animate-in fade-in duration-200" />}
-            {themeOption === "dark" && <Moon className="w-5 h-5 text-indigo-400 animate-in fade-in duration-200" />}
-            {themeOption === "system" && <Monitor className="w-5 h-5 text-emerald-400 animate-in fade-in duration-200" />}
+            {themeOption === "light" && <Sun className="w-6 h-6 animate-in fade-in duration-200" />}
+            {themeOption === "dark" && <Moon className="w-6 h-6 animate-in fade-in duration-200" />}
+            {themeOption === "system" && <Monitor className="w-6 h-6 animate-in fade-in duration-200" />}
           </button>
 
           {isThemeMenuOpen && (

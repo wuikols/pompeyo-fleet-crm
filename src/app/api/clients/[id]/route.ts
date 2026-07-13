@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
+import { logAudit } from "@/lib/auditLogger";
 
 export async function GET(
   request: Request,
@@ -427,6 +428,21 @@ export async function PATCH(
 
     const dynamicCreatorId = updatedClient?.ownerId || updatedClient?.creatorId || null;
     const dynamicCreator = updatedClient?.owner || updatedClient?.creator || null;
+    
+    // Registrar auditoría global de los cambios del cliente
+    const actorEmail = request.headers.get("x-user-email") || actor?.email || "Usuario";
+    const actorRole = request.headers.get("x-user-role") || actor?.role || "Desconocido";
+    await logAudit({
+      userId: actorUserId || "system",
+      userEmail: actorEmail,
+      userRole: actorRole,
+      action: "UPDATE",
+      entityType: "Client",
+      entityId: id,
+      description: `El usuario modificó datos del cliente ${updatedClient?.name || "Desconocido"}`,
+      oldData: client,
+      newData: updatedClient
+    });
 
     return NextResponse.json({
       ...updatedClient,

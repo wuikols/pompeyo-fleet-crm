@@ -11,12 +11,26 @@ export async function PATCH(
     const { id } = await params;
     const data = await request.json();
 
-    // Prepare update data, omit undefined or unchanged if not provided (Prisma ignores undefined)
     const updateData: any = { ...data };
     if (data.fechaPrimerPago) {
       updateData.fechaPrimerPago = new Date(data.fechaPrimerPago);
     } else if (data.fechaPrimerPago === "") {
       updateData.fechaPrimerPago = null;
+    }
+
+    if (id.startsWith("virtual_")) {
+      const vId = id.replace("virtual_", "");
+      const vehicle = await prisma.quoteVehicle.findUnique({ where: { id: vId } });
+      if (!vehicle) return NextResponse.json({ error: "Vehículo no encontrado" }, { status: 404 });
+      
+      const calcConfig: any = vehicle.calcConfig || {};
+      calcConfig.fni = { ...calcConfig.fni, ...updateData };
+      
+      await prisma.quoteVehicle.update({
+        where: { id: vId },
+        data: { calcConfig }
+      });
+      return NextResponse.json({ id, ...calcConfig.fni });
     }
 
     const sim = await prisma.creditSimulation.update({
@@ -37,6 +51,21 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    
+    if (id.startsWith("virtual_")) {
+      const vId = id.replace("virtual_", "");
+      const vehicle = await prisma.quoteVehicle.findUnique({ where: { id: vId } });
+      if (vehicle && vehicle.calcConfig) {
+        const calcConfig: any = vehicle.calcConfig;
+        delete calcConfig.fni;
+        await prisma.quoteVehicle.update({
+          where: { id: vId },
+          data: { calcConfig }
+        });
+      }
+      return NextResponse.json({ success: true });
+    }
+
     await prisma.creditSimulation.delete({
       where: { id },
     });

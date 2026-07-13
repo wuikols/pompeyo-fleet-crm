@@ -320,10 +320,10 @@ export default function NegociosTab() {
   )].sort();
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="flex flex-col flex-1 h-full min-h-0 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 w-full min-w-0">
 
       {/* ── Encabezado ── */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-3" style={{ color: "var(--heading-text)" }}>
             <Layers className="text-corporate-blue w-8 h-8 shrink-0" />
@@ -366,10 +366,10 @@ export default function NegociosTab() {
       </div>
 
       {/* ── KPIs (tarjetas del Panel de Control Ejecutivo) ── */}
-      <ExecutiveKpiCards />
+      <div className="shrink-0"><ExecutiveKpiCards /></div>
 
       {/* ── Barra de filtros ── */}
-      <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+      <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl shrink-0" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
         {/* Buscador */}
         <div className="relative flex-1 min-w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: "var(--muted-text)" }} />
@@ -408,55 +408,93 @@ export default function NegociosTab() {
         )}
       </div>
 
-      {/* ── Layout: Sidebar + Panel ── */}
-      <div className="flex flex-col lg:flex-row gap-5 min-h-[500px]">
+      {/* ── Path de Salesforce (Pure Arrow Design) ── */}
+      <div className="flex w-full shrink-0 h-[3.25rem] rounded-xl overflow-hidden bg-transparent">
+        {ALL_SIDEBAR_STAGES.map((stageId, index) => {
+          const meta    = stageId === "FRACASADO" ? { title: "Perdidas" } : STAGE_META[stageId];
+          const count   = filteredColumns[stageId]?.items.length ?? 0;
+          
+          const activeIndex = ALL_SIDEBAR_STAGES.indexOf(selectedStage);
+          const isActive = index === activeIndex;
+          const isCompleted = index < activeIndex && selectedStage !== "FRACASADO";
+          const isLost = stageId === "FRACASADO";
+          const isFirst = index === 0;
+          const isLast = index === ALL_SIDEBAR_STAGES.length - 1;
 
-        {/* ── Sidebar de etapas ── */}
-        <div className="w-full lg:w-56 shrink-0 flex flex-col gap-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wider px-3 mb-1" style={{ color: "var(--muted-text)" }}>Etapas del embudo</p>
-          {ALL_SIDEBAR_STAGES.map(stageId => {
-            const meta    = stageId === "FRACASADO" ? { title: "Perdidas", subtitle: "" } : STAGE_META[stageId];
-            const count   = filteredColumns[stageId]?.items.length ?? 0;
-            const total   = filteredColumns[stageId]?.items.reduce((a, i) => a + i.amount, 0) ?? 0;
-            const isActive = selectedStage === stageId;
+          // Inner Core: Physical hardware feel
+          let bgClass = "bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 shadow-sm";
+          let textClass = "text-slate-500 dark:text-zinc-400 font-medium";
+          let badgeClass = "bg-slate-100 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 ring-1 ring-black/5 dark:ring-white/10";
+          let dot = <span className={`w-1.5 h-1.5 rounded-full ${DOT_COLOR[stageId]}`} />;
 
-            return (
-              <button key={stageId} onClick={() => setSelectedStage(stageId)}
-                className={`w-full text-left rounded-xl px-3 py-3 border transition-all flex items-center gap-3 ${isActive ? STAGE_ACTIVE[stageId] : STAGE_RING[stageId]}`}
-                style={{ borderColor: isActive ? undefined : "var(--card-border)" }}>
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT_COLOR[stageId]}`} />
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-semibold truncate leading-tight ${isActive ? "" : ""}`} style={{ color: "var(--heading-text)" }}>
-                    {meta.title}
-                  </p>
-                  {total > 0 && <p className="text-[10px] mt-0.5 truncate" style={{ color: "var(--muted-text)" }}>{fmt(total)}</p>}
-                </div>
-                <span className="text-xs font-bold px-1.5 py-0.5 rounded-md shrink-0" style={{ background: "var(--card-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}>
+          // Lógica de colores (Activo Semántico, Inactivos Gris Claro)
+          if (isActive) {
+            if (stageId === "PROSPECTO") {
+              bgClass = "bg-[#64748B] shadow-[0_2px_8px_rgba(100,116,139,0.3)]";
+            } else if (stageId === "REUNION_REALIZADA") {
+              bgClass = "bg-[#2563EB] shadow-[0_2px_8px_rgba(37,99,235,0.3)]";
+            } else if (stageId === "COTIZACION_ENVIADA") {
+              bgClass = "bg-[#F97316] shadow-[0_2px_8px_rgba(249,115,22,0.3)]";
+            } else if (stageId === "ORDEN_COMPRA") {
+              bgClass = "bg-[#10B981] shadow-[0_2px_8px_rgba(16,185,129,0.3)]";
+            } else {
+              bgClass = "bg-[#EF4444] shadow-[0_2px_8px_rgba(239,68,68,0.3)]";
+            }
+            textClass = "!text-white font-semibold tracking-[-0.01em]";
+            badgeClass = "bg-black/20 !text-white ring-1 ring-white/20 shadow-sm";
+            dot = null;
+          } else {
+            // Todas las inactivas (pasadas y futuras) tienen gris clarito para resaltar sobre el fondo
+            bgClass = "bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700";
+            textClass = "text-slate-700 dark:!text-white font-medium";
+            badgeClass = "bg-black/10 dark:bg-black/40 text-inherit";
+            
+            if (isCompleted) {
+              dot = <CheckCircle2 className="w-3.5 h-3.5 opacity-100 text-emerald-600 dark:text-emerald-400" />;
+            }
+          }
+
+          // Chevron Geometry with a 2px gap (-16px margin vs 18px clip)
+          let clipPath = "polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%)";
+          if (isFirst) clipPath = "polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%)";
+          if (isLast)  clipPath = "polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%)";
+
+          return (
+            <button key={stageId} onClick={() => setSelectedStage(stageId)}
+              className={`relative flex-1 flex items-center justify-center h-full text-[13px] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${isActive ? "scale-100" : "active:scale-[0.98]"} ${bgClass} ${textClass} ${!isFirst ? "-ml-[16px]" : ""} ${!isFirst ? "pl-[26px]" : "pl-3"} pr-[26px]`}
+              style={{ zIndex: 10 - index, clipPath }}>
+              
+              <div className="flex items-center gap-2">
+                {dot}
+                <span className="truncate">{meta.title}</span>
+                <span className={`px-2 py-0.5 rounded-[0.4rem] text-[11px] font-bold transition-colors ${badgeClass}`}>
                   {count}
                 </span>
-              </button>
-            );
-          })}
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-          {/* Leyenda de disparadores */}
-          <div className="mt-4 px-3 py-3 rounded-xl text-xs space-y-1.5" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-            <p className="font-semibold flex items-center gap-1.5 mb-2" style={{ color: "var(--muted-text)" }}>
-              <Zap className="w-3 h-3 text-amber-400" /> Motor automático
-            </p>
-            {VISIBLE_STAGES.map(s => STAGE_META[s].triggerLabel ? (
-              <p key={s} className="leading-tight" style={{ color: "var(--muted-text)", opacity: 0.7 }}>
-                <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 ${DOT_COLOR[s]}`} />
-                {STAGE_META[s].triggerLabel}
-              </p>
-            ) : null)}
-          </div>
-        </div>
+      {/* ── Leyenda de disparadores (Horizontal) ── */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 text-[11px] rounded-xl border shrink-0" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--muted-text)" }}>
+        <span className="font-semibold flex items-center gap-1.5">
+          <Zap className="w-3 h-3 text-amber-400" /> Motor automático:
+        </span>
+        {VISIBLE_STAGES.filter(s => STAGE_META[s].triggerLabel).map(s => (
+          <span key={s} className="flex items-center opacity-80">
+            <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 ${DOT_COLOR[s]}`} />
+            {STAGE_META[s].triggerLabel}
+          </span>
+        ))}
+      </div>
 
-        {/* ── Panel de contenido ── */}
-        <div className="flex-1 min-w-0 rounded-2xl overflow-hidden" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+      {/* ── Layout: Panel de contenido ── */}
+      <div className="flex flex-col flex-1 min-h-0 w-full min-w-0">
+        <div className="flex-1 min-w-0 flex flex-col rounded-[1.25rem] overflow-hidden backdrop-blur-xl shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
 
           {/* Cabecera del panel */}
-          <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}>
+          <div className="px-5 py-4 flex shrink-0 items-center justify-between" style={{ borderBottom: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}>
             <div className="flex items-center gap-3">
               <span className={`w-3 h-3 rounded-full ${DOT_COLOR[selectedStage] || "bg-slate-400"}`} />
               <div>
@@ -482,7 +520,7 @@ export default function NegociosTab() {
 
           {/* Tabla de items */}
           {!currentCol || currentCol.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
               <Wallet className="w-10 h-10 mb-3 opacity-20" style={{ color: "var(--muted-text)" }} />
               <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin oportunidades en esta etapa</p>
               <p className="text-xs mt-1 opacity-60" style={{ color: "var(--muted-text)" }}>
@@ -496,20 +534,20 @@ export default function NegociosTab() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
-            <table className="w-full text-left" style={{ borderCollapse: "collapse", minWidth: 900 }}>
+              <div className="flex-1 overflow-y-auto overflow-x-hidden">
+            <table className="w-full text-left table-fixed" style={{ borderCollapse: "collapse" }}>
               <thead>
                 <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
-                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Empresa / RUT</th>
-                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Descripción</th>
-                  <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>
-                  <th className="px-4 py-3 text-right" style={{ background: "var(--table-header-bg)" }}>Monto</th>
+                  <th className="px-4 py-3 w-[25%]" style={{ background: "var(--table-header-bg)" }}>Empresa / RUT</th>
+                  <th className="px-4 py-3 w-[15%]" style={{ background: "var(--table-header-bg)" }}>Descripción</th>
+                  <th className="px-4 py-3 w-[8%] text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>
+                  <th className="px-4 py-3 w-[10%] text-right" style={{ background: "var(--table-header-bg)" }}>Monto</th>
                   {selectedStage !== "ORDEN_COMPRA" && selectedStage !== "FRACASADO" && (
-                    <th className="px-4 py-3 text-center" style={{ width: 110, background: "var(--table-header-bg)" }}>Prob.</th>
+                    <th className="px-4 py-3 w-[10%] text-center" style={{ background: "var(--table-header-bg)" }}>Prob.</th>
                   )}
-                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>F. Cierre</th>
-                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Contacto / Asignado</th>
-                  <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }} />
+                  <th className="px-4 py-3 w-[12%]" style={{ background: "var(--table-header-bg)" }}>F. Cierre</th>
+                  <th className="px-4 py-3 w-[15%]" style={{ background: "var(--table-header-bg)" }}>Contacto / Asignado</th>
+                  <th className="px-4 py-3 w-[12%]" style={{ background: "var(--table-header-bg)" }} />
                 </tr>
               </thead>
               <tbody>
@@ -523,7 +561,7 @@ export default function NegociosTab() {
                       onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
 
                       {/* Empresa */}
-                      <td className="px-4 py-3" style={{ minWidth: 200 }}>
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           {isWon && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
                           <div className="min-w-0">
@@ -534,7 +572,7 @@ export default function NegociosTab() {
                       </td>
 
                       {/* Descripción */}
-                      <td className="px-4 py-3" style={{ maxWidth: 200 }}>
+                      <td className="px-4 py-3">
                         <p className="text-xs truncate italic" style={{ color: "var(--muted-text)" }} title={item.description}>
                           {item.description || "—"}
                         </p>
@@ -598,21 +636,19 @@ export default function NegociosTab() {
                       </td>
 
                       {/* Acciones */}
-                      <td className="px-4 py-3 text-right" style={{ whiteSpace: "nowrap" }}>
-                        {!isFail && (
-                          <div className="flex items-center justify-end gap-2">
-                            <MoveStageDropdown currentStage={selectedStage} onMove={(target, prob) => handleMoveStage(selectedStage, item.id, target, prob)} />
-                            {!isWon && (
-                              <button type="button" onClick={() => handleFail(selectedStage, item.id)}
-                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
-                                style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "#f87171" }}
-                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,0.15)"; }}
-                                onMouseLeave={e => { e.currentTarget.style.background = "rgba(239,68,68,0.08)"; }}>
-                                <XCircle className="w-3 h-3" /> Fracasar
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {selectedStage !== "FRACASADO" && selectedStage !== "ORDEN_COMPRA" && (
+                            <>
+                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => moveOpportunity(item.id, stage, prob)} />
+                              <button onClick={() => moveOpportunity(item.id, "FRACASADO", 0)}
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30"
+                                style={{ color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)" }}>
+                                <XCircle className="w-3 h-3 shrink-0" /> Fracasar
                               </button>
-                            )}
-                          </div>
-                        )}
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

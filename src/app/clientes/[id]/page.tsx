@@ -5,7 +5,7 @@ import {
   Clock, Lock, Calendar, ShoppingBag, Plus, Globe, Hash, Users, X,
   Search, Filter, ChevronLeft, ChevronRight, MapPinned, Send, FileText, RefreshCw,
   CheckSquare, Printer, FolderOpen, Upload, Download, AlertCircle, CheckCircle2,
-  PackageOpen, MailIcon, Check, RotateCcw, ArrowRightLeft,
+  PackageOpen, MailIcon, Check, RotateCcw, ArrowRightLeft, ChevronDown
 } from "lucide-react";
 import { DOC_TEMPLATES, CATEGORY_COLOR } from "@/lib/docTemplates";
 import Link from "next/link";
@@ -13,6 +13,8 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, use, useMemo } from "react";
 import NewClientModal from "@/components/NewClientModal";
 import DeletionRequestModal from "@/components/DeletionRequestModal";
+import PremiumDateTimePicker from "@/components/PremiumDateTimePicker";
+import ScheduleEventCard from "@/components/ScheduleEventCard";
 import QuoteProjectEditor from "@/components/QuoteProjectEditor";
 import { useAuth } from "@/context/AuthContext";
 import OrdenCompraTab from "@/components/OrdenCompraTab";
@@ -23,6 +25,7 @@ import ProjectNameModal from "@/components/ProjectNameModal";
 import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 import PortfolioTransferModal from "@/components/PortfolioTransferModal";
 import { formatPhone } from "@/lib/utils/formatters";
+import GlobalTimeline from "@/components/GlobalTimeline";
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -2069,22 +2072,67 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   )}
                 </div>
                 {historialTab === "interacciones" && showNewInteraction && (
-                  <div className="mb-5 p-4 bg-dark-surface/60 border border-dark-border rounded-xl animate-in fade-in duration-200">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                      <select value={newInteraction.type} onChange={e => { setNewInteraction({ ...newInteraction, type: e.target.value }); if (e.target.value !== "Cita en Sucursal") setNotifyAbsentSeller(false); }} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
-                        <option>Llamada</option>
-                        <option>Correo</option>
-                        <option>WhatsApp</option>
-                        <option>Cita en Sucursal</option>
-                      </select>
-                      <input type="datetime-local" value={newInteraction.date} onChange={e => setNewInteraction({ ...newInteraction, date: e.target.value })} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue" />
+                  <div className="mb-6 p-5 relative z-50 bg-gradient-to-b from-dark-surface/80 to-dark-surface/40 border border-dark-border/60 rounded-2xl animate-in fade-in zoom-in-95 duration-300 shadow-xl backdrop-blur-sm">
+                    <div className="flex items-center gap-2 mb-4">
+                      <div className="w-8 h-8 rounded-full bg-corporate-blue/20 border border-corporate-blue/30 flex items-center justify-center text-corporate-blue">
+                        <Plus className="w-4 h-4" />
+                      </div>
+                      <h4 className="text-sm font-semibold text-white">Registrar Nueva Interacción</h4>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.5fr] gap-4 mb-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 ml-1">Medio de Contacto</label>
+                        <div className="relative">
+                          <select value={newInteraction.type} onChange={e => { setNewInteraction({ ...newInteraction, type: e.target.value }); if (e.target.value !== "Cita en Sucursal") setNotifyAbsentSeller(false); }} className="w-full bg-dark-bg/60 border border-dark-border/80 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-200 appearance-none outline-none focus:ring-2 focus:ring-corporate-blue/50 focus:border-corporate-blue transition-all shadow-inner cursor-pointer">
+                            <option>Llamada</option>
+                            <option>Correo</option>
+                            <option>WhatsApp</option>
+                            <option>Cita en Sucursal</option>
+                          </select>
+                          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-1.5 relative z-50">
+                        <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 ml-1">Fecha y Hora</label>
+                        <PremiumDateTimePicker 
+                          value={newInteraction.date} 
+                          onChange={(date) => setNewInteraction({ ...newInteraction, date })} 
+                        />
+                      </div>
+                    </div>
+
+                    {newInteraction.type === "Cita en Sucursal" && (
+                      <div className="flex items-center gap-2 mb-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl select-none animate-in fade-in duration-300">
+                        <input
+                          type="checkbox"
+                          id="notifyAbsent"
+                          checked={notifyAbsentSeller}
+                          onChange={(e) => setNotifyAbsentSeller(e.target.checked)}
+                          className="w-4 h-4 rounded bg-dark-bg border-indigo-500/30 text-indigo-500 focus:ring-2 focus:ring-indigo-500/50 cursor-pointer accent-indigo-500"
+                        />
+                        <label htmlFor="notifyAbsent" className="text-xs font-medium text-indigo-300 hover:text-indigo-200 cursor-pointer transition-colors leading-tight">
+                          El ejecutivo asignado no se encuentra (notificar por correo y alerta)
+                        </label>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5 mb-5">
+                      <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 ml-1">Detalles de la Gestión</label>
+                      <textarea placeholder="Describe lo que se conversó o acordó con el cliente..." value={newInteraction.description} onChange={e => setNewInteraction({ ...newInteraction, description: e.target.value })} className="w-full bg-dark-bg/60 border border-dark-border/80 rounded-xl px-4 py-3 text-sm text-slate-200 outline-none focus:ring-2 focus:ring-corporate-blue/50 focus:border-corporate-blue transition-all shadow-inner resize-none min-h-[80px] placeholder:text-slate-500/70" />
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-2 border-t border-dark-border/50 mt-2">
+                      <button onClick={() => { setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false); }} className="px-5 py-2 text-sm font-semibold text-slate-400 hover:text-white transition-colors">
+                        Cancelar
+                      </button>
                       <button onClick={async () => {
                         if (!newInteraction.description.trim()) return;
                         const d = newInteraction.date ? new Date(newInteraction.date) : new Date();
                         const dateStr = d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-                        // Persistir en la BD vía /api/activities (clientId directo, sin oportunidad)
-                        let createdId: string | number = Date.now();
+                        // Persistir en la BD vía /api/activities
                         try {
                           const res = await fetch("/api/activities", {
                             method: "POST",
@@ -2098,12 +2146,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               notifyAbsentSeller: newInteraction.type === "Cita en Sucursal" && notifyAbsentSeller,
                             }),
                           });
-                          if (res.ok) {
-                            fetchInteractions();
-                          }
-                        } catch (e) {
-                          console.error("Error creating activity:", e);
-                        }
+                          if (res.ok) fetchInteractions();
+                        } catch (e) { console.error("Error creating activity:", e); }
 
                         if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
                           try {
@@ -2123,181 +2167,81 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 createdByRole: user?.role || undefined,
                               }),
                             });
-                          } catch (e) {
-                            console.error("Error creating schedule item:", e);
-                          }
+                          } catch (e) { console.error("Error creating schedule item:", e); }
                           fetchSchedule();
                         }
                         setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
-                      }} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-sm font-bold hover:bg-green-500/20 transition-colors">Guardar</button>
+                      }} className="px-6 py-2 bg-gradient-to-r from-corporate-blue to-blue-600 !text-white shadow-lg shadow-corporate-blue/20 rounded-xl text-sm font-bold hover:shadow-corporate-blue/40 hover:-translate-y-0.5 transition-all flex items-center gap-2">
+                        <Check className="w-4 h-4" /> Guardar Interacción
+                      </button>
                     </div>
-                    {newInteraction.type === "Cita en Sucursal" && (
-                      <div className="flex items-center gap-2 mb-3 select-none">
-                        <input
-                          type="checkbox"
-                          id="notifyAbsent"
-                          checked={notifyAbsentSeller}
-                          onChange={(e) => setNotifyAbsentSeller(e.target.checked)}
-                          className="w-4 h-4 rounded bg-dark-bg border-dark-border text-corporate-blue focus:ring-2 focus:ring-corporate-blue cursor-pointer"
-                        />
-                        <label htmlFor="notifyAbsent" className="text-xs text-[var(--card-text)] hover:text-[var(--heading-text)] cursor-pointer transition-colors">
-                          El ejecutivo asignado no se encuentra (notificar por correo y campanita)
-                        </label>
-                      </div>
-                    )}
-                    <textarea placeholder="Descripción de la interacción..." value={newInteraction.description} onChange={e => setNewInteraction({ ...newInteraction, description: e.target.value })} className="w-full bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue resize-none h-16 placeholder:text-slate-500" />
                   </div>
                 )}
                 {historialTab === "interacciones" && (
-                  <div className="relative border-l border-dark-border ml-3 space-y-5">
-                    {filteredInteractions.length === 0 && <div className="pl-6 text-sm text-slate-500 py-4">No hay interacciones que coincidan con el filtro.</div>}
-                    {filteredInteractions.map((h: any) => {
-                      const isEditing = editingInteractionId === h.id;
-                      return (
-                      <div key={h.id} id={`activity-${h.id}`} className="pl-6 relative group">
-                        <div className={`absolute -left-1.5 top-1.5 w-3 h-3 rounded-full ring-4 ring-dark-bg ${h.type === "Llamada" ? "bg-blue-400" : h.type === "Correo" ? "bg-purple-400" : h.type === "WhatsApp" ? "bg-green-400" : h.type === "Cita en Sucursal" ? "bg-yellow-400" : h.type === "Minuta" ? "bg-violet-400" : h.type === "Presencial" ? "bg-amber-400" : h.type === "Nota" ? "bg-slate-400" : "bg-corporate-orange"}`} />
-                        <div className="p-4 bg-dark-surface/40 hover:bg-dark-surface/60 transition-colors border border-dark-border rounded-xl">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${h.type === "Llamada" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : h.type === "Correo" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : h.type === "WhatsApp" ? "bg-green-500/10 text-green-400 border-green-500/20" : h.type === "Cita en Sucursal" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" : h.type === "Minuta" ? "bg-violet-500/10 text-violet-400 border-violet-500/20" : h.type === "Presencial" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : h.type === "Nota" ? "bg-slate-500/10 text-slate-400 border-slate-500/20" : "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20"}`}>{h.type}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-slate-400">{h.date}</span>
-                              {!isEditing && h.type !== "Minuta" && (user?.role === "Administrador" || user?.role === "Jefatura") && (
-                                <>
-                                  <button
-                                    onClick={() => {
-                                      setEditingInteractionId(h.id);
-                                      setEditDraft({ type: h.type, description: h.description || "" });
-                                    }}
-                                    className="text-[10px] text-blue-400 hover:text-blue-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                                    title="Editar interacción"
-                                  >
-                                    <Edit2 className="w-3 h-3" /> Editar
-                                  </button>
-                                  <button
-                                    onClick={async () => {
-                                      if (!confirm("¿Eliminar esta interacción? Esta acción no se puede deshacer.")) return;
-                                      try {
-                                        const res = await fetch(`/api/activities/${h.id}`, { method: "DELETE" });
-                                        if (res.ok) {
-                                          setInteractions((prev: any[]) => prev.filter((x) => x.id !== h.id));
-                                        }
-                                      } catch {}
-                                    }}
-                                    className="text-[10px] text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                                    title="Eliminar interacción"
-                                  >
-                                    <Trash2 className="w-3 h-3" /> Borrar
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          {isEditing ? (
-                            <div className="space-y-2">
-                              <select
-                                value={editDraft.type}
-                                onChange={(e) => setEditDraft({ ...editDraft, type: e.target.value })}
-                                className="w-full bg-dark-surface border border-dark-border rounded-lg px-2 py-1.5 text-xs text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
-                              >
-                                <optgroup label="Interacciones">
-                                  <option>Llamada</option>
-                                  <option>Correo</option>
-                                  <option>WhatsApp</option>
-                                  <option>Cita en Sucursal</option>
-                                </optgroup>
-                                <optgroup label="Reuniones">
-                                  <option>Reunión Sucursal</option>
-                                  <option>Reunión Terreno</option>
-                                  <option>Reunión OnLine</option>
-                                </optgroup>
-                                <optgroup label="Otros">
-                                  <option>Presencial</option>
-                                  <option>Otro</option>
-                                </optgroup>
-                              </select>
-                              <textarea
-                                value={editDraft.description}
-                                onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
-                                rows={3}
-                                className="w-full bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-sm text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue resize-none"
-                              />
-                              <div className="flex justify-end gap-2">
-                                <button
-                                  onClick={() => { setEditingInteractionId(null); setEditDraft({ type: "", description: "" }); }}
-                                  className="text-xs px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors"
-                                >
-                                  Cancelar
-                                </button>
-                                <button
-                                  onClick={async () => {
-                                    try {
-                                      const res = await fetch(`/api/activities/${h.id}`, {
-                                        method: "PATCH",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({
-                                          type: editDraft.type,
-                                          description: editDraft.description,
-                                          userId: user?.id,
-                                        }),
-                                      });
-                                      if (res.ok) {
-                                        setInteractions((prev: any[]) => prev.map((x) => x.id === h.id ? { ...x, type: editDraft.type, description: editDraft.description } : x));
-                                        fetch(`/api/changelog?clientId=${id}`)
-                                          .then(r => r.ok ? r.json() : [])
-                                          .then((logs: any[]) => {
-                                            if (!Array.isArray(logs)) return;
-                                            setChangeLogs(logs.map(l => ({
-                                              id: l.id, action: l.action, user: l.userName,
-                                              date: l.createdAt ? new Date(l.createdAt).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "",
-                                            })));
-                                          });
-                                      }
-                                    } catch {}
-                                    setEditingInteractionId(null);
-                                    setEditDraft({ type: "", description: "" });
-                                  }}
-                                  className="text-xs px-3 py-1.5 rounded-lg bg-corporate-blue text-white hover:bg-corporate-blueDark font-semibold transition-colors"
-                                >
-                                  Guardar
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex justify-between items-start mb-2">
-                              <p className="text-sm text-slate-300 flex-1">{h.description}</p>
-                              {h.minutaId && (
-                                <button
-                                  onClick={() => {
-                                    const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${h.minutaId}`;
-                                    window.history.replaceState({}, '', newUrl);
-                                    setHistorialTab("minutas");
-                                  }}
-                                  className="ml-4 text-xs font-bold text-corporate-blueLight hover:underline shrink-0 cursor-pointer"
-                                >
-                                  Ver Minuta
-                                </button>
-                              )}
-                            </div>
-                          )}
-                          <p className="text-xs font-medium text-slate-500">Registrado por: <span className="text-slate-400">{h.user}</span></p>
-                        </div>
-                      </div>
-                      );
-                    })}
-                  </div>
+                  <GlobalTimeline
+                    activities={filteredInteractions}
+                    scheduleItems={scheduleItems}
+                    onCompleteSchedule={(item) => {
+                      setScheduleActionPending({ item, targetStatus: "completada" });
+                    }}
+                    onCancelSchedule={(item) => {
+                      setScheduleActionPending({ item, targetStatus: "cancelada" });
+                    }}
+                    onViewMinuta={(minutaId) => {
+                      const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${minutaId}`;
+                      window.history.replaceState({}, '', newUrl);
+                      setHistorialTab("minutas");
+                    }}
+                  />
                 )}
                 {historialTab === "cambios" && (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
+                    {changeLogs.length === 0 && <div className="text-sm text-slate-500 py-4 text-center">No hay registros de auditoría.</div>}
                     {changeLogs.map(log => (
-                      <div key={log.id} className="flex items-start gap-3 p-3 bg-dark-surface/40 border border-dark-border rounded-lg">
-                        <div className="w-2 h-2 rounded-full bg-slate-500 mt-2 shrink-0" />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-slate-300">{log.action}</p>
-                          <div className="flex gap-3 mt-1 text-xs text-slate-500"><span>{log.user}</span><span>•</span><span>{log.date}</span></div>
+                      <div key={log.id} className="relative pl-6 py-1 group">
+                        <div className="absolute left-0 top-3.5 w-3 h-3 rounded-full border-2 border-corporate-blue bg-dark-bg z-10" />
+                        <div className="absolute left-1.5 top-5 bottom-[-1rem] w-px bg-dark-border group-last:hidden" />
+                        
+                        <div className="bg-dark-surface/60 border border-dark-border rounded-xl p-4 transition-colors hover:bg-dark-surface/80 shadow-sm">
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2">
+                            <p className="text-sm font-semibold text-slate-200">{log.action}</p>
+                            <div className="flex gap-2 text-[10px] sm:text-xs text-slate-400 font-medium bg-dark-bg/50 px-2.5 py-1 rounded-md border border-dark-border shadow-inner shrink-0">
+                              <span>{log.user}</span>
+                              <span>•</span>
+                              <span>{log.date}</span>
+                            </div>
+                          </div>
+                          
+                          {log.metadata && log.metadata.diff && (
+                            <div className="mt-3 bg-dark-bg/50 border border-dark-border/50 rounded-lg p-3 overflow-x-auto shadow-inner">
+                              <table className="w-full text-left text-xs text-slate-300">
+                                <thead>
+                                  <tr className="border-b border-dark-border">
+                                    <th className="pb-1.5 font-medium text-slate-400">Campo Modificado</th>
+                                    <th className="pb-1.5 font-medium text-slate-400">Valor Anterior</th>
+                                    <th className="pb-1.5 font-medium text-slate-400">Valor Nuevo</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {Object.entries(log.metadata.diff).map(([key, value]: [string, any]) => (
+                                    <tr key={key} className="border-b border-dark-border/30 last:border-0">
+                                      <td className="py-2 pr-2 font-bold text-slate-300">{key}</td>
+                                      <td className="py-2 pr-2 text-red-400/90 line-through decoration-red-400/50">{typeof value.old === 'object' ? JSON.stringify(value.old) : String(value.old)}</td>
+                                      <td className="py-2 text-emerald-400 font-medium">{typeof value.new === 'object' ? JSON.stringify(value.new) : String(value.new)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
-                    <p className="text-[10px] text-slate-500 text-center mt-4 italic">Este registro es inmutable y no puede ser modificado ni eliminado.</p>
+                    <div className="pt-6 pb-2 flex justify-center">
+                      <p className="text-[10px] text-slate-500 bg-dark-surface/40 px-3 py-1.5 rounded-full border border-dark-border flex items-center gap-1.5">
+                        <Lock className="w-3 h-3" /> Este registro es inmutable y está auditado criptográficamente.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -2313,95 +2257,26 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               const monthName = calendarMonth.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
 
               // Tarjeta reutilizable de una gestión (usada en agenda del día y agrupado por mes)
-              const renderScheduleCard = (item: any) => {
-                const sm = statusMeta(item.status);
-                const isClosed = item.status === "completada" || item.status === "cancelada";
-                return (
-                <div key={item.id} className="p-3.5 rounded-xl flex items-start gap-3 transition-colors" style={{ background: "var(--table-header-bg)", border: `1px solid ${isClosed ? sm.border : "var(--card-border)"}`, opacity: isClosed ? 0.72 : 1 }}>
-                  <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type.includes("Piso") || item.type.includes("Presencial") ? "bg-corporate-blue/10" : "bg-corporate-orange/10"}`}>
-                    {item.type.includes("Terreno") || item.type.includes("Técnica") ? <MapPinned className="w-4 h-4 text-corporate-orange" /> : <Building2 className="w-4 h-4 text-corporate-blueLight" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1 gap-2">
-                      <p className="font-bold text-sm truncate" style={{ color: "var(--heading-text)" }}>{item.type}</p>
-                      <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border shrink-0"
-                        style={{ background: sm.bg, color: sm.color, borderColor: sm.border }}
-                      >{sm.label}</span>
-                    </div>
-                    <p className="text-sm mb-1.5 line-clamp-2" style={{ color: "var(--foreground)", textDecoration: item.status === "cancelada" ? "line-through" : "none" }}>{item.description}</p>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="flex items-center gap-1.5 text-xs mr-auto" style={{ color: "var(--muted-text)" }}>
-                        <Clock className="w-3 h-3" />{item.date}{item.time ? ` · ${item.time}` : ""}
-                      </span>
-                      {/* Acciones de gestión de estado */}
-                      {item.status !== "completada" && (
-                        <button
-                          onClick={() => { setScheduleActionPending({ item, targetStatus: "completada" }); setScheduleActionComment(""); }}
-                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                          style={{ background: "rgba(16,185,129,0.10)", color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }}
-                        >
-                          <Check className="w-2.5 h-2.5" /> Completar
-                        </button>
-                      )}
-                      {item.status !== "cancelada" && (
-                        <button
-                          onClick={() => { setScheduleActionPending({ item, targetStatus: "cancelada" }); setScheduleActionComment(""); }}
-                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                          style={{ background: "rgba(239,68,68,0.10)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }}
-                        >
-                          <X className="w-2.5 h-2.5" /> Cancelar
-                        </button>
-                      )}
-                      {isClosed && (
-                        <button
-                          onClick={() => updateScheduleStatus(item, "pendiente")}
-                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
-                        >
-                          <RotateCcw className="w-2.5 h-2.5" /> Reabrir
-                        </button>
-                      )}
-                      {!isClosed && (
-                        <button
-                          onClick={() => { setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "", comment: "" }); }}
-                          className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                          style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
-                        >
-                          <Clock className="w-2.5 h-2.5" /> Reagendar
-                        </button>
-                      )}
-                      {item.type.includes("Reunión") && (
-                        item.minutaId ? (
-                          <button
-                            onClick={() => {
-                              const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${item.minutaId}`;
-                              window.history.replaceState({}, '', newUrl);
-                              setHistorialTab("minutas");
-                            }}
-                            className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                            style={{ background: "rgba(0,77,230,0.08)", color: "var(--corporate-blueLight, #3b82f6)", border: "1px solid rgba(0,77,230,0.2)" }}
-                          >
-                            <FileText className="w-2.5 h-2.5" /> Ver Minuta
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setInitialScheduleItemIdForMinuta(item.id);
-                              setHistorialTab("minutas");
-                            }}
-                            className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                            style={{ background: "rgba(16,185,129,0.08)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)" }}
-                          >
-                            <Plus className="w-2.5 h-2.5" /> Crear Minuta
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-                );
-              };
+              const renderScheduleCard = (item: any) => (
+                <ScheduleEventCard 
+                  key={item.id}
+                  item={item}
+                  statusMeta={statusMeta}
+                  onComplete={(it) => { setScheduleActionPending({ item: it, targetStatus: "completada" }); setScheduleActionComment(""); }}
+                  onCancel={(it) => { setScheduleActionPending({ item: it, targetStatus: "cancelada" }); setScheduleActionComment(""); }}
+                  onReopen={(it) => updateScheduleStatus(it, "pendiente")}
+                  onReschedule={(it) => { setRescheduleTarget(it); setRescheduleDraft({ date: it.date || "", time: it.time || "", comment: "" }); }}
+                  onViewMinuta={(minutaId) => {
+                    const newUrl = `${window.location.pathname}?tab=historial&subtab=minutas&minutaId=${minutaId}`;
+                    window.history.replaceState({}, '', newUrl);
+                    setHistorialTab("minutas");
+                  }}
+                  onCreateMinuta={(itemId) => {
+                    setInitialScheduleItemIdForMinuta(itemId);
+                    setHistorialTab("minutas");
+                  }}
+                />
+              );
 
               // Agrupar TODAS las gestiones por mes (orden cronológico ascendente)
               const monthGroups = (() => {
@@ -2415,11 +2290,11 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                   if (!groups.has(key)) groups.set(key, { key, label, items: [] });
                   groups.get(key)!.items.push({ ...s, _p: p });
                 }
-                const arr = Array.from(groups.values()).sort((a, b) => a.key.localeCompare(b.key));
+                const arr = Array.from(groups.values()).sort((a, b) => b.key.localeCompare(a.key));
                 arr.forEach(g => g.items.sort((a, b) => {
                   if (!a._p) return 1;
                   if (!b._p) return -1;
-                  return a._p.d - b._p.d;
+                  return b._p.d - a._p.d;
                 }));
                 return arr;
               })();
@@ -2437,39 +2312,36 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
               return (
                 <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-4 animate-in fade-in duration-300">
                   {/* Left: Calendario pequeño */}
-                  <div className="rounded-2xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Calendario</h3>
-                      <div className="flex items-center gap-1">
+                  <div className="rounded-2xl p-5 bg-gradient-to-br from-dark-surface/80 to-dark-surface/40 border border-dark-border/60 shadow-lg backdrop-blur-sm relative overflow-hidden">
+                    {/* Glow de fondo para ambientación premium */}
+                    <div className="absolute -top-12 -right-12 w-32 h-32 bg-corporate-blue/10 rounded-full blur-3xl pointer-events-none" />
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                      <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Calendario</h3>
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
-                          className="p-1 rounded-lg transition-colors"
-                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}
-                          onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = "var(--table-header-bg)"; }}
-                        ><ChevronLeft className="w-3.5 h-3.5" /></button>
-                        <span className="text-xs font-bold capitalize w-28 text-center" style={{ color: "var(--foreground)" }}>{monthName}</span>
+                          className="p-1.5 rounded-lg transition-colors bg-dark-bg/60 text-slate-400 hover:text-slate-200 hover:bg-dark-border"
+                        ><ChevronLeft className="w-4 h-4" /></button>
+                        <span className="text-xs font-bold capitalize w-24 text-center text-slate-200">{monthName}</span>
                         <button
                           onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
-                          className="p-1 rounded-lg transition-colors"
-                          style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}
-                          onMouseEnter={e => { e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = "var(--table-header-bg)"; }}
-                        ><ChevronRight className="w-3.5 h-3.5" /></button>
+                          className="p-1.5 rounded-lg transition-colors bg-dark-bg/60 text-slate-400 hover:text-slate-200 hover:bg-dark-border"
+                        ><ChevronRight className="w-4 h-4" /></button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-7 gap-px rounded-xl overflow-hidden" style={{ background: "var(--card-border)" }}>
+                    
+                    <div className="grid grid-cols-7 gap-px relative z-10 rounded-xl overflow-hidden shadow-inner" style={{ background: "var(--card-border)", border: "1px solid var(--card-border)" }}>
                       {dayNames.map(d => (
-                        <div key={d} className="text-center py-1.5 text-[9px] font-bold uppercase" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>{d}</div>
+                        <div key={d} className="text-center py-1.5 mb-px text-[10px] font-bold uppercase" style={{ background: "var(--table-header-bg)", color: "var(--muted-text)" }}>{d}</div>
                       ))}
                       {Array.from({ length: firstDay }).map((_, i) => (
-                        <div key={`e-${i}`} className="h-10" style={{ background: "var(--card-bg)" }} />
+                        <div key={`e-${i}`} className="h-10" style={{ background: "var(--card-bg)", opacity: 0.5 }} />
                       ))}
                       {Array.from({ length: daysInMonth }).map((_, i) => {
                         const day = i + 1;
                         const dayEvents = getEventsForDay(day);
                         const hasEvent = dayEvents.length > 0;
-                        const myLoad = getMyAgendaForDay(day).filter((s: any) => s.status === "pendiente").length; // capacidad: gestiones pendientes del usuario ese día
+                        const myLoad = getMyAgendaForDay(day).filter((s: any) => s.status === "pendiente").length;
                         const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
                         const isSelected = selectedDay === day;
                         return (
@@ -2477,45 +2349,48 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             key={day}
                             onClick={() => handleDayClick(day)}
                             title={myLoad > 0 ? `${myLoad} gestión${myLoad !== 1 ? "es" : ""} tuya${myLoad !== 1 ? "s" : ""} este día` : undefined}
-                            className="h-10 p-1 relative cursor-pointer transition-colors"
-                            style={{
-                              background: isSelected ? "rgba(0,77,230,0.12)" : "var(--card-bg)",
-                              outline: isToday ? "1px solid rgba(0,77,230,0.45)" : isSelected ? "1px solid rgba(0,77,230,0.35)" : "none",
-                              outlineOffset: "-1px",
-                            }}
-                            onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = "var(--table-row-hover)"; }}
-                            onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = "var(--card-bg)"; }}
+                            className={`h-10 relative cursor-pointer transition-all duration-200 flex flex-col items-center justify-center ${
+                              isSelected
+                                ? "bg-corporate-blue text-white shadow-[inset_0_0_10px_rgba(0,0,0,0.2)]"
+                                : isToday
+                                ? "bg-slate-700/80 !text-white font-bold"
+                                : "bg-[var(--card-bg)] text-[var(--muted-text)] hover:bg-[var(--table-row-hover)]"
+                            }`}
                           >
-                            <span className="text-[10px] font-medium" style={{ color: isToday || isSelected ? "#004de6" : "var(--muted-text)" }}>{day}</span>
-                            {/* Badge de capacidad: total de gestiones del usuario (cualquier cliente) */}
-                            {myLoad > 0 && (
+                            <span className={`text-xs font-medium z-10 ${isSelected ? 'scale-110 font-bold' : ''}`}>{day}</span>
+                            
+                            {/* Indicador de capacidad total (usuario) */}
+                            {myLoad > 0 && !isSelected && (
                               <span
-                                className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full text-[8px] font-bold text-white flex items-center justify-center leading-none"
+                                className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 rounded-full text-[8px] font-bold text-white flex items-center justify-center shadow-sm z-20"
                                 style={{ background: loadColor(myLoad) }}
                               >{myLoad}</span>
                             )}
+                            
+                            {/* Puntos de gestiones (este cliente) */}
                             {hasEvent && (
-                              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
+                              <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex gap-[3px] z-10">
                                 {dayEvents.slice(0, 3).map((_ev, idx) => (
-                                  <div key={idx} className="w-1 h-1 rounded-full bg-corporate-orange" />
+                                  <div key={idx} className={`w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-corporate-orange/80'}`} />
                                 ))}
                               </div>
                             )}
                           </div>
                         );
                       })}
-                      {/* Trailing empty cells to complete last row */}
+                      {/* Trailing empty cells */}
                       {Array.from({ length: (7 - ((firstDay + daysInMonth) % 7)) % 7 }).map((_, i) => (
-                        <div key={`t-${i}`} className="h-10" style={{ background: "var(--card-bg)", opacity: 0.4 }} />
+                        <div key={`t-${i}`} className="h-10" style={{ background: "var(--card-bg)", opacity: 0.5 }} />
                       ))}
                     </div>
-                    {/* Leyenda: el badge muestra tu carga total del día (todos los clientes) */}
-                    <div className="flex items-center justify-center gap-3 mt-2.5 text-[9px]" style={{ color: "var(--muted-text)" }}>
-                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#10b981" }} />1-2</span>
-                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#f59e0b" }} />3-4</span>
-                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: "#ef4444" }} />5+</span>
-                      <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-corporate-orange" />este cliente</span>
+
+                    <div className="flex items-center justify-center gap-3 mt-4 text-[9px] text-slate-500 relative z-10 font-medium">
+                      <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#10b981" }} />1-2</span>
+                      <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#f59e0b" }} />3-4</span>
+                      <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#ef4444" }} />5+</span>
+                      <span className="flex items-center gap-1.5 ml-2"><span className="w-1.5 h-1.5 rounded-full bg-corporate-orange/80" />cliente</span>
                     </div>
+
                     <button
                       onClick={() => {
                         const base = { type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" };
@@ -2528,9 +2403,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         setNewEvent(base);
                         setShowAgendamientoModal(true);
                       }}
-                      className="mt-3 w-full text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                      className="mt-5 w-full text-xs font-bold !text-white bg-gradient-to-r from-corporate-blue to-blue-600 shadow-lg shadow-corporate-blue/20 hover:shadow-corporate-blue/40 px-3 py-2.5 rounded-xl transition-all hover:-translate-y-0.5 flex items-center justify-center gap-1.5 relative z-10"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Añadir Gestión
+                      <Plus className="w-4 h-4" /> Añadir Gestión
                     </button>
                   </div>
 
@@ -2574,8 +2449,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         {/* Gestiones de este cliente */}
                         <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: "var(--muted-text)" }}>Este cliente</p>
                         {selectedDayEvents.length === 0 ? (
-                          <div className="text-center py-6 mb-2 rounded-xl" style={{ color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
-                            <p className="text-sm">Sin gestiones de este cliente.</p>
+                          <div className="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 mt-2 rounded-2xl border border-dashed border-dark-border/80 bg-dark-bg/20">
+                            <div className="w-14 h-14 rounded-full bg-dark-border/40 flex items-center justify-center mb-4 text-slate-500/80 shadow-inner">
+                              <Calendar className="w-6 h-6" />
+                            </div>
+                            <p className="text-sm font-bold text-slate-300 mb-1.5 tracking-wide">Día Despejado</p>
+                            <p className="text-xs text-slate-500 max-w-[220px] leading-relaxed">
+                              No tienes gestiones programadas con este cliente para el {selectedDayLabel}.
+                            </p>
                           </div>
                         ) : (
                           <div className="space-y-2.5">
@@ -2915,94 +2796,102 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           setSavingGestion(false);
         };
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowAgendamientoModal(false)} />
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-dark-bg/80 backdrop-blur-md" onClick={() => setShowAgendamientoModal(false)} />
             <div
-              className="relative w-full max-w-2xl rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
-              style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+              className="relative w-full max-w-2xl rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 overflow-hidden bg-gradient-to-br from-dark-surface/90 to-dark-bg border border-dark-border/60"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
-                <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--heading-text)' }}>
-                  <Calendar className="w-5 h-5 text-corporate-blue" />
+              <div className="flex items-center justify-between px-6 py-5 border-b border-dark-border/50 bg-dark-surface/40">
+                <h3 className="font-bold text-lg flex items-center gap-2 text-slate-100">
+                  <div className="w-8 h-8 rounded-lg bg-corporate-blue/10 flex items-center justify-center border border-corporate-blue/20">
+                    <Calendar className="w-4 h-4 text-corporate-blue" />
+                  </div>
                   {modalDateLabel ? `Gestión — ${modalDateLabel}` : "Nueva Gestión"}
                 </h3>
                 <button
                   onClick={() => setShowAgendamientoModal(false)}
-                  className="p-2 rounded-xl transition-all cursor-pointer"
-                  style={{ color: 'var(--muted-text)', background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
-                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--heading-text)'; e.currentTarget.style.background = 'var(--table-row-hover)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = 'var(--card-bg)'; }}
+                  className="p-2 rounded-xl transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-dark-border/80 border border-transparent hover:border-dark-border"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: 'var(--card-border)' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-dark-border/50">
                 {/* Left: Form */}
-                <div className="p-5 space-y-3">
-                  <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--muted-text)' }}>Añadir Gestión</p>
-                  <select
-                    value={newEvent.type}
-                    onChange={e => setNewEvent({ ...newEvent, type: e.target.value })}
-                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
-                  >
-                    <optgroup label="── Reuniones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
-                      <option value="Reunión Terreno" style={{ color: 'var(--heading-text)' }}>Reunión Terreno</option>
-                      <option value="Reunión Sucursal" style={{ color: 'var(--heading-text)' }}>Reunión Sucursal</option>
-                      <option value="Reunión OnLine" style={{ color: 'var(--heading-text)' }}>Reunión OnLine</option>
-                    </optgroup>
-                    <optgroup label="── Tareas e interacciones ──" style={{ background: 'var(--dropdown-bg)', color: 'var(--muted-text)' }}>
-                      <option value="Llamada, WP, Mail" style={{ color: 'var(--heading-text)' }}>Llamada, WP, Mail</option>
-                      <option value="Otro" style={{ color: 'var(--heading-text)' }}>Otro</option>
-                    </optgroup>
-                  </select>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="date"
-                      value={newEvent.date}
-                      onChange={e => setNewEvent({ ...newEvent, date: e.target.value })}
-                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                      style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
-                    />
-                    <input
-                      type="time"
-                      value={newEvent.time}
-                      onChange={e => setNewEvent({ ...newEvent, time: e.target.value })}
-                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                      style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                <div className="p-6 space-y-4">
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Añadir Gestión</p>
+                  
+                  <div className="space-y-1">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 px-1">Tipo de Gestión</label>
+                    <select
+                      value={newEvent.type}
+                      onChange={e => setNewEvent({ ...newEvent, type: e.target.value })}
+                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all focus:ring-2 focus:ring-corporate-blue/50 bg-dark-bg/60 border border-dark-border text-slate-200"
+                    >
+                      <optgroup label="── Reuniones ──" className="bg-dark-surface text-slate-400 font-bold">
+                        <option value="Reunión Terreno" className="text-slate-200 font-medium">Reunión Terreno</option>
+                        <option value="Reunión Sucursal" className="text-slate-200 font-medium">Reunión Sucursal</option>
+                        <option value="Reunión OnLine" className="text-slate-200 font-medium">Reunión OnLine</option>
+                      </optgroup>
+                      <optgroup label="── Tareas e interacciones ──" className="bg-dark-surface text-slate-400 font-bold">
+                        <option value="Llamada, WP, Mail" className="text-slate-200 font-medium">Llamada, WP, Mail</option>
+                        <option value="Otro" className="text-slate-200 font-medium">Otro</option>
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 px-1">Fecha y Hora</label>
+                    <PremiumDateTimePicker
+                      value={newEvent.date ? `${newEvent.date}T${newEvent.time || '09:00'}:00` : ""}
+                      onChange={(iso) => {
+                        const d = new Date(iso);
+                        const y = d.getFullYear();
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        const h = String(d.getHours()).padStart(2, '0');
+                        const min = String(d.getMinutes()).padStart(2, '0');
+                        setNewEvent({ ...newEvent, date: `${y}-${m}-${day}`, time: `${h}:${min}` });
+                      }}
+                      placeholder="Seleccionar..."
                     />
                   </div>
-                  <input
-                    type="text"
-                    placeholder="Ubicación o modalidad..."
-                    value={newEvent.location}
-                    onChange={e => setNewEvent({ ...newEvent, location: e.target.value })}
-                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
-                  />
-                  <textarea
-                    placeholder="Descripción breve de la gestión..."
-                    value={newEvent.description}
-                    onChange={e => setNewEvent({ ...newEvent, description: e.target.value })}
-                    rows={3}
-                    className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
-                    style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
-                  />
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 px-1">Ubicación / Modalidad</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. Sucursal Bilbao, Zoom..."
+                      value={newEvent.location}
+                      onChange={e => setNewEvent({ ...newEvent, location: e.target.value })}
+                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all focus:ring-2 focus:ring-corporate-blue/50 bg-dark-bg/60 border border-dark-border text-slate-200 placeholder:text-slate-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] uppercase font-bold text-slate-400 px-1">Descripción</label>
+                    <textarea
+                      placeholder="Objetivo de la gestión..."
+                      value={newEvent.description}
+                      onChange={e => setNewEvent({ ...newEvent, description: e.target.value })}
+                      rows={3}
+                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none resize-none transition-all focus:ring-2 focus:ring-corporate-blue/50 bg-dark-bg/60 border border-dark-border text-slate-200 placeholder:text-slate-500"
+                    />
+                  </div>
 
                   {/* Asignación (solo visible para jefatura/admin) */}
                   {user && ["Administrador", "Jefatura", "Gerencia"].includes(user.role) && (
-                    <div className="rounded-lg p-3 space-y-2" style={{ background: 'var(--table-row-hover)', border: '1px solid var(--card-border)' }}>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-text)' }}>
-                        Asignar tarea a (opcional)
+                    <div className="rounded-xl p-4 space-y-3 bg-dark-bg/40 border border-dark-border/80 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-corporate-orange/50" />
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Asignar tarea a <span className="opacity-60 normal-case">(opcional)</span>
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <select
                           value={newEvent.assigneeId}
                           onChange={e => setNewEvent({ ...newEvent, assigneeId: e.target.value, assignedRole: e.target.value ? "" : newEvent.assignedRole })}
-                          className="w-full rounded-lg px-2 py-1.5 text-xs outline-none"
-                          style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                          className="w-full rounded-lg px-3 py-2 text-xs outline-none bg-dark-surface/80 border border-dark-border text-slate-200 focus:ring-1 focus:ring-corporate-orange/50 transition-all"
                         >
                           <option value="">— Vendedor del cliente —</option>
                           {allUsers.map((u: any) => (
@@ -3012,8 +2901,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <select
                           value={newEvent.assignedRole}
                           onChange={e => setNewEvent({ ...newEvent, assignedRole: e.target.value, assigneeId: e.target.value ? "" : newEvent.assigneeId })}
-                          className="w-full rounded-lg px-2 py-1.5 text-xs outline-none"
-                          style={{ background: 'var(--input-bg, var(--card-bg))', border: '1px solid var(--card-border)', color: 'var(--heading-text)' }}
+                          className="w-full rounded-lg px-3 py-2 text-xs outline-none bg-dark-surface/80 border border-dark-border text-slate-200 focus:ring-1 focus:ring-corporate-orange/50 transition-all"
                         >
                           <option value="">— Por cargo —</option>
                           {allPositions.map((p) => (
@@ -3021,24 +2909,23 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           ))}
                         </select>
                       </div>
-                      <p className="text-[10px]" style={{ color: 'var(--muted-text)' }}>
+                      <p className="text-[9px] text-slate-500 leading-relaxed">
                         Si no eliges nadie, la tarea queda asignada al vendedor del cliente. Si eliges un cargo, notifica a todos los usuarios con ese cargo.
                       </p>
                     </div>
                   )}
 
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex gap-3 pt-3">
                     <button
                       onClick={confirmGestion}
                       disabled={!newEvent.description.trim() || !newEvent.date || savingGestion}
-                      className="flex-1 px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="flex-1 px-4 py-2.5 bg-corporate-blue hover:bg-blue-600 !text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-corporate-blue/20 hover:shadow-corporate-blue/40"
                     >
                       {savingGestion ? "Guardando…" : "Confirmar Gestión"}
                     </button>
                     <button
                       onClick={() => setShowAgendamientoModal(false)}
-                      className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                      style={{ background: 'var(--table-row-hover)', color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
+                      className="px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-dark-bg border border-dark-border text-slate-400 hover:text-slate-200 hover:bg-dark-border/80"
                     >
                       Cancelar
                     </button>
@@ -3046,70 +2933,78 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 </div>
 
                 {/* Right: Events for selected day */}
-                <div className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--muted-text)' }}>
+                <div className="p-6 bg-dark-bg/30 relative">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-corporate-orange/5 rounded-full blur-3xl pointer-events-none" />
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 relative z-10">
                     {modalDateLabel ? `Gestiones del ${modalDateLabel} (${dayEvents.length})` : `Gestiones del día (${dayEvents.length})`}
                   </p>
                   {dayEvents.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-32 rounded-xl" style={{ background: 'var(--table-row-hover)' }}>
-                      <Calendar className="w-6 h-6 mb-2" style={{ color: 'var(--muted-text)' }} />
-                      <p className="text-sm font-medium" style={{ color: 'var(--muted-text)' }}>Sin gestiones para este día</p>
+                    <div className="flex flex-col items-center justify-center h-40 rounded-2xl border border-dashed border-dark-border/80 bg-dark-bg/40 relative z-10">
+                      <div className="w-12 h-12 rounded-full bg-dark-border/40 flex items-center justify-center mb-3 text-slate-500 shadow-inner">
+                        <Calendar className="w-5 h-5" />
+                      </div>
+                      <p className="text-sm font-bold text-slate-400">Sin gestiones para este día</p>
                     </div>
                   ) : (
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 relative z-10 custom-scrollbar">
                       {dayEvents.map((item: any) => {
                         const sm = statusMeta(item.status);
                         const isClosed = item.status === "completada" || item.status === "cancelada";
                         return (
                         <div
                           key={item.id}
-                          className="p-3 rounded-xl"
-                          style={{ background: 'var(--table-row-hover)', border: `1px solid ${isClosed ? sm.border : "var(--card-border)"}`, opacity: isClosed ? 0.72 : 1 }}
+                          className={`p-4 rounded-xl border transition-all ${
+                            isClosed 
+                              ? "bg-dark-bg/60 border-dark-border/50 opacity-70" 
+                              : "bg-dark-surface border-dark-border shadow-md"
+                          }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-bold" style={{ color: '#004DE6' }}>{item.type}</span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase" style={{ background: sm.bg, color: sm.color, borderColor: sm.border }}>{sm.label}</span>
-                          </div>
-                          <p className="text-sm" style={{ color: 'var(--heading-text)', textDecoration: item.status === "cancelada" ? "line-through" : "none" }}>{item.description}</p>
-                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                            <span className="flex items-center gap-1 text-xs mr-auto" style={{ color: 'var(--muted-text)' }}>
-                              <Clock className="w-3 h-3" />{item.date}{item.time ? ` · ${item.time}` : ""}
+                          <div className="flex items-center justify-between mb-2 gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className={`w-2 h-2 rounded-full shrink-0 ${isClosed ? 'bg-slate-500' : 'bg-corporate-orange animate-pulse'}`} />
+                              <p className="font-bold text-sm text-slate-200 truncate">{item.type}</p>
+                            </div>
+                            <span
+                              className="text-[9px] font-bold px-2 py-0.5 rounded-md uppercase border shrink-0 tracking-wider"
+                              style={{ background: sm.bg, color: sm.color, borderColor: sm.border }}
+                            >
+                              {sm.label}
                             </span>
-                            {item.status !== "completada" && (
-                              <button
-                                onClick={() => updateScheduleStatus(item, "completada")}
-                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                style={{ background: "rgba(16,185,129,0.10)", color: "#10b981", border: "1px solid rgba(16,185,129,0.25)" }}
-                              >
-                                <Check className="w-2.5 h-2.5" /> Completar
-                              </button>
+                          </div>
+                          <p className={`text-xs mb-3 line-clamp-2 ${isClosed ? 'text-slate-500 line-through' : 'text-slate-400'}`}>
+                            {item.description}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500 bg-dark-bg px-2 py-1 rounded-md border border-dark-border/50 mr-auto">
+                              <Clock className="w-3 h-3 text-corporate-blue" />
+                              {item.time || "09:00"}
+                            </span>
+                            
+                            {!isClosed && (
+                              <>
+                                <button
+                                  onClick={() => { setShowAgendamientoModal(false); setScheduleActionPending({ item, targetStatus: "completada" }); setScheduleActionComment(""); }}
+                                  className="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-md transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20"
+                                >
+                                  <Check className="w-3 h-3" /> Completar
+                                </button>
+                                <button
+                                  onClick={() => { setShowAgendamientoModal(false); setScheduleActionPending({ item, targetStatus: "cancelada" }); setScheduleActionComment(""); }}
+                                  className="flex items-center justify-center p-1 rounded-md transition-all text-red-400 hover:bg-red-500/10"
+                                  title="Cancelar"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </>
                             )}
-                            {item.status !== "cancelada" && (
-                              <button
-                                onClick={() => updateScheduleStatus(item, "cancelada")}
-                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                style={{ background: "rgba(239,68,68,0.10)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.25)" }}
-                              >
-                                <X className="w-2.5 h-2.5" /> Cancelar
-                              </button>
-                            )}
+                            
                             {isClosed && (
                               <button
                                 onClick={() => updateScheduleStatus(item, "pendiente")}
-                                className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                                style={{ background: "var(--table-header-bg)", color: "var(--muted-text)", border: "1px solid var(--card-border)" }}
+                                className="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-md transition-all bg-dark-bg/60 text-slate-400 hover:text-slate-200 border border-dark-border hover:border-slate-500"
                               >
-                                <RotateCcw className="w-2.5 h-2.5" /> Reabrir
+                                <RotateCcw className="w-3 h-3" /> Reabrir
                               </button>
-                            )}
-                            {!isClosed && (
-                            <button
-                              onClick={() => { setShowAgendamientoModal(false); setRescheduleTarget(item); setRescheduleDraft({ date: item.date || "", time: item.time || "", comment: "" }); }}
-                              className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                              style={{ background: "rgba(255,92,0,0.08)", color: "#ff5c00", border: "1px solid rgba(255,92,0,0.2)" }}
-                            >
-                              <Clock className="w-2.5 h-2.5" /> Reagendar
-                            </button>
                             )}
                           </div>
                         </div>

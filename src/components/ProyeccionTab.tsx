@@ -374,7 +374,7 @@ export default function ProyeccionTab() {
                 valColor: kpis.precision === null ? "var(--muted-text)" : kpis.precision >= 80 ? "#22c55e" : kpis.precision >= 60 ? "#eab308" : "#ef4444",
               },
             ].map((kpi, i) => (
-              <div key={i} className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl p-5 shadow-glass">
+              <div key={i} className="relative overflow-hidden bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-[1.25rem] p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ease-out group">
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2.5 rounded-xl" style={{ background: kpi.bg }}>
                     <kpi.icon className="w-5 h-5" style={{ color: kpi.iconColor }} />

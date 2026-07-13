@@ -340,6 +340,7 @@ model QuoteProject {
   projectedUnits  Int?                                   // Unidades que el vendedor proyecta que comprará el cliente
   estimatedPurchaseMonth Int?                             // Mes estimado de compra (1-12), lo llena el vendedor a mano
   estimatedPurchaseYear  Int?                             // Año estimado de compra
+  salesStage             String    @default("Contacto Inicial") // Contacto Inicial | Análisis | Cotización Enviada | Negociación | Cierre
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

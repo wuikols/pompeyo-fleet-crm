@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
-import { FileText, Plus, Send, Clock, Edit, Printer, Trash2, Download, ChevronDown, Check, X, FileDown, Edit2, Eye } from "lucide-react";
+import { FileText, Plus, Send, Clock, Edit, Printer, Trash2, Download, ChevronDown, Check, X, FileDown, Edit2, Eye, Bot, RefreshCw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { buildMinutaInlineHtml } from "@/lib/minutaHtml";
 import { projectFolio } from "@/lib/quote-helpers";
@@ -31,6 +31,7 @@ export default function MinutasTab({
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [autoniaLoading, setAutoniaLoading] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [previewMinuta, setPreviewMinuta] = useState<any>(null);
   const [sendingMinutaEmail, setSendingMinutaEmail] = useState(false);
@@ -81,6 +82,28 @@ export default function MinutasTab({
   useEffect(() => {
     fetchClientMeetings();
   }, [clientId]);
+
+  const handleAutoniaTasks = async (minutaId: string) => {
+    setAutoniaLoading(minutaId);
+    try {
+      const res = await fetch(`/api/minutas/${minutaId}/extract-tasks`, {
+        method: "POST"
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.tasks && data.tasks.length > 0) {
+          alert(`¡AutonIA ha creado ${data.tasks.length} agendamientos a partir de la minuta!\nVisita la Línea de Tiempo para verlos.`);
+          fetchClientMeetings();
+        } else {
+          alert("AutonIA no encontró próximos pasos claros en esta minuta.");
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setAutoniaLoading(null);
+    }
+  };
 
   // Handle initialScheduleItemId prop
   useEffect(() => {
@@ -995,9 +1018,18 @@ export default function MinutasTab({
                 <p className="text-sm text-slate-300"><span className="font-semibold text-white">Motivo:</span> {minuta.motivo}</p>
               </div>
 
-              <div className="flex items-center gap-3 border-t border-dark-border pt-4 mt-2">
+              <div className="flex items-center gap-3 border-t border-dark-border pt-4 mt-2 flex-wrap">
                 <button onClick={() => handleEdit(minuta)} className="text-corporate-blue text-sm font-medium hover:text-blue-500 flex items-center gap-1 transition-colors">
                   <Edit size={16} /> Ver / Editar Detalles
+                </button>
+                <button
+                  onClick={() => handleAutoniaTasks(minuta.id)}
+                  disabled={autoniaLoading === minuta.id}
+                  className="ml-2 flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 border border-indigo-500/30 text-indigo-300 text-xs font-bold rounded shadow-sm transition-all disabled:opacity-50"
+                  title="AutonIA analizará los próximos pasos y agendará automáticamente tareas en la Línea de Tiempo"
+                >
+                  {autoniaLoading === minuta.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Bot className="w-3.5 h-3.5" />}
+                  Extraer Tareas (AutonIA)
                 </button>
                 <button
                   onClick={() => handleDownloadPdf(minuta)}

@@ -391,6 +391,13 @@ export async function POST(req: Request) {
             data: { sentAt: new Date() }
           });
         }
+
+        if (quoteProjectId) {
+          await prisma.quoteProject.update({
+            where: { id: quoteProjectId },
+            data: { salesStage: "Cotización Enviada" }
+          });
+        }
       } catch (prismaErr) {
         console.warn("No se pudo actualizar estado de la cotización en DB:", prismaErr);
       }

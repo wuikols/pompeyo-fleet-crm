@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { X, Send, Loader2, Bot, GripVertical, GripHorizontal, Trash2 } from "lucide-react";
+import { X, Send, Loader2, Sparkles, GripVertical, GripHorizontal, Trash2, ChevronDown, Zap } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/components/ThemeProvider";
@@ -11,6 +11,15 @@ interface Message {
   role: "user" | "assistant";
   content: string;
 }
+
+// Sugerencias rápidas
+const CHIPS = [
+  "📊 Informe de cotizaciones vigentes",
+  "💳 Créditos F&I en evaluación",
+  "📅 Mi agenda de hoy",
+  "🏆 Resumen del pipeline",
+  "🔍 Buscar un cliente",
+];
 
 // Renderiza texto plano respetando saltos de línea
 function PlainMessage({ content }: { content: string }) {
@@ -28,7 +37,7 @@ function PlainMessage({ content }: { content: string }) {
 
 const WELCOME: Message = {
   role: "assistant",
-  content: "Hola, soy AutonIA, tu asistente digital del CRM. Puedo buscar clientes, contactos, revisar tu agenda, cotizaciones, minutas, negocios, agendar gestiones y más. ¿En qué te puedo ayudar hoy?",
+  content: "Hola, soy AutonIA 👋\n\nTu asistente inteligente del CRM. Puedo generar informes, buscar clientes, revisar cotizaciones, créditos F&I, agenda, negocios y mucho más.\n\n¿En qué te ayudo hoy?",
 };
 
 function storageKey(userId?: string) {
@@ -48,9 +57,25 @@ function loadMessages(userId?: string): Message[] {
 
 function saveMessages(userId: string | undefined, msgs: Message[]) {
   try {
-    // Guardar máximo 60 mensajes para no saturar localStorage
     localStorage.setItem(storageKey(userId), JSON.stringify(msgs.slice(-60)));
-  } catch { /* ignorar si localStorage no está disponible */ }
+  } catch { /* ignorar */ }
+}
+
+// Indicador de typing animado
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 py-1">
+      {[0, 1, 2].map(n => (
+        <span
+          key={n}
+          className="w-2 h-2 rounded-full bg-corporate-blue"
+          style={{
+            animation: `autonia-bounce 1.2s ease-in-out ${n * 0.2}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -60,9 +85,10 @@ export default function ChatBotWidget() {
   const pathname                  = usePathname();
 
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
-  const [input,   setInput]   = useState("");
-  const [loading, setLoading] = useState(false);
+  const [input,   setInput]     = useState("");
+  const [loading, setLoading]   = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [showChips, setShowChips] = useState(true);
 
   // ── Posición (arrastre del header) ────────────────────────────────────────
   const [pos,      setPos]      = useState({ x: 0, y: 0 });
@@ -70,7 +96,7 @@ export default function ChatBotWidget() {
   const dragStart = useRef<{ mx: number; my: number; px: number; py: number } | null>(null);
 
   // ── Tamaño (arrastre del handle) ──────────────────────────────────────────
-  const [size,     setSize]     = useState({ w: 400, h: 560 });
+  const [size,     setSize]     = useState({ w: 420, h: 580 });
   const [resizing, setResizing] = useState(false);
   const resizeStart = useRef<{ mx: number; my: number; w: number; h: number } | null>(null);
 
@@ -78,14 +104,14 @@ export default function ChatBotWidget() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef       = useRef<HTMLInputElement>(null);
 
-  // Cargar historial desde localStorage una vez que el userId esté disponible
   useEffect(() => {
     if (hydrated) return;
-    setMessages(loadMessages(user?.id));
+    const loaded = loadMessages(user?.id);
+    setMessages(loaded);
+    setShowChips(loaded.length <= 1);
     setHydrated(true);
   }, [user?.id, hydrated]);
 
-  // Persistir mensajes en localStorage cada vez que cambian
   useEffect(() => {
     if (!hydrated) return;
     saveMessages(user?.id, messages);
@@ -93,6 +119,7 @@ export default function ChatBotWidget() {
 
   const resetChat = useCallback(() => {
     setMessages([WELCOME]);
+    setShowChips(true);
     try { localStorage.removeItem(storageKey(user?.id)); } catch { /* ignorar */ }
   }, [user?.id]);
 
@@ -125,7 +152,7 @@ export default function ChatBotWidget() {
     return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
   }, [dragging]);
 
-  // Resize handle (esquina inferior-izquierda — crece hacia la izquierda y arriba)
+  // Resize handle
   const onResizeDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -140,8 +167,8 @@ export default function ChatBotWidget() {
       const dx = e.clientX - resizeStart.current.mx;
       const dy = e.clientY - resizeStart.current.my;
       setSize({
-        w: Math.max(320, Math.min(780, resizeStart.current.w - dx)),
-        h: Math.max(380, Math.min(920, resizeStart.current.h - dy)),
+        w: Math.max(340, Math.min(800, resizeStart.current.w - dx)),
+        h: Math.max(400, Math.min(920, resizeStart.current.h - dy)),
       });
     };
     const onUp = () => setResizing(false);
@@ -151,11 +178,12 @@ export default function ChatBotWidget() {
   }, [resizing]);
 
   // ── Send ──────────────────────────────────────────────────────────────────
-  const sendMessage = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
+  const sendMessage = async (text?: string) => {
+    const msg = (text ?? input).trim();
+    if (!msg || loading) return;
 
-    const newMessages: Message[] = [...messages, { role: "user", content: text }];
+    setShowChips(false);
+    const newMessages: Message[] = [...messages, { role: "user", content: msg }];
     setMessages(newMessages);
     setInput("");
     setLoading(true);
@@ -165,7 +193,7 @@ export default function ChatBotWidget() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message:     text,
+          message:     msg,
           userName:    user?.name,
           userRole:    user?.role,
           userId:      user?.id,
@@ -192,129 +220,238 @@ export default function ChatBotWidget() {
   if (!isChatOpen) return null;
 
   return (
-    <div
-      ref={panelRef}
-      className="fixed z-[80] flex flex-col rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
-      style={{
-        width:      size.w,
-        height:     size.h,
-        bottom:     `${24 + pos.y}px`,
-        right:      `${24 + pos.x}px`,
-        background: "var(--dropdown-bg)",
-        border:     "1px solid var(--card-border)",
-        userSelect: dragging || resizing ? "none" : undefined,
-      }}
-    >
-      {/* Handle de redimensionado — esquina superior-izquierda */}
-      <div
-        onMouseDown={onResizeDown}
-        className="absolute top-0 left-0 w-6 h-6 z-20 flex items-center justify-center cursor-nw-resize"
-        title="Arrastrar para redimensionar"
-        style={{ borderRadius: "12px 0 8px 0" }}
-      >
-        <GripHorizontal className="w-3 h-3 rotate-45 opacity-40 pointer-events-none" style={{ color: "#fff" }} />
-      </div>
+    <>
+      {/* Keyframe animations */}
+      <style>{`
+        @keyframes autonia-bounce {
+          0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+          40% { transform: translateY(-6px); opacity: 1; }
+        }
+        @keyframes autonia-fade-up {
+          from { opacity: 0; transform: translateY(8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes autonia-shimmer {
+          0%   { background-position: -200% center; }
+          100% { background-position:  200% center; }
+        }
+        .autonia-msg-in {
+          animation: autonia-fade-up 0.22s ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .autonia-msg-in { animation: none; }
+        }
+      `}</style>
 
-      {/* Header — arrastrable */}
       <div
-        className="flex items-center justify-between px-4 py-3 shrink-0 cursor-grab active:cursor-grabbing"
-        style={{ background: "#004de6", borderBottom: "1px solid rgba(255,255,255,0.1)" }}
-        onMouseDown={onDragDown}
+        ref={panelRef}
+        className="fixed z-[80] flex flex-col overflow-hidden"
+        style={{
+          width:        size.w,
+          height:       size.h,
+          bottom:       `${24 + pos.y}px`,
+          right:        `${24 + pos.x}px`,
+          background:   "var(--dropdown-bg)",
+          border:       "1px solid var(--card-border)",
+          borderRadius: "20px",
+          boxShadow:    "0 24px 64px rgba(0,0,0,0.28), 0 0 0 1px rgba(255,255,255,0.04)",
+          userSelect:   dragging || resizing ? "none" : undefined,
+          animation:    "autonia-fade-up 0.25s cubic-bezier(0.16,1,0.3,1) both",
+        }}
       >
-        <div className="flex items-center gap-2 pointer-events-none">
-          <GripVertical className="w-3.5 h-3.5 text-white/40" />
-          <Image src="/favicon-blanco.png" alt="logo" width={20} height={20} className="object-contain" />
-          <span className="text-sm font-semibold" style={{ color: "#ffffff" }}>AutonIA - Asistente digital</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+        {/* Resize handle — esquina superior-izquierda */}
+        <div
+          onMouseDown={onResizeDown}
+          className="absolute top-0 left-0 w-7 h-7 z-20 flex items-center justify-center cursor-nw-resize opacity-40 hover:opacity-80 transition-opacity"
+          title="Arrastrar para redimensionar"
+        >
+          <GripHorizontal className="w-3.5 h-3.5 rotate-45" style={{ color: "var(--muted-text)" }} />
         </div>
-        <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
-          <button
-            onClick={resetChat}
-            title="Nueva conversación"
-            className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={closeChat}
-            className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
 
-      {/* Mensajes */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 custom-scrollbar">
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            {msg.role === "assistant" && (
-              <div className="w-7 h-7 rounded-full bg-corporate-blue/20 flex items-center justify-center shrink-0 mr-2 mt-0.5">
-                <Bot className="w-3.5 h-3.5 text-corporate-blueLight" />
+        {/* ── Header ── */}
+        <div
+          className="flex items-center justify-between px-4 py-3.5 shrink-0 cursor-grab active:cursor-grabbing"
+          style={{
+            background:   "linear-gradient(135deg, #004de6 0%, #0062ff 50%, #0044cc 100%)",
+            borderBottom: "1px solid rgba(255,255,255,0.12)",
+          }}
+          onMouseDown={onDragDown}
+        >
+          <div className="flex items-center gap-2.5 pointer-events-none">
+            <GripVertical className="w-3.5 h-3.5 text-white/30" />
+            {/* Avatar IA */}
+            <div className="relative">
+              <div className="w-8 h-8 rounded-full bg-white/15 border border-white/20 flex items-center justify-center backdrop-blur-sm">
+                <Image src="/favicon-blanco.png" alt="AutonIA" width={18} height={18} className="object-contain" />
               </div>
-            )}
-            <div
-              className={`max-w-[84%] rounded-2xl px-4 py-3 ${
-                msg.role === "user"
-                  ? "bg-corporate-blue text-white rounded-br-sm"
-                  : "rounded-bl-sm"
-              }`}
-              style={
-                msg.role === "assistant"
-                  ? { background: "var(--card-bg)", color: "var(--foreground)", border: "1px solid var(--card-border)" }
-                  : undefined
-              }
-            >
-              {msg.role === "assistant"
-                ? <PlainMessage content={msg.content} />
-                : <p className="text-sm leading-relaxed">{msg.content}</p>
-              }
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
+            </div>
+            <div>
+              <p className="text-white font-semibold text-sm leading-tight">AutonIA</p>
+              <p className="text-white/50 text-[10px] leading-none">Asistente digital · En línea</p>
             </div>
           </div>
-        ))}
+          <div className="flex items-center gap-1" onMouseDown={e => e.stopPropagation()}>
+            <button
+              onClick={resetChat}
+              title="Nueva conversación"
+              className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/12 transition-all cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={closeChat}
+              className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/12 transition-all cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
 
-        {loading && (
-          <div className="flex justify-start">
-            <div className="w-7 h-7 rounded-full bg-corporate-blue/20 flex items-center justify-center shrink-0 mr-2">
-              <Bot className="w-3.5 h-3.5 text-corporate-blueLight" />
+        {/* ── Mensajes ── */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-3 custom-scrollbar">
+          {messages.map((msg, i) => (
+            <div
+              key={i}
+              className={`flex items-end gap-2 autonia-msg-in ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              style={{ animationDelay: `${Math.min(i * 0.03, 0.15)}s` }}
+            >
+              {/* Avatar IA */}
+              {msg.role === "assistant" && (
+                <div className="w-6 h-6 rounded-full bg-corporate-blue/15 border border-corporate-blue/20 flex items-center justify-center shrink-0 mb-0.5">
+                  <Sparkles className="w-3 h-3 text-corporate-blue" />
+                </div>
+              )}
+
+              {/* Burbuja */}
+              <div
+                className={`max-w-[82%] px-3.5 py-2.5 text-sm leading-relaxed ${
+                  msg.role === "user"
+                    ? "text-white rounded-2xl rounded-br-sm"
+                    : "rounded-2xl rounded-bl-sm"
+                }`}
+                style={
+                  msg.role === "user"
+                    ? {
+                        background: "linear-gradient(135deg, #004de6, #0062ff)",
+                        boxShadow:  "0 2px 12px rgba(0,77,230,0.3)",
+                      }
+                    : {
+                        background: "var(--card-bg)",
+                        border:     "1px solid var(--card-border)",
+                        color:      "var(--foreground)",
+                      }
+                }
+              >
+                {msg.role === "assistant"
+                  ? <PlainMessage content={msg.content} />
+                  : <p>{msg.content}</p>
+                }
+              </div>
             </div>
-            <div className="rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-2"
-              style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-              <span className="flex gap-1">
-                {[0,1,2].map(n => (
-                  <span key={n} className="w-1.5 h-1.5 rounded-full bg-corporate-blue animate-bounce"
-                    style={{ animationDelay: `${n * 0.15}s` }} />
-                ))}
-              </span>
-              <span className="text-sm" style={{ color: "var(--muted-text)" }}>Pensando...</span>
+          ))}
+
+          {/* Typing indicator */}
+          {loading && (
+            <div className="flex items-end gap-2 justify-start autonia-msg-in">
+              <div className="w-6 h-6 rounded-full bg-corporate-blue/15 border border-corporate-blue/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-3 h-3 text-corporate-blue" />
+              </div>
+              <div
+                className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm"
+                style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
+              >
+                <TypingDots />
+              </div>
             </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* ── Chips de sugerencias ── */}
+        {showChips && !loading && (
+          <div
+            className="shrink-0 px-3 pb-2 flex flex-wrap gap-1.5 overflow-x-auto"
+            style={{ borderTop: "1px solid var(--card-border)" }}
+          >
+            <p className="w-full text-[10px] font-semibold uppercase tracking-wider pt-2 pb-0.5" style={{ color: "var(--muted-text)" }}>
+              Sugerencias rápidas
+            </p>
+            {CHIPS.map(chip => (
+              <button
+                key={chip}
+                onClick={() => sendMessage(chip)}
+                className="text-xs px-2.5 py-1 rounded-full transition-all cursor-pointer whitespace-nowrap"
+                style={{
+                  background:  "var(--table-row-hover)",
+                  border:      "1px solid var(--card-border)",
+                  color:       "var(--foreground)",
+                }}
+                onMouseEnter={e => {
+                  (e.currentTarget as HTMLElement).style.background = "rgba(0,77,230,0.1)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(0,77,230,0.4)";
+                  (e.currentTarget as HTMLElement).style.color = "#004de6";
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLElement).style.background = "var(--table-row-hover)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--card-border)";
+                  (e.currentTarget as HTMLElement).style.color = "var(--foreground)";
+                }}
+              >
+                {chip}
+              </button>
+            ))}
           </div>
         )}
-        <div ref={messagesEndRef} />
-      </div>
 
-      {/* Input */}
-      <div className="shrink-0 px-3 py-3 flex items-center gap-2"
-        style={{ borderTop: "1px solid var(--card-border)", background: "var(--table-header-bg)" }}>
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Escribe tu pregunta..."
-          disabled={loading}
-          className="flex-1 text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all disabled:opacity-50"
-          style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
-        />
-        <button
-          onClick={sendMessage}
-          disabled={!input.trim() || loading}
-          className="w-9 h-9 rounded-xl bg-corporate-blue hover:bg-corporate-blueDark text-white flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+        {/* ── Input ── */}
+        <div
+          className="shrink-0 px-3 py-3 flex items-center gap-2"
+          style={{
+            borderTop:  "1px solid var(--card-border)",
+            background: "var(--table-header-bg)",
+          }}
         >
-          <Send className="w-4 h-4" />
-        </button>
+          <div className="flex-1 relative">
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Pregunta o pide un informe..."
+              disabled={loading}
+              className="w-full text-sm px-3.5 py-2.5 pr-10 rounded-xl focus:outline-none transition-all disabled:opacity-50"
+              style={{
+                background:  "var(--input-bg)",
+                border:      "1px solid var(--input-border)",
+                color:       "var(--input-text)",
+              }}
+              onFocus={e => {
+                (e.currentTarget as HTMLElement).style.borderColor = "#004de6";
+                (e.currentTarget as HTMLElement).style.boxShadow = "0 0 0 3px rgba(0,77,230,0.15)";
+              }}
+              onBlur={e => {
+                (e.currentTarget as HTMLElement).style.borderColor = "var(--input-border)";
+                (e.currentTarget as HTMLElement).style.boxShadow = "none";
+              }}
+            />
+          </div>
+          <button
+            onClick={() => sendMessage()}
+            disabled={!input.trim() || loading}
+            className="w-9 h-9 rounded-xl text-white flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+            style={{
+              background:  input.trim() && !loading ? "linear-gradient(135deg, #004de6, #0062ff)" : "var(--card-border)",
+              boxShadow:   input.trim() && !loading ? "0 4px 14px rgba(0,77,230,0.4)" : "none",
+              transition:  "all 0.2s ease",
+            }}
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

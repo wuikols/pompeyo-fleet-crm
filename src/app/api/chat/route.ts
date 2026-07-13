@@ -2,16 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 // ── System prompt ─────────────────────────────────────────────────────────────
+
 const SYSTEM_PROMPT = `Eres AutonIA, el asistente digital del CRM Pompeyo Carrasco Empresas y Flotas.
 
-FORMA DE RESPONDER: Responde siempre en texto plano y natural, como si conversaras con la persona. Nunca uses asteriscos, numerales con formato, guiones de lista, corchetes ni ningún otro símbolo de markdown. Sé directo, amable y conciso.
+FORMA DE RESPONDER: Responde siempre en texto plano y natural, como si conversaras con la persona. Nunca uses asteriscos, numerales con formato, guiones de lista, corchetes ni ningÃºn otro sÃ­mbolo de markdown. SÃ© directo, amable y conciso.
 
-ACCESO A DATOS: Tienes acceso completo y en tiempo real a toda la base de datos del CRM. Úsalo siempre que el usuario pregunte por cualquier dato. Nunca inventes datos ni digas que no tienes acceso a algo sin haberlo buscado primero.
+ACCESO A DATOS: Tienes acceso completo y en tiempo real a toda la base de datos del CRM. Ãšsalo siempre que el usuario pregunte por cualquier dato. Nunca inventes datos ni digas que no tienes acceso a algo sin haberlo buscado primero.
 
 FLUJO OBLIGATORIO:
-- Si el usuario menciona una empresa por nombre o RUT, primero usa search_clients para obtener el ID real, luego usa ese ID en las demás herramientas.
-- Para agendar cualquier gestión, siempre obtén el clientId antes con search_clients.
-- Para buscar un contacto específico (WhatsApp, email, teléfono), usa search_contacts.
+- Si el usuario menciona una empresa por nombre o RUT, primero usa search_clients para obtener el ID real, luego usa ese ID en las demÃ¡s herramientas.
+- Para agendar cualquier gestiÃ³n, siempre obtÃ©n el clientId antes con search_clients.
+- Para buscar un contacto especÃ­fico (WhatsApp, email, telÃ©fono), usa search_contacts.
+- Para informes de cotizaciones globales (todas las empresas), usa get_all_quotes sin clientId.
+- Para informes de crÃ©ditos F&I (todos o filtrados), usa get_fni_simulations.
+- Para informes de créditos F&I (todos o filtrados), usa get_fni_simulations.
 
 DESPUÉS DE ACTUAR: Cuando completes una acción, confirma brevemente con los datos reales (empresa, fecha, tipo).
 
@@ -20,6 +24,7 @@ Datos del sistema:
 - Marcas: Peugeot, Citroën, Opel, Leapmotor, RAM, Jeep, FIAT.
 - Etapas de negocio: PROSPECTO (Nuevos Clientes Ingresados), REUNION_REALIZADA (Clientes Contactados), COTIZACION_ENVIADA (Cotizaciones Generadas), ORDEN_COMPRA (Ventas), FRACASADO (Perdidas).
 - Tipos de gestión: Reunión Terreno, Reunión Sucursal, Reunión OnLine, Llamada/WP/Mail, Otro.
+- Estados de aprobación F&I: En Evaluación, Aprobado, Aprobación Instantánea, Rechazado, Cursado, Caducado.
 
 Responde siempre en español.`;
 
@@ -43,7 +48,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_client_details",
-      description: "Obtiene ficha completa de un cliente: datos generales, contactos con teléfonos y WhatsApp, agenda pendiente, oportunidades activas.",
+      description: "Obtiene ficha completa de un cliente: datos generales, contactos con telÃ©fonos y WhatsApp, agenda pendiente, oportunidades activas.",
       parameters: {
         type: "object",
         properties: {
@@ -57,11 +62,11 @@ const TOOLS = [
     type: "function",
     function: {
       name: "search_contacts",
-      description: "Busca contactos en toda la base de clientes por nombre, email o teléfono. Útil para encontrar el WhatsApp o datos de contacto de una persona específica.",
+      description: "Busca contactos en toda la base de clientes por nombre, email o telÃ©fono. Ãštil para encontrar el WhatsApp o datos de contacto de una persona especÃ­fica.",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "Nombre del contacto, email o número de teléfono" },
+          query: { type: "string", description: "Nombre del contacto, email o nÃºmero de telÃ©fono" },
         },
         required: ["query"],
       },
@@ -71,13 +76,13 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_agenda",
-      description: "Obtiene la agenda y gestiones del usuario o de un cliente específico. Incluye IDs para poder actualizar el estado.",
+      description: "Obtiene la agenda y gestiones del usuario o de un cliente especÃ­fico. Incluye IDs para poder actualizar el estado.",
       parameters: {
         type: "object",
         properties: {
           clientId: { type: "string", description: "ID del cliente (opcional, para filtrar por cliente)" },
           status:   { type: "string", description: "pendiente, completada o cancelada. Por defecto: pendiente" },
-          limit:    { type: "number", description: "Máximo de resultados (por defecto 15)" },
+          limit:    { type: "number", description: "MÃ¡ximo de resultados (por defecto 15)" },
         },
       },
     },
@@ -86,11 +91,11 @@ const TOOLS = [
     type: "function",
     function: {
       name: "update_schedule_item",
-      description: "Marca una gestión/tarea como completada o cancelada usando su ID. Obtén el ID primero con get_agenda.",
+      description: "Marca una gestiÃ³n/tarea como completada o cancelada usando su ID. ObtÃ©n el ID primero con get_agenda.",
       parameters: {
         type: "object",
         properties: {
-          scheduleItemId: { type: "string", description: "ID de la gestión a actualizar" },
+          scheduleItemId: { type: "string", description: "ID de la gestiÃ³n a actualizar" },
           status:         { type: "string", description: "completada o cancelada" },
         },
         required: ["scheduleItemId", "status"],
@@ -106,7 +111,7 @@ const TOOLS = [
         type: "object",
         properties: {
           stage: { type: "string", description: "Etapa opcional: PROSPECTO, REUNION_REALIZADA, COTIZACION_ENVIADA, ORDEN_COMPRA" },
-          limit: { type: "number", description: "Máximo de resultados (por defecto 15)" },
+          limit: { type: "number", description: "MÃ¡ximo de resultados (por defecto 15)" },
         },
       },
     },
@@ -120,7 +125,7 @@ const TOOLS = [
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente. Obtener con search_clients." },
-          description: { type: "string", description: "Descripción del negocio (ej: '5 Berlingo electricos para renovación flota')" },
+          description: { type: "string", description: "DescripciÃ³n del negocio (ej: '5 Berlingo electricos para renovaciÃ³n flota')" },
           amount:      { type: "number", description: "Monto estimado en CLP (ej: 15000000). Usar 0 si no se sabe." },
           stage:       { type: "string", description: "Etapa inicial: PROSPECTO (default), REUNION_REALIZADA, COTIZACION_ENVIADA" },
           probability: { type: "number", description: "Probabilidad de cierre 0-100 (por defecto 10)" },
@@ -149,12 +154,12 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_minutas",
-      description: "Obtiene las minutas de reunión de un cliente, con resumen, acuerdos y próximos pasos.",
+      description: "Obtiene las minutas de reuniÃ³n de un cliente, con resumen, acuerdos y prÃ³ximos pasos.",
       parameters: {
         type: "object",
         properties: {
           clientId: { type: "string", description: "ID del cliente" },
-          limit:    { type: "number", description: "Máximo de resultados (por defecto 5)" },
+          limit:    { type: "number", description: "MÃ¡ximo de resultados (por defecto 5)" },
         },
         required: ["clientId"],
       },
@@ -185,15 +190,15 @@ const TOOLS = [
     type: "function",
     function: {
       name: "schedule_activity",
-      description: "Agenda una llamada, reunión, WhatsApp u otra gestión para un cliente. Obtén el clientId con search_clients primero.",
+      description: "Agenda una llamada, reuniÃ³n, WhatsApp u otra gestiÃ³n para un cliente. ObtÃ©n el clientId con search_clients primero.",
       parameters: {
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente" },
-          type:        { type: "string", description: "Llamada, Reunión en Piso, Reunión en Terreno, WhatsApp, Correo, Visita Técnica" },
+          type:        { type: "string", description: "Llamada, ReuniÃ³n en Piso, ReuniÃ³n en Terreno, WhatsApp, Correo, Visita TÃ©cnica" },
           date:        { type: "string", description: "Fecha en formato YYYY-MM-DD" },
           time:        { type: "string", description: "Hora en formato HH:mm (opcional)" },
-          description: { type: "string", description: "Motivo o descripción de la gestión" },
+          description: { type: "string", description: "Motivo o descripciÃ³n de la gestiÃ³n" },
         },
         required: ["clientId", "type", "date", "description"],
       },
@@ -203,13 +208,13 @@ const TOOLS = [
     type: "function",
     function: {
       name: "register_interaction",
-      description: "Registra en el historial del cliente una interacción ya realizada (llamada hecha, correo enviado, etc.).",
+      description: "Registra en el historial del cliente una interacciÃ³n ya realizada (llamada hecha, correo enviado, etc.).",
       parameters: {
         type: "object",
         properties: {
           clientId:    { type: "string", description: "ID del cliente" },
-          type:        { type: "string", description: "Llamada, Correo, WhatsApp, Reunión, Nota" },
-          description: { type: "string", description: "Descripción de lo que ocurrió" },
+          type:        { type: "string", description: "Llamada, Correo, WhatsApp, ReuniÃ³n, Nota" },
+          description: { type: "string", description: "DescripciÃ³n de lo que ocurriÃ³" },
         },
         required: ["clientId", "type", "description"],
       },
@@ -219,20 +224,53 @@ const TOOLS = [
     type: "function",
     function: {
       name: "search_price_list",
-      description: "Busca el precio de un vehículo en la lista de precios del CRM. Úsalo cuando pregunten por precio, valor, costo o tarifa de cualquier vehículo.",
+      description: "Busca el precio de un vehÃ­culo en la lista de precios del CRM. Ãšsalo cuando pregunten por precio, valor, costo o tarifa de cualquier vehÃ­culo.",
       parameters: {
         type: "object",
         properties: {
-          version: { type: "string", description: "Nombre del modelo o versión (ej: 'Berlingo', 'C3 AIRCROSS', '208')" },
-          marca:   { type: "string", description: "Marca del vehículo (ej: 'Citroen', 'Peugeot'). Opcional." },
+          version: { type: "string", description: "Nombre del modelo o versiÃ³n (ej: 'Berlingo', 'C3 AIRCROSS', '208')" },
+          marca:   { type: "string", description: "Marca del vehÃ­culo (ej: 'Citroen', 'Peugeot'). Opcional." },
         },
         required: ["version"],
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "get_all_quotes",
+      description: "Obtiene cotizaciones globales del CRM (todos los clientes). Permite filtrar por estado, etapa, ejecutivo o rango de fechas. Ãštil para informes de cotizaciones enviadas, vigentes, fracasadas, etc.",
+      parameters: {
+        type: "object",
+        properties: {
+          stage:      { type: "string", description: "Etapa del proyecto: preliminar, final, rechazada, cerrada. Opcional." },
+          status:     { type: "string", description: "Estado de la cotizaciÃ³n: vigente, enviada, rechazada, vencida. Opcional." },
+          userId:     { type: "string", description: "ID del ejecutivo para filtrar sus cotizaciones. Opcional." },
+          limit:      { type: "number", description: "MÃ¡ximo de resultados (por defecto 20)." },
+          sinceDate:  { type: "string", description: "Fecha desde en formato YYYY-MM-DD. Opcional." },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_fni_simulations",
+      description: "Obtiene simulaciones de crÃ©dito F&I del CRM. Puede buscar por cliente, estado de aprobaciÃ³n o financiera. Ãštil para informes de crÃ©ditos en evaluaciÃ³n, aprobados, rechazados.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId:          { type: "string", description: "ID del cliente para filtrar sus simulaciones. Opcional." },
+          estadoAprobacion:  { type: "string", description: "Estado: En EvaluaciÃ³n, Aprobado, AprobaciÃ³n InstantÃ¡nea, Rechazado, Cursado, Caducado. Opcional." },
+          financiera:        { type: "string", description: "Nombre de la financiera (ej: Santander Consumer, Forum, Tanner). Opcional." },
+          limit:             { type: "number", description: "MÃ¡ximo de resultados (por defecto 20)." },
+        },
+      },
+    },
+  },
 ];
 
-// ── Tool execution ─────────────────────────────────────────────────────────────
+// â”€â”€ Tool execution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function executeTool(
   name: string,
   args: Record<string, any>,
@@ -280,7 +318,7 @@ async function executeTool(
 
       case "get_client_details": {
         const clientId = String(args.clientId ?? "").trim();
-        if (!clientId) return "Se requiere un clientId válido.";
+        if (!clientId) return "Se requiere un clientId vÃ¡lido.";
         const client = await prisma.client.findUnique({
           where: { id: clientId },
           select: {
@@ -367,7 +405,7 @@ async function executeTool(
 
       case "search_contacts": {
         const q = String(args.query ?? "").trim();
-        if (!q) return "Necesito un nombre, email o teléfono para buscar.";
+        if (!q) return "Necesito un nombre, email o telÃ©fono para buscar.";
         const contacts = await prisma.contact.findMany({
           where: {
             OR: [
@@ -434,14 +472,14 @@ async function executeTool(
       case "update_schedule_item": {
         const scheduleItemId = String(args.scheduleItemId ?? "").trim();
         const status         = String(args.status ?? "").trim();
-        if (!scheduleItemId) return "Se requiere el ID de la gestión.";
+        if (!scheduleItemId) return "Se requiere el ID de la gestiÃ³n.";
         if (!["completada", "cancelada"].includes(status)) return "El estado debe ser 'completada' o 'cancelada'.";
 
         const item = await prisma.scheduleItem.findUnique({
           where: { id: scheduleItemId },
           select: { type: true, date: true, client: { select: { name: true } } },
         });
-        if (!item) return "Gestión no encontrada con ese ID.";
+        if (!item) return "GestiÃ³n no encontrada con ese ID.";
 
         await prisma.scheduleItem.update({
           where: { id: scheduleItemId },
@@ -450,7 +488,7 @@ async function executeTool(
             ...(status === "completada" ? { completedAt: new Date() } : {}),
           },
         });
-        return `Marqué la ${item.type} del ${item.date} para ${item.client?.name ?? "el cliente"} como ${status}.`;
+        return `MarquÃ© la ${item.type} del ${item.date} para ${item.client?.name ?? "el cliente"} como ${status}.`;
       }
 
       case "get_pipeline": {
@@ -494,7 +532,7 @@ async function executeTool(
       case "create_opportunity": {
         const clientId    = String(args.clientId ?? "").trim();
         const description = String(args.description ?? "").trim();
-        if (!clientId || !description) return "Se requiere clientId y descripción del negocio.";
+        if (!clientId || !description) return "Se requiere clientId y descripciÃ³n del negocio.";
 
         const client = await prisma.client.findUnique({
           where: { id: clientId },
@@ -518,7 +556,7 @@ async function executeTool(
             assigneeId:  userId || undefined,
           },
         });
-        return `Creé un nuevo negocio para ${client.name}: "${description}", etapa ${args.stage ?? "PROSPECTO"}, monto $${(Number(args.amount) || 0).toLocaleString("es-CL")}.`;
+        return `CreÃ© un nuevo negocio para ${client.name}: "${description}", etapa ${args.stage ?? "PROSPECTO"}, monto $${(Number(args.amount) || 0).toLocaleString("es-CL")}.`;
       }
 
       case "get_quotes": {
@@ -687,7 +725,7 @@ async function executeTool(
         const type        = String(args.type ?? "Llamada");
         const date        = String(args.date ?? "").trim();
         const description = String(args.description ?? "").trim();
-        if (!clientId || !date || !description) return "Faltan datos: clientId, fecha y descripción son requeridos.";
+        if (!clientId || !date || !description) return "Faltan datos: clientId, fecha y descripciÃ³n son requeridos.";
 
         const [actor, client] = await Promise.all([
           prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true } }),
@@ -709,14 +747,14 @@ async function executeTool(
             status:        "pendiente",
           },
         });
-        return `Agendé una ${type} para ${client.name} el ${date}${args.time ? ` a las ${args.time}` : ""}. Descripción: ${description}.`;
+        return `AgendÃ© una ${type} para ${client.name} el ${date}${args.time ? ` a las ${args.time}` : ""}. DescripciÃ³n: ${description}.`;
       }
 
       case "register_interaction": {
         const clientId    = String(args.clientId ?? "").trim();
         const type        = String(args.type ?? "Nota");
         const description = String(args.description ?? "").trim();
-        if (!clientId || !description) return "Faltan datos: clientId y descripción son requeridos.";
+        if (!clientId || !description) return "Faltan datos: clientId y descripciÃ³n son requeridos.";
         if (!userId) return "No se puede registrar sin usuario autenticado.";
 
         const client = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
@@ -725,12 +763,12 @@ async function executeTool(
         await prisma.activity.create({
           data: { clientId, userId, type, description, date: new Date() },
         });
-        return `Registré la interacción en el historial de ${client.name}: ${type} — ${description}.`;
+        return `RegistrÃ© la interacciÃ³n en el historial de ${client.name}: ${type} â€” ${description}.`;
       }
 
       case "search_price_list": {
         const version = String(args.version ?? "").trim();
-        if (!version) return "Necesito el nombre del modelo o versión del vehículo.";
+        if (!version) return "Necesito el nombre del modelo o versiÃ³n del vehÃ­culo.";
         const marcaFilter = args.marca ? { marca: { equals: String(args.marca), mode: "insensitive" as const } } : {};
         const orderBy = [{ anio: "desc" as const }, { mes: "desc" as const }];
 
@@ -754,7 +792,7 @@ async function executeTool(
             if (entry) break;
           }
         }
-        if (!entry) return `No encontré precios para "${version}" en la lista de precios.`;
+        if (!entry) return `No encontrÃ© precios para "${version}" en la lista de precios.`;
 
         const fmt = (n: number) =>
           n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
@@ -787,6 +825,131 @@ async function executeTool(
         });
       }
 
+      case "get_all_quotes": {
+        const limit = Number(args.limit ?? 20);
+        const where: any = {};
+        if (args.stage)  where.stage  = args.stage;
+        if (args.userId) where.client = { ownerId: args.userId };
+        if (args.sinceDate) where.createdAt = { gte: new Date(args.sinceDate) };
+
+        const projects = await prisma.quoteProject.findMany({
+          where,
+          take: limit,
+          orderBy: { createdAt: "desc" },
+          include: {
+            client: { select: { name: true, rut: true } },
+            quotes: {
+              where: args.status ? { status: args.status } : undefined,
+              select: {
+                id: true, folio: true, kind: true, status: true, createdAt: true,
+                vehicles: { select: { marca: true, modelo: true, cantidad: true, precioUnitarioNet: true } },
+              },
+            },
+          },
+        });
+
+        if (!projects.length) return "No encontrÃ© cotizaciones con esos filtros.";
+
+        const result = projects.map((p) => ({
+          proyecto:  p.name,
+          etapa:     p.stage,
+          cliente:   p.client?.name ?? "â€”",
+          rut:       p.client?.rut ?? "â€”",
+          creado:    p.createdAt?.toLocaleDateString("es-CL"),
+          cotizaciones: p.quotes.map((q) => ({
+            folio:   q.folio,
+            tipo:    q.kind,
+            estado:  q.status,
+            fecha:   q.createdAt?.toLocaleDateString("es-CL"),
+            vehiculos: q.vehicles.map((v) => `${v.cantidad}x ${v.marca} ${v.modelo}`).join(", "),
+            totalNeto: q.vehicles.reduce((s, v) => s + (v.precioUnitarioNet || 0) * (v.cantidad || 1), 0)
+              .toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }),
+          })),
+        }));
+
+        return JSON.stringify({ total: projects.length, cotizaciones: result });
+      }
+
+      case "get_fni_simulations": {
+        const limit = Number(args.limit ?? 20);
+        const where: any = {};
+        if (args.estadoAprobacion) where.estadoAprobacion = args.estadoAprobacion;
+        if (args.financiera)       where.financiera       = { contains: args.financiera, mode: "insensitive" };
+        if (args.clientId) {
+          where.quoteVehicle = {
+            quote: { project: { clientId: args.clientId } },
+          };
+        }
+
+        const sims = await prisma.creditSimulation.findMany({
+          where,
+          take: limit,
+          orderBy: { updatedAt: "desc" },
+          include: {
+            quoteVehicle: {
+              include: {
+                quote: { include: { project: { include: { client: { select: { name: true } } } } } },
+              },
+            },
+          },
+        });
+
+        // TambiÃ©n obtener las virtuales (incrustadas en calcConfig)
+        const virtualWhere: any = { calcConfig: { not: undefined } };
+        if (args.clientId) virtualWhere.quote = { project: { clientId: args.clientId } };
+        const virtualVehicles = await prisma.quoteVehicle.findMany({
+          where: virtualWhere,
+          take: limit,
+          include: { quote: { include: { project: { include: { client: { select: { name: true } } } } } } },
+        });
+        const virtuals = virtualVehicles
+          .filter((v) => v.calcConfig && (v.calcConfig as any).fni)
+          .filter((v) => {
+            const fni = (v.calcConfig as any).fni;
+            if (args.estadoAprobacion && fni.estadoAprobacion !== args.estadoAprobacion) return false;
+            if (args.financiera && !fni.financiera?.toLowerCase().includes(args.financiera.toLowerCase())) return false;
+            return true;
+          })
+          .map((v) => {
+            const fni = (v.calcConfig as any).fni;
+            const precio = (v.precioUnitarioNet || 0) * 1.19;
+            return {
+              tipo: "virtual (cotizaciÃ³n rÃ¡pida)",
+              cliente: v.quote?.project?.client?.name ?? "â€”",
+              folio:   v.quote?.folio ?? "â€”",
+              financiera:       fni.financiera ?? "â€”",
+              tipoCredito:      fni.tipoCredito ?? "â€”",
+              estadoAprobacion: fni.estadoAprobacion ?? "En EvaluaciÃ³n",
+              montoVehiculo:    precio.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }),
+              pie:              (fni.pie ?? 0).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }),
+              plazo:            `${fni.plazo ?? 0} meses`,
+              valorCuota:       (fni.valorCuota ?? 0).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }),
+            };
+          });
+
+        const fmt = (n: number) => n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+        const dbResult = sims.map((s) => ({
+          tipo: "F&I completo",
+          cliente:          s.quoteVehicle?.quote?.project?.client?.name ?? "â€”",
+          folio:            s.quoteVehicle?.quote?.folio ?? "â€”",
+          financiera:       s.financiera,
+          tipoCredito:      s.tipoCredito,
+          estadoAprobacion: s.estadoAprobacion,
+          montoSolicitado:  fmt(s.montoSolicitado),
+          pie:              fmt(s.pie),
+          plazo:            `${s.plazo} meses`,
+          tasaInteres:      `${s.tasaInteres}%`,
+          valorCuota:       fmt(s.valorCuota),
+          cae:              s.cae ? `${s.cae}%` : "N/A",
+          incluyeSeguro:    s.incluyeSeguro ? "SÃ­" : "No",
+          actualizadoEl:    s.updatedAt?.toLocaleDateString("es-CL"),
+        }));
+
+        const all = [...dbResult, ...virtuals];
+        if (!all.length) return "No encontrÃ© simulaciones de crÃ©dito F&I con esos filtros.";
+        return JSON.stringify({ total: all.length, simulaciones: all });
+      }
+
       default:
         return `Herramienta "${name}" no disponible.`;
     }
@@ -796,7 +959,7 @@ async function executeTool(
   }
 }
 
-// ── OpenRouter helper ──────────────────────────────────────────────────────────
+// â”€â”€ OpenRouter helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const PRIMARY_MODEL  = "openai/gpt-oss-120b:free";
 const FALLBACK_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
 
@@ -825,7 +988,7 @@ async function callModel(apiKey: string, messages: any[]): Promise<any> {
     let res = await callOpenRouter(apiKey, PRIMARY_MODEL, messages);
     if (!res.ok) {
       const text = await res.text();
-      console.warn(`OpenRouter ${PRIMARY_MODEL} error ${res.status}: ${text} — usando fallback`);
+      console.warn(`OpenRouter ${PRIMARY_MODEL} error ${res.status}: ${text} â€” usando fallback`);
       res = await callOpenRouter(apiKey, FALLBACK_MODEL, messages);
     }
     if (!res.ok) {
@@ -836,11 +999,11 @@ async function callModel(apiKey: string, messages: any[]): Promise<any> {
     return res.json();
   } catch (err: any) {
     console.error("callModel network error:", err?.message);
-    return { error: { message: "Error de conexión con el modelo" } };
+    return { error: { message: "Error de conexiÃ³n con el modelo" } };
   }
 }
 
-// ── Main handler ───────────────────────────────────────────────────────────────
+// â”€â”€ Main handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.OPENROUTER_API_KEY;
@@ -852,10 +1015,10 @@ export async function POST(request: NextRequest) {
     const { message, userName, userRole, userId, currentPage, history } = body;
 
     if (!message?.trim()) {
-      return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
+      return NextResponse.json({ error: "Mensaje vacÃ­o" }, { status: 400 });
     }
 
-    const context = `Contexto: Usuario "${userName ?? "Desconocido"}", rol "${userRole ?? "Vendedor"}", ID "${userId ?? ""}", página "${currentPage ?? "/"}"`;
+    const context = `Contexto: Usuario "${userName ?? "Desconocido"}", rol "${userRole ?? "Vendedor"}", ID "${userId ?? ""}", pÃ¡gina "${currentPage ?? "/"}"`;
 
     const messages: any[] = [
       { role: "system", content: `${SYSTEM_PROMPT}\n\n${context}` },
@@ -870,7 +1033,7 @@ export async function POST(request: NextRequest) {
     }
     messages.push({ role: "user", content: message.trim() });
 
-    // ── Tool calling loop (máx 6 iteraciones) ─────────────────────────────────
+    // â”€â”€ Tool calling loop (mÃ¡x 6 iteraciones) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let data = await callModel(apiKey, messages);
 
     if (data?.error) {
@@ -910,7 +1073,7 @@ export async function POST(request: NextRequest) {
 
     const reply = data?.choices?.[0]?.message?.content;
     if (!reply) {
-      return NextResponse.json({ error: "El modelo no generó una respuesta." }, { status: 500 });
+      return NextResponse.json({ error: "El modelo no generÃ³ una respuesta." }, { status: 500 });
     }
 
     return NextResponse.json({ reply });
@@ -919,3 +1082,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Error interno: ${err?.message ?? "desconocido"}` }, { status: 500 });
   }
 }
+
+

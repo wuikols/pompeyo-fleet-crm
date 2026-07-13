@@ -19,6 +19,12 @@
   .shadow-glass {
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
   }
+  .bg-dark-bg {
+    background-color: var(--color-dark-bg, #0f172a) !important;
+  }
+  .bg-dark-surface {
+    background-color: var(--color-dark-surface, #1e293b) !important;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -35,7 +41,7 @@
   --sidebar-text-active: #ffffff;
   --sidebar-hover-bg: #1e293b;
   --sidebar-hover-text: #ff5c00;
-  --card-bg: rgba(30, 41, 59, 0.7);
+  --card-bg: #0f172a;
   --card-border: #334155;
   --card-text: #e2e8f0;
   --heading-text: #ffffff;
@@ -113,10 +119,18 @@ body {
 .light-theme .text-white {
   color: #0f172a !important;
 }
-/* Excepción: badges sobre fondos de color siempre deben tener texto blanco */
+/* Excepción: botones y badges sobre fondos oscuros siempre deben mantener texto blanco */
 .light-theme .bg-red-500.text-white,
 .light-theme .bg-red-600.text-white,
 .light-theme .bg-corporate-orange.text-white,
+.light-theme .bg-corporate-blue.text-white,
+.light-theme .bg-emerald-500.text-white,
+.light-theme .bg-green-500.text-white,
+.light-theme .bg-green-600.text-white,
+.light-theme .bg-\[var\(--corporate-blue\)\].text-white,
+.light-theme button.bg-corporate-blue,
+.light-theme button.bg-corporate-orange,
+.light-theme button.bg-red-500,
 .light-theme span.bg-red-500,
 .light-theme span.bg-red-600 {
   color: #ffffff !important;

@@ -300,7 +300,7 @@ interface FnIPDFProps {
 }
 
 // ─── Componente principal ───────────────────────────────────────────────────
-export function FnIPDFDocument({
+export function FnIPDFPage({
   sim,
   client,
   sellerName = "Ejecutivo de Flotas",
@@ -322,12 +322,6 @@ export function FnIPDFDocument({
   const fechaEmision  = new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
-    <Document
-      title={`Simulación de Crédito F&I — ${vehiculoDesc}`}
-      author="Pompeyo Carrasco SpA"
-      subject="Simulación de Crédito Automotriz F&I"
-      creator="Pompeyo Flotas CRM"
-    >
       <Page size="A4" style={S.page}>
 
         {/* ══ ENCABEZADO ══════════════════════════════════════════════════ */}
@@ -564,6 +558,21 @@ export function FnIPDFDocument({
         </View>
 
       </Page>
+  );
+}
+
+export function FnIPDFDocument(props: FnIPDFProps) {
+  const vehicle = props.sim.quoteVehicle || {};
+  const vehiculoDesc = [vehicle.marca, vehicle.modelo].filter(Boolean).join(" ") || "—";
+  
+  return (
+    <Document
+      title={`Simulación de Crédito F&I — ${vehiculoDesc}`}
+      author="Pompeyo Carrasco SpA"
+      subject="Simulación de Crédito Automotriz F&I"
+      creator="Pompeyo Flotas CRM"
+    >
+      <FnIPDFPage {...props} />
     </Document>
   );
 }

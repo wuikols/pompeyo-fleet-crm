@@ -111,6 +111,27 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // -- TRIGGER 1: Auto-move Opportunity (PROSPECTO -> REUNION_REALIZADA) --
+    try {
+      const opps = await prisma.opportunity.findMany({
+        where: {
+          OR: [
+            { id: opportunityId || undefined },
+            { clientId: clientId || undefined }
+          ],
+          stage: "PROSPECTO"
+        }
+      });
+      for (const opp of opps) {
+        await prisma.opportunity.update({
+          where: { id: opp.id },
+          data: { stage: "REUNION_REALIZADA", probability: 30 }
+        });
+      }
+    } catch (e) {
+      console.error("Error auto-moving opportunity on activity:", e);
+    }
+
     // Notificaciones: avisar al vendedor asignado del cliente (si es distinto del actor o si se solicita explícitamente)
     try {
       const resolvedClientId = activity.clientId || activity.opportunity?.clientId;

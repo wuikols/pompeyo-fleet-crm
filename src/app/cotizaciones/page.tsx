@@ -83,6 +83,7 @@ type QuoteRow = {
   isExpired: boolean;
   isBlocked: boolean;    // true si ya se generó la FINAL
   hasFinal: boolean;
+  hasFni: boolean;       // true si alguna cotización tiene configuración de F&I
   vehiclesList: any[];
   conditions: any;
   seller: any;
@@ -156,9 +157,8 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
   } catch {}
 
   const pdfVehicles = toPdfVehicles(live?.vehicles || []);
-  // Bruto total (lo que el PDF muestra como TOTAL BRUTO). El amount almacenado es
-  // NETO (suma de precioUnitarioNet), por eso lo recalculamos para el PDF.
   const amountBruto = pdfVehicles.reduce((a: number, v: any) => a + (v.totalLineaBruto || 0), 0);
+  const hasFni = (live?.vehicles || []).some((v: any) => v.calcConfig?.fni);
 
   return {
     id: q.id,
@@ -173,15 +173,13 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     amountFormatted: fmtCLP(live?.amount ?? 0),
     vehicles: live?.vehicleCount ?? 0,
     rawStatus: q.stage,
-    // status: clave de etapa (para pestañas/filtros).
     status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
-    // displayStatus: lo que ve el usuario en el badge. En etapa vigente
-    // refleja si fue enviada basándose en sentAt.
     displayStatus: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     validity,
     isExpired,
     isBlocked: !!preliminar?.lockedAt,
     hasFinal: !!final,
+    hasFni,
     vehiclesList: pdfVehicles,
     amountBruto,
     conditions: conditions,
@@ -197,7 +195,7 @@ export default function CotizacionesPage() {
   const { user } = useAuth();
   const { can } = usePermissions();
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterEstado, setFilterEstado] = useState("");
+  const [filterEstado, setFilterEstado] = useState("Vigente");
   const [filterStartDate, setFilterStartDate] = useState("");
   const [filterEndDate, setFilterEndDate] = useState("");
   const [vendedores, setVendedores] = useState<any[]>([]);
@@ -867,6 +865,7 @@ export default function CotizacionesPage() {
                 <th className="px-6 py-4">Fecha Emisión</th>
                 <th className="px-6 py-4 text-right">Monto Total</th>
                 <th className="px-6 py-4 text-center">Vehículos</th>
+                <th className="px-6 py-4 text-center">F&I</th>
                 <th className="px-6 py-4 text-center">Estado</th>
                 <th className="px-6 py-4 text-center">Mes Venta</th>
                 <th className="px-6 py-4 text-right">Acciones</th>
@@ -917,6 +916,13 @@ export default function CotizacionesPage() {
                   <td className="px-6 py-4">{quote.date}</td>
                   <td className="px-6 py-4 text-right font-semibold" style={{ color: 'var(--heading-text)' }}>{quote.amountFormatted}</td>
                   <td className="px-6 py-4 text-center font-semibold">{quote.vehicles}</td>
+                  <td className="px-6 py-4 text-center font-semibold">
+                    {quote.hasFni ? (
+                      <span className="text-corporate-orange">Sí</span>
+                    ) : (
+                      <span className="text-slate-500 opacity-50">No</span>
+                    )}
+                  </td>
                   <td className="px-6 py-4 text-center">
                     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
                       quote.displayStatus === 'Compra real' ? 'bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20' :
@@ -1082,7 +1088,7 @@ export default function CotizacionesPage() {
               ))}
               {filteredQuotes.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center" style={{ color: 'var(--muted-text)' }}>
+                  <td colSpan={10} className="px-6 py-12 text-center" style={{ color: 'var(--muted-text)' }}>
                     {loading
                       ? "Cargando cotizaciones..."
                       : quotes.length === 0

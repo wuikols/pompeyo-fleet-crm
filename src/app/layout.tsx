@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { Outfit, Caveat } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { LayoutWrapper } from "@/components/LayoutWrapper";
 import { SessionGuard } from "@/components/SessionGuard";
 import { VersionGuard } from "@/components/VersionGuard";
+
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
+const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
 
 export const metadata: Metadata = {
   title: "Pompeyo Enterprise | CRM B2B Automotriz",
@@ -21,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className="font-sans antialiased min-h-screen flex transition-colors duration-300" style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
+      <body className={`font-sans antialiased min-h-screen flex transition-colors duration-300 ${outfit.variable} ${caveat.variable}`} style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
         <ThemeProvider>
           <AuthProvider>
             <SessionGuard />

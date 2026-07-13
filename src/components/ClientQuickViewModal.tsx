@@ -53,11 +53,11 @@ export default function ClientQuickViewModal({ isOpen, onClose, clientId, softOv
         className="fixed inset-y-0 right-0 z-[110] flex justify-end pointer-events-none"
       >
         <div
-          className="w-full max-w-2xl bg-dark-bg h-full flex flex-col border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
+          className="w-full sm:max-w-2xl bg-dark-bg h-full flex flex-col border-l border-dark-border shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)] pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="bg-dark-surface border-b border-dark-border px-6 py-4 flex flex-col gap-4 shrink-0">
+          <div className="bg-dark-surface border-b border-dark-border px-4 sm:px-6 py-4 flex flex-col gap-4 shrink-0">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-corporate-blue/20 border border-corporate-blue/30 flex items-center justify-center shrink-0">

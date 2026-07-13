@@ -162,6 +162,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
+
+    if (Array.isArray(body.vehicles) && body.vehicles.length > 0) {
+      if ((current.project as any).salesStage === "Contacto Inicial") {
+        await prisma.quoteProject.update({
+          where: { id: current.projectId },
+          data: { salesStage: "Análisis" }
+        }).catch(() => {});
+      }
+    }
+
     // Recalcular totales si tocamos vehículos o vienen explícitos
     let amountUpd: number | undefined;
     let countUpd: number | undefined;
@@ -223,7 +233,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (isFinal && body.status === "compra_real" && current.status !== "compra_real") {
       await prisma.quoteProject.update({
         where: { id: current.projectId },
-        data: { stage: "compra_real", closedAt: new Date() },
+        data: { stage: "compra_real", salesStage: "Cierre", closedAt: new Date() },
       });
       // Bloquear ambas cotizaciones (preliminar y final) tras aprobación
       await prisma.quote.updateMany({

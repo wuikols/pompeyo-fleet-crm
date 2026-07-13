@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
+import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
   Building2,
@@ -91,6 +92,38 @@ export function Sidebar() {
   const router   = useRouter();
   const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar, openChat } = useTheme();
   const { logout, user: authUser } = useAuth();
+
+  // ── Globo animado AutonIA ──────────────────────────────────────────────────
+  const BUBBLE_PHRASES = [
+    "Pídeme un informe 📊",
+    "Consulta lo que necesites 🔍",
+    "Genera una cotización 🚗",
+    "Revisa tus créditos F&I 💳",
+    "¿Quién tiene más cierres? 🏆",
+    "Busca cualquier cliente 👥",
+  ];
+  const [bubbleVisible, setBubbleVisible] = useState(false);
+  const [bubbleIdx, setBubbleIdx] = useState(0);
+
+  useEffect(() => {
+    // Mostrar por primera vez a los 2.5s
+    const initialTimer = setTimeout(() => {
+      setBubbleVisible(true);
+      setTimeout(() => setBubbleVisible(false), 5000);
+    }, 2500);
+
+    // Luego cada 15s mostrar una nueva frase por 5s
+    const cycleInterval = setInterval(() => {
+      setBubbleIdx((i) => (i + 1) % BUBBLE_PHRASES.length);
+      setBubbleVisible(true);
+      setTimeout(() => setBubbleVisible(false), 5000);
+    }, 15000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(cycleInterval);
+    };
+  }, []);
 
   const isItemActive = (item: NavItem) =>
     pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
@@ -234,20 +267,101 @@ export function Sidebar() {
 
       {/* ── Asistente IA ── */}
       <div className="px-3 pb-2 shrink-0">
-        <button
-          type="button"
-          onClick={() => { openChat(); closeMobileSidebar(); }}
-          className={`flex items-center gap-3 py-2.5 rounded-xl w-full text-left transition-all duration-200 ${
-            isCollapsed ? "justify-center px-0" : "px-3"
-          }`}
-          title={isCollapsed ? "Asistente IA" : undefined}
-          style={{ color: "var(--sidebar-text)" }}
-          onMouseEnter={e => { e.currentTarget.style.background = "rgba(0,77,230,0.1)"; e.currentTarget.style.color = "var(--sidebar-hover-text)"; }}
-          onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--sidebar-text)"; }}
-        >
-          <Bot className="w-5 h-5 shrink-0" style={{ color: "#004de6" }} />
-          {!isCollapsed && <span className="text-sm">Asistente IA</span>}
-        </button>
+        <div className="relative">
+          {/* Globo de burbuja animado */}
+          {bubbleVisible && !isCollapsed && (
+            <div
+              className="absolute bottom-full left-0 mb-2 z-50 pointer-events-none"
+              style={{
+                animation: "autonia-bubble-in 0.3s cubic-bezier(0.16,1,0.3,1) both",
+              }}
+            >
+              <style>{`
+                @keyframes autonia-bubble-in {
+                  from { opacity: 0; transform: translateY(6px) scale(0.95); }
+                  to   { opacity: 1; transform: translateY(0) scale(1); }
+                }
+                @keyframes autonia-bubble-out {
+                  from { opacity: 1; }
+                  to   { opacity: 0; transform: translateY(4px); }
+                }
+              `}</style>
+              <div
+                className="relative px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap shadow-lg"
+                style={{
+                  background:  "linear-gradient(135deg, #004de6, #0062ff)",
+                  color:       "#fff",
+                  boxShadow:   "0 4px 20px rgba(0,77,230,0.4)",
+                  borderRadius: "12px 12px 12px 4px",
+                }}
+              >
+                {BUBBLE_PHRASES[bubbleIdx]}
+                {/* Cola de la burbuja */}
+                <div
+                  className="absolute -bottom-1.5 left-4"
+                  style={{
+                    width: 0, height: 0,
+                    borderLeft: "6px solid transparent",
+                    borderRight: "6px solid transparent",
+                    borderTop: "8px solid #0055f0",
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Globo colapsado (sidebar cerrado) */}
+          {bubbleVisible && isCollapsed && (
+            <div
+              className="absolute bottom-full left-full ml-2 mb-1 z-50 pointer-events-none"
+              style={{ animation: "autonia-bubble-in 0.3s cubic-bezier(0.16,1,0.3,1) both" }}
+            >
+              <div
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shadow-lg"
+                style={{
+                  background: "linear-gradient(135deg, #004de6, #0062ff)",
+                  color: "#fff",
+                  boxShadow: "0 4px 16px rgba(0,77,230,0.35)",
+                }}
+              >
+                {BUBBLE_PHRASES[bubbleIdx]}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => { openChat(); closeMobileSidebar(); setBubbleVisible(false); }}
+            className={`flex items-center gap-3 py-2.5 rounded-xl w-full text-left transition-all duration-200 ${
+              isCollapsed ? "justify-center px-0" : "px-3"
+            }`}
+            title={isCollapsed ? "AutonIA · Asistente IA" : undefined}
+            style={{ color: "var(--sidebar-text)" }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = "rgba(0,77,230,0.1)";
+              e.currentTarget.style.color = "var(--sidebar-hover-text)";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.color = "var(--sidebar-text)";
+            }}
+          >
+            {/* Ícono con indicador de actividad */}
+            <div className="relative shrink-0">
+              <Bot className="w-5 h-5" style={{ color: "#004de6" }} />
+              <span
+                className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400"
+                style={{ boxShadow: "0 0 0 2px var(--sidebar-bg)" }}
+              />
+            </div>
+            {!isCollapsed && (
+              <div className="flex flex-col leading-tight">
+                <span className="text-sm font-medium">AutonIA</span>
+                <span className="text-[10px]" style={{ color: "var(--muted-text)" }}>Asistente inteligente</span>
+              </div>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* ── Cerrar sesión ── */}

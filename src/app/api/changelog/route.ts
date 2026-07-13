@@ -8,10 +8,33 @@ export async function GET(request: Request) {
     if (!clientId) {
       return NextResponse.json({ error: "clientId requerido" }, { status: 400 });
     }
-    let logs = await prisma.changeLog.findMany({
+    const oldLogs = await prisma.changeLog.findMany({
       where: { clientId },
-      orderBy: { createdAt: "desc" },
     });
+    
+    const auditLogs = await prisma.auditLog.findMany({
+      where: { entityType: "Client", entityId: clientId },
+    });
+
+    // Map old ChangeLog
+    const mappedOld = oldLogs.map(l => ({
+      id: l.id,
+      action: l.action,
+      userName: l.userName,
+      createdAt: l.createdAt,
+      metadata: null
+    }));
+
+    // Map new AuditLog
+    const mappedAudit = auditLogs.map(a => ({
+      id: a.id,
+      action: a.description || a.action,
+      userName: a.userEmail || "Usuario",
+      createdAt: a.createdAt,
+      metadata: a.metadata ? JSON.parse(a.metadata) : null
+    }));
+
+    let logs = [...mappedOld, ...mappedAudit].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
     // Auto-sembrar el historial inicial si está vacío (clientes legacy creados
     // antes de existir el modelo ChangeLog). Idempotente: solo corre si no hay logs.
@@ -49,10 +72,17 @@ export async function GET(request: Request) {
               createdAt: new Date(base.getTime() + e.offset),
             })),
           });
-          logs = await prisma.changeLog.findMany({
+          const newOldLogs = await prisma.changeLog.findMany({
             where: { clientId },
-            orderBy: { createdAt: "desc" },
           });
+          const newMappedOld = newOldLogs.map(l => ({
+            id: l.id,
+            action: l.action,
+            userName: l.userName,
+            createdAt: l.createdAt,
+            metadata: null
+          }));
+          logs = [...newMappedOld, ...mappedAudit].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         }
       }
     }

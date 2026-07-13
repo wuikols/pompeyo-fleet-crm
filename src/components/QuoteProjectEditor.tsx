@@ -2,16 +2,18 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
-  X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown,
+  X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown, ChevronRight,
   Lock, ArrowRight, CheckCircle, CheckCircle2, AlertTriangle, Loader2, Check, XCircle,
-  Mail, MessageCircle, MapPin, ClipboardList,
+  Mail, MessageCircle, MapPin, ClipboardList, Info, CreditCard
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
 import EmailPreview from "./EmailPreview";
 import CalculadoraModal from "./CalculadoraModal";
 import CalculadoraTramitesModal from "./CalculadoraTramitesModal";
+import { SalesPath, SalesStage } from "./SalesPath";
 import FracasarReasonModal from "./FracasarReasonModal";
+import VehicleFnIModal, { FnIConfig } from "./VehicleFnIModal";
 import { useAuth } from "@/context/AuthContext";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -212,17 +214,25 @@ interface QuoteColumnProps {
   saving: boolean;
   placeholder?: React.ReactNode;   // Cuando quote es null (FINAL no generada)
   openCalculadora: (quoteKind: "PRELIMINAR" | "FINAL", idx: number, vehicleId: string, priceEntry: any) => void;
+  conditionsExpanded: boolean;
+  onToggleConditions: () => void;
+  setPreliminar: React.Dispatch<React.SetStateAction<QuoteState | null>>;
+  setFinal: React.Dispatch<React.SetStateAction<QuoteState | null>>;
 }
 
 function QuoteColumn({
   quote, isFinal, isLocked, canEditStructure,
   onChange, onConditionsChange, onStatusChange, onSave, onFracasar, saving, placeholder,
-  openCalculadora,
+  openCalculadora, conditionsExpanded, onToggleConditions, setPreliminar, setFinal
 }: QuoteColumnProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
-  // Modal para marcar Fracasada con observación (componente compartido FracasarReasonModal)
+  const [fniModalData, setFniModalData] = useState<{ kind: "PRELIMINAR" | "FINAL", idx: number, vehicle: QuoteVehicleLine } | null>(null);
   const [showFracasarModal, setShowFracasarModal] = useState(false);
+
+  const [expandedVehicles, setExpandedVehicles] = useState<Record<string, boolean>>({});
+  const isVehicleExpanded = (v: any) => expandedVehicles[v.id] !== undefined ? expandedVehicles[v.id] : (v.id?.startsWith ? v.id.startsWith("tmp-") : false);
+  const toggleVehicle = (id: string) => setExpandedVehicles(prev => ({ ...prev, [id]: prev[id] === undefined ? !(id?.startsWith && id.startsWith("tmp-")) : !prev[id] }));
 
   useEffect(() => {
     if (!showStatusMenu) return;
@@ -349,9 +359,38 @@ function QuoteColumn({
 
   return (
     <div 
-      className="flex-1 flex flex-col bg-dark-surface/40 border rounded-2xl overflow-hidden"
+      className="flex-1 flex flex-col bg-dark-bg border rounded-2xl overflow-hidden h-full min-h-0"
       style={{ borderColor: isFinal ? 'rgba(255, 92, 0, 0.3)' : 'rgba(0, 77, 230, 0.3)' }}
     >
+      {fniModalData && (
+        <VehicleFnIModal
+          isOpen={true}
+          onClose={() => setFniModalData(null)}
+          montoVehiculoBruto={
+            fniModalData.vehicle.precioUnitarioNet 
+              ? Math.round(fniModalData.vehicle.precioUnitarioNet * 1.19) 
+              : 0
+          }
+          montoVehiculoNeto={fniModalData.vehicle.precioUnitarioNet || 0}
+          initialData={fniModalData.vehicle.calcConfig?.fni || null}
+          onSave={(fniConfig) => {
+            const kind = fniModalData.kind;
+            const setter = kind === "PRELIMINAR" ? setPreliminar : setFinal;
+            setter(prev => {
+              if (!prev) return prev;
+              const newVehicles = [...prev.vehicles];
+              const currentV = newVehicles[fniModalData.idx];
+              newVehicles[fniModalData.idx] = {
+                ...currentV,
+                calcConfig: { ...currentV.calcConfig, fni: fniConfig }
+              };
+              return { ...prev, vehicles: newVehicles };
+            });
+            setFniModalData(null);
+          }}
+        />
+      )}
+
       {/* Header columna */}
       <div 
         className="px-5 py-4 flex items-center justify-between gap-3 shrink-0"
@@ -401,12 +440,14 @@ function QuoteColumn({
 
       {/* Aviso bloqueada */}
       {isLocked && (
-        <div className="mx-4 mt-4 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 text-xs text-amber-300 flex items-start gap-2">
+        <div className="mx-4 mt-4 bg-corporate-orange/10 border border-corporate-orange/20 rounded-lg px-3 py-2 text-xs text-corporate-orange flex items-start gap-2">
           <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          <span>
+          <span className="font-semibold">
             {isFinal
               ? "Cotización en compra real/cerrada — solo lectura."
-              : "Preliminar bloqueada porque ya se generó la FINAL. Elimina la FINAL para reabrir."}
+              : quote.status === "rechazada"
+                ? "Cotización fracasada — solo lectura."
+                : "Preliminar bloqueada porque ya se generó la FINAL. Elimina la FINAL para reabrir."}
           </span>
         </div>
       )}
@@ -435,34 +476,53 @@ function QuoteColumn({
             const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0);
             const lineBruto = Math.round(v.precioUnitarioNet * 1.19) * (v.cantidad || 0);
             return (
-              <div key={v.id} className={`p-4 rounded-xl flex flex-col gap-3 group border transition-all duration-300 relative ${
+              <div key={v.id} className={`p-2 rounded-lg flex flex-col gap-1.5 group border transition-all duration-300 relative ${
                 isFinal 
                   ? "border-corporate-orange/20 hover:border-corporate-orange/40 bg-corporate-orange/5 border-l-4 border-l-corporate-orange shadow-[0_0_15px_rgba(255,92,0,0.03)]" 
                   : "border-corporate-blue/20 hover:border-corporate-blue/40 bg-corporate-blue/5 border-l-4 border-l-corporate-blue"
               }`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                    isFinal ? "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20" : "bg-corporate-blue/10 text-corporate-blueLight border-corporate-blue/20"
-                  }`}>Vehículo #{idx + 1}</span>
+                <div className="flex items-center justify-between cursor-pointer" onClick={() => toggleVehicle(v.id)}>
+                  <div className="flex items-center gap-2">
+                    <button type="button" 
+                      className="p-1 rounded transition-colors"
+                      style={{ color: "var(--muted-text)" }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = "var(--table-row-hover)"}
+                      onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                    >
+                      {isVehicleExpanded(v) ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                    </button>
+                    <span className={`text-[13px] font-semibold ${
+                      isFinal ? "text-corporate-orange" : "text-corporate-blue"
+                    }`}>Vehículo #{idx + 1} {v.marca ? `· ${v.marca} ${v.modelo}` : ""}</span>
+                  </div>
                   <div className="flex gap-2">
-                    <button onClick={() => {
-                      const entry = allPriceEntries.find((pe) => pe.marca.toLowerCase() === v.marca.toLowerCase() && pe.version.toLowerCase() === (v.modelo || "").toLowerCase());
+                    <button onClick={(e) => {
+                      e.stopPropagation();
+                      const entry = allPriceEntries.find((pe) => pe.marca.toLowerCase() === (v.marca || "").toLowerCase() && pe.version.toLowerCase() === (v.modelo || "").toLowerCase());
                       openCalculadora(isFinal ? "FINAL" : "PRELIMINAR", idx, v.id, entry || null);
                     }} className="p-1 text-slate-400 hover:text-corporate-blue hover:bg-corporate-blue/10 rounded flex items-center gap-1 text-[10px] font-medium" title="Abrir Simulación Óptima">
                       <Calculator className="w-3.5 h-3.5" />
                     </button>
+                    <button onClick={(e) => {
+                      e.stopPropagation();
+                      setFniModalData({ kind: isFinal ? "FINAL" : "PRELIMINAR", idx, vehicle: v });
+                    }} className={`p-1 ${v.calcConfig?.fni ? "text-corporate-orange bg-orange-500/10" : "text-slate-400 hover:text-corporate-orange hover:bg-orange-500/10"} rounded flex items-center gap-1 text-[10px] font-medium`} title={v.calcConfig?.fni ? "Crédito Configurado (Clic para editar)" : "Configurar Simulación F&I"}>
+                      <CreditCard className="w-3.5 h-3.5" />
+                    </button>
                     {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
-                      <button onClick={() => removeLine(v.id)} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
+                      <button onClick={(e) => { e.stopPropagation(); removeLine(v.id); }} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
-                <div className="grid grid-cols-12 gap-2">
-                  {/* Cant. */}
-                  <div className="col-span-1">
+                {isVehicleExpanded(v) && (
+                  <div className="flex flex-col gap-3 mt-2 pt-2 border-t border-dark-border/40">
+                    {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      {/* Cant. */}
+                      <div className="col-span-1 sm:col-span-1">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
                     <input type="text" value={v.cantidad || ""} disabled={isLocked}
                       onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
@@ -470,7 +530,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Marca */}
-                  <div className="col-span-3 relative">
+                  <div className="col-span-1 sm:col-span-3 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
                     <button
                       type="button"
@@ -535,7 +595,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Modelo */}
-                  <div className="col-span-6 relative">
+                  <div className="col-span-1 sm:col-span-6 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
                     <button
                       type="button"
@@ -602,7 +662,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Año */}
-                  <div className="col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Año</label>
                     <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
                       onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
@@ -611,9 +671,9 @@ function QuoteColumn({
                 </div>
 
                 {/* FILA 2: Comerciales - Inputs en Pesos $ (P. Lista, Bono Stellantis, Bono RED, Descuento Total) */}
-                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
                   {/* P. Lista */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. Lista</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -624,7 +684,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Bono Stellantis */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono Stellantis</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -635,7 +695,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Bono RED */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono RED</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -646,7 +706,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Descuento Total */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dscto Flota</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -657,9 +717,9 @@ function QuoteColumn({
                 </div>
 
                 {/* FILA 3: Comerciales - Bono F&I, Precio U. Neto, Precio U. Bruto, Total Neto, Total Bruto */}
-                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
                   {/* Bono F&I */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -670,7 +730,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Precio U. Neto */}
-                  <div className="col-span-3">
+                  <div className="col-span-1 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Neto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -680,7 +740,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Precio U. Bruto */}
-                  <div className="col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Bruto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -690,7 +750,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Total Neto */}
-                  <div className="col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Neto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -700,7 +760,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Total Bruto */}
-                  <div className="col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Bruto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -709,6 +769,8 @@ function QuoteColumn({
                     </div>
                   </div>
                 </div>
+                </div>
+                )}
               </div>
             );
           })
@@ -721,119 +783,104 @@ function QuoteColumn({
           </button>
         )}
 
-        {/* Condiciones — siempre expandidas */}
-        <div className="bg-dark-bg/40 border border-dark-border rounded-xl">
-          <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center">
-            <span>Condiciones comerciales</span>
+        {/* Condiciones — acordeón */}
+        <div id={isFinal ? "conditions-final" : "conditions-prelim"}
+          className="p-2 rounded-lg flex flex-col gap-1.5 group border transition-all duration-300 relative border-emerald-500/20 hover:border-emerald-500/40 bg-emerald-500/5 border-l-4 border-l-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.03)]"
+        >
+          <div className="flex items-center justify-between cursor-pointer" onClick={onToggleConditions}>
+            <div className="flex items-center gap-2">
+              <button type="button" 
+                className="p-1 rounded transition-colors"
+                style={{ color: "var(--muted-text)" }}
+                onMouseEnter={(e) => e.currentTarget.style.background = "var(--table-row-hover)"}
+                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+              >
+                {conditionsExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+              <span className="text-[13px] font-semibold text-emerald-500">
+                Condiciones Comerciales
+              </span>
+            </div>
+            <ClipboardList className="w-4 h-4 opacity-50" style={{ color: "var(--muted-text)" }} />
           </div>
-          <div className="px-3 pb-3 space-y-2.5">
+          
+          {conditionsExpanded && (
+          <div className="flex flex-col gap-2 mt-1 pt-3" style={{ borderTop: "1px solid var(--card-border)" }}>
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Validez</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Validez</label>
               <input type="text" value={quote.conditions.fechaValidez} disabled={isLocked}
                 onChange={(e) => onConditionsChange({ ...quote.conditions, fechaValidez: e.target.value })}
                 className={inputCls} />
             </div>
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lugar de entrega</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lugar de entrega</label>
               <input type="text" value={quote.conditions.lugarEntrega} disabled={isLocked}
                 onChange={(e) => onConditionsChange({ ...quote.conditions, lugarEntrega: e.target.value })}
                 className={inputCls} />
             </div>
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Plazo de entrega</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Plazo de entrega</label>
               <input type="text" value={quote.conditions.plazoEntrega} disabled={isLocked}
                 onChange={(e) => onConditionsChange({ ...quote.conditions, plazoEntrega: e.target.value })}
                 className={inputCls} />
             </div>
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Garantía</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Garantía</label>
               <input type="text" value={quote.conditions.garantia} disabled={isLocked}
                 onChange={(e) => onConditionsChange({ ...quote.conditions, garantia: e.target.value })}
                 className={inputCls} />
             </div>
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Forma de pago</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Forma de pago</label>
               <select
                 value={dropdownValue}
                 disabled={isLocked}
                 onChange={(e) => {
                   const val = e.target.value;
                   const newFormaPago = val === "Otro" ? "" : val;
-                  onConditionsChange({ ...quote.conditions, formaPago: newFormaPago });
+                  let newComentario = quote.conditions.comentario;
+                  const CREDITO_MSG = "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc). Precios válidos únicamente con financiamiento Santander Consumer, pago vía transferencia y/o vale vista, según disponibilidad y Stock.";
+                  const CONTADO_MSG = "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc). Precios válidos únicamente con medio de pago vía transferencia y/o vale vista, según disponibilidad y Stock.";
+                  const MIXTO_MSG = "Valores no incluyen documentación. Precios a crédito válidos únicamente con financiamiento Santander Consumer. Precios al contado válidos vía transferencia o vale vista. Según disponibilidad y stock.";
+                  
+                  if (val === "Crédito") newComentario = CREDITO_MSG;
+                  if (val === "Contado") newComentario = CONTADO_MSG;
+                  if (val === "Contado / Crédito") newComentario = MIXTO_MSG;
 
-                  // Ajustar solo el bono F&I según la forma de pago, sin tocar bonoStellantis/bonoRed
-                  const updated = quote.vehicles.map((v) => {
-                    const pLista = v.precioLista || 0;
-                    const bStellantis = v.bonoStellantis || 0;
-                    const bRed = v.bonoRed || 0;
-                    let bFi = v.bonoFi || 0;
-                    if (newFormaPago === "Crédito") {
-                      if (!bFi) {
-                        const entry = allPriceEntries.find(
-                          (pe) =>
-                            pe.marca.toLowerCase() === v.marca.toLowerCase() &&
-                            pe.version.toLowerCase() === v.modelo.toLowerCase()
-                        );
-                        bFi = entry?.bonoFi || 0;
-                      }
-                    } else {
-                      bFi = 0;
-                    }
-
-                    return {
-                      ...v,
-                      bonoFi: bFi,
-                      precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
-                    };
+                  onConditionsChange({ 
+                    ...quote.conditions, 
+                    formaPago: newFormaPago,
+                    comentario: newComentario
                   });
-                  onChange(updated);
                 }}
                 className={inputCls}
               >
                 <option value="Contado">Contado</option>
                 <option value="Crédito">Crédito</option>
+                <option value="Contado / Crédito">Contado / Crédito</option>
                 <option value="Por definir">Por definir</option>
                 <option value="Otro">Otro (Escribir...)</option>
               </select>
             </div>
             {dropdownValue === "Otro" && (
               <div>
-                <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Escriba forma de pago</label>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Escriba forma de pago</label>
                 <input
                   type="text"
                   value={quote.conditions.formaPago || ""}
                   disabled={isLocked}
                   onChange={(e) => {
                     const val = e.target.value;
-                    onConditionsChange({ ...quote.conditions, formaPago: val });
-
-                    // Ajustar solo el bono F&I (0 salvo que escriba Crédito textualmente), sin tocar bonoStellantis/bonoRed
+                    let newComentario = quote.conditions.comentario;
                     const esCredito = val.trim().toLowerCase() === "crédito" || val.trim().toLowerCase() === "credito";
-                    const updated = quote.vehicles.map((v) => {
-                      const pLista = v.precioLista || 0;
-                      const bStellantis = v.bonoStellantis || 0;
-                      const bRed = v.bonoRed || 0;
-                      let bFi = v.bonoFi || 0;
-                      if (esCredito) {
-                        if (!bFi) {
-                          const entry = allPriceEntries.find(
-                            (pe) =>
-                              pe.marca.toLowerCase() === v.marca.toLowerCase() &&
-                              pe.version.toLowerCase() === v.modelo.toLowerCase()
-                          );
-                          bFi = entry?.bonoFi || 0;
-                        }
-                      } else {
-                        bFi = 0;
-                      }
+                    const esContado = val.trim().toLowerCase() === "contado";
+                    const CREDITO_MSG = "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc). Precios válidos únicamente con financiamiento Santander Consumer, pago vía transferencia y/o vale vista, según disponibilidad y Stock.";
+                    const CONTADO_MSG = "Valores no incluyen documentación del vehículo (permiso de circulación, soap, etc). Precios válidos únicamente con medio de pago vía transferencia y/o vale vista, según disponibilidad y Stock.";
+                    
+                    if (esCredito) newComentario = CREDITO_MSG;
+                    if (esContado) newComentario = CONTADO_MSG;
 
-                      return {
-                        ...v,
-                        bonoFi: bFi,
-                        precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
-                      };
-                    });
-                    onChange(updated);
+                    onConditionsChange({ ...quote.conditions, formaPago: val, comentario: newComentario });
                   }}
                   placeholder="Ej: Leasing 36 meses, Contado 50%..."
                   className={inputCls}
@@ -841,12 +888,13 @@ function QuoteColumn({
               </div>
             )}
             <div>
-              <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Comentario</label>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Comentario / Observación</label>
               <textarea value={quote.conditions.comentario} disabled={isLocked}
                 onChange={(e) => onConditionsChange({ ...quote.conditions, comentario: e.target.value })}
-                className={`${inputCls} resize-none h-16`} />
+                className={`${inputCls} resize-none h-24`} />
             </div>
           </div>
+          )}
         </div>
       </div>
 
@@ -873,7 +921,7 @@ function QuoteColumn({
 
         {/* Motivo del fracaso (si la cotización está Fracasada) */}
         {quote.status === "rechazada" && quote.closeReason && (
-          <div className="mt-2 px-3 py-2 rounded-lg text-xs flex items-start gap-2 bg-red-500/10 border border-red-500/20 text-red-300">
+          <div className="mt-2 px-3 py-2 rounded-lg text-xs flex items-start gap-2 bg-red-500/10 border border-red-500/20 text-red-500 font-medium">
             <XCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             <span><strong>Motivo del fracaso:</strong> {quote.closeReason}</span>
           </div>
@@ -1152,6 +1200,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [projectDate, setProjectDate] = useState("");
   const [preliminar, setPreliminar] = useState<QuoteState | null>(null);
   const [final, setFinal] = useState<QuoteState | null>(null);
+  // SalesPath automático
+  const [currentSalesStage, setCurrentSalesStage] = useState<SalesStage>(
+    (initialData?.salesStage as SalesStage) || "Contacto Inicial"
+  );
 
   const [savingPrel, setSavingPrel] = useState(false);
   const [savingFinal, setSavingFinal] = useState(false);
@@ -1163,6 +1215,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [triggerPrint, setTriggerPrint] = useState(false);
   const [showMedioModal, setShowMedioModal] = useState(false);
   const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
+  
+  const [prelConditionsExpanded, setPrelConditionsExpanded] = useState(false);
+  const [finalConditionsExpanded, setFinalConditionsExpanded] = useState(false);
+  const [showConditionsAlert, setShowConditionsAlert] = useState(false);
+  const [pendingSaveStatus, setPendingSaveStatus] = useState<string | null>(null);
 
   // --- Estado Modal Calculadora de Trámites ---
   const [tramitesModalOpen, setTramitesModalOpen] = useState(false);
@@ -1244,19 +1301,74 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       setProjectName(initialData.name || "Nuevo Proyecto");
       setProjectStage(initialData.stage || "preliminar");
       setProjectDate(initialData.date || "");
+      const loadedStage = (initialData.salesStage as SalesStage) || "Contacto Inicial";
+      setCurrentSalesStage(loadedStage);
       const quotes = Array.isArray(initialData.quotes) ? initialData.quotes : [];
       const prel = quotes.find((q: any) => q.kind === "PRELIMINAR");
       const fin = quotes.find((q: any) => q.kind === "FINAL");
       setPreliminar(prel ? quoteFromApi(prel) : null);
       setFinal(fin ? quoteFromApi(fin) : null);
+
+      // ── Auto-corrección al abrir: si ya hay vehículos pero stage es "Contacto Inicial", avanzar a "Análisis"
+      if (loadedStage === "Contacto Inicial" && initialData.id && initialData.stage !== "rechazada") {
+        const prelVehicles = prel?.vehicles ?? [];
+        if (prelVehicles.length > 0) {
+          // Avanzar silenciosamente vía API
+          fetch(`/api/quote-projects/${initialData.id}/stage`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ salesStage: "Análisis" }),
+          }).then(() => {
+            setCurrentSalesStage("Análisis");
+            initialData.salesStage = "Análisis";
+          }).catch(() => {});
+        }
+      }
     } else {
       setProjectName("Nuevo Proyecto");
       setProjectStage("preliminar");
       setProjectDate(new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" }));
+      setCurrentSalesStage("Contacto Inicial");
       setPreliminar(null);
       setFinal(null);
     }
   }, [isOpen, initialData]);
+
+  // ── Auto-avance del SalesPath ─────────────────────────────────────────
+  const STAGE_ORDER: SalesStage[] = ["Contacto Inicial", "Análisis", "Cotización Enviada", "Negociación", "Cierre"];
+
+  const advanceSalesStage = async (target: SalesStage, forceEvenIfAhead = false) => {
+    const projectId = initialData?.id;
+    if (!projectId) return;
+    const currentIdx = STAGE_ORDER.indexOf(currentSalesStage);
+    const targetIdx  = STAGE_ORDER.indexOf(target);
+    // Solo avanzar, nunca retroceder (excepto cuando se pide forzar)
+    if (!forceEvenIfAhead && targetIdx <= currentIdx) return;
+    try {
+      await fetch(`/api/quote-projects/${projectId}/stage`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ salesStage: target }),
+      });
+      setCurrentSalesStage(target);
+      if (initialData) initialData.salesStage = target;
+    } catch { /* silencioso */ }
+  };
+
+  const regressSalesStage = async (target: SalesStage) => {
+    // Retroceder explícitamente (ej: al borrar todos los vehículos)
+    const projectId = initialData?.id;
+    if (!projectId) return;
+    try {
+      await fetch(`/api/quote-projects/${projectId}/stage`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ salesStage: target }),
+      });
+      setCurrentSalesStage(target);
+      if (initialData) initialData.salesStage = target;
+    } catch { /* silencioso */ }
+  };
 
   // ESC para cerrar
   useEffect(() => {
@@ -1282,13 +1394,18 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     setShowMedioModal(true);
   };
 
+  // Abre el modal PDF (sin avanzar el path — solo avanza cuando se descarga/imprime/envía)
+  const handleOpenPDFModal = () => {
+    setIsPDFModalOpen(true);
+  };
+
   const handleMedioSelected = async (medio: string) => {
     setShowMedioModal(false);
     const clientId = initialData?.client?.id || (client as any)?.id;
     const folio = preliminar?.folio || "";
 
     if (medio === "Correo") {
-      // El modal PDF se encarga de enviar y marcar "enviada" vía API
+      // El modal PDF avanza el stage cuando el email se envía efectivamente (onSendEmail)
       setAutoOpenSend(true);
       setIsPDFModalOpen(true);
     } else {
@@ -1318,6 +1435,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           showToast("ok", `Cotización marcada como Enviada · ${folio}`);
         } catch {}
       }
+      // Avanzar path a Cotización Enviada
+      await advanceSalesStage("Cotización Enviada");
     }
   };
 
@@ -1537,15 +1656,15 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[95vw] 2xl:max-w-[1700px] h-full flex flex-col pointer-events-auto shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)]"
+          className="w-full sm:w-[95vw] 2xl:w-[1700px] h-full flex flex-col pointer-events-auto shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.5)]"
           style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--card-border)' }}
         >
           {/* Header proyecto */}
           <div 
-            className="h-auto min-h-[80px] backdrop-blur-xl flex flex-col gap-2 px-6 py-4 shrink-0"
+            className="h-auto min-h-[80px] backdrop-blur-xl flex flex-col gap-4 px-4 sm:px-6 py-4 shrink-0"
             style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--card-border)' }}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div className="flex items-center gap-4 flex-1 min-w-0">
                 <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0">
                   <Calculator className="w-6 h-6 text-corporate-blueLight" />
@@ -1579,7 +1698,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto mt-2 xl:mt-0 justify-end">
                 {!canEdit && (
                   <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 mr-2">
                     <Lock className="w-3.5 h-3.5" />
@@ -1603,12 +1722,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 >
                   <Calculator className="w-4 h-4" /> Calculadora de Trámites
                 </button>
-                <button onClick={() => setIsPDFModalOpen(true)}
+                <button onClick={handleOpenPDFModal}
                   className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
                   <FileText className="w-4 h-4" /> Cotización Preliminar
                 </button>
-                <button
-                  onClick={onClose}
+                <button onClick={onClose}
                   className="h-10 w-10 flex items-center justify-center rounded-xl"
                   style={{ color: "var(--muted-text)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
                   onMouseEnter={(e) => {
@@ -1638,21 +1756,52 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             )}
           </div>
 
+          <div className="px-5 mt-2">
+            <SalesPath 
+              projectId={initialData?.id || ""} 
+              currentStage={currentSalesStage} 
+              readOnly={projectClosed || !canEdit}
+              isLost={initialData?.stage === "rechazada"}
+              onStageChange={(newStage) => {
+                setCurrentSalesStage(newStage);
+                if (initialData) {
+                  initialData.salesStage = newStage;
+                }
+              }}
+            />
+          </div>
+
           {/* Body: 2 columnas */}
-          <div className="flex-1 overflow-hidden p-5 gap-5 flex">
+          <div className="flex-1 min-h-0 p-3 sm:p-5 gap-5 flex flex-col xl:flex-row overflow-y-auto xl:overflow-hidden">
             <QuoteColumn
               quote={preliminar}
               isFinal={false}
               isLocked={!!preliminar?.lockedAt || projectClosed || !canEdit}
               canEditStructure={!preliminar?.lockedAt && !projectClosed && canEdit}
-              onChange={(vehicles) => setPreliminar((p) => p ? { ...p, vehicles } : p)}
+              onChange={(vehicles) => {
+                setPreliminar((p) => p ? { ...p, vehicles } : p);
+                // Auto-avance del path según vehículos
+                if (vehicles.length > 0) {
+                  advanceSalesStage("Análisis");
+                } else {
+                  regressSalesStage("Contacto Inicial");
+                }
+              }}
               onConditionsChange={(c) => setPreliminar((p) => p ? { ...p, conditions: c } : p)}
               onStatusChange={handlePreliminarStatusChange}
-              onSave={(status) => { if (!preliminar) return; const q = status ? { ...preliminar, status } : preliminar; if (status) setPreliminar(q); saveQuote(q, "PRELIMINAR"); }}
+              onSave={(status) => {
+                if (!preliminar) return;
+                setPendingSaveStatus(status || "vigente");
+                setShowConditionsAlert(true);
+              }}
+              conditionsExpanded={prelConditionsExpanded}
+              onToggleConditions={() => setPrelConditionsExpanded(!prelConditionsExpanded)}
               onSendToClient={handleEnviarCliente}
               onFracasar={(reason) => { if (!preliminar) return; const q = { ...preliminar, status: "rechazada", closeReason: reason }; setPreliminar(q); saveQuote(q, "PRELIMINAR"); logFracaso(preliminar.folio, reason); }}
               saving={savingPrel}
               openCalculadora={openCalculadora}
+              setPreliminar={setPreliminar}
+              setFinal={setFinal}
               placeholder={
                 <div className="text-center text-slate-500 text-sm p-8">
                   <FileText className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -1685,9 +1834,13 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               onConditionsChange={(c) => setFinal((f) => f ? { ...f, conditions: c } : f)}
               onStatusChange={handleFinalStatusChange}
               onSave={(status) => { if (!final) return; const q = status ? { ...final, status } : final; if (status) setFinal(q); saveQuote(q, "FINAL"); }}
+              conditionsExpanded={finalConditionsExpanded}
+              onToggleConditions={() => setFinalConditionsExpanded(!finalConditionsExpanded)}
               onFracasar={(reason) => { if (!final) return; const q = { ...final, status: "rechazada", closeReason: reason }; setFinal(q); saveQuote(q, "FINAL"); logFracaso(final.folio, reason); }}
               saving={savingFinal}
               openCalculadora={openCalculadora}
+              setPreliminar={setPreliminar}
+              setFinal={setFinal}
               placeholder={
                 <div className="text-center text-slate-500 text-sm p-8">
                   <Lock className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -1742,7 +1895,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
           onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
-          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
+          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); advanceSalesStage("Cotización Enviada"); }}
         />
       )}
 
@@ -1860,6 +2013,57 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           />
         );
       })()}
+
+      {/* Modal de confirmación de condiciones (Guardar Preliminar) */}
+      {showConditionsAlert && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl shadow-2xl flex flex-col overflow-hidden" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: "1px solid var(--card-border)" }}>
+              <h3 className="font-semibold" style={{ color: "var(--heading-text)" }}>Condiciones Comerciales</h3>
+              <button onClick={() => setShowConditionsAlert(false)} className="text-slate-400 hover:text-white transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="flex items-start gap-3 bg-corporate-blue/10 border border-corporate-blue/20 p-4 rounded-xl text-sm">
+                <Info className="w-5 h-5 text-corporate-blueLight shrink-0 mt-0.5" />
+                <p className="text-slate-200">
+                  ¿Revisaste las condiciones comerciales antes de guardar? <br/>
+                  <span className="text-slate-400 text-xs">Asegúrate de que la forma de pago y los comentarios sean correctos para tu cliente.</span>
+                </p>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button
+                  onClick={() => {
+                    setShowConditionsAlert(false);
+                    setPrelConditionsExpanded(true);
+                    setTimeout(() => {
+                      document.getElementById("conditions-prelim")?.scrollIntoView({ behavior: "smooth" });
+                    }, 100);
+                  }}
+                  className="px-4 py-2 border text-sm font-semibold rounded-lg transition-colors"
+                  style={{ color: "var(--card-text)", borderColor: "var(--card-border)", background: "transparent" }}
+                >
+                  No, revisar ahora
+                </button>
+                <button
+                  onClick={() => {
+                    setShowConditionsAlert(false);
+                    if (preliminar && pendingSaveStatus) {
+                      const q = { ...preliminar, status: pendingSaveStatus };
+                      setPreliminar(q);
+                      saveQuote(q, "PRELIMINAR");
+                    }
+                  }}
+                  className="px-4 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white text-sm font-semibold rounded-lg shadow-md transition-colors"
+                >
+                  Sí, guardar cotización
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -236,7 +236,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
       <div 
-        className="relative w-full max-w-4xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-colors"
+        className="relative w-full sm:max-w-5xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-colors"
         style={{ background: "var(--card-bg)", color: "var(--card-text)", border: "1px solid var(--card-border)" }}
       >
         

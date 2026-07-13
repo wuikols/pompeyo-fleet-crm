@@ -391,7 +391,9 @@ const fmt = (v: number) =>
   }).format(v);
 
 // ─── Props ───────────────────────────────────────────────────────────────────
-interface QuotePDFProps {
+import { FnIPDFPage } from "./FnIPDF";
+
+export interface QuotePDFDocumentProps {
   quote: {
     id: string;
     client: string;
@@ -401,20 +403,17 @@ interface QuotePDFProps {
     status: string;
     validity: string;
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   calculatedVehicles?: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   calculatedAccessories?: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   conditions?: any;
   sellerName?: string;
   sellerPosition?: string;
   sellerEmail?: string;
   sellerPhone?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client?: any;
   logoDataUrl?: string;
   qrDataUrl?: string;
+  fniSimulations?: any[];
 }
 
 // ─── Componente principal ───────────────────────────────────────────────────
@@ -423,14 +422,15 @@ export function QuotePDFDocument({
   calculatedVehicles,
   calculatedAccessories,
   conditions,
-  sellerName = "Ejecutivo de Flotas",
-  sellerPosition = "Jefe de Flotas B2B",
-  sellerEmail = "flotaspro@pompeyo.cl",
-  sellerPhone = "+56 9 8877 6655",
+  sellerName,
+  sellerPosition,
+  sellerEmail,
+  sellerPhone,
   client,
   logoDataUrl,
   qrDataUrl,
-}: QuotePDFProps) {
+  fniSimulations = [],
+}: QuotePDFDocumentProps) {
   const total   = typeof quote.amount === "string"
     ? parseFloat(quote.amount.replace(/[^0-9]/g, ""))
     : parseFloat(String(quote.amount));
@@ -476,53 +476,60 @@ export function QuotePDFDocument({
     >
       <Page size="A4" style={S.page}>
 
-        {/* ══ ENCABEZADO (fijo en todas las páginas) ══════════════════════ */}
-        <View style={S.headerRow} fixed>
-          <View>
-            {logoDataUrl ? (
-              <Image src={logoDataUrl} style={S.logo} />
-            ) : (
-              <Text style={{ fontSize: 16, fontFamily: "Helvetica-Bold", color: C.blue }}>
-                POMPEYO FLOTAS
-              </Text>
-            )}
-            <View style={S.companyBlock}>
-              <Text style={S.companyText}>
-                <Text style={S.companyBold}>Pompeyo Carrasco SpA</Text>
-                {"  ·  RUT: 81.318.700-0\n"}
-                {"Casa Matriz: Av. Irarrázaval 965, Ñuñoa, Santiago\n"}
-                {"Sucursal Flotas: Avda Salvador 2288, Ñuñoa\n"}
-                {"600 006 1300  ·  flotaspro@pompeyo.cl"}
-              </Text>
-            </View>
-          </View>
+        {/* ══ ENCABEZADO (fijo en todas las páginas, adaptativo) ══════════════════════ */}
+        <View fixed render={({ pageNumber }) => {
+          if (pageNumber === 1) {
+            return (
+              <View style={S.headerRow}>
+                <View>
+                  {logoDataUrl ? (
+                    <Image src={logoDataUrl} style={S.logo} />
+                  ) : (
+                    <Text style={{ fontSize: 16, fontFamily: "Helvetica-Bold", color: C.blue }}>
+                      POMPEYO FLOTAS
+                    </Text>
+                  )}
+                  <View style={S.companyBlock}>
+                    <Text style={S.companyText}>
+                      <Text style={S.companyBold}>Pompeyo Carrasco SpA</Text>
+                      {"  ·  RUT: 81.318.700-0\n"}
+                      {"Casa Matriz: Av. Irarrázaval 965, Ñuñoa, Santiago\n"}
+                      {"Sucursal Flotas: Avda Salvador 2288, Ñuñoa\n"}
+                      {"600 006 1300  ·  flotaspro@pompeyo.cl"}
+                    </Text>
+                  </View>
+                </View>
 
-          <View style={S.folioBox}>
-            <Text style={S.folioLabel}>Cotización Corporativa</Text>
-            <Text style={S.folioNumber}>FOLIO: {quote.id}</Text>
-            <View style={S.folioMeta}>
-              <Text style={S.folioMetaLabel}>Fecha Emisión:</Text>
-              <Text style={S.folioMetaValue}>{quote.date}</Text>
-            </View>
-            <View style={S.folioMeta}>
-              <Text style={S.folioMetaLabel}>Fecha Validez:</Text>
-              <Text style={S.folioMetaValue}>{quote.validity}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ══ CABECERA DE CONTINUACIÓN — páginas 2+ ═══════════════════════ */}
-        <View
-          fixed
-          style={S.contHeaderWrap}
-          render={({ pageNumber }) =>
-            pageNumber > 1 ? (
-              <Text style={S.contHeaderLabel}>
-                Cotización {quote.id} — continuación
-              </Text>
-            ) : null
+                <View style={S.folioBox}>
+                  <Text style={S.folioLabel}>Cotización Corporativa</Text>
+                  <Text style={S.folioNumber}>FOLIO: {quote.id}</Text>
+                  <View style={S.folioMeta}>
+                    <Text style={S.folioMetaLabel}>Fecha Emisión:</Text>
+                    <Text style={S.folioMetaValue}>{quote.date}</Text>
+                  </View>
+                  <View style={S.folioMeta}>
+                    <Text style={S.folioMetaLabel}>Fecha Validez:</Text>
+                    <Text style={S.folioMetaValue}>{quote.validity}</Text>
+                  </View>
+                </View>
+              </View>
+            );
           }
-        />
+          // Header simplificado para páginas 2+
+          return (
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 15, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.s100 }}>
+              {logoDataUrl ? (
+                <Image src={logoDataUrl} style={{ width: 100, height: 26, objectFit: "contain", objectPositionX: 0 }} />
+              ) : (
+                <Text style={{ fontSize: 14, fontFamily: "Helvetica-Bold", color: C.blue }}>POMPEYO FLOTAS</Text>
+              )}
+              <View style={{ alignItems: "flex-end" }}>
+                <Text style={{ fontSize: 7, color: C.s400, textTransform: "uppercase" }}>Cotización Corporativa — Continuación</Text>
+                <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: C.s800 }}>FOLIO: {quote.id}</Text>
+              </View>
+            </View>
+          );
+        }} />
 
         {/* ══ CLIENTE / CONTACTO / QR ═════════════════════════════════════ */}
         <View style={S.grid3}>
@@ -662,17 +669,6 @@ export function QuotePDFDocument({
             }
           />
 
-          {/* Indicador "continúa" — View posiciona, Text usa render con totalPages */}
-          <View fixed style={S.continuaWrap}>
-            <Text
-              style={S.continuaText}
-              render={({ pageNumber, totalPages }) =>
-                totalPages > 1 && pageNumber < totalPages
-                  ? `continúa en la página ${pageNumber + 1} →`
-                  : ""
-              }
-            />
-          </View>
 
         </View>{/* fin tableSection */}
 
@@ -767,6 +763,16 @@ export function QuotePDFDocument({
         </View>
 
       </Page>
+      {fniSimulations.map((sim, index) => (
+        <FnIPDFPage
+          key={index}
+          sim={sim}
+          client={client}
+          sellerName={sellerName || ""}
+          sellerPosition={sellerPosition || ""}
+          logoDataUrl={logoDataUrl}
+        />
+      ))}
     </Document>
   );
 }

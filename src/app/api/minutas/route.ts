@@ -115,6 +115,14 @@ export async function POST(request: Request) {
       },
     });
 
+    // Actualizar stage del QuoteProject a "Negociación"
+    if (quoteProjectId) {
+      await prisma.quoteProject.update({
+        where: { id: quoteProjectId },
+        data: { salesStage: "Negociación" }
+      }).catch(err => console.error("Error auto-updating QuoteProject stage:", err));
+    }
+
     // Nota: no se notifica a jefatura por minutas individuales
 
     return NextResponse.json(minuta);

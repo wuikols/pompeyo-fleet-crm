@@ -110,7 +110,7 @@ export default function PrintableQuote({
   const quoteStatus = project?.statusLabel || project?.status || "Vigente";
 
   const content = (
-    <div className="w-full bg-white text-slate-900 font-sans p-10 print:p-0 print:block print:min-h-0 min-h-[1130px] flex flex-col justify-between quote-container-print" style={{ fontSize: "12px", lineHeight: "1.5" }}>
+    <div className="w-full bg-white dark:bg-white text-slate-900 font-sans p-10 print:p-0 print:block print:min-h-0 min-h-[1130px] flex flex-col justify-between quote-container-print" style={{ fontSize: "12px", lineHeight: "1.5" }}>
       <div className="space-y-6 print:space-y-2">
         
         {/* Encabezado Corporativo */}

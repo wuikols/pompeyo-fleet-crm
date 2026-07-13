@@ -341,15 +341,15 @@ export default function CalculadoraTramitesModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[170] flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
       <div
-        className="relative w-full max-w-3xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full sm:max-w-3xl h-full sm:h-auto max-h-[100vh] sm:max-h-[95vh] sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         style={{ background: "var(--card-bg)", color: "var(--card-text)", border: "1px solid var(--card-border)" }}
       >
         {/* ── Header ────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between px-6 py-4 border-b shrink-0"
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b shrink-0"
           style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[rgba(255,92,0,0.1)] rounded-lg border border-[rgba(255,92,0,0.2)]">
