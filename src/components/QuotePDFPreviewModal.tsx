@@ -290,13 +290,10 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
         return {
           save: (filename: string) => {
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 15000);
+            window.open(url, "_blank");
+            // Usar un timeout largo (5 minutos) para evitar "Compruebe su conexión a internet"
+            // al intentar descargar desde el visor de Chrome.
+            setTimeout(() => URL.revokeObjectURL(url), 300000);
           },
           output: (_type: string) => b64,
         };
