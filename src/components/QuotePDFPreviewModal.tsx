@@ -290,10 +290,13 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
         return {
           save: (filename: string) => {
-            window.open(url, "_blank");
-            // Usar un timeout largo (5 minutos) para evitar "Compruebe su conexión a internet"
-            // al intentar descargar desde el visor de Chrome.
-            setTimeout(() => URL.revokeObjectURL(url), 300000);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
           },
           output: (_type: string) => b64,
         };
@@ -317,7 +320,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     try {
       const pdf = await generatePDFInstance();
       if (pdf) {
-        const sanitizedFilename = `Cotizacion_${quote.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+        const safeClientName = (client?.name || "CLIENTE").replace(/[^a-zA-Z0-9_\s-]/g, "").replace(/\s+/g, "_").toUpperCase();
+        const sanitizedFilename = `COTIZACION_${safeClientName}_${quote.id}.pdf`;
         pdf.save(sanitizedFilename);
       }
     } catch (err) {
@@ -648,7 +652,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-corporate-blue hover:bg-corporate-blueDark text-white font-bold text-sm transition-colors disabled:opacity-50"
             >
               {exportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Ver PDF
+              Descargar PDF
             </button>
           </div>
         </div>
