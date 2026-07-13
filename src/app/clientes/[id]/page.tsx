@@ -213,7 +213,13 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
       .catch(() => {});
   };
 
-  const handleConfirmProjectName = async (projectName: string, projectedUnits: number | null, observations: string) => {
+  const handleConfirmProjectName = async (
+    projectName: string, 
+    projectedUnits: number | null, 
+    observations: string,
+    estimatedPurchaseMonth: number | null,
+    estimatedPurchaseYear: number | null
+  ) => {
     try {
       const today = new Date();
       const dateStr = today.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
@@ -225,6 +231,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           date: dateStr,
           clientId: id,
           projectedUnits,
+          estimatedPurchaseMonth,
+          estimatedPurchaseYear,
         }),
       });
       if (res.ok) {
