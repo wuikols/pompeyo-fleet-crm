@@ -71,15 +71,25 @@ export async function PATCH(
       success: true,
     });
 
-    // Registrar en activities
-    await prisma.activity.create({
-      data: {
+    // Registrar en activities SOLO si no existe ya un registro previo idéntico para este cliente
+    const existingActivity = await prisma.activity.findFirst({
+      where: {
+        clientId: project.clientId,
         type: "Nota",
         description: `El estado del negocio cambió a: ${salesStage}`,
-        userId: auth.user.id,
-        clientId: project.clientId,
       }
     });
+
+    if (!existingActivity) {
+      await prisma.activity.create({
+        data: {
+          type: "Nota",
+          description: `El estado del negocio cambió a: ${salesStage}`,
+          userId: auth.user.id,
+          clientId: project.clientId,
+        }
+      });
+    }
 
     return NextResponse.json({ success: true, project: updatedProject });
   } catch (error) {

@@ -216,15 +216,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           actorId = fallback?.id ?? null;
         }
         if (actorId) {
-          await prisma.activity.create({
-            data: {
-              type: "Correo",
-              description: `Cotización ${current.folio} enviada al cliente (${updated.vehicleCount ?? current.vehicleCount} veh.).`,
-              date: new Date(),
+          const desc = `Cotización ${current.folio} enviada al cliente (${updated.vehicleCount ?? current.vehicleCount} veh.).`;
+          const existing = await prisma.activity.findFirst({
+            where: {
               clientId: current.project.clientId,
-              userId: actorId,
-            },
+              description: desc
+            }
           });
+          if (!existing) {
+            await prisma.activity.create({
+              data: {
+                type: "Correo",
+                description: desc,
+                date: new Date(),
+                clientId: current.project.clientId,
+                userId: actorId,
+              },
+            });
+          }
         }
       } catch (e) { console.error("Error registrando interacción de envío de cotización:", e); }
     }
