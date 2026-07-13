@@ -508,18 +508,17 @@ const [projectSearch, setProjectSearch] = useState("");
       });
       if (res.ok) {
         addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`);
-        if (rescheduleDraft.comment.trim()) {
-          await fetch("/api/activities", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              type: "Nota",
-              description: `[Reagendado] ${rescheduleTarget.type}: ${rescheduleDraft.comment.trim()}`,
-              clientId: id,
-              userId: user?.id ?? null,
-            }),
-          }).catch(() => {});
-        }
+        const finalComment = rescheduleDraft.comment.trim() ? rescheduleDraft.comment.trim() : "Sin observación adicional";
+        await fetch("/api/activities", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "Nota",
+            description: `[Reagendado para el ${rescheduleDraft.date}${rescheduleDraft.time ? ` a las ${rescheduleDraft.time}` : ""}] ${rescheduleTarget.type}: ${finalComment}`,
+            clientId: id,
+            userId: user?.id ?? null,
+          }),
+        }).catch(() => {});
         fetchSchedule();
         fetchMyAgenda();
         fetchInteractions();
@@ -553,19 +552,18 @@ const [projectSearch, setProjectSearch] = useState("");
       if (res.ok) {
         const verbo = status === "completada" ? "completada" : status === "cancelada" ? "cancelada" : "reabierta";
         addChangeLog(`Gestión ${verbo}: "${item.type}"${item.date ? ` (${item.date})` : ""}`);
-        if (comment?.trim()) {
-          await fetch("/api/activities", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              type: "Nota",
-              description: `[${verbo.charAt(0).toUpperCase() + verbo.slice(1)}] ${item.type}: ${comment.trim()}`,
-              clientId: id,
-              userId: user?.id ?? null,
-            }),
-          }).catch(() => {});
-          fetchInteractions();
-        }
+        const finalComment = comment?.trim() ? comment.trim() : "Sin observación adicional";
+        await fetch("/api/activities", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "Nota",
+            description: `[${verbo.charAt(0).toUpperCase() + verbo.slice(1)}] ${item.type}: ${finalComment}`,
+            clientId: id,
+            userId: user?.id ?? null,
+          }),
+        }).catch(() => {});
+        fetchInteractions();
         fetchSchedule();
         fetchMyAgenda();
       }
@@ -2138,23 +2136,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           if (!isNaN(dateObj.getTime())) d = dateObj;
                         }
 
-                        try {
-                          const res = await fetch("/api/activities", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              clientId: id,
-                              userId: user?.id,
-                              type: newInteraction.type,
-                              description: newInteraction.description,
-                              date: d.toISOString(),
-                              notifyAbsentSeller: newInteraction.type === "Cita en Sucursal" && notifyAbsentSeller,
-                            }),
-                          });
-                          if (res.ok) fetchInteractions();
-                        } catch (e) { console.error("Error creating activity:", e); }
+                        const isFuture = newInteraction.date && new Date(newInteraction.date) > new Date();
 
-                        if (newInteraction.date && new Date(newInteraction.date) > new Date()) {
+                        if (isFuture) {
                           try {
                             const ymd = d.toISOString().slice(0, 10);
                             const hm  = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -2172,8 +2156,24 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 createdByRole: user?.role || undefined,
                               }),
                             });
+                            fetchSchedule();
                           } catch (e) { console.error("Error creating schedule item:", e); }
-                          fetchSchedule();
+                        } else {
+                          try {
+                            const res = await fetch("/api/activities", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                clientId: id,
+                                userId: user?.id,
+                                type: newInteraction.type,
+                                description: newInteraction.description,
+                                date: d.toISOString(),
+                                notifyAbsentSeller: newInteraction.type === "Cita en Sucursal" && notifyAbsentSeller,
+                              }),
+                            });
+                            if (res.ok) fetchInteractions();
+                          } catch (e) { console.error("Error creating activity:", e); }
                         }
                         
                         setIsSavingInteraction(false);
