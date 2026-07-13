@@ -110,6 +110,7 @@ function renderAssistantMessage(content: string) {
           <ReactMarkdown 
             key={index} 
             remarkPlugins={[remarkGfm]}
+            urlTransform={(value) => value}
             components={{
               a: ({ node, ...props }) => {
                 const isData = props.href?.startsWith("data:");
