@@ -85,7 +85,9 @@ function renderAssistantMessage(content: string) {
               const a = document.createElement("a");
               a.href = url;
               a.download = filename;
+              document.body.appendChild(a);
               a.click();
+              document.body.removeChild(a);
               URL.revokeObjectURL(url);
             } catch (err) {
               console.error("Error al descargar Excel", err);
@@ -128,7 +130,9 @@ function renderAssistantMessage(content: string) {
                       const a = document.createElement("a");
                       a.href = url;
                       a.download = "Reporte.xlsx";
+                      document.body.appendChild(a);
                       a.click();
+                      document.body.removeChild(a);
                       URL.revokeObjectURL(url);
                     } catch (err) {
                       console.error("Error fallback download", err);
