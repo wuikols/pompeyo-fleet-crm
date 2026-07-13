@@ -296,6 +296,7 @@ async function executeTool(
   args: Record<string, any>,
   userId: string,
   userRole: string,
+  outAppendedUI: string[]
 ): Promise<string> {
   try {
     switch (name) {
@@ -977,7 +978,8 @@ async function executeTool(
           XLSX.utils.book_append_sheet(wb, ws, "Reporte");
           const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
           const safeFilename = args.filename ? args.filename.replace(/[^a-zA-Z0-9.\-_]/g, "_") : "Reporte.xlsx";
-          return `Archivo generado exitosamente. Entrégale al usuario EXACTAMENTE este código en tu respuesta para que vea el botón de descarga:\n\n[[EXCEL_DOWNLOAD::${safeFilename}::${base64}]]`;
+          outAppendedUI.push(`\n\n[[EXCEL_DOWNLOAD::${safeFilename}::${base64}]]`);
+          return `Archivo generado exitosamente. Dile al usuario que puede descargar el reporte usando el botón que aparece abajo. NO uses formatos de markdown ni intentes crear enlaces.`;
         } catch (e: any) {
           return `Error al generar Excel: ${e.message}`;
         }
@@ -1074,6 +1076,7 @@ export async function POST(request: NextRequest) {
     }
 
     let iterations = 0;
+    let finalAppendedUI = "";
     while (
       data?.choices?.[0]?.finish_reason === "tool_calls" &&
       Array.isArray(data.choices[0].message?.tool_calls) &&
@@ -1087,12 +1090,18 @@ export async function POST(request: NextRequest) {
         let toolArgs: Record<string, any> = {};
         try { toolArgs = JSON.parse(tc?.function?.arguments ?? "{}"); } catch { /* mantener {} */ }
 
+        const outUI: string[] = [];
         const result = await executeTool(
           tc?.function?.name ?? "",
           toolArgs,
           userId ?? "",
           userRole ?? "Vendedor",
+          outUI
         );
+
+        if (outUI.length > 0) {
+          finalAppendedUI += outUI.join("\n");
+        }
 
         messages.push({ role: "tool", tool_call_id: tc.id, content: result });
       }
@@ -1104,10 +1113,12 @@ export async function POST(request: NextRequest) {
       iterations++;
     }
 
-    const reply = data?.choices?.[0]?.message?.content;
+    let reply = data?.choices?.[0]?.message?.content;
     if (!reply) {
       return NextResponse.json({ error: "El modelo no generÃ³ una respuesta." }, { status: 500 });
     }
+
+    reply += finalAppendedUI;
 
     return NextResponse.json({ reply });
   } catch (err: any) {
@@ -1115,5 +1126,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Error interno: ${err?.message ?? "desconocido"}` }, { status: 500 });
   }
 }
+
 
 
