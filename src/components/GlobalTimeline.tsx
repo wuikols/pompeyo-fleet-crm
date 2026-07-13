@@ -115,7 +115,7 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
                 <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${
                   isSchedule ? "bg-corporate-orange/10 text-corporate-orange border-corporate-orange/20" : "bg-slate-500/10 text-slate-400 border-slate-500/20"
                 }`}>
-                  {ev.type}
+                  {isSchedule ? `Agendamiento ${ev.type}` : ev.type}
                 </span>
                 <span className="text-xs text-slate-400 flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {ev.dateStr} {ev.timeStr ? `· ${ev.timeStr}` : ""}

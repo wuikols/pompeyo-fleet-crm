@@ -2762,25 +2762,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           const dateStr = `${dayNum} ${monthAbbr} ${yearNum} ${newEvent.time || "09:00"}`;
           const eventId = Date.now();
 
-          // Persistir la gestión como Activity en la BD (clientId directo)
-          let apiId: string | number = eventId + 1;
-          try {
-            const res = await fetch("/api/activities", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                clientId: id,
-                userId: user?.id,
-                type: newEvent.type,
-                description: newEvent.description,
-                date: d.toISOString(),
-              }),
-            });
-            if (res.ok) {
-              const created = await res.json();
-              apiId = created.id;
-            }
-          } catch { /* BD es la fuente; UI sigue con id temporal */ }
 
           // Persistir también como ScheduleItem (visible para todos los usuarios)
           let scheduleId: string | number = eventId;

@@ -46,31 +46,7 @@ export async function PATCH(
     const originalItem = await prisma.scheduleItem.findUnique({ where: { id } });
     const item = await prisma.scheduleItem.update({ where: { id }, data });
     
-    // Auto-registrar observación como interacción (Activity) al reagendar
-    const isReschedule = originalItem && (
-      (data.date !== undefined && data.date !== originalItem.date) || 
-      (data.time !== undefined && data.time !== originalItem.time)
-    );
 
-    if (isReschedule) {
-      try {
-        const userIdHeader = request.headers.get("x-user-id");
-        const activityUserId = userIdHeader || item.createdById || item.assigneeId;
-        
-        if (activityUserId) {
-          await prisma.activity.create({
-            data: {
-              type: "Agendamiento",
-              description: `REAGENDAMIENTO: ${item.type} para el ${item.date}${item.time ? ' a las ' + item.time : ''}${item.description ? ' | ' + item.description : ''}`,
-              clientId: item.clientId,
-              userId: activityUserId,
-            },
-          });
-        }
-      } catch (e) {
-        console.error("Auto-activity reschedule error:", e);
-      }
-    }
 
     return NextResponse.json(item);
   } catch (error: any) {

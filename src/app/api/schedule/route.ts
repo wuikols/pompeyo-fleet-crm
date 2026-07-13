@@ -109,24 +109,7 @@ export async function POST(request: Request) {
       },
     });
 
-    // Auto-registrar observación como interacción (Activity)
-    if (description && description.trim() !== "") {
-      try {
-        const activityUserId = createdById ? String(createdById) : (item.assigneeId || (client?.ownerId ?? client?.creatorId ?? ""));
-        if (activityUserId) {
-          await prisma.activity.create({
-            data: {
-              type: "Agendamiento",
-              description: `AGENDAMIENTO: ${type} | ${description}`,
-              clientId,
-              userId: activityUserId,
-            },
-          });
-        }
-      } catch (e) {
-        console.error("Auto-activity schedule error:", e);
-      }
-    }
+
 
     // Notificar
     try {
