@@ -534,7 +534,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         const listaNet = v.precioLista || 0;
         const marca  = v.marca || "";
         const modelo = v.modelo || v.tipoVehiculo || "";
-        return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}*`;
+        return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}* + IVA`;
       }).join("\n");
       const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
       const msg = [
