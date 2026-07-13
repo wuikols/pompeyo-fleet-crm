@@ -425,7 +425,7 @@ export default function NegociosTab() {
           let bgClass = "bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 shadow-sm";
           let textClass = "text-slate-500 dark:text-zinc-400 font-medium";
           let badgeClass = "bg-slate-100 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 ring-1 ring-black/5 dark:ring-white/10";
-          let dot = <span className={`w-1.5 h-1.5 rounded-full ${DOT_COLOR[stageId]}`} />;
+          let dot: React.ReactNode = <span className={`w-1.5 h-1.5 rounded-full ${DOT_COLOR[stageId]}`} />;
 
           // Lógica de colores (Activo Semántico, Inactivos Gris Claro)
           if (isActive) {
@@ -640,8 +640,8 @@ export default function NegociosTab() {
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {selectedStage !== "FRACASADO" && selectedStage !== "ORDEN_COMPRA" && (
                             <>
-                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => moveOpportunity(item.id, stage, prob)} />
-                              <button onClick={() => moveOpportunity(item.id, "FRACASADO", 0)}
+                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => persistMove(item.id, stage, prob)} />
+                              <button onClick={() => persistMove(item.id, "FRACASADO", 0)}
                                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30"
                                 style={{ color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)" }}>
                                 <XCircle className="w-3 h-3 shrink-0" /> Fracasar
