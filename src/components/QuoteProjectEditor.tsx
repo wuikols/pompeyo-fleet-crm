@@ -1798,7 +1798,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     placeholder="Nombre del Proyecto..."
                   />
                   <div className="flex items-center gap-3 mt-1 text-xs">
-                    <span className="text-slate-400">Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
+                    <span className="text-slate-400">RUT: <span className="text-white font-medium pr-2 border-r border-slate-600 mr-2">{client?.rut || "—"}</span>Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
                     <span className="text-slate-600">•</span>
                     <span className="text-slate-500">{projectDate}</span>
                     <span className="text-slate-600">•</span>
