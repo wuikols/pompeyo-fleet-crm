@@ -95,6 +95,7 @@ function renderAssistantMessage(content: string) {
           return (
             <button
               key={index}
+              type="button"
               onClick={handleDownload}
               className="inline-flex items-center gap-2 mt-3 mb-2 px-4 py-2.5 bg-corporate-blue text-white rounded-lg font-medium hover:bg-corporate-blueDark hover:text-white transition-colors shadow-sm cursor-pointer border-none"
             >
@@ -106,7 +107,54 @@ function renderAssistantMessage(content: string) {
 
         if (!part.trim()) return null;
         return (
-          <ReactMarkdown key={index} remarkPlugins={[remarkGfm]}>
+          <ReactMarkdown 
+            key={index} 
+            remarkPlugins={[remarkGfm]}
+            components={{
+              a: ({ node, ...props }) => {
+                const isData = props.href?.startsWith("data:");
+                const handleAnchorClick = (e: React.MouseEvent) => {
+                  if (isData) {
+                    e.preventDefault();
+                    try {
+                      const base64Part = props.href!.split("base64,")[1];
+                      if (!base64Part) return;
+                      const binary = atob(base64Part);
+                      const array = new Uint8Array(binary.length);
+                      for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i);
+                      const blob = new Blob([array], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = "Reporte.xlsx";
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    } catch (err) {
+                      console.error("Error fallback download", err);
+                    }
+                  }
+                };
+
+                if (isData) {
+                  return (
+                    <button
+                      type="button"
+                      onClick={handleAnchorClick}
+                      className="inline-flex items-center gap-1 text-corporate-blue font-bold underline bg-transparent border-none cursor-pointer p-0"
+                    >
+                      {props.children}
+                    </button>
+                  );
+                }
+
+                return (
+                  <a {...props} target="_blank" rel="noopener noreferrer">
+                    {props.children}
+                  </a>
+                );
+              }
+            }}
+          >
             {part}
           </ReactMarkdown>
         );
