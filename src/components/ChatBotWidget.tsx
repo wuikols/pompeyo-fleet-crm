@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { X, Send, Loader2, Sparkles, GripVertical, GripHorizontal, Trash2, ChevronDown, Zap } from "lucide-react";
+import { X, Send, Loader2, Sparkles, GripVertical, GripHorizontal, Trash2, ChevronDown, Zap, Download } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/components/ThemeProvider";
@@ -21,19 +21,8 @@ const CHIPS = [
   "🔍 Buscar un cliente",
 ];
 
-// Renderiza texto plano respetando saltos de línea
-function PlainMessage({ content }: { content: string }) {
-  const lines = (content ?? "").split("\n");
-  return (
-    <div className="space-y-1 text-sm leading-relaxed">
-      {lines.map((line, i) =>
-        line.trim() === ""
-          ? <div key={i} className="h-1" />
-          : <p key={i}>{line}</p>
-      )}
-    </div>
-  );
-}
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const WELCOME: Message = {
   role: "assistant",
@@ -58,7 +47,72 @@ function loadMessages(userId?: string): Message[] {
 function saveMessages(userId: string | undefined, msgs: Message[]) {
   try {
     localStorage.setItem(storageKey(userId), JSON.stringify(msgs.slice(-60)));
-  } catch { /* ignorar */ }
+} catch { /* ignorar */ }
+}
+
+function renderAssistantMessage(content: string) {
+  const parts = content.split(/(\[\[EXCEL_DOWNLOAD::[^:]+::[^\]]+\]\]|\[[^\]]+\]\(data:[^;]+;base64,[^)]+\))/g);
+  return (
+    <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-slate-800 prose-pre:text-slate-100 prose-a:text-corporate-blue prose-a:font-bold prose-a:underline">
+      {parts.map((part, index) => {
+        if (!part) return null;
+        
+        let filename = "Reporte_AutonIA.xlsx";
+        let base64 = "";
+
+        if (part.startsWith("[[EXCEL_DOWNLOAD::")) {
+          const match = part.match(/\[\[EXCEL_DOWNLOAD::(.*?)::(.*?)\]\]/);
+          if (match) {
+            filename = match[1] || filename;
+            base64 = match[2];
+          }
+        } else if (part.startsWith("[") && part.includes("](data:") && part.includes(";base64,")) {
+          const match = part.match(/\[(.*?)\]\(data:.*?;base64,(.*?)\)/);
+          if (match) {
+            base64 = match[2];
+          }
+        }
+
+        if (base64) {
+          const handleDownload = (e: React.MouseEvent) => {
+            e.preventDefault();
+            try {
+              const binary = atob(base64);
+              const array = new Uint8Array(binary.length);
+              for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i);
+              const blob = new Blob([array], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = filename;
+              a.click();
+              URL.revokeObjectURL(url);
+            } catch (err) {
+              console.error("Error al descargar Excel", err);
+            }
+          };
+
+          return (
+            <button
+              key={index}
+              onClick={handleDownload}
+              className="inline-flex items-center gap-2 mt-3 mb-2 px-4 py-2.5 bg-corporate-blue text-white rounded-lg font-medium hover:bg-corporate-blueDark hover:text-white transition-colors shadow-sm cursor-pointer border-none"
+            >
+              <Download className="w-4 h-4 text-white" />
+              Descargar {filename}
+            </button>
+          );
+        }
+
+        if (!part.trim()) return null;
+        return (
+          <ReactMarkdown key={index} remarkPlugins={[remarkGfm]}>
+            {part}
+          </ReactMarkdown>
+        );
+      })}
+    </div>
+  );
 }
 
 // Indicador de typing animado
@@ -344,8 +398,8 @@ export default function ChatBotWidget() {
                 }
               >
                 {msg.role === "assistant"
-                  ? <PlainMessage content={msg.content} />
-                  : <p>{msg.content}</p>
+                  ? renderAssistantMessage(msg.content)
+                  : <p className="!text-white whitespace-pre-wrap">{msg.content}</p>
                 }
               </div>
             </div>

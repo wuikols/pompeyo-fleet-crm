@@ -1075,9 +1075,37 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       {/* Print-specific styles: footer block never splits across pages */}
       <style>{`
         @media print {
-          #print-portal .quote-bottom-section {
+          @page {
+            size: letter;
+            margin: 12mm 10mm;
+          }
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          /* Evita que una fila de la tabla se corte a la mitad */
+          #print-portal table tr {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
+          }
+          /* La sección inferior AHORA PUEDE ROMPERSE para no dejar hojas en blanco */
+          #print-portal .quote-bottom-section {
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+          /* Bloque de firmas unificado */
+          #print-portal .print-avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          /* Paginación mediante pie de página repetido */
+          #print-portal::after {
+            content: "Cotización B2B Pompeyo - Impreso desde Fleet CRM";
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            font-size: 8px;
+            color: #94a3b8;
           }
         }
       `}</style>

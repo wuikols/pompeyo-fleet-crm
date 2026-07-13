@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import * as XLSX from "xlsx";
 
 // ── System prompt ─────────────────────────────────────────────────────────────
 
@@ -268,6 +269,25 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "generate_excel_report",
+      description: "Genera un archivo Excel (.xlsx) para el usuario. Usa esta herramienta cuando el usuario pida explícitamente exportar, generar o descargar un Excel o planilla con los datos encontrados.",
+      parameters: {
+        type: "object",
+        properties: {
+          filename: { type: "string", description: "Nombre del archivo (ej. reporte_cotizaciones.xlsx)" },
+          data: {
+            type: "array",
+            description: "El arreglo de objetos con los datos (filas) que irán en el Excel.",
+            items: { type: "object" }
+          }
+        },
+        required: ["filename", "data"]
+      }
+    }
+  }
 ];
 
 // â”€â”€ Tool execution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -950,6 +970,19 @@ async function executeTool(
         return JSON.stringify({ total: all.length, simulaciones: all });
       }
 
+      case "generate_excel_report": {
+        try {
+          const ws = XLSX.utils.json_to_sheet(args.data);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Reporte");
+          const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
+          const safeFilename = args.filename ? args.filename.replace(/[^a-zA-Z0-9.\-_]/g, "_") : "Reporte.xlsx";
+          return `Archivo generado exitosamente. Entrégale al usuario EXACTAMENTE este código en tu respuesta para que vea el botón de descarga:\n\n[[EXCEL_DOWNLOAD::${safeFilename}::${base64}]]`;
+        } catch (e: any) {
+          return `Error al generar Excel: ${e.message}`;
+        }
+      }
+
       default:
         return `Herramienta "${name}" no disponible.`;
     }
@@ -960,8 +993,8 @@ async function executeTool(
 }
 
 // â”€â”€ OpenRouter helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-const PRIMARY_MODEL  = "openai/gpt-oss-120b:free";
-const FALLBACK_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
+const PRIMARY_MODEL  = "openai/gpt-4o-mini";
+const FALLBACK_MODEL = "google/gemini-2.5-flash";
 
 async function callOpenRouter(apiKey: string, model: string, messages: any[]): Promise<Response> {
   return fetch("https://openrouter.ai/api/v1/chat/completions", {
