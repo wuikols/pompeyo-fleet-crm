@@ -1275,6 +1275,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
     setSending(false);
   };
 
+  const pendingSchedules = scheduleItems.filter((s: any) => s.status === "pendiente");
+  let hasOverdueSchedule = false;
+  let hasPendingSchedule = false;
+  const _now = new Date();
+  pendingSchedules.forEach((s: any) => {
+    const d = new Date(`${s.date}T${s.time || "00:00"}:00`);
+    if (d < _now) hasOverdueSchedule = true;
+    else hasPendingSchedule = true;
+  });
+
   return (
     <>
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 print:hidden">
@@ -1302,7 +1312,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 <p className="text-slate-400 font-medium">RUT: {clientData.rut} • {clientData.industry}</p>
               </div>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex gap-2 shrink-0 items-center">
+              {hasOverdueSchedule ? (
+                <span className="animate-pulse flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-bold uppercase tracking-wider">
+                  <Clock className="w-3.5 h-3.5" /> Tarea Atrasada
+                </span>
+              ) : hasPendingSchedule ? (
+                <span className="animate-pulse flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-corporate-orange/10 border border-corporate-orange/20 text-corporate-orange text-xs font-bold uppercase tracking-wider">
+                  <Clock className="w-3.5 h-3.5" /> Tarea Pendiente
+                </span>
+              ) : null}
               <button onClick={() => setIsEditModalOpen(true)} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium border border-dark-border transition-colors flex items-center gap-2">
                 <Edit2 className="w-4 h-4 text-corporate-orange" />Editar Cliente
               </button>
@@ -2225,6 +2244,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         const res = await fetch(`/api/activities/${actId}`, { method: "DELETE" });
                         if (res.ok) fetchInteractions();
                       } catch (e) { console.error("Error deleting interaction:", e); }
+                    }}
+                    onDeleteSchedule={async (schId) => {
+                      if (!confirm("¿Seguro que deseas eliminar este agendamiento?")) return;
+                      try {
+                        const res = await fetch(`/api/schedule/${schId}`, { method: "DELETE" });
+                        if (res.ok) fetchSchedule();
+                      } catch (e) { console.error("Error deleting schedule:", e); }
                     }}
                     onCompleteSchedule={(item) => {
                       setScheduleActionPending({ item, targetStatus: "completada" });

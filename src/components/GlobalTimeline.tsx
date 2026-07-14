@@ -25,9 +25,10 @@ interface GlobalTimelineProps {
   onViewMinuta: (minutaId: string) => void;
   canDelete?: boolean;
   onDeleteInteraction?: (id: string) => void;
+  onDeleteSchedule?: (id: string) => void;
 }
 
-export default function GlobalTimeline({ activities, scheduleItems, onCompleteSchedule, onCancelSchedule, onViewMinuta, canDelete, onDeleteInteraction }: GlobalTimelineProps) {
+export default function GlobalTimeline({ activities, scheduleItems, onCompleteSchedule, onCancelSchedule, onViewMinuta, canDelete, onDeleteInteraction, onDeleteSchedule }: GlobalTimelineProps) {
   
   // Merge and sort events
   const events = useMemo(() => {
@@ -160,13 +161,19 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
                   {isSchedule ? "Agendado por: " : "Registrado por: "}
                   <span className="text-slate-400">{ev.user}</span>
                 </p>
-                {!isSchedule && canDelete && onDeleteInteraction && (
+                {canDelete && (
                   <button
-                    onClick={() => onDeleteInteraction(ev.raw.id)}
-                    className="text-slate-500 hover:text-red-400 transition-colors"
-                    title="Eliminar interacción"
+                    onClick={() => {
+                      if (isSchedule && onDeleteSchedule) {
+                        onDeleteSchedule(ev.raw.id);
+                      } else if (!isSchedule && onDeleteInteraction) {
+                        onDeleteInteraction(ev.raw.id);
+                      }
+                    }}
+                    title="Eliminar registro"
+                    className="p-1 rounded-md text-red-500/50 hover:bg-red-500/10 hover:text-red-400 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
