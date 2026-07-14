@@ -534,7 +534,7 @@ const [projectSearch, setProjectSearch] = useState("");
             type: rescheduleTarget.type,
             date: rescheduleDraft.date,
             time: rescheduleDraft.time || "09:00",
-            description: rescheduleTarget.description,
+            description: finalComment,
             location: rescheduleTarget.location || "",
             createdBy: user?.name || "Usuario",
             createdById: user?.id || undefined,
