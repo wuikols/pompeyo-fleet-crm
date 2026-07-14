@@ -2431,7 +2431,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               isSelected
                                 ? "bg-corporate-blue text-white shadow-[inset_0_0_10px_rgba(0,0,0,0.2)]"
                                 : isToday
-                                ? "bg-slate-700/80 !text-white font-bold"
+                                ? "bg-slate-700/40 !text-white font-bold ring-1 ring-slate-500/40"
                                 : "bg-[var(--card-bg)] text-[var(--muted-text)] hover:bg-[var(--table-row-hover)]"
                             }`}
                           >
