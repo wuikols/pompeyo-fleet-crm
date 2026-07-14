@@ -27,7 +27,15 @@ export default function ScheduleEventCard({
   onDelete
 }: ScheduleEventCardProps) {
   const sm = statusMeta(item.status);
-  const isClosed = item.status === "completada" || item.status === "cancelada";
+  const isClosed = item.status === "completada" || item.status === "cancelada" || item.status === "reagendada";
+
+  // Format date as DD/MM/AAAA
+  const formattedDate = (() => {
+    if (!item.date) return "";
+    const parts = item.date.split("-");
+    if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    return item.date;
+  })();
 
   return (
     <div
@@ -68,7 +76,7 @@ export default function ScheduleEventCard({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
           <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-dark-bg/50 px-2 py-1 rounded-md border border-dark-border/50">
             <Clock className="w-3.5 h-3.5 text-corporate-blue" />
-            {item.date}{item.time ? ` · ${item.time}` : ""}
+            {formattedDate}{item.time ? ` · ${item.time}` : ""}
           </span>
           
           <div className="flex items-center gap-2 flex-wrap">
