@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown, ChevronRight,
   Lock, ArrowRight, CheckCircle, CheckCircle2, AlertTriangle, Loader2, Check, XCircle,
-  Mail, MessageCircle, MapPin, ClipboardList, Info, CreditCard
+  Mail, MessageCircle, MapPin, ClipboardList, Info, CreditCard, ArrowUp, ArrowDown
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
@@ -383,6 +383,20 @@ function QuoteColumn({
     onChange([...quote.vehicles, emptyAdicionalLine()]);
   };
 
+  const moveLineUp = (idx: number) => {
+    if (idx <= 0) return;
+    const arr = [...quote.vehicles];
+    [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+    onChange(arr);
+  };
+
+  const moveLineDown = (idx: number) => {
+    if (idx >= quote.vehicles.length - 1) return;
+    const arr = [...quote.vehicles];
+    [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+    onChange(arr);
+  };
+
   return (
     <div 
       className="flex-1 flex flex-col bg-dark-bg border rounded-2xl overflow-hidden h-full min-h-0"
@@ -542,6 +556,26 @@ function QuoteColumn({
                           <CreditCard className="w-3.5 h-3.5" />
                         </button>
                       </>
+                    )}
+                    {canEditStructure && !isLocked && quote.vehicles.length > 1 && (
+                      <div className="flex flex-col -space-y-px">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); moveLineUp(idx); }}
+                          disabled={idx === 0}
+                          className="p-0.5 text-slate-500 hover:text-white hover:bg-slate-700 rounded-t disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                          title="Subir"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); moveLineDown(idx); }}
+                          disabled={idx === quote.vehicles.length - 1}
+                          className="p-0.5 text-slate-500 hover:text-white hover:bg-slate-700 rounded-b disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                          title="Bajar"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                      </div>
                     )}
                     {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
                       <button onClick={(e) => { e.stopPropagation(); removeLine(v.id); }} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
