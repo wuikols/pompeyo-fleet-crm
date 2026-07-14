@@ -509,24 +509,41 @@ const [projectSearch, setProjectSearch] = useState("");
   const confirmReschedule = async () => {
     if (!rescheduleTarget || !rescheduleDraft.date) return;
     try {
-      const res = await fetch(`/api/schedule/${rescheduleTarget.id}`, {
+      const finalComment = rescheduleDraft.comment.trim() ? rescheduleDraft.comment.trim() : "Reagendado";
+      
+      // 1. Cerrar el agendamiento original como "reagendada" sin cambiar su fecha,
+      //    añadiendo el comentario al final.
+      const resOld = await fetch(`/api/schedule/${rescheduleTarget.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: rescheduleDraft.date, time: rescheduleDraft.time || null, status: "pendiente" }),
+        body: JSON.stringify({ 
+          status: "reagendada",
+          description: `${rescheduleTarget.description} [REAGENDADO para ${rescheduleDraft.date}${rescheduleDraft.time ? ' ' + rescheduleDraft.time : ''}: ${finalComment}]`
+        }),
       });
-      if (res.ok) {
-        addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date}${rescheduleTarget.time ? ` ${rescheduleTarget.time}` : ""} a ${rescheduleDraft.date}${rescheduleDraft.time ? ` ${rescheduleDraft.time}` : ""}`);
-        const finalComment = rescheduleDraft.comment.trim() ? rescheduleDraft.comment.trim() : "Sin observación adicional";
-        await fetch("/api/activities", {
+
+      if (resOld.ok) {
+        addChangeLog(`Gestión reagendada: "${rescheduleTarget.type}" de ${rescheduleTarget.date} a ${rescheduleDraft.date}`);
+        
+        // 2. Crear un NUEVO agendamiento (tarjeta naranja nueva pendiente)
+        await fetch("/api/schedule", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            type: "Nota",
-            description: `[Reagendado para el ${rescheduleDraft.date}${rescheduleDraft.time ? ` a las ${rescheduleDraft.time}` : ""}] ${rescheduleTarget.type}: ${finalComment}`,
             clientId: id,
-            userId: user?.id ?? null,
+            type: rescheduleTarget.type,
+            date: rescheduleDraft.date,
+            time: rescheduleDraft.time || "09:00",
+            description: rescheduleTarget.description,
+            location: rescheduleTarget.location || "",
+            createdBy: user?.name || "Usuario",
+            createdById: user?.id || undefined,
+            createdByRole: user?.role || undefined,
+            assigneeId: rescheduleTarget.assigneeId || undefined,
+            assignedRole: rescheduleTarget.assignedRole || undefined,
           }),
-        }).catch(() => {});
+        });
+
         fetchSchedule();
         fetchMyAgenda();
         fetchInteractions();

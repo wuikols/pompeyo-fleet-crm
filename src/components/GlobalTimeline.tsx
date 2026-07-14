@@ -76,6 +76,7 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
     if (ev.source === "schedule") {
       if (ev.status === "completada") return <CheckCircle2 className="w-4 h-4 text-emerald-400" />;
       if (ev.status === "cancelada") return <X className="w-4 h-4 text-red-400" />;
+      if (ev.status === "reagendada") return <RotateCcw className="w-4 h-4 text-blue-400" />;
       return <Circle className="w-4 h-4 text-corporate-orange" />;
     }
     // Activity icons
@@ -122,7 +123,7 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
                 </span>
               </div>
               
-              <p className={`text-sm mb-2 ${ev.status === "cancelada" ? "line-through text-slate-500" : "text-slate-200"}`}>
+              <p className={`text-sm mb-2 ${ev.status === "cancelada" ? "line-through text-slate-500" : ev.status === "reagendada" ? "text-blue-200" : "text-slate-200"}`}>
                 {ev.description}
               </p>
 
