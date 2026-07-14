@@ -1314,12 +1314,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             </div>
             <div className="flex gap-2 shrink-0 items-center">
               {hasOverdueSchedule ? (
-                <span className="animate-pulse flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-bold uppercase tracking-wider">
-                  <Clock className="w-3.5 h-3.5" /> Tarea Atrasada
+                <span className="animate-pulse flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-medium">
+                  <Clock className="w-4 h-4" /> Tarea Atrasada
                 </span>
               ) : hasPendingSchedule ? (
-                <span className="animate-pulse flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-corporate-orange/10 border border-corporate-orange/20 text-corporate-orange text-xs font-bold uppercase tracking-wider">
-                  <Clock className="w-3.5 h-3.5" /> Tarea Pendiente
+                <span className="animate-pulse flex items-center gap-2 px-4 py-2 rounded-lg bg-corporate-orange/10 border border-corporate-orange/20 text-corporate-orange text-sm font-medium">
+                  <Clock className="w-4 h-4" /> Tarea Pendiente
                 </span>
               ) : null}
               <button onClick={() => setIsEditModalOpen(true)} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium border border-dark-border transition-colors flex items-center gap-2">
@@ -2346,6 +2346,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     setInitialScheduleItemIdForMinuta(itemId);
                     setHistorialTab("minutas");
                   }}
+                  onDelete={["Administrador", "Jefatura"].includes(user?.role || "") ? async (it) => {
+                    if (!confirm("¿Seguro que deseas eliminar este agendamiento?")) return;
+                    try {
+                      const res = await fetch(`/api/schedule/${it.id}`, { method: "DELETE" });
+                      if (res.ok) fetchSchedule();
+                    } catch (e) { console.error("Error deleting schedule:", e); }
+                  } : undefined}
                 />
               );
 

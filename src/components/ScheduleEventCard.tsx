@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Building2, MapPinned, Clock, Check, X, RotateCcw, FileText, Plus } from "lucide-react";
+import { Building2, MapPinned, Clock, Check, X, RotateCcw, FileText, Plus, Trash2 } from "lucide-react";
 
 interface ScheduleEventCardProps {
   item: any;
@@ -12,6 +12,7 @@ interface ScheduleEventCardProps {
   onReschedule: (item: any) => void;
   onViewMinuta: (minutaId: string) => void;
   onCreateMinuta: (itemId: string) => void;
+  onDelete?: (item: any) => void;
 }
 
 export default function ScheduleEventCard({
@@ -22,7 +23,8 @@ export default function ScheduleEventCard({
   onReopen,
   onReschedule,
   onViewMinuta,
-  onCreateMinuta
+  onCreateMinuta,
+  onDelete
 }: ScheduleEventCardProps) {
   const sm = statusMeta(item.status);
   const isClosed = item.status === "completada" || item.status === "cancelada";
@@ -125,6 +127,27 @@ export default function ScheduleEventCard({
                   title="Cancelar"
                 >
                   <X className="w-4 h-4" />
+                </button>
+                {onDelete && (
+                  <button
+                    onClick={() => onDelete(item)}
+                    className="flex items-center justify-center p-1.5 rounded-md transition-all text-red-500/50 hover:bg-red-500/10 hover:text-red-400"
+                    title="Eliminar agendamiento"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
+            {/* Delete for closed items (admin only) */}
+            {isClosed && onDelete && (
+              <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-dark-border/60">
+                <button
+                  onClick={() => onDelete(item)}
+                  className="flex items-center justify-center p-1.5 rounded-md transition-all text-red-500/50 hover:bg-red-500/10 hover:text-red-400"
+                  title="Eliminar agendamiento"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             )}
