@@ -518,7 +518,7 @@ const [projectSearch, setProjectSearch] = useState("");
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           status: "reagendada",
-          description: `${rescheduleTarget.description} [REAGENDADO para ${rescheduleDraft.date}${rescheduleDraft.time ? ' ' + rescheduleDraft.time : ''}: ${finalComment}]`
+          description: `${rescheduleTarget.description} [REAGENDADO para ${rescheduleDraft.date}${rescheduleDraft.time ? ' ' + rescheduleDraft.time : ''}]`
         }),
       });
 
