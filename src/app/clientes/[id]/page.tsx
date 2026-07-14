@@ -2089,7 +2089,12 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                           <X className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      <button onClick={() => setShowNewInteraction(!showNewInteraction)} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
+                      <button onClick={() => {
+                        if (!showNewInteraction) {
+                          setNewInteraction({ type: "Llamada", description: "", date: new Date().toISOString() });
+                        }
+                        setShowNewInteraction(!showNewInteraction);
+                      }} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
                         <Plus className="w-3.5 h-3.5" /> Registrar
                       </button>
                     </div>
