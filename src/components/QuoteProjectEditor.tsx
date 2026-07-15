@@ -333,6 +333,8 @@ function QuoteColumn({
   }, [onChange, quote]);
   // ────────────────────────────────────────────────────────────────────────
 
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
   if (!quote) {
     return (
       <div className="flex-1 bg-dark-surface/30 border-2 border-dashed border-dark-border rounded-2xl flex items-center justify-center min-h-[400px]">
@@ -382,8 +384,6 @@ function QuoteColumn({
     if (!canEditStructure) return;
     onChange([...quote.vehicles, emptyAdicionalLine()]);
   };
-
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
 
   const handleDragStart = (idx: number) => (e: React.DragEvent) => {
     setDragIdx(idx);
