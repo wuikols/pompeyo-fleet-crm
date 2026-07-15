@@ -581,7 +581,7 @@ export default function CalculadoraTramitesModal({
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="flex flex-col gap-1">
                 <label className={labelClass}>Rendimiento Urbano</label>
                 <div className="relative">
@@ -716,7 +716,7 @@ export default function CalculadoraTramitesModal({
 
         {/* ── Footer: Total ─────────────────────────────────────────────── */}
         <div className="px-6 py-4 border-t shrink-0" style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
-          <div className="grid grid-cols-3 gap-x-6 gap-y-1 mb-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-1 mb-4 text-xs">
             {[
               { label: "Permiso Circulación", value: permisoFinal },
               { label: "Impuesto Verde",       value: impVerdeFinal },

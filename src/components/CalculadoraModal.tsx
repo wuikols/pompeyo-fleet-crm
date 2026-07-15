@@ -381,7 +381,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-bold text-sm" style={{ color: "var(--heading-text)" }}>Bono Marca (Aporte Stellantis)</span>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Neto</label>
                     <input
@@ -435,7 +435,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                   <span className="font-bold text-sm" style={{ color: "var(--heading-text)" }}>Bono Red (Descuento Concesionario)</span>
                   <span className="text-[10px] text-corporate-orange font-bold bg-corporate-orange/10 px-2 py-0.5 rounded">Afecta tu margen directo</span>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className={`block text-[10px] uppercase font-bold mb-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Neto</label>
                     <input
@@ -519,8 +519,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
           {activeTab === "resultados" && (
             <div className="space-y-6">
               {/* COMPARATIVA DE PRECIOS SIDE-BY-SIDE */}
-              <div className={`border rounded-xl overflow-hidden shadow-lg ${theme === 'light' ? 'border-slate-200 bg-white' : 'border-dark-border bg-slate-950'}`}>
-                <table className="w-full text-sm">
+              <div className={`border rounded-xl overflow-x-auto shadow-lg ${theme === 'light' ? 'border-slate-200 bg-white' : 'border-dark-border bg-slate-950'}`}>
+                <table className="w-full text-sm" style={{ minWidth: 560 }}>
                   <thead>
                     <tr className="border-b" style={{ background: "var(--table-header-bg)", borderColor: "var(--card-border)" }}>
                       <th className="text-left px-4 py-3 font-bold text-slate-500 dark:text-slate-400" style={{ color: "var(--muted-text)" }}>Concepto / Desglose</th>

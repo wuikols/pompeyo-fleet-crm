@@ -95,7 +95,7 @@ export function SalesPath({ projectId, currentStage, onStageChange, readOnly = f
       )}
 
       {/* Path Bar */}
-      <div className="flex h-10 w-full overflow-hidden rounded-md" style={{ background: 'var(--table-header-bg)' }}>
+      <div className="flex h-10 w-full overflow-x-auto sm:overflow-hidden rounded-md scrollbar-thin" style={{ background: 'var(--table-header-bg)' }}>
         {STAGES.map((stage, idx) => {
           const isCompleted = idx < activeIndex;
           const isCurrent = idx === activeIndex;
@@ -124,7 +124,7 @@ export function SalesPath({ projectId, currentStage, onStageChange, readOnly = f
             <div
               key={stage}
               onClick={() => handleStageClick(stage)}
-              className={`relative flex-1 flex items-center justify-center text-sm font-medium group ${bgClass} ${isHoverable ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
+              className={`relative flex-1 min-w-[110px] sm:min-w-0 flex items-center justify-center text-sm font-medium group ${bgClass} ${isHoverable ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
               style={{
                 ...bgStyle,
                 clipPath: idx === 0 

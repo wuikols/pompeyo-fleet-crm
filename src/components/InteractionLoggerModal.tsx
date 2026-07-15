@@ -64,7 +64,7 @@ export function InteractionLoggerModal({ isOpen, onClose, clientName = "Nuevo Cl
           {/* Tipo de Interacción */}
           <div className="space-y-3">
             <label className="text-sm font-medium text-slate-300">Tipo de Contacto</label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { id: "Llamada", icon: Phone, color: "text-green-400", bg: "bg-green-400/10" },
                 { id: "Reunión", icon: Calendar, color: "text-blue-400", bg: "bg-blue-400/10" },

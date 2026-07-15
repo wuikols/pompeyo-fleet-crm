@@ -348,11 +348,20 @@ export default function ChatBotWidget() {
         @media (prefers-reduced-motion: reduce) {
           .autonia-msg-in { animation: none; }
         }
+        @media (max-width: 640px) {
+          .autonia-panel {
+            width: calc(100vw - 24px) !important;
+            height: calc(100dvh - 96px) !important;
+            right: 12px !important;
+            left: 12px !important;
+            bottom: 12px !important;
+          }
+        }
       `}</style>
 
       <div
         ref={panelRef}
-        className="fixed z-[80] flex flex-col overflow-hidden"
+        className="fixed z-[80] flex flex-col overflow-hidden autonia-panel"
         style={{
           width:        size.w,
           height:       size.h,

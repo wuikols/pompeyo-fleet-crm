@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   X, Plus, Trash2, FileText, Calculator, Car, Save, Send, ChevronDown, ChevronRight,
   Lock, ArrowRight, CheckCircle, CheckCircle2, AlertTriangle, Loader2, Check, XCircle,
-  Mail, MessageCircle, MapPin, ClipboardList, Info, CreditCard, ArrowUp, ArrowDown
+  Mail, MessageCircle, MapPin, ClipboardList, Info, CreditCard, GripVertical
 } from "lucide-react";
 import PrintableQuote from "./PrintableQuote";
 import { QuotePDFPreviewModal } from "./QuotePDFPreviewModal";
@@ -383,18 +383,26 @@ function QuoteColumn({
     onChange([...quote.vehicles, emptyAdicionalLine()]);
   };
 
-  const moveLineUp = (idx: number) => {
-    if (idx <= 0) return;
-    const arr = [...quote.vehicles];
-    [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
-    onChange(arr);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+  const handleDragStart = (idx: number) => (e: React.DragEvent) => {
+    setDragIdx(idx);
+    e.dataTransfer.effectAllowed = "move";
   };
 
-  const moveLineDown = (idx: number) => {
-    if (idx >= quote.vehicles.length - 1) return;
+  const handleDragOver = (idx: number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragIdx === null || dragIdx === idx) return;
     const arr = [...quote.vehicles];
-    [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+    const [moved] = arr.splice(dragIdx, 1);
+    arr.splice(idx, 0, moved);
     onChange(arr);
+    setDragIdx(idx);
+  };
+
+  const handleDragEnd = () => {
+    setDragIdx(null);
   };
 
   return (
@@ -516,16 +524,32 @@ function QuoteColumn({
             const lineNeto = (v.precioUnitarioNet || 0) * (v.cantidad || 0);
             const lineBruto = Math.round(v.precioUnitarioNet * 1.19) * (v.cantidad || 0);
             return (
-              <div key={v.id} className={`p-2 rounded-lg flex flex-col gap-1.5 group border transition-all duration-300 relative ${
+              <div key={v.id}
+                draggable={canEditStructure && !isLocked && quote.vehicles.length > 1}
+                onDragStart={handleDragStart(idx)}
+                onDragOver={handleDragOver(idx)}
+                onDragEnd={handleDragEnd}
+                className={`p-2 rounded-lg flex flex-col gap-1.5 group border transition-all duration-300 relative ${
                 isFinal 
                   ? "border-corporate-orange/20 hover:border-corporate-orange/40 bg-corporate-orange/5 border-l-4 border-l-corporate-orange shadow-[0_0_15px_rgba(255,92,0,0.03)]" 
                   : v.tipo === "Adicional"
                     ? "border-emerald-500/20 hover:border-emerald-500/40 bg-emerald-500/5 border-l-4 border-l-emerald-500"
                     : "border-corporate-blue/20 hover:border-corporate-blue/40 bg-corporate-blue/5 border-l-4 border-l-corporate-blue"
-              }`}>
+              } ${dragIdx === idx ? "opacity-50 scale-[0.98]" : ""}`}>
                 <div className="flex items-center justify-between cursor-pointer" onClick={() => toggleVehicle(v.id)}>
                   <div className="flex items-center gap-2">
-                    <button type="button" 
+                    {canEditStructure && !isLocked && quote.vehicles.length > 1 && (
+                      <div
+                        className="p-0.5 cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 transition-colors"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        title="Arrastrar para reordenar"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); toggleVehicle(v.id); }}
                       className="p-1 rounded transition-colors"
                       style={{ color: "var(--muted-text)" }}
                       onMouseEnter={(e) => e.currentTarget.style.background = "var(--table-row-hover)"}
@@ -557,26 +581,7 @@ function QuoteColumn({
                         </button>
                       </>
                     )}
-                    {canEditStructure && !isLocked && quote.vehicles.length > 1 && (
-                      <div className="flex flex-col -space-y-px">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); moveLineUp(idx); }}
-                          disabled={idx === 0}
-                          className="p-0.5 text-slate-500 hover:text-white hover:bg-slate-700 rounded-t disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                          title="Subir"
-                        >
-                          <ArrowUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); moveLineDown(idx); }}
-                          disabled={idx === quote.vehicles.length - 1}
-                          className="p-0.5 text-slate-500 hover:text-white hover:bg-slate-700 rounded-b disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                          title="Bajar"
-                        >
-                          <ArrowDown className="w-3 h-3" />
-                        </button>
-                      </div>
-                    )}
+
                     {canEditStructure && !isLocked && quote.vehicles.length > 0 && (
                       <button onClick={(e) => { e.stopPropagation(); removeLine(v.id); }} className="p-1 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded">
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1234,14 +1239,14 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                 </div>
 
                 {sel.selected && (
-                  <div className="grid grid-cols-12 gap-2 mt-3 pl-7">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 mt-3 pl-7">
+                    <div className="col-span-1 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cantidad</label>
                       <input type="text" value={sel.cantidad || ""}
                         onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 } })}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-1 sm:col-span-3">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Lista</label>
                       <input type="text" value={formatMonto(sel.precioLista)}
                         onChange={(e) => {
@@ -1251,7 +1256,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. Stellantis</label>
                       <input type="text" value={formatMonto(sel.bonoStellantis)}
                         onChange={(e) => {
@@ -1261,7 +1266,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. RED</label>
                       <input type="text" value={formatMonto(sel.bonoRed)}
                         onChange={(e) => {
@@ -1271,7 +1276,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-2 sm:col-span-3">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
                       <input type="text" value={formatMonto(sel.bonoFi)}
                         onChange={(e) => {
@@ -1281,10 +1286,10 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-6 mt-1 text-[11px] text-slate-400">
+                    <div className="col-span-2 sm:col-span-6 mt-1 text-[11px] text-slate-400">
                       Precio U. Neto: <span className="font-semibold text-white">${formatMonto(sel.precioUnitarioNet)}</span>
                     </div>
-                    <div className="col-span-6 mt-1 text-[11px] text-slate-400 text-right">
+                    <div className="col-span-2 sm:col-span-6 mt-1 text-[11px] text-slate-400 text-right">
                       Total Neto: <span className="font-semibold text-corporate-blueLight">${formatMonto(sel.precioUnitarioNet * (sel.cantidad || 0))}</span>
                     </div>
                   </div>

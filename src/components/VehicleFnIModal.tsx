@@ -33,11 +33,13 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
     tasaInteres: 1.5,
     valorCuota: 0,
   });
+  const [tasaInteresStr, setTasaInteresStr] = useState("1.5");
 
   useEffect(() => {
     if (isOpen) {
       if (initialData) {
         setFormData(initialData);
+        setTasaInteresStr(String(initialData.tasaInteres));
       } else {
         setFormData({
           financiera: "Santander Consumer",
@@ -47,6 +49,7 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
           tasaInteres: 1.5,
           valorCuota: 0,
         });
+        setTasaInteresStr("1.5");
       }
     }
   }, [isOpen, initialData, montoVehiculoBruto]);
@@ -169,8 +172,15 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
                 <label className="block text-xs font-bold uppercase tracking-wider mb-1 opacity-70">Tasa Interés (%)</label>
                 <input
                   type="text"
-                  value={formData.tasaInteres}
-                  onChange={e => setFormData({ ...formData, tasaInteres: parseNum(e.target.value) })}
+                  inputMode="decimal"
+                  value={tasaInteresStr}
+                  onChange={e => {
+                    const raw = e.target.value.replace(/[^\d.]/g, "");
+                    const sanitized = raw.replace(/(\..*)\./g, "$1");
+                    setTasaInteresStr(sanitized);
+                    setFormData({ ...formData, tasaInteres: parseFloat(sanitized) || 0 });
+                  }}
+                  onBlur={() => setTasaInteresStr(String(formData.tasaInteres))}
                   className="w-full bg-transparent border rounded-lg px-3 py-2 text-sm outline-none"
                   style={{ borderColor: "var(--card-border)" }}
                 />

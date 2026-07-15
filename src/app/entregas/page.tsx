@@ -178,8 +178,8 @@ export default function EntregasPage() {
                 <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Cliente *</label>
                 <input title="Cliente" type="text" value={form.client} onChange={(e) => setForm({ ...form, client: e.target.value })} placeholder="Nombre del cliente" className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" />
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Vehículo *</label>
                   <input title="Vehículo" type="text" value={form.vehicle} onChange={(e) => setForm({ ...form, vehicle: e.target.value })} placeholder="Modelo" className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" />
                 </div>

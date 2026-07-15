@@ -209,7 +209,7 @@ export default function InventarioPage() {
                   <input title="Modelo del vehículo" type="text" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="Ej: Hilux" className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Año</label>
                   <input title="Año del vehículo" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all" />

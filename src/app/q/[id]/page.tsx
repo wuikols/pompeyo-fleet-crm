@@ -94,8 +94,8 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
       <div id="quote-print" style={{ fontFamily: "Arial, Helvetica, sans-serif", maxWidth: 800, margin: "0 auto", background: "#fff", padding: "0 0 40px" }}>
 
         {/* Header */}
-        <div style={{ background: "#004de6", padding: "28px 40px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <img src="/actualizar-color-azul-a-blanco.png" alt="Pompeyo Carrasco Empresas y Flotas" style={{ height: 48 }} />
+        <div className="px-5 py-6 sm:px-10 sm:py-7" style={{ background: "#004de6", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <img src="/actualizar-color-azul-a-blanco.png" alt="Pompeyo Carrasco Empresas y Flotas" style={{ height: 40 }} className="sm:h-12" />
           <div style={{ textAlign: "right", color: "rgba(255,255,255,0.85)", fontSize: 13 }}>
             <p style={{ margin: "0 0 2px", color: "#fff", fontWeight: "bold", fontSize: 15 }}>COTIZACIÓN</p>
             <p style={{ margin: "0 0 2px" }}>{folio}</p>
@@ -103,16 +103,16 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
-        <div style={{ padding: "32px 40px" }}>
+        <div className="px-5 py-6 sm:px-10 sm:py-8">
           {/* Client + Project */}
-          <div style={{ display: "flex", gap: 24, marginBottom: 28 }}>
-            <div style={{ flex: 1, background: "#f8fafc", borderRadius: 10, padding: "16px 20px", border: "1px solid #e2e8f0" }}>
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mb-7">
+            <div className="flex-1" style={{ background: "#f8fafc", borderRadius: 10, padding: "16px 20px", border: "1px solid #e2e8f0" }}>
               <p style={{ margin: "0 0 6px", fontSize: 11, fontWeight: "bold", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Cliente</p>
               <p style={{ margin: "0 0 4px", fontWeight: "bold", fontSize: 16, color: "#0f172a" }}>{client.name}</p>
               {client.rut && <p style={{ margin: "0 0 2px", fontSize: 13, color: "#64748b" }}>RUT: {client.rut}</p>}
               {client.region && <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>{client.comuna}, {client.region}</p>}
             </div>
-            <div style={{ flex: 1, background: "#f0f4ff", borderRadius: 10, padding: "16px 20px", border: "1px solid #dbeafe" }}>
+            <div className="flex-1" style={{ background: "#f0f4ff", borderRadius: 10, padding: "16px 20px", border: "1px solid #dbeafe" }}>
               <p style={{ margin: "0 0 6px", fontSize: 11, fontWeight: "bold", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Proyecto</p>
               <p style={{ margin: "0 0 4px", fontWeight: "bold", fontSize: 16, color: "#004de6" }}>{data.name}</p>
               <p style={{ margin: "0 0 2px", fontSize: 13, color: "#64748b" }}>Folio: {folio}</p>
@@ -122,7 +122,8 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
 
           {/* Vehicles table */}
           <p style={{ margin: "0 0 10px", fontSize: 11, fontWeight: "bold", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Detalle de Vehículos</p>
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 28, fontSize: 13 }}>
+          <div className="overflow-x-auto mb-7 print:overflow-visible">
+          <table style={{ width: "100%", minWidth: 640, borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ background: "#0f172a", color: "#fff" }}>
                 {["#", "Marca", "Modelo / Versión", "Año", "Color", "Cant.", "P. Lista", "Desc.", "P. Final"].map(h => (
@@ -155,11 +156,12 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
               </tr>
             </tfoot>
           </table>
+          </div>
 
           {/* Conditions */}
           <div style={{ background: "#f8fafc", borderRadius: 10, padding: "16px 20px", border: "1px solid #e2e8f0", marginBottom: 28 }}>
             <p style={{ margin: "0 0 10px", fontSize: 11, fontWeight: "bold", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>Condiciones Comerciales</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 24px", fontSize: 13 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5" style={{ fontSize: 13 }}>
               {[
                 ["Forma de pago", conditions.formaPago],
                 ["Plazo de entrega", conditions.plazoEntrega],
@@ -178,8 +180,8 @@ export default function PublicQuotePage({ params }: { params: Promise<{ id: stri
           </div>
 
           {/* QR + seller */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 24 }}>
-            <div style={{ background: "#0f172a", borderRadius: 10, padding: "20px 24px", color: "#94a3b8", fontSize: 12, flex: 1 }}>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-5">
+            <div className="flex-1" style={{ background: "#0f172a", borderRadius: 10, padding: "20px 24px", color: "#94a3b8", fontSize: 12 }}>
               <p style={{ margin: "0 0 4px", color: "#fff", fontWeight: "bold", fontSize: 14 }}>{seller.name || "Ejecutivo Comercial"}</p>
               {seller.position && <p style={{ margin: "0 0 3px" }}>{seller.position}</p>}
               {seller.branchAddress && <p style={{ margin: "0 0 3px" }}>📍 {seller.branchAddress}</p>}

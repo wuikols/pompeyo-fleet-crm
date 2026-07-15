@@ -224,8 +224,8 @@ export default function PreciosListaTab() {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl overflow-hidden" style={{ border: "1px solid var(--card-border)" }}>
-          <table className="w-full text-sm">
+        <div className="rounded-xl overflow-x-auto" style={{ border: "1px solid var(--card-border)" }}>
+          <table className="w-full text-sm" style={{ minWidth: 640 }}>
             <thead>
               <tr style={{ background: "var(--table-header-bg)", borderBottom: "1px solid var(--card-border)" }}>
                 <th className="text-left px-4 py-3 text-xs font-semibold" style={{ color: "var(--muted-text)" }}>Marca</th>

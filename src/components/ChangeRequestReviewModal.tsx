@@ -208,8 +208,8 @@ export default function ChangeRequestReviewModal({ isOpen, onClose, request, onR
             <h3 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--muted-text)" }}>
               Campos a modificar ({fields.length})
             </h3>
-            <div className="rounded-xl overflow-hidden" style={{ border: "1px solid var(--card-border)" }}>
-              <table className="w-full text-xs">
+            <div className="rounded-xl overflow-x-auto" style={{ border: "1px solid var(--card-border)" }}>
+              <table className="w-full text-xs" style={{ minWidth: 420 }}>
                 <thead>
                   <tr style={{ background: "var(--table-header-bg)" }}>
                     <th className="py-2 px-3 text-left font-semibold uppercase" style={{ color: "var(--muted-text)" }}>Campo</th>

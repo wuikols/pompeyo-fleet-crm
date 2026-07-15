@@ -435,8 +435,8 @@ export default function SolicitudesPendientesTab() {
                         </div>
 
                         {/* Tabla de cambios */}
-                        <div className="rounded-lg overflow-hidden border border-dark-border mt-2 mb-2">
-                          <table className="w-full text-xs">
+                        <div className="rounded-lg overflow-x-auto border border-dark-border mt-2 mb-2">
+                          <table className="w-full text-xs" style={{ minWidth: 420 }}>
                             <thead>
                               <tr className="bg-dark-surface/60">
                                 <th className="py-1.5 px-3 text-left font-semibold text-slate-400 uppercase tracking-wider">Campo</th>

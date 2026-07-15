@@ -409,7 +409,7 @@ export default function NegociosTab() {
       </div>
 
       {/* ── Path de Salesforce (Pure Arrow Design) ── */}
-      <div className="flex w-full shrink-0 h-[3.25rem] rounded-xl overflow-hidden bg-transparent">
+      <div className="flex w-full shrink-0 h-[3.25rem] rounded-xl overflow-x-auto sm:overflow-hidden bg-transparent scrollbar-thin">
         {ALL_SIDEBAR_STAGES.map((stageId, index) => {
           const meta    = stageId === "FRACASADO" ? { title: "Perdidas" } : STAGE_META[stageId];
           const count   = filteredColumns[stageId]?.items.length ?? 0;
@@ -461,7 +461,7 @@ export default function NegociosTab() {
 
           return (
             <button key={stageId} onClick={() => setSelectedStage(stageId)}
-              className={`relative flex-1 flex items-center justify-center h-full text-[13px] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${isActive ? "scale-100" : "active:scale-[0.98]"} ${bgClass} ${textClass} ${!isFirst ? "-ml-[16px]" : ""} ${!isFirst ? "pl-[26px]" : "pl-3"} pr-[26px]`}
+              className={`relative flex-1 min-w-[135px] sm:min-w-0 flex items-center justify-center h-full text-[13px] transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${isActive ? "scale-100" : "active:scale-[0.98]"} ${bgClass} ${textClass} ${!isFirst ? "-ml-[16px]" : ""} ${!isFirst ? "pl-[26px]" : "pl-3"} pr-[26px]`}
               style={{ zIndex: 10 - index, clipPath }}>
               
               <div className="flex items-center gap-2">
@@ -534,8 +534,8 @@ export default function NegociosTab() {
             </div>
           ) : (
             <>
-              <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            <table className="w-full text-left table-fixed" style={{ borderCollapse: "collapse" }}>
+              <div className="flex-1 overflow-y-auto overflow-x-auto">
+            <table className="w-full text-left table-fixed" style={{ borderCollapse: "collapse", minWidth: 900 }}>
               <thead>
                 <tr className="text-xs font-semibold uppercase tracking-wider" style={{ borderBottom: "1px solid var(--card-border)", color: "var(--muted-text)", background: "var(--table-header-bg)" }}>
                   <th className="px-4 py-3 w-[25%]" style={{ background: "var(--table-header-bg)" }}>Empresa / RUT</th>

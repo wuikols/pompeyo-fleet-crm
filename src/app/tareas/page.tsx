@@ -89,7 +89,7 @@ export default function TareasPage() {
       </div>
 
       {/* Resumen */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: "Vencidas", value: tasks.filter((t) => t.status === "Vencida").length, color: "text-red-400", border: "border-red-500/20" },
           { label: "Pendientes", value: tasks.filter((t) => t.status === "Pendiente").length, color: "text-orange-400", border: "border-orange-500/20" },

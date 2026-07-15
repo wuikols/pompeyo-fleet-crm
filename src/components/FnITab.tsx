@@ -44,8 +44,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
     montoCredito: 0,
     pie: 0,
     piePorcentaje: 0,
-    tasaInteres: 0,
-    cae: 0,
+    tasaInteres: "",
+    cae: "",
     plazo: 36,
     valorCuota: 0,
     fechaPrimerPago: "",
@@ -208,6 +208,10 @@ export default function FnITab({ clientId }: { clientId: string }) {
       delete payload.esCompraPara;
       
       // Convert number fields explicitly
+      // Replace comma with dot for decimal fields (Chilean keyboards use comma as decimal separator)
+      ["tasaInteres", "cae"].forEach(field => {
+        if (typeof payload[field] === "string") payload[field] = payload[field].replace(",", ".");
+      });
       const numberFields = ["montoSolicitado", "adicionales", "montoAprobado", "montoAFinanciar", "montoCredito", "pie", "tasaInteres", "cae", "plazo", "valorCuota"];
       numberFields.forEach(field => {
         payload[field] = Number(payload[field]) || 0;
@@ -262,8 +266,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
       montoCredito: sim.montoCredito,
       pie: sim.pie,
       piePorcentaje: (sim.montoSolicitado + (sim.adicionales || 0)) > 0 ? Number(((sim.pie / (sim.montoSolicitado + (sim.adicionales || 0))) * 100).toFixed(2)) : 0,
-      tasaInteres: sim.tasaInteres,
-      cae: sim.cae,
+      tasaInteres: sim.tasaInteres != null ? String(sim.tasaInteres) : "",
+      cae: sim.cae != null ? String(sim.cae) : "",
       plazo: sim.plazo,
       valorCuota: sim.valorCuota,
       fechaPrimerPago: sim.fechaPrimerPago ? sim.fechaPrimerPago.slice(0, 10) : "",
@@ -539,12 +543,12 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Tasa de Interés (%)</label>
-                    <input type="number" step="0.01" value={formData.tasaInteres} onChange={(e) => setFormData({ ...formData, tasaInteres: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    <input type="text" inputMode="decimal" value={formData.tasaInteres} onChange={(e) => { const v = e.target.value; if (v === "" || /^-?\d*[.,]?\d*$/.test(v)) setFormData({ ...formData, tasaInteres: v }); }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Ej: 1.49" />
                   </div>
 
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>% CAE</label>
-                    <input type="number" step="0.01" value={formData.cae} onChange={(e) => setFormData({ ...formData, cae: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    <input type="text" inputMode="decimal" value={formData.cae} onChange={(e) => { const v = e.target.value; if (v === "" || /^-?\d*[.,]?\d*$/.test(v)) setFormData({ ...formData, cae: v }); }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Ej: 12.5" />
                   </div>
 
                   <div>
