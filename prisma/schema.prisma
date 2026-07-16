@@ -27,6 +27,8 @@ model User {
   notificationPrefs     String?       // JSON con preferencias de notificación
   branchAddress         String?       // Dirección física de la sucursal del usuario
   photoUrl              String?       // Base64 data URL o URL externa de foto de perfil
+  employeeCode          String?
+  dealershipId          String?
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
   customRoleId          String?
@@ -162,7 +164,9 @@ model Client {
   agreements       ClientAgreement[]
   assignmentHistory AssignmentHistory[]
   legalRepresentatives LegalRepresentative[]
+  leads                Lead[]
 }
+
 
 model ClientFile {
   id           String   @id @default(uuid())
@@ -770,4 +774,73 @@ model LegalRepresentative {
 
   @@index([clientId])
 }
+
+model Lead {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  rut       String?
+  source    String   // "Redes Sociales" | "Web Pompeyo" | "App Referidos" | "ROMA" | "ROMIA" | etc.
+  campaign  String?
+  interest  String?  // Ej: Hilux, o modelo de vehículo
+  message   String?  // Mensaje descriptivo
+  status    String   @default("Pendiente") // "Pendiente" | "Procesado" | "Rechazado"
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  // Campos para integración de Referidos App
+  externalId               String?   @unique
+  dealershipId             String?
+  dealershipName           String?
+  dealershipCode           String?
+  vehiclePatente           String?
+  vehicleBrand             String?
+  vehicleModel             String?
+  vehicleYear              Int?
+  vehicleVin               String?
+  vehicleColor             String?
+  vehicleMileage           Int?
+  serviceNotes             String?
+  referredAt               DateTime?
+  serviceEmployeeId        String?
+  serviceEmployeeName      String?
+  serviceEmployeeEmail     String?
+  serviceEmployeeCode      String?
+  assignedSalespersonId    String?
+  assignedSalespersonName  String?
+  assignedSalespersonEmail String?
+  assignedSalespersonPhone String?
+  assignedSalespersonExtId String?
+  referralStatus           String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([clientId])
+  @@index([externalId])
+}
+
+model WebhookLog {
+  id             String    @id @default(uuid())
+  direction      String    // "INCOMING" | "OUTGOING"
+  event          String    // e.g. "lead_created", "status_updated"
+  url            String?   // Destination URL for outgoing webhooks
+  payload        String    @db.Text // JSON string
+  headers        String?   @db.Text // JSON string of headers
+  status         Int?      // HTTP response status code
+  response       String?   @db.Text // Response body
+  error          String?   @db.Text // Error description if connection failed
+  attempts       Int       @default(1)
+  nextAttempt    DateTime?
+  deliveryStatus String    @default("SUCCESS") // "SUCCESS" | "FAILED" | "PENDING"
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([direction, deliveryStatus])
+  @@index([nextAttempt])
+}
+
+
 

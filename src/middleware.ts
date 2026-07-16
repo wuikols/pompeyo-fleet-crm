@@ -19,6 +19,8 @@ const PUBLIC_ROUTES = new Set([
 // Prefijos públicos (rutas con parámetros dinámicos)
 const PUBLIC_PREFIXES = [
   "/api/quotes/public/", // cotizaciones compartidas sin login
+  "/api/v1/",            // api v1 endpoints (e.g. salespeople sync with API key)
+  "/api/referrals/",     // referrals status updates (authenticated via session or API Key)
 ];
 
 // ── Sesión deslizante ─────────────────────────────────────────────────────────
@@ -36,7 +38,8 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const API_LIMIT = 200;
 const API_WINDOW_MS = 60 * 1000;
 
-function isPublicRoute(pathname: string): boolean {
+function isPublicRoute(pathname: string, method: string): boolean {
+  if (pathname === "/api/leads" && method === "POST") return true;
   if (PUBLIC_ROUTES.has(pathname)) return true;
   return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
@@ -134,7 +137,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Verificación JWT (rutas protegidas) ────────────────────────────────────
-  if (!isPublicRoute(pathname)) {
+  if (!isPublicRoute(pathname, request.method)) {
     const token = request.cookies.get("pompeyo_token")?.value;
 
     if (!token) {

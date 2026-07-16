@@ -203,7 +203,92 @@ export async function GET(request: Request) {
       quoteExpiringCreated++;
     }
 
-    return NextResponse.json({ success: true, remindersCreated, overdueCreated, quoteExpiringCreated, scanned: items.length });
+    // ─── Proceso de Reintentos de Webhooks de Referidos (Backoff Exponencial) ───
+    let retriedCount = 0;
+    let retriedSuccess = 0;
+    
+    try {
+      const pendingWebhooks = await prisma.webhookLog.findMany({
+        where: {
+          direction: "OUTGOING",
+          deliveryStatus: "FAILED",
+          nextAttempt: { lte: now },
+          attempts: { lt: 5 } // máximo 5 intentos
+        }
+      });
+
+      for (const log of pendingWebhooks) {
+        retriedCount++;
+        let fetchStatus = 500;
+        let fetchResponseText = "";
+        let isSuccess = false;
+        let fetchErrorMsg = "";
+
+        const supabaseKey = process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiY2RlZmdoaWprbG1ub3AiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4MDQxOTM3OSwiZXhwIjoyMDk2MDAwMDAwfQ.invalid_key_for_testing";
+
+        try {
+          const response = await fetch(log.url!, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${supabaseKey}`,
+              "X-CRM-Source": "flotas-professional",
+            },
+            body: log.payload,
+          });
+
+          fetchStatus = response.status;
+          fetchResponseText = await response.text();
+          isSuccess = response.ok;
+        } catch (err: any) {
+          fetchErrorMsg = err?.message || String(err);
+        }
+
+        const nextAttemptsCount = log.attempts + 1;
+
+        if (isSuccess) {
+          await prisma.webhookLog.update({
+            where: { id: log.id },
+            data: {
+              status: fetchStatus,
+              response: fetchResponseText,
+              deliveryStatus: "SUCCESS",
+              attempts: nextAttemptsCount,
+              nextAttempt: null,
+            },
+          });
+          retriedSuccess++;
+        } else {
+          // Backoff exponencial: 2^attempts minutos (intento 1 -> 2 min, intento 2 -> 4 min, intento 3 -> 8 min, intento 4 -> 16 min...)
+          const backoffMinutes = Math.pow(2, log.attempts);
+          const nextAttempt = nextAttemptsCount >= 5 ? null : new Date(Date.now() + backoffMinutes * 60 * 1000);
+
+          await prisma.webhookLog.update({
+            where: { id: log.id },
+            data: {
+              status: fetchStatus || null,
+              response: fetchResponseText || null,
+              error: fetchErrorMsg || null,
+              attempts: nextAttemptsCount,
+              nextAttempt,
+              deliveryStatus: "FAILED", // Sigue fallido para ser tomado en el siguiente ciclo
+            },
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error al procesar reintentos de webhooks:", err);
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      remindersCreated, 
+      overdueCreated, 
+      quoteExpiringCreated, 
+      scanned: items.length,
+      webhookRetriesAttempted: retriedCount,
+      webhookRetriesSuccessful: retriedSuccess
+    });
   } catch (e: any) {
     console.error("Error en cron de notificaciones:", e);
     return NextResponse.json({ error: "Error interno", detail: e?.message }, { status: 500 });

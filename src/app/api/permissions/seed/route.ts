@@ -15,6 +15,7 @@ const SYSTEM_MODULES = [
   { key: "minutas",        label: "Minutas",                 icon: "ClipboardList",  order: 11, description: "Actas de reunión y minutas comerciales" },
   { key: "configuracion",  label: "Configuración",           icon: "Settings",       order: 12, description: "Ajustes del sistema" },
   { key: "usuarios",       label: "Usuarios",                icon: "UserCheck",      order: 13, description: "Gestión de colaboradores y accesos" },
+  { key: "leads",          label: "Leads",                   icon: "Inbox",          order: 14, description: "Gestión de leads y referidos" },
 ];
 
 const SYSTEM_ROLES = [
@@ -50,6 +51,7 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
     minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
     configuracion: { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
     usuarios:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
   },
 
   Vendedor: {
@@ -66,6 +68,7 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
     minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
     configuracion: { ...none },
     usuarios:      { ...none },
+    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
   },
 };
 

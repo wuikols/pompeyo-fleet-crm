@@ -21,6 +21,7 @@ import {
   Bot,
   Bell,
   LifeBuoy,
+  Inbox,
 } from "lucide-react";
 
 type NavItem = {
@@ -47,6 +48,7 @@ const navGroups: NavGroup[] = [
     label: "COMERCIAL",
     items: [
       { name: "Clientes Corporativos",   href: "/clientes",    icon: Building2,     requiredAttribution: "view_clients"   },
+      { name: "Leads",                 href: "/leads",       icon: Inbox,         requiredAttribution: "view_leads"     },
       { name: "Cotizaciones",          href: "/cotizaciones", icon: FileText,      requiredAttribution: "view_quotes"    },
       { name: "Agenda y Tareas",       href: "/agenda",      icon: Calendar,      requiredAttribution: "view_agenda"    },
     ],
@@ -76,6 +78,7 @@ const navGroups: NavGroup[] = [
 const mockUserAttributions = [
   "view_dashboard",
   "view_clients",
+  "view_leads",
   "view_quotes",
   "view_pipeline",
   "view_agenda",
