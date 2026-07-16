@@ -72,6 +72,71 @@ function parseInput(s: string): number {
 }
 
 // ─── Modal principal ─────────────────────────────────────────────────────────
+interface MoneyInputProps {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  highlight?: "blue" | "green";
+  hint?: string;
+  isDark: boolean;
+  labelClass: string;
+  inputClass: string;
+}
+
+function MoneyInput({
+  label,
+  value,
+  onChange,
+  highlight,
+  hint,
+  isDark,
+  labelClass,
+  inputClass,
+}: MoneyInputProps) {
+  const [localVal, setLocalVal] = useState(value === 0 ? "" : formatInput(value));
+
+  useEffect(() => {
+    if (parseInput(localVal) !== value) {
+      setLocalVal(value === 0 ? "" : formatInput(value));
+    }
+  }, [value, localVal]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    setLocalVal(raw);
+    onChange(parseInput(raw));
+  };
+
+  const handleBlur = () => {
+    const parsed = parseInput(localVal);
+    setLocalVal(parsed === 0 ? "" : formatInput(parsed));
+  };
+
+  const hi: Record<string, string> = {
+    blue:  isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900",
+    green: isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-emerald-50 border-emerald-200 text-emerald-900",
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <label className={labelClass}>
+        {label}
+        {hint && <span className="ml-1 font-normal normal-case tracking-normal opacity-70">({hint})</span>}
+      </label>
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
+        <input
+          type="text"
+          value={localVal}
+          placeholder="0"
+          onChange={handleChange}
+          onBlur={handleBlur}
+          className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${highlight ? hi[highlight] : inputClass}`}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function CalculadoraTramitesModal({
   isOpen,
   onClose,
@@ -115,6 +180,29 @@ export default function CalculadoraTramitesModal({
   );
   const [permisoOverride, setPermisoOverride] = useState<number | null>(null);
   const [impVerdeOverride, setImpVerdeOverride] = useState<number | null>(null);
+
+  // Local string states to handle active editing without losing cursor position
+  const [permisoOverrideStr, setPermisoOverrideStr] = useState("");
+  const [permisoInputFocused, setPermisoInputFocused] = useState(false);
+  const [impVerdeOverrideStr, setImpVerdeOverrideStr] = useState("");
+  const [impVerdeInputFocused, setImpVerdeInputFocused] = useState(false);
+
+  const [utmEneroStr, setUtmEneroStr] = useState("");
+  const [utmEneroFocused, setUtmEneroFocused] = useState(false);
+  const [utmActualStr, setUtmActualStr] = useState("");
+  const [utmActualFocused, setUtmActualFocused] = useState(false);
+
+  useEffect(() => {
+    if (!utmEneroFocused) {
+      setUtmEneroStr(formatInput(utmEnero));
+    }
+  }, [utmEnero, utmEneroFocused]);
+
+  useEffect(() => {
+    if (!utmActualFocused) {
+      setUtmActualStr(formatInput(utmActual));
+    }
+  }, [utmActual, utmActualFocused]);
 
   // ── Costos fijos ───────────────────────────────────────────────────────
   const [contratoTag, setContratoTag] = useState(DEFAULT_CONTRATO_TAG);
@@ -309,36 +397,7 @@ export default function CalculadoraTramitesModal({
   const roInputClass = `${inputClass} ${isDark ? "bg-slate-800/40 text-slate-300" : "bg-slate-100 text-slate-600"}`;
   const selectClass = `${inputClass} appearance-none pr-8`;
 
-  // ── Sub-componentes inline ─────────────────────────────────────────────
-  function MoneyInput({
-    label, value, onChange, highlight, hint,
-  }: {
-    label: string; value: number; onChange: (v: number) => void;
-    highlight?: "blue" | "green"; hint?: string;
-  }) {
-    const hi: Record<string, string> = {
-      blue:  isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900",
-      green: isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-emerald-50 border-emerald-200 text-emerald-900",
-    };
-    return (
-      <div className="flex flex-col gap-1">
-        <label className={labelClass}>
-          {label}
-          {hint && <span className="ml-1 font-normal normal-case tracking-normal opacity-70">({hint})</span>}
-        </label>
-        <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
-          <input
-            type="text"
-            value={value === 0 ? "" : formatInput(value)}
-            placeholder="0"
-            onChange={(e) => onChange(parseInput(e.target.value))}
-            className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${highlight ? hi[highlight] : inputClass}`}
-          />
-        </div>
-      </div>
-    );
-  }
+  // Sub-componentes inline removidos (movido al nivel superior para evitar pérdida de foco)
 
   return (
     <div className="fixed inset-0 z-[170] flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
@@ -391,15 +450,25 @@ export default function CalculadoraTramitesModal({
             style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>UTM Enero {new Date().getFullYear()} (Permiso Circ.)</label>
-              <input type="text" value={formatInput(utmEnero)}
-                onChange={(e) => setUtmEnero(parseInput(e.target.value) || UTM_ENERO_2026)}
-                className={`${inputClass} w-44`} />
+              <input
+                type="text"
+                value={utmEneroFocused ? utmEneroStr : formatInput(utmEnero)}
+                onFocus={() => { setUtmEneroFocused(true); setUtmEneroStr(formatInput(utmEnero)); }}
+                onChange={(e) => { setUtmEneroStr(e.target.value); setUtmEnero(parseInput(e.target.value) || UTM_ENERO_2026); }}
+                onBlur={() => { setUtmEneroFocused(false); setUtmEnero(parseInput(utmEneroStr) || UTM_ENERO_2026); }}
+                className={`${inputClass} w-44`}
+              />
             </div>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>UTM Mes Actual (Imp. Verde)</label>
-              <input type="text" value={formatInput(utmActual)}
-                onChange={(e) => setUtmActual(parseInput(e.target.value) || UTM_MES_ACTUAL)}
-                className={`${inputClass} w-44`} />
+              <input
+                type="text"
+                value={utmActualFocused ? utmActualStr : formatInput(utmActual)}
+                onFocus={() => { setUtmActualFocused(true); setUtmActualStr(formatInput(utmActual)); }}
+                onChange={(e) => { setUtmActualStr(e.target.value); setUtmActual(parseInput(e.target.value) || UTM_MES_ACTUAL); }}
+                onBlur={() => { setUtmActualFocused(false); setUtmActual(parseInput(utmActualStr) || UTM_MES_ACTUAL); }}
+                className={`${inputClass} w-44`}
+              />
             </div>
             <div className="flex flex-col gap-1">
               <label className={labelClass}>Mes de Factura (Prorrateo Permiso)</label>
@@ -640,15 +709,35 @@ export default function CalculadoraTramitesModal({
                     </span>
                   </label>
                   {permisoOverride !== null && (
-                    <button onClick={() => setPermisoOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
+                    <button
+                      onClick={() => {
+                        setPermisoOverride(null);
+                        setPermisoOverrideStr("");
+                      }}
+                      className="text-[9px] text-corporate-blue hover:underline"
+                    >
+                      Recalcular
+                    </button>
                   )}
                 </div>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
                   <input
                     type="text"
-                    value={permisoFinal > 0 ? formatInput(permisoFinal) : ""}
-                    onChange={(e) => setPermisoOverride(parseInput(e.target.value) || 0)}
+                    value={permisoInputFocused ? permisoOverrideStr : (permisoFinal > 0 ? formatInput(permisoFinal) : "")}
+                    onFocus={() => {
+                      setPermisoInputFocused(true);
+                      setPermisoOverrideStr(permisoFinal > 0 ? formatInput(permisoFinal) : "");
+                    }}
+                    onChange={(e) => {
+                      setPermisoOverrideStr(e.target.value);
+                      setPermisoOverride(parseInput(e.target.value) || 0);
+                    }}
+                    onBlur={() => {
+                      setPermisoInputFocused(false);
+                      const parsed = parseInput(permisoOverrideStr);
+                      setPermisoOverride(parsed > 0 ? parsed : null);
+                    }}
                     placeholder={permisoCalculado > 0 ? formatInput(permisoCalculado) : "Ingresa valor factura"}
                     className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${
                       isDark ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-blue-50 border-blue-200 text-blue-900"
@@ -668,15 +757,35 @@ export default function CalculadoraTramitesModal({
                     <span className="ml-1 font-normal normal-case tracking-normal opacity-70">(Ley 20.780)</span>
                   </label>
                   {impVerdeOverride !== null && (
-                    <button onClick={() => setImpVerdeOverride(null)} className="text-[9px] text-corporate-blue hover:underline">Recalcular</button>
+                    <button
+                      onClick={() => {
+                        setImpVerdeOverride(null);
+                        setImpVerdeOverrideStr("");
+                      }}
+                      className="text-[9px] text-corporate-blue hover:underline"
+                    >
+                      Recalcular
+                    </button>
                   )}
                 </div>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold pointer-events-none" style={{ color: "var(--muted-text)" }}>$</span>
                   <input
                     type="text"
-                    value={impVerdeFinal > 0 ? formatInput(impVerdeFinal) : ""}
-                    onChange={(e) => setImpVerdeOverride(parseInput(e.target.value) || 0)}
+                    value={impVerdeInputFocused ? impVerdeOverrideStr : (impVerdeFinal > 0 ? formatInput(impVerdeFinal) : "")}
+                    onFocus={() => {
+                      setImpVerdeInputFocused(true);
+                      setImpVerdeOverrideStr(impVerdeFinal > 0 ? formatInput(impVerdeFinal) : "");
+                    }}
+                    onChange={(e) => {
+                      setImpVerdeOverrideStr(e.target.value);
+                      setImpVerdeOverride(parseInput(e.target.value) || 0);
+                    }}
+                    onBlur={() => {
+                      setImpVerdeInputFocused(false);
+                      const parsed = parseInput(impVerdeOverrideStr);
+                      setImpVerdeOverride(parsed > 0 ? parsed : null);
+                    }}
                     placeholder={
                       rendimientoUrbano && emisionesNox
                         ? (impVerdeCalculado > 0 ? formatInput(impVerdeCalculado) : "Exento")
@@ -706,10 +815,10 @@ export default function CalculadoraTramitesModal({
               Trámites y Gastos Fijos
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <MoneyInput label="Contrato TAG" value={contratoTag} onChange={setContratoTag} />
-              <MoneyInput label="Inscripción" value={inscripcion} onChange={setInscripcion} />
-              <MoneyInput label="Seguro Obligatorio (SOAP)" value={soap} onChange={setSoap} hint={tipoVehiculo || undefined} />
-              <MoneyInput label="Trámites (gastos administrativos)" value={tramites} onChange={setTramites} />
+              <MoneyInput label="Contrato TAG" value={contratoTag} onChange={setContratoTag} isDark={isDark} labelClass={labelClass} inputClass={inputClass} />
+              <MoneyInput label="Inscripción" value={inscripcion} onChange={setInscripcion} isDark={isDark} labelClass={labelClass} inputClass={inputClass} />
+              <MoneyInput label="Seguro Obligatorio (SOAP)" value={soap} onChange={setSoap} hint={tipoVehiculo || undefined} isDark={isDark} labelClass={labelClass} inputClass={inputClass} />
+              <MoneyInput label="Trámites (gastos administrativos)" value={tramites} onChange={setTramites} isDark={isDark} labelClass={labelClass} inputClass={inputClass} />
             </div>
           </div>
         </div>
