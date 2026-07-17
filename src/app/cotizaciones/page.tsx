@@ -65,6 +65,7 @@ type ApiQuoteProject = {
 // Vista normalizada para la tabla (campos display + flag derivado de vencimiento)
 type QuoteRow = {
   id: string;            // id del PROYECTO (uuid)
+  projectName: string;   // nombre del proyecto
   folio: string;         // folio preliminar (COT-2026-0001)
   folioFinal: string;    // folio final si existe (COT-2026-0001-F)
   client: string;        // razón social
@@ -162,6 +163,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
 
   return {
     id: q.id,
+    projectName: q.name,
     folio: preliminar?.folio ?? "",
     folioFinal: final?.folio ?? "",
     client: q.client?.name || "Sin cliente",
@@ -884,7 +886,13 @@ export default function CotizacionesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedPDFQuote({ ...quote, id: quote.folio, projectId: quote.id, amount: quote.amountBruto });
+                        setSelectedPDFQuote({ 
+                          ...quote, 
+                          id: quote.folio, 
+                          projectId: quote.id, 
+                          amount: quote.amountBruto,
+                          project: { name: quote.projectName }
+                        });
                         setIsPDFPreviewOpen(true);
                       }}
                       className="font-semibold text-corporate-blue hover:underline transition-colors cursor-pointer text-left"

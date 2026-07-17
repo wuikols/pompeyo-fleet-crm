@@ -207,6 +207,8 @@ export default function FnITab({ clientId }: { clientId: string }) {
       }
       delete payload.esCompraPara;
       
+      payload.montoAFinanciar = (Number(payload.montoSolicitado) || 0) + (Number(payload.adicionales) || 0) - (Number(payload.pie) || 0);
+      
       // Convert number fields explicitly
       // Replace comma with dot for decimal fields (Chilean keyboards use comma as decimal separator)
       ["tasaInteres", "cae"].forEach(field => {
@@ -533,12 +535,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto Solicitado</label>
-                    <input type="text" value={formatCurrency(formData.montoAFinanciar)} onChange={(e) => setFormData({ ...formData, montoAFinanciar: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Monto a Financiar</label>
-                    <input type="text" value={formatCurrency(formData.montoCredito)} onChange={(e) => setFormData({ ...formData, montoCredito: parseCurrency(e.target.value) })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    <input type="text" value={formatCurrency((formData.montoSolicitado || 0) + (formData.adicionales || 0) - (formData.pie || 0))} readOnly className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none opacity-70 cursor-not-allowed" style={{ color: 'var(--input-text)' }} />
                   </div>
 
                   <div>
@@ -546,10 +543,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
                     <input type="text" inputMode="decimal" value={formData.tasaInteres} onChange={(e) => { const v = e.target.value; if (v === "" || /^-?\d*[.,]?\d*$/.test(v)) setFormData({ ...formData, tasaInteres: v }); }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Ej: 1.49" />
                   </div>
 
-                  <div>
-                    <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>% CAE</label>
-                    <input type="text" inputMode="decimal" value={formData.cae} onChange={(e) => { const v = e.target.value; if (v === "" || /^-?\d*[.,]?\d*$/.test(v)) setFormData({ ...formData, cae: v }); }} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} placeholder="Ej: 12.5" />
-                  </div>
+
 
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Plazo (meses)</label>

@@ -129,8 +129,8 @@ const S = StyleSheet.create({
     lineHeight: 1.2,
   },
   infoRow: { flexDirection: "row", marginBottom: 2 },
-  infoLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: C.s400, marginRight: 3 },
-  infoValue: { fontSize: 7.5, color: C.s600, flexShrink: 1 },
+  infoLabel: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: C.s400, marginRight: 3, flexShrink: 0 },
+  infoValue: { fontSize: 7.5, color: C.s600, flex: 1 },
 
   // ── Tabla de condiciones del crédito ────────────────────────────────────
   tableSection: { marginBottom: 12 },
@@ -311,7 +311,6 @@ export function FnIPDFPage({
 }: FnIPDFProps) {
   const vehicle   = sim.quoteVehicle || {};
   const folio     = vehicle.quote?.folio || "—";
-  const proyecto  = vehicle.quote?.project?.name || "—";
   const vehiculoDesc = [vehicle.marca, vehicle.modelo].filter(Boolean).join(" ") || "—";
 
   const montoVehiculo = sim.montoSolicitado || 0;
@@ -392,10 +391,6 @@ export function FnIPDFPage({
             <Text style={S.sectionLabel}>Vehículo a Financiar</Text>
             <Text style={S.clientName}>{vehiculoDesc}</Text>
             <View style={S.infoRow}>
-              <Text style={S.infoLabel}>Proyecto:</Text>
-              <Text style={S.infoValue}>{proyecto}</Text>
-            </View>
-            <View style={S.infoRow}>
               <Text style={S.infoLabel}>Financiera:</Text>
               <Text style={S.infoValue}>{sim.financiera}</Text>
             </View>
@@ -456,13 +451,7 @@ export function FnIPDFPage({
               <Text style={[S.tdB, S.cValor]}>{fmt(sim.montoAFinanciar)}</Text>
               <Text style={[S.td, S.cDetalle]}>Capital solicitado</Text>
             </View>
-            {sim.montoCredito > 0 ? (
-              <View style={S.trow}>
-                <Text style={[S.tdB, S.cConcepto]}>Monto a Financiar</Text>
-                <Text style={[S.tdB, S.cValor]}>{fmt(sim.montoCredito)}</Text>
-                <Text style={[S.td, S.cDetalle]}>Incluye intereses y cargos</Text>
-              </View>
-            ) : null}
+
             <View style={S.trow}>
               <Text style={[S.tdB, S.cConcepto]}>Adicionales</Text>
               <Text style={[S.td, S.cValor]}>{adicionales > 0 ? fmt(adicionales) : "—"}</Text>

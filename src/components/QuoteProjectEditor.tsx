@@ -2043,6 +2043,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             vehicles: totalsForHeader.vehicleCount,
             status: STAGE_LABELS[projectStage] || projectStage,
             validity: preliminar?.conditions.fechaValidez ?? "",
+            folio: preliminar?.folio,
+            project: { name: projectName },
           }}
           calculatedVehicles={previewVehiclesForPdf}
           calculatedAccessories={previewAccessoriesForPdf}
