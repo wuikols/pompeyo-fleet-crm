@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import NewClientModal from "@/components/NewClientModal";
 import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/lib/supabase";
 
 type Lead = {
   id: string;
@@ -91,9 +92,19 @@ export default function LeadsPage() {
 
   useEffect(() => {
     fetchLeads();
-    // Refrescar automáticamente cada 15 segundos
-    const interval = setInterval(fetchLeads, 15000);
-    return () => clearInterval(interval);
+    
+    // Suscribirse a cambios en tiempo real desde Supabase
+    const channel = supabase
+      .channel('leads-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'Lead' }, (payload) => {
+        // Refetch de la lista cuando hay un cambio en la tabla
+        fetchLeads();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const handleRefresh = async () => {

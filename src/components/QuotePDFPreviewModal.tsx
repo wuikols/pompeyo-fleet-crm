@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle, MessageCircle, MapPin } from "lucide-react";
+import { X, Printer, Download, Mail, Loader2, CheckCircle2, AlertCircle, MessageCircle, MapPin, Sparkles } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 import { QuotePDFDocument } from "./QuotePDF";
@@ -38,6 +38,9 @@ interface QuotePDFPreviewModalProps {
 export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId, autoOpenSend }: QuotePDFPreviewModalProps) {
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [exportingPDF, setExportingPDF] = useState(false);
+  const [whatsappMsg, setWhatsappMsg] = useState("");
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [userModifiedMsg, setUserModifiedMsg] = useState(false);
   const { user } = useAuth();
 
   // Datos del vendedor: preferir el prop seller (creador original) o caer al usuario de la sesión activa
@@ -70,6 +73,8 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       // Contacto primario para WhatsApp
       const primary = client?.contacts?.find((c: any) => c.isPrimary) || client?.contacts?.[0] || null;
       setWhatsappContact(primary);
+      setWhatsappMsg("");
+      setUserModifiedMsg(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -541,17 +546,45 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}* + IVA`;
       }).join("\n");
       const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
-      const msg = [
+      const defaultMsg = [
         `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.`,
         "",
         `*Cotización N°*: ${quote.id}`,
         `*Vehículos cotizados*:`,
         vehicleLines,
         "",
-        `Total Neto: ${fmtCLP(totalNeto)} (Precios sin IVA).-`,
-        "",
         `¡Quedamos atentos a tus consultas!`,
       ].join("\n");
+      const currentMsg = userModifiedMsg ? whatsappMsg : defaultMsg;
+
+      const handleEnhanceWithAI = async () => {
+        setIsAiLoading(true);
+        setChannelError(null);
+        try {
+          const res = await fetch("/api/ai/enhance-whatsapp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              originalMsg: currentMsg,
+              contactName: selectedContact?.name || "",
+              sellerName: seller?.name || user?.name || "",
+              quoteDetails: {
+                id: quote.id,
+                amount: quote.amount,
+                vehicles: quote.vehicles
+              }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Error al mejorar el mensaje");
+          setWhatsappMsg(data.enhancedMsg);
+          setUserModifiedMsg(true);
+        } catch (error: any) {
+          setChannelError(error.message);
+        } finally {
+          setIsAiLoading(false);
+        }
+      };
 
       return (
         <div className="space-y-3">
@@ -577,8 +610,23 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               </div>
             </div>
           )}
-          <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-800 whitespace-pre-line border border-slate-200 font-mono leading-relaxed">
-            {msg}
+          <div className="relative group">
+            <textarea
+              className="w-full bg-slate-50 rounded-lg p-3 text-xs text-slate-800 border border-slate-200 font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all resize-y min-h-[200px]"
+              value={currentMsg}
+              onChange={(e) => {
+                setWhatsappMsg(e.target.value);
+                setUserModifiedMsg(true);
+              }}
+            />
+            <button
+              onClick={handleEnhanceWithAI}
+              disabled={isAiLoading || channelSending}
+              className="absolute top-2 right-2 p-1.5 bg-white border border-slate-200 rounded-md text-amber-500 hover:text-amber-600 shadow-sm hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed group-hover:opacity-100 opacity-70"
+              title="Mejorar texto con IA"
+            >
+              {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin text-slate-400" /> : <Sparkles className="w-4 h-4" />}
+            </button>
           </div>
           {!phone && (
             <p className="text-xs text-amber-600">Este contacto no tiene teléfono registrado.</p>
@@ -598,7 +646,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
               // Windows URL handlers corrupt. Leaving emoji as raw Unicode avoids this.
               const encodeWaText = (t: string) =>
                 [...t].map(c => (c.codePointAt(0)! > 127 ? c : encodeURIComponent(c))).join("");
-              window.open(`https://wa.me/${phone}?text=${encodeWaText(msg)}`, "_blank");
+              window.open(`https://wa.me/${phone}?text=${encodeWaText(currentMsg)}`, "_blank");
               await postActivity("WhatsApp", `Cotización ${quote.id} enviada por WhatsApp a ${selectedContact?.name || phone}`);
               setChannelDone(true);
               setChannelSending(false);

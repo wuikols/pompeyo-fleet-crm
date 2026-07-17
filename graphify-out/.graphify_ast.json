@@ -1,0 +1,4469 @@
+{
+  "nodes": [
+    {
+      "id": "src_app_api_activities_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/activities/[id]/route.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_activities_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/activities/[id]/route.ts",
+      "source_location": "L86",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_activities_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/activities/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_activities_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/activities/route.ts",
+      "source_location": "L51",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_admin_auto_assign_orphan_clients_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/admin/auto-assign-orphan-clients/route.ts",
+      "source_location": "L25",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_admin_auto_assign_orphan_clients_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/admin/auto-assign-orphan-clients/route.ts",
+      "source_location": "L57",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_admin_wipe_orphan_opportunities_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/admin/wipe-orphan-opportunities/route.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_agreements_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/agreements/[id]/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_agreements_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/agreements/[id]/route.ts",
+      "source_location": "L78",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_agreements_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/agreements/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_agreements_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/agreements/route.ts",
+      "source_location": "L39",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_ai_config_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/ai-config/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_ai_config_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/ai-config/route.ts",
+      "source_location": "L13",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_assignments_batches_id_revert_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/assignments/batches/[id]/revert/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_assignments_batches_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/assignments/batches/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_assignments_batches_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/assignments/batches/route.ts",
+      "source_location": "L34",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_audit_logs_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/audit-logs/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_auth_forgot_password_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/auth/forgot-password/route.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_auth_login_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/auth/login/route.ts",
+      "source_location": "L40",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_auth_logout_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/auth/logout/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_changelog_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/changelog/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_changelog_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/changelog/route.ts",
+      "source_location": "L97",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_chat_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/chat/route.ts",
+      "source_location": "L1042",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_client_change_requests_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/client-change-requests/[id]/route.ts",
+      "source_location": "L12",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_client_change_requests_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/client-change-requests/[id]/route.ts",
+      "source_location": "L171",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_client_change_requests_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/client-change-requests/route.ts",
+      "source_location": "L12",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_client_change_requests_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/client-change-requests/route.ts",
+      "source_location": "L61",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_files_fileid_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/files/[fileId]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_files_fileid_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/files/[fileId]/route.ts",
+      "source_location": "L21",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_files_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_files_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L36",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_files_send_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/files/send/route.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_fni_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/fni/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_fni_vehicles_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/fni/vehicles/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_reassign_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/reassign/route.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/route.ts",
+      "source_location": "L95",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/[id]/route.ts",
+      "source_location": "L462",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_bulk_agreements_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/bulk-agreements/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_bulk_status_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/bulk-status/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_export_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/export/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_clients_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/clients/route.ts",
+      "source_location": "L126",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_id_approve_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/[id]/approve/route.ts",
+      "source_location": "L80",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_id_backup_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/[id]/backup/route.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_id_reject_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/[id]/reject/route.ts",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_id_resubmit_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/[id]/resubmit/route.ts",
+      "source_location": "L11",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/route.ts",
+      "source_location": "L74",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_deletion_requests_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/deletion-requests/route.ts",
+      "source_location": "L145",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_dropdowns_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/dropdowns/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_dropdowns_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/dropdowns/route.ts",
+      "source_location": "L26",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_dropdowns_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/dropdowns/route.ts",
+      "source_location": "L83",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_fni_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/fni/[id]/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_fni_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/fni/[id]/route.ts",
+      "source_location": "L48",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_fni_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/fni/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_leads_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/leads/[id]/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_leads_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/leads/[id]/route.ts",
+      "source_location": "L61",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_leads_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/leads/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_leads_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/leads/route.ts",
+      "source_location": "L41",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_login_events_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/login-events/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_me_permissions_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/me/permissions/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_id_extract_tasks_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/[id]/extract-tasks/route.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_id_pdf_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/[id]/pdf/route.ts",
+      "source_location": "L22",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/[id]/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/[id]/route.ts",
+      "source_location": "L29",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/[id]/route.ts",
+      "source_location": "L200",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/route.ts",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/route.ts",
+      "source_location": "L38",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_minutas_send_email_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/minutas/send-email/route.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_notifications_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/notifications/[id]/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_notifications_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/notifications/[id]/route.ts",
+      "source_location": "L22",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_notifications_cron_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/notifications/cron/route.ts",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_notifications_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/notifications/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_notifications_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/notifications/route.ts",
+      "source_location": "L37",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/[id]/route.ts",
+      "source_location": "L36",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/[id]/route.ts",
+      "source_location": "L113",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_move_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/move/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/route.ts",
+      "source_location": "L10",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_opportunities_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/opportunities/route.ts",
+      "source_location": "L147",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_modules_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/modules/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_modules_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/modules/route.ts",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_roles_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/roles/[id]/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_roles_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/roles/[id]/route.ts",
+      "source_location": "L25",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_roles_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/roles/[id]/route.ts",
+      "source_location": "L67",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_roles_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/roles/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_roles_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/roles/route.ts",
+      "source_location": "L22",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_seed_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/seed/route.ts",
+      "source_location": "L75",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_users_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/users/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_permissions_users_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/permissions/users/[id]/route.ts",
+      "source_location": "L22",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_portfolios_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/portfolios/[id]/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_portfolios_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/portfolios/[id]/route.ts",
+      "source_location": "L34",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_portfolios_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/portfolios/[id]/route.ts",
+      "source_location": "L99",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_portfolios_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/portfolios/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_portfolios_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/portfolios/route.ts",
+      "source_location": "L51",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_price_lists_lookup_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/price-lists/lookup/route.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_price_lists_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/price-lists/route.ts",
+      "source_location": "L276",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_price_lists_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/price-lists/route.ts",
+      "source_location": "L427",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_price_lists_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/price-lists/route.ts",
+      "source_location": "L462",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_purchase_orders_id_file_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/purchase-orders/[id]/file/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_purchase_orders_id_file_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/purchase-orders/[id]/file/route.ts",
+      "source_location": "L29",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_purchase_orders_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/purchase-orders/[id]/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_purchase_orders_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/purchase-orders/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_id_reassign_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/[id]/reassign/route.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/[id]/route.ts",
+      "source_location": "L36",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/[id]/route.ts",
+      "source_location": "L91",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_id_stage_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/[id]/stage/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/route.ts",
+      "source_location": "L10",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quote_projects_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/quote-projects/route.ts",
+      "source_location": "L70",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_id_generate_final_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/[id]/generate-final/route.ts",
+      "source_location": "L23",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_id_recotizar_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L28",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/[id]/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/[id]/route.ts",
+      "source_location": "L33",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/[id]/route.ts",
+      "source_location": "L300",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_public_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/public/[id]/route.ts",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_quotes_send_email_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/quotes/send-email/route.ts",
+      "source_location": "L12",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_referrals_id_status_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/referrals/[id]/status/route.ts",
+      "source_location": "L17",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_sales_notes_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/sales-notes/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_sales_notes_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/sales-notes/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_sales_notes_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/sales-notes/route.ts",
+      "source_location": "L39",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_schedule_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/schedule/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_schedule_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/schedule/[id]/route.ts",
+      "source_location": "L27",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_schedule_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/schedule/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_schedule_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/schedule/route.ts",
+      "source_location": "L70",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_search_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/search/route.ts",
+      "source_location": "L72",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_support_tickets_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/support-tickets/[id]/route.ts",
+      "source_location": "L12",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_support_tickets_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/support-tickets/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_support_tickets_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/support-tickets/route.ts",
+      "source_location": "L42",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_id_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_id_route_patch",
+      "label": "PATCH",
+      "file_type": "code",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L32",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_id_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L150",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_change_password_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/users/change-password/route.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_users_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L27",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_v1_salespeople_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/v1/salespeople/route.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicle_homologacion_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicle-homologacion/route.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicle_homologacion_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicle-homologacion/route.ts",
+      "source_location": "L79",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicle_homologacion_route_delete",
+      "label": "DELETE",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicle-homologacion/route.ts",
+      "source_location": "L220",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_anios_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/anios/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_import_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/import/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_marcas_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/marcas/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_modelos_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/modelos/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_status_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/status/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_tipos_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/tipos/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_vehicles_versiones_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/vehicles/versiones/route.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_api_version_route_get",
+      "label": "GET",
+      "file_type": "code",
+      "source_file": "src/app/api/version/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_carteras_page_carteraspage",
+      "label": "CarterasPage",
+      "file_type": "code",
+      "source_file": "src/app/carteras/page.tsx",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_informes_page_informespage",
+      "label": "InformesPage",
+      "file_type": "code",
+      "source_file": "src/app/informes/page.tsx",
+      "source_location": "L54",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_layout_rootlayout",
+      "label": "RootLayout",
+      "file_type": "code",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L21",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_negocios_page_negociospage",
+      "label": "NegociosPage",
+      "file_type": "code",
+      "source_file": "src/app/negocios/page.tsx",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_postventa_page_postventapage",
+      "label": "PostventaPage",
+      "file_type": "code",
+      "source_file": "src/app/postventa/page.tsx",
+      "source_location": "L24",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_reportes_page_reportespage",
+      "label": "ReportesPage",
+      "file_type": "code",
+      "source_file": "src/app/reportes/page.tsx",
+      "source_location": "L63",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_tareas_page_tareaspage",
+      "label": "TareasPage",
+      "file_type": "code",
+      "source_file": "src/app/tareas/page.tsx",
+      "source_location": "L33",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_usuarios_page_usuariospage",
+      "label": "UsuariosPage",
+      "file_type": "code",
+      "source_file": "src/app/usuarios/page.tsx",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_app_webhook_referral_lead_route_post",
+      "label": "POST",
+      "file_type": "code",
+      "source_file": "src/app/webhook/referral-lead/route.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_clientquickviewmodal_clientquickviewmodal",
+      "label": "ClientQuickViewModal",
+      "file_type": "code",
+      "source_file": "src/components/ClientQuickViewModal.tsx",
+      "source_location": "L20",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_layoutwrapper_layoutwrapper",
+      "label": "LayoutWrapper",
+      "file_type": "code",
+      "source_file": "src/components/LayoutWrapper.tsx",
+      "source_location": "L13",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_localstoragecleanup_localstoragecleanup",
+      "label": "LocalStorageCleanup",
+      "file_type": "code",
+      "source_file": "src/components/LocalStorageCleanup.tsx",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_minutapdf_minutapdfprops",
+      "label": "MinutaPDFProps",
+      "file_type": "code",
+      "source_file": "src/components/MinutaPDF.tsx",
+      "source_location": "L246",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_premiumdatetimepicker_premiumdatetimepicker",
+      "label": "PremiumDateTimePicker",
+      "file_type": "code",
+      "source_file": "src/components/PremiumDateTimePicker.tsx",
+      "source_location": "L14",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_printablequote_printablequote",
+      "label": "PrintableQuote",
+      "file_type": "code",
+      "source_file": "src/components/PrintableQuote.tsx",
+      "source_location": "L29",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_quotepdf_quotepdfdocumentprops",
+      "label": "QuotePDFDocumentProps",
+      "file_type": "code",
+      "source_file": "src/components/QuotePDF.tsx",
+      "source_location": "L396",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_quotepdf_quotepdfdocument",
+      "label": "QuotePDFDocument",
+      "file_type": "code",
+      "source_file": "src/components/QuotePDF.tsx",
+      "source_location": "L420",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_salespath_salesstage",
+      "label": "SalesStage",
+      "file_type": "code",
+      "source_file": "src/components/SalesPath.tsx",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_sessionguard_sessionguard",
+      "label": "SessionGuard",
+      "file_type": "code",
+      "source_file": "src/components/SessionGuard.tsx",
+      "source_location": "L21",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_themeprovider_themeprovider",
+      "label": "ThemeProvider",
+      "file_type": "code",
+      "source_file": "src/components/ThemeProvider.tsx",
+      "source_location": "L24",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_themeprovider_usetheme",
+      "label": "useTheme",
+      "file_type": "code",
+      "source_file": "src/components/ThemeProvider.tsx",
+      "source_location": "L108",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_vehiclefnimodal_fniconfig",
+      "label": "FnIConfig",
+      "file_type": "code",
+      "source_file": "src/components/VehicleFnIModal.tsx",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_versionguard_versionguard",
+      "label": "VersionGuard",
+      "file_type": "code",
+      "source_file": "src/components/VersionGuard.tsx",
+      "source_location": "L6",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_components_ui_customselect_customselect",
+      "label": "CustomSelect",
+      "file_type": "code",
+      "source_file": "src/components/ui/CustomSelect.tsx",
+      "source_location": "L17",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_context_authcontext_authprovider",
+      "label": "AuthProvider",
+      "file_type": "code",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L21",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_context_authcontext_useauth",
+      "label": "useAuth",
+      "file_type": "code",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L63",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_context_permissionscontext_permissionsprovider",
+      "label": "PermissionsProvider",
+      "file_type": "code",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L23",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_context_permissionscontext_usepermissions",
+      "label": "usePermissions",
+      "file_type": "code",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L72",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_hooks_useonclickoutside_useonclickoutside",
+      "label": "useOnClickOutside",
+      "file_type": "code",
+      "source_file": "src/hooks/useOnClickOutside.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_audit_auditaction",
+      "label": "AuditAction",
+      "file_type": "code",
+      "source_file": "src/lib/audit.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_audit_auditparams",
+      "label": "AuditParams",
+      "file_type": "code",
+      "source_file": "src/lib/audit.ts",
+      "source_location": "L23",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_audit_auditlog",
+      "label": "auditLog",
+      "file_type": "code",
+      "source_file": "src/lib/audit.ts",
+      "source_location": "L41",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_audit_getrequestmeta",
+      "label": "getRequestMeta",
+      "file_type": "code",
+      "source_file": "src/lib/audit.ts",
+      "source_location": "L67",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auditlogger_logaudit",
+      "label": "logAudit",
+      "file_type": "code",
+      "source_file": "src/lib/auditLogger.ts",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_user",
+      "label": "User",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_session",
+      "label": "Session",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L19",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_login",
+      "label": "login",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L30",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_logout",
+      "label": "logout",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L63",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_getsession",
+      "label": "getSession",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L75",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_touchsession",
+      "label": "touchSession",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L96",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_auth_updatesessionuser",
+      "label": "updateSessionUser",
+      "file_type": "code",
+      "source_file": "src/lib/auth.ts",
+      "source_location": "L111",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_calculadora_calcconfig",
+      "label": "CalcConfig",
+      "file_type": "code",
+      "source_file": "src/lib/calculadora.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_calculadora_priceentrylike",
+      "label": "PriceEntryLike",
+      "file_type": "code",
+      "source_file": "src/lib/calculadora.ts",
+      "source_location": "L34",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_calculadora_gettopered",
+      "label": "getTopeRed",
+      "file_type": "code",
+      "source_file": "src/lib/calculadora.ts",
+      "source_location": "L43",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_calculadora_computedefaultstatevalues",
+      "label": "computeDefaultStateValues",
+      "file_type": "code",
+      "source_file": "src/lib/calculadora.ts",
+      "source_location": "L69",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_calculadora_computebestpricing",
+      "label": "computeBestPricing",
+      "file_type": "code",
+      "source_file": "src/lib/calculadora.ts",
+      "source_location": "L165",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_chile_geo_comunaoption",
+      "label": "ComunaOption",
+      "file_type": "code",
+      "source_file": "src/lib/chile-geo.ts",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_chile_geo_provinciaoption",
+      "label": "ProvinciaOption",
+      "file_type": "code",
+      "source_file": "src/lib/chile-geo.ts",
+      "source_location": "L2",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_chile_geo_regionoption",
+      "label": "RegionOption",
+      "file_type": "code",
+      "source_file": "src/lib/chile-geo.ts",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_doctemplates_doctemplate",
+      "label": "DocTemplate",
+      "file_type": "code",
+      "source_file": "src/lib/docTemplates.ts",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_folio_generatefolio",
+      "label": "generateFolio",
+      "file_type": "code",
+      "source_file": "src/lib/folio.ts",
+      "source_location": "L18",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_folio_isfinalfolio",
+      "label": "isFinalFolio",
+      "file_type": "code",
+      "source_file": "src/lib/folio.ts",
+      "source_location": "L47",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_folio_parentfolioof",
+      "label": "parentFolioOf",
+      "file_type": "code",
+      "source_file": "src/lib/folio.ts",
+      "source_location": "L52",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_formatters_cleanrut",
+      "label": "cleanRUT",
+      "file_type": "code",
+      "source_file": "src/lib/formatters.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_formatters_formatrut",
+      "label": "formatRUT",
+      "file_type": "code",
+      "source_file": "src/lib/formatters.ts",
+      "source_location": "L16",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_formatters_validaterut",
+      "label": "validateRUT",
+      "file_type": "code",
+      "source_file": "src/lib/formatters.ts",
+      "source_location": "L42",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_formatters_formatphone",
+      "label": "formatPhone",
+      "file_type": "code",
+      "source_file": "src/lib/formatters.ts",
+      "source_location": "L78",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_jwt_jwtpayload",
+      "label": "JwtPayload",
+      "file_type": "code",
+      "source_file": "src/lib/jwt.ts",
+      "source_location": "L10",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_jwt_signtoken",
+      "label": "signToken",
+      "file_type": "code",
+      "source_file": "src/lib/jwt.ts",
+      "source_location": "L20",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_jwt_verifytoken",
+      "label": "verifyToken",
+      "file_type": "code",
+      "source_file": "src/lib/jwt.ts",
+      "source_location": "L28",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_minutahtml_minutaforrender",
+      "label": "MinutaForRender",
+      "file_type": "code",
+      "source_file": "src/lib/minutaHtml.ts",
+      "source_location": "L10",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_minutahtml_buildminutaopts",
+      "label": "BuildMinutaOpts",
+      "file_type": "code",
+      "source_file": "src/lib/minutaHtml.ts",
+      "source_location": "L26",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_minutahtml_buildminutainlinehtml",
+      "label": "buildMinutaInlineHtml",
+      "file_type": "code",
+      "source_file": "src/lib/minutaHtml.ts",
+      "source_location": "L36",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_minutahtml_buildminutahtmldocument",
+      "label": "buildMinutaHtmlDocument",
+      "file_type": "code",
+      "source_file": "src/lib/minutaHtml.ts",
+      "source_location": "L156",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_notifications_createnotification",
+      "label": "createNotification",
+      "file_type": "code",
+      "source_file": "src/lib/notifications.ts",
+      "source_location": "L47",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_notifications_notifymanagement",
+      "label": "notifyManagement",
+      "file_type": "code",
+      "source_file": "src/lib/notifications.ts",
+      "source_location": "L84",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_permissions_action",
+      "label": "Action",
+      "file_type": "code",
+      "source_file": "src/lib/permissions.ts",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_permissions_modulepermission",
+      "label": "ModulePermission",
+      "file_type": "code",
+      "source_file": "src/lib/permissions.ts",
+      "source_location": "L5",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_permissions_permissionsmap",
+      "label": "PermissionsMap",
+      "file_type": "code",
+      "source_file": "src/lib/permissions.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_permissions_geteffectivepermissions",
+      "label": "getEffectivePermissions",
+      "file_type": "code",
+      "source_file": "src/lib/permissions.ts",
+      "source_location": "L34",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_permissions_checkpermission",
+      "label": "checkPermission",
+      "file_type": "code",
+      "source_file": "src/lib/permissions.ts",
+      "source_location": "L72",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_phone_formatchileanphone",
+      "label": "formatChileanPhone",
+      "file_type": "code",
+      "source_file": "src/lib/phone.ts",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_pricelookup_resolvepriceentry",
+      "label": "resolvePriceEntry",
+      "file_type": "code",
+      "source_file": "src/lib/priceLookup.ts",
+      "source_location": "L14",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_quotekind",
+      "label": "QuoteKind",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L7",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_quotelike",
+      "label": "QuoteLike",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L9",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_quoteprojectlike",
+      "label": "QuoteProjectLike",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L19",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_getpreliminar",
+      "label": "getPreliminar",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L26",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_getfinal",
+      "label": "getFinal",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L30",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_projectfolio",
+      "label": "projectFolio",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L35",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quote_helpers_activefolio",
+      "label": "activeFolio",
+      "file_type": "code",
+      "source_file": "src/lib/quote-helpers.ts",
+      "source_location": "L40",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_quoteexpiry_computequoteexpirydate",
+      "label": "computeQuoteExpiryDate",
+      "file_type": "code",
+      "source_file": "src/lib/quoteExpiry.ts",
+      "source_location": "L4",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_rate_limit_ratelimitresult",
+      "label": "RateLimitResult",
+      "file_type": "code",
+      "source_file": "src/lib/rate-limit.ts",
+      "source_location": "L28",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_rate_limit_ratelimit",
+      "label": "rateLimit",
+      "file_type": "code",
+      "source_file": "src/lib/rate-limit.ts",
+      "source_location": "L39",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_recalcpendingquotes_recalcpendingquotesforbrands",
+      "label": "recalcPendingQuotesForBrands",
+      "file_type": "code",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_rut_formatrut",
+      "label": "formatRut",
+      "file_type": "code",
+      "source_file": "src/lib/rut.ts",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_rut_validaterut",
+      "label": "validateRut",
+      "file_type": "code",
+      "source_file": "src/lib/rut.ts",
+      "source_location": "L17",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_schemas_validationerror",
+      "label": "validationError",
+      "file_type": "code",
+      "source_file": "src/lib/schemas.ts",
+      "source_location": "L192",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_server_auth_getauthuser",
+      "label": "getAuthUser",
+      "file_type": "code",
+      "source_file": "src/lib/server-auth.ts",
+      "source_location": "L8",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_server_auth_requireauth",
+      "label": "requireAuth",
+      "file_type": "code",
+      "source_file": "src/lib/server-auth.ts",
+      "source_location": "L23",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_server_auth_requirerole",
+      "label": "requireRole",
+      "file_type": "code",
+      "source_file": "src/lib/server-auth.ts",
+      "source_location": "L41",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_getextension",
+      "label": "getExtension",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L60",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_sanitizefilename",
+      "label": "sanitizeFilename",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L71",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_filevalidationerror",
+      "label": "FileValidationError",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L82",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_validatebase64file",
+      "label": "validateBase64File",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L90",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_validatepurchaseorderfile",
+      "label": "validatePurchaseOrderFile",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L135",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_upload_validation_validatespreadsheetfile",
+      "label": "validateSpreadsheetFile",
+      "file_type": "code",
+      "source_file": "src/lib/upload-validation.ts",
+      "source_location": "L165",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_impuestoverdeparams",
+      "label": "ImpuestoVerdeParams",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L22",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_permisocirculacionparams",
+      "label": "PermisoCirculacionParams",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L31",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_calcularimpuestoverde",
+      "label": "calcularImpuestoVerde",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L91",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_calcularpermisocirculacionnuevo",
+      "label": "calcularPermisoCirculacionNuevo",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L123",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_defaultsoapportipo",
+      "label": "defaultSoapPorTipo",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L174",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_lib_utils_tramitescalculator_fmtclp",
+      "label": "fmtCLP",
+      "file_type": "code",
+      "source_file": "src/lib/utils/tramitesCalculator.ts",
+      "source_location": "L181",
+      "_origin": "ast"
+    },
+    {
+      "id": "src_middleware_middleware",
+      "label": "middleware",
+      "file_type": "code",
+      "source_file": "src/middleware.ts",
+      "source_location": "L86",
+      "_origin": "ast"
+    },
+    {
+      "id": "tests_helpers_auth_injectsession",
+      "label": "injectSession",
+      "file_type": "code",
+      "source_file": "tests/helpers/auth.ts",
+      "source_location": "L20",
+      "_origin": "ast"
+    }
+  ],
+  "edges": [
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_lib_calculadora",
+      "relation": "re_exports",
+      "context": "export",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_agenda_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/agenda/page.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_activities_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/activities/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_activities_route",
+      "target": "src_lib_schemas_validationerror",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/activities/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_admin_wipe_orphan_opportunities_route",
+      "target": "src_lib_server_auth_requirerole",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/admin/wipe-orphan-opportunities/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_audit_logs_route",
+      "target": "src_lib_server_auth_requirerole",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/audit-logs/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_login_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/login/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_login_route",
+      "target": "src_lib_jwt_signtoken",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/login/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_login_route",
+      "target": "src_lib_schemas_validationerror",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/login/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_login_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/login/route.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_logout_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/logout/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_logout_route",
+      "target": "src_lib_audit_getrequestmeta",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/logout/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_auth_logout_route",
+      "target": "src_lib_server_auth_getauthuser",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/auth/logout/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_client_change_requests_id_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/client-change-requests/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_client_change_requests_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/client-change-requests/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_client_change_requests_route",
+      "target": "src_lib_notifications_notifymanagement",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/client-change-requests/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_files_route",
+      "target": "src_lib_upload_validation_validatebase64file",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_files_route",
+      "target": "src_lib_upload_validation_sanitizefilename",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_files_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_files_route",
+      "target": "src_lib_audit_getrequestmeta",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/files/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_reassign_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/reassign/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_id_route",
+      "target": "src_lib_auditlogger_logaudit",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/[id]/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_clients_route",
+      "target": "src_lib_schemas_validationerror",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/clients/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_deletion_requests_id_approve_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/deletion-requests/[id]/approve/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_deletion_requests_id_reject_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/deletion-requests/[id]/reject/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_deletion_requests_id_resubmit_route",
+      "target": "src_lib_notifications_notifymanagement",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/deletion-requests/[id]/resubmit/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_deletion_requests_route",
+      "target": "src_lib_notifications_notifymanagement",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/deletion-requests/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_leads_id_route",
+      "target": "src_lib_server_auth_getauthuser",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/leads/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_leads_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/leads/[id]/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_leads_route",
+      "target": "src_lib_server_auth_getauthuser",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/leads/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_leads_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/leads/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_me_permissions_route",
+      "target": "src_lib_permissions_geteffectivepermissions",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/me/permissions/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_minutas_id_pdf_route",
+      "target": "src_lib_minutahtml_buildminutahtmldocument",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/minutas/[id]/pdf/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_minutas_id_pdf_route",
+      "target": "src_lib_minutahtml_minutaforrender",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/minutas/[id]/pdf/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_notifications_cron_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/notifications/cron/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_notifications_cron_route",
+      "target": "src_lib_quoteexpiry_computequoteexpirydate",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/notifications/cron/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_opportunities_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/opportunities/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_price_lists_lookup_route",
+      "target": "src_lib_pricelookup_resolvepriceentry",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/price-lists/lookup/route.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_price_lists_route",
+      "target": "src_lib_upload_validation_validatespreadsheetfile",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/price-lists/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_price_lists_route",
+      "target": "src_lib_recalcpendingquotes_recalcpendingquotesforbrands",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/price-lists/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_purchase_orders_id_file_route",
+      "target": "src_lib_upload_validation_validatepurchaseorderfile",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/purchase-orders/[id]/file/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_purchase_orders_id_file_route",
+      "target": "src_lib_upload_validation_sanitizefilename",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/purchase-orders/[id]/file/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quote_projects_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quote-projects/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quote_projects_id_stage_route",
+      "target": "src_lib_server_auth_requireauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quote-projects/[id]/stage/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quote_projects_id_stage_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quote-projects/[id]/stage/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quote_projects_id_stage_route",
+      "target": "src_lib_audit_getrequestmeta",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quote-projects/[id]/stage/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quote_projects_route",
+      "target": "src_lib_folio_generatefolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quote-projects/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_generate_final_route",
+      "target": "src_lib_folio_generatefolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/generate-final/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_recotizar_route",
+      "target": "src_lib_folio_generatefolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_recotizar_route",
+      "target": "src_lib_pricelookup_resolvepriceentry",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_recotizar_route",
+      "target": "src_lib_calculadora_computedefaultstatevalues",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_recotizar_route",
+      "target": "src_lib_calculadora_computebestpricing",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_recotizar_route",
+      "target": "src_lib_calculadora_calcconfig",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/recotizar/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_quotes_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/quotes/[id]/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_referrals_id_status_route",
+      "target": "src_lib_server_auth_getauthuser",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/referrals/[id]/status/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_sales_notes_id_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/sales-notes/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_sales_notes_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/sales-notes/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_sales_notes_route",
+      "target": "src_lib_notifications_notifymanagement",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/sales-notes/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_schedule_id_route",
+      "target": "src_lib_permissions_checkpermission",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/schedule/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_schedule_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/schedule/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_schedule_route",
+      "target": "src_lib_notifications_notifymanagement",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/schedule/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_support_tickets_id_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/support-tickets/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_support_tickets_route",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/support-tickets/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_id_route",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_id_route",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_id_route",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_id_route",
+      "target": "src_lib_formatters_formatphone",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/[id]/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_change_password_route",
+      "target": "src_lib_server_auth_requireauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/change-password/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_change_password_route",
+      "target": "src_lib_schemas_validationerror",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/change-password/route.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_change_password_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/change-password/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_change_password_route",
+      "target": "src_lib_audit_getrequestmeta",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/change-password/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_formatters_formatphone",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_server_auth_requirerole",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_schemas_validationerror",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_audit_auditlog",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_users_route",
+      "target": "src_lib_audit_getrequestmeta",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/users/route.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_api_vehicle_homologacion_route",
+      "target": "src_lib_upload_validation_validatespreadsheetfile",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/api/vehicle-homologacion/route.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_carteras_id_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/carteras/[id]/page.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_clientes_id_page",
+      "target": "src_components_premiumdatetimepicker_premiumdatetimepicker",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/clientes/[id]/page.tsx",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_clientes_id_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/clientes/[id]/page.tsx",
+      "source_location": "L19",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_clientes_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/clientes/page.tsx",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_lib_formatters_formatphone",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_configuracion_page",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_cotizaciones_page",
+      "target": "src_components_printablequote_printablequote",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/cotizaciones/page.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_cotizaciones_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/cotizaciones/page.tsx",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_cotizaciones_page",
+      "target": "src_context_permissionscontext_usepermissions",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/cotizaciones/page.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_layout",
+      "target": "src_components_themeprovider_themeprovider",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_layout",
+      "target": "src_context_authcontext_authprovider",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_layout",
+      "target": "src_components_layoutwrapper_layoutwrapper",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_layout",
+      "target": "src_components_sessionguard_sessionguard",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_layout",
+      "target": "src_components_versionguard_versionguard",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/layout.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_leads_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/leads/page.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_login_page",
+      "target": "src_lib_auth_login",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/login/page.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_login_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/login/page.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_notificaciones_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/notificaciones/page.tsx",
+      "source_location": "L21",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/page.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_soporte_page",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/soporte/page.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_webhook_referral_lead_route",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/webhook/referral-lead/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_webhook_referral_lead_route",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/webhook/referral-lead/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_app_webhook_referral_lead_route",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/webhook/referral-lead/route.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_lib_calculadora_gettopered",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_lib_calculadora_computedefaultstatevalues",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_lib_calculadora_computebestpricing",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoramodal",
+      "target": "src_lib_calculadora_calcconfig",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoratramitesmodal",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoratramitesmodal",
+      "target": "src_lib_utils_tramitescalculator_calcularimpuestoverde",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoratramitesmodal",
+      "target": "src_lib_utils_tramitescalculator_calcularpermisocirculacionnuevo",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoratramitesmodal",
+      "target": "src_lib_utils_tramitescalculator_defaultsoapportipo",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_calculadoratramitesmodal",
+      "target": "src_lib_utils_tramitescalculator_fmtclp",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_carterastab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CarterasTab.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_changerequestreviewmodal",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ChangeRequestReviewModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_chatbotwidget",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ChatBotWidget.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_chatbotwidget",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ChatBotWidget.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_dashboardgeneralpanel",
+      "target": "src_components_ui_customselect_customselect",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/DashboardGeneralPanel.tsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_dashboardgeneralpanel",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/DashboardGeneralPanel.tsx",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_deletionrequestmodal",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/DeletionRequestModal.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_executivekpicards",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ExecutiveKpiCards.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_fnitab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/FnITab.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_globaltasksmodal",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/GlobalTasksModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_globaltasksmodal",
+      "target": "src_components_clientquickviewmodal_clientquickviewmodal",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/GlobalTasksModal.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_header",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Header.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_header",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Header.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_header",
+      "target": "src_hooks_useonclickoutside_useonclickoutside",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Header.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_layoutwrapper",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/LayoutWrapper.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_layoutwrapper",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/LayoutWrapper.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_layoutwrapper",
+      "target": "src_components_localstoragecleanup_localstoragecleanup",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/LayoutWrapper.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_layoutwrapper",
+      "target": "src_context_permissionscontext_permissionsprovider",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/LayoutWrapper.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_minutastab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_minutastab",
+      "target": "src_lib_minutahtml_buildminutainlinehtml",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_minutastab",
+      "target": "src_lib_quote_helpers_projectfolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_minutastab",
+      "target": "src_components_minutapdf_minutapdfprops",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_negociostab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NegociosTab.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_negociostab",
+      "target": "src_lib_rut_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NegociosTab.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_negociostab",
+      "target": "src_lib_rut_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NegociosTab.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_negociostab",
+      "target": "src_lib_phone_formatchileanphone",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NegociosTab.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_notaventatab",
+      "target": "src_lib_quote_helpers_activefolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NotaVentaTab.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_ordencompratab",
+      "target": "src_lib_quote_helpers_activefolio",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/OrdenCompraTab.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_portfoliotransfermodal",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/PortfolioTransferModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_proyecciontab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ProyeccionTab.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quotepdfpreviewmodal",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuotePDFPreviewModal.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quotepdfpreviewmodal",
+      "target": "src_components_quotepdf_quotepdfdocument",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuotePDFPreviewModal.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quoteprojecteditor",
+      "target": "src_components_printablequote_printablequote",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuoteProjectEditor.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quoteprojecteditor",
+      "target": "src_components_salespath_salesstage",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuoteProjectEditor.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quoteprojecteditor",
+      "target": "src_components_vehiclefnimodal_fniconfig",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuoteProjectEditor.tsx",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_quoteprojecteditor",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/QuoteProjectEditor.tsx",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_sessionguard",
+      "target": "src_lib_auth_touchsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/SessionGuard.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_sidebar",
+      "target": "src_components_themeprovider_usetheme",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Sidebar.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_sidebar",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/Sidebar.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_solicitudespendientestab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/SolicitudesPendientesTab.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_supportticketstab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/SupportTicketsTab.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usermodal",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usermodal",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usermodal",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usermodal",
+      "target": "src_lib_formatters_formatphone",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usuariostab",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UsuariosTab.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_components_usuariostab",
+      "target": "src_lib_auth_updatesessionuser",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UsuariosTab.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_authcontext",
+      "target": "src_lib_auth_getsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_authcontext",
+      "target": "src_lib_auth_logout",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_authcontext",
+      "target": "src_lib_auth_user",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_permissionscontext",
+      "target": "src_context_authcontext_useauth",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_permissionscontext",
+      "target": "src_lib_permissions_permissionsmap",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_context_permissionscontext",
+      "target": "src_lib_permissions_action",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_recalcpendingquotes",
+      "target": "src_lib_pricelookup_resolvepriceentry",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_recalcpendingquotes",
+      "target": "src_lib_calculadora_computedefaultstatevalues",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_recalcpendingquotes",
+      "target": "src_lib_calculadora_computebestpricing",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_recalcpendingquotes",
+      "target": "src_lib_calculadora_calcconfig",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_recalcpendingquotes",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_lib_server_auth",
+      "target": "src_lib_jwt_jwtpayload",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/server-auth.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_middleware",
+      "target": "src_lib_jwt_verifytoken",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/middleware.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_middleware",
+      "target": "src_lib_jwt_signtoken",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/middleware.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "src_middleware",
+      "target": "src_lib_rate_limit_ratelimit",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/middleware.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_01_smoke_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/01-smoke.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_02_sidebar_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/02-sidebar.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_03_dashboard_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/03-dashboard.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_04_clientes_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/04-clientes.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_05_cotizaciones_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/05-cotizaciones.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_06_configuracion_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/06-configuracion.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_07_otros_modulos_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/07-otros-modulos.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_08_pipeline_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/08-pipeline.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_09_agenda_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/09-agenda.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_10_inventario_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/10-inventario.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_11_configuracion_completa_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/11-configuracion-completa.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_12_clientes_minuta_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/12-clientes-minuta.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_13_clientes_nuevo_modal_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/13-clientes-nuevo-modal.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_14_cotizaciones_detalle_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/14-cotizaciones-detalle.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_15_otros_modulos_completo_spec",
+      "target": "tests_helpers_auth_injectsession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/15-otros-modulos-completo.spec.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_app_configuracion_page_handlesave",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L319",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_app_configuracion_page_handlesave",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/configuracion/page.tsx",
+      "source_location": "L320",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_app_login_page_handlesubmit",
+      "target": "src_lib_auth_login",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/login/page.tsx",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_calculadoramodal_loaddefaults",
+      "target": "src_lib_calculadora_computedefaultstatevalues",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L70",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_calculadoramodal_gettopered",
+      "target": "src_lib_calculadora_gettopered",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L122",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_calculadoramodal_handleapply",
+      "target": "src_lib_calculadora_computebestpricing",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L194",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_calculadoratramitesmodal_generarresumen",
+      "target": "src_lib_utils_tramitescalculator_fmtclp",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraTramitesModal.tsx",
+      "source_location": "L328",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_minutastab_handleopenminutasendmodal",
+      "target": "src_lib_quote_helpers_projectfolio",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L382",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_minutastab_handlesendminutaemail",
+      "target": "src_lib_quote_helpers_projectfolio",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L424",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_minutastab_generatepreviewhtml",
+      "target": "src_lib_quote_helpers_projectfolio",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L475",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_minutastab_generatepreviewhtml",
+      "target": "src_lib_minutahtml_buildminutainlinehtml",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L476",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_minutastab_handledownloadpdf",
+      "target": "src_lib_quote_helpers_projectfolio",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/MinutasTab.tsx",
+      "source_location": "L495",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_negociostab_handleadd",
+      "target": "src_lib_rut_validaterut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/NegociosTab.tsx",
+      "source_location": "L234",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usermodal_validateform",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L122",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usermodal_validateform",
+      "target": "src_lib_formatters_validaterut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L123",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usermodal_handlerutchange",
+      "target": "src_lib_formatters_cleanrut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L154",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usermodal_handlerutchange",
+      "target": "src_lib_formatters_formatrut",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L155",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usermodal_handlephonechange",
+      "target": "src_lib_formatters_formatphone",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UserModal.tsx",
+      "source_location": "L161",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_usuariostab_handlesaveuser",
+      "target": "src_lib_auth_updatesessionuser",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/UsuariosTab.tsx",
+      "source_location": "L128",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_lib_recalcpendingquotes_recalconequoteifready",
+      "target": "src_lib_pricelookup_resolvepriceentry",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L49",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_lib_recalcpendingquotes_recalconequoteifready",
+      "target": "src_lib_calculadora_computedefaultstatevalues",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_lib_recalcpendingquotes_recalconequoteifready",
+      "target": "src_lib_calculadora_computebestpricing",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L69",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_lib_recalcpendingquotes_recalconequoteifready",
+      "target": "src_lib_notifications_createnotification",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/recalcPendingQuotes.ts",
+      "source_location": "L99",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_components_calculadoramodal_calculadoramodalprops",
+      "target": "src_lib_calculadora_calcconfig",
+      "relation": "references",
+      "context": "field",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/CalculadoraModal.tsx",
+      "source_location": "L21",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_context_authcontext_authcontexttype",
+      "target": "src_lib_auth_user",
+      "relation": "references",
+      "context": "field",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/AuthContext.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_context_permissionscontext_permissionscontexttype",
+      "target": "src_lib_permissions_permissionsmap",
+      "relation": "references",
+      "context": "field",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "c_users_mayko_desktop_respaldo_pompeyo_fleet_crm_src_context_permissionscontext_permissionscontexttype",
+      "target": "src_lib_permissions_action",
+      "relation": "references",
+      "context": "field",
+      "confidence": "EXTRACTED",
+      "source_file": "src/context/PermissionsContext.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0
+}
