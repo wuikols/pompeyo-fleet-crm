@@ -70,7 +70,17 @@ export async function POST(request: NextRequest) {
     const extId = lead.external_id;
     const targetIdempotency = idempotencyKey || extId;
 
-    // 4. Manejo de Idempotencia (Retornos Seguros)
+    // 3.5. Validación y formateo de RUT temprano
+    const rawRut = lead.client.rut;
+    const cleanedRut = cleanRUT(rawRut);
+    const formattedRut = formatRUT(cleanedRut);
+
+    // 4. Buscar usuario del CRM (vendedor asignado)
+    const crmUser = await prisma.user.findFirst({
+      where: { email: salesperson.email, status: "Activo" }
+    });
+
+    // 5. Manejo de Idempotencia / Actualización
     const existingLeadById = await prisma.lead.findFirst({
       where: {
         OR: [
@@ -81,7 +91,41 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingLeadById) {
-      const responseBody = { success: true, crm_lead_id: existingLeadById.id };
+      // ACTUALIZAR EL LEAD CON LOS NUEVOS DATOS
+      await prisma.lead.update({
+        where: { id: existingLeadById.id },
+        data: {
+          name: lead.client.name,
+          email: lead.client.email || null,
+          phone: lead.client.phone || null,
+          rut: formattedRut,
+          interest: lead.vehicle ? `${lead.vehicle.brand} ${lead.vehicle.model}`.trim().toUpperCase() : "Vehículo Comercial",
+          message: lead.service_notes || "Actualizado desde App de Referidos",
+          
+          dealershipId: lead.dealership?.id || null,
+          dealershipName: lead.dealership?.name || null,
+          dealershipCode: lead.dealership?.code || null,
+          vehiclePatente: lead.vehicle?.patente || null,
+          vehicleBrand: lead.vehicle?.brand || null,
+          vehicleModel: lead.vehicle?.model || null,
+          vehicleYear: lead.vehicle?.year ? Number(lead.vehicle.year) : null,
+          vehicleVin: lead.vehicle?.vin || null,
+          vehicleColor: lead.vehicle?.color || null,
+          vehicleMileage: lead.vehicle?.mileage ? Number(lead.vehicle.mileage) : null,
+          serviceNotes: lead.service_notes || null,
+          serviceEmployeeId: lead.service_employee?.id || null,
+          serviceEmployeeName: lead.service_employee?.name || null,
+          serviceEmployeeEmail: lead.service_employee?.email || null,
+          serviceEmployeeCode: lead.service_employee?.employee_code || null,
+          assignedSalespersonId: crmUser ? crmUser.id : (salesperson.id || null),
+          assignedSalespersonName: salesperson.name || null,
+          assignedSalespersonEmail: salesperson.email || null,
+          assignedSalespersonPhone: salesperson.phone || null,
+          assignedSalespersonExtId: salesperson.external_id || null,
+        }
+      });
+
+      const responseBody = { success: true, updated: true, crm_lead_id: existingLeadById.id };
       if (webhookLogId) {
         await prisma.webhookLog.update({
           where: { id: webhookLogId },
@@ -95,16 +139,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(responseBody, { status: 200 });
     }
 
-    // 5. Validación y formateo de RUT
-    const rawRut = lead.client.rut;
-    const cleanedRut = cleanRUT(rawRut);
-    const formattedRut = formatRUT(cleanedRut);
-
-    // 6. Validación de Duplicados de Negocio (409 Conflict)
+    // 6. Validación de Duplicados de Negocio (409 Conflict) (Solo al crear nuevo)
     const targetPatente = lead.vehicle?.patente ? lead.vehicle.patente.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() : null;
 
     if (targetPatente) {
-      // Buscar leads pendientes o procesados con el mismo RUT y patente de vehículo
       const duplicateLead = await prisma.lead.findFirst({
         where: {
           rut: formattedRut,
@@ -126,10 +164,6 @@ export async function POST(request: NextRequest) {
     }
 
     // 7. Crear el Lead y asignar al vendedor
-    // Intentamos buscar al vendedor en el CRM para asociar su id real si coincide el correo
-    const crmUser = await prisma.user.findFirst({
-      where: { email: salesperson.email, status: "Activo" }
-    });
 
     const newLead = await prisma.lead.create({
       data: {

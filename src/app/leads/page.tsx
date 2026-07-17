@@ -91,6 +91,9 @@ export default function LeadsPage() {
 
   useEffect(() => {
     fetchLeads();
+    // Refrescar automáticamente cada 15 segundos
+    const interval = setInterval(fetchLeads, 15000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleRefresh = async () => {
