@@ -15,6 +15,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const userRole = request.headers.get("x-user-role");
+    if (userRole !== "Administrador") {
+      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    }
     const { key, label, description, icon } = await request.json();
     if (!key?.trim() || !label?.trim()) {
       return NextResponse.json({ error: "key y label son requeridos" }, { status: 400 });

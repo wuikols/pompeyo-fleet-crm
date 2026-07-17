@@ -21,6 +21,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 // PATCH: update user overrides + optionally customRoleId
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const userRole = req.headers.get("x-user-role");
+    if (userRole !== "Administrador") {
+      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    }
     const { id } = await params;
     const body = await req.json();
 

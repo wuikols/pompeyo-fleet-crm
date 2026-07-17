@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/context/PermissionsContext";
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -28,7 +29,7 @@ type NavItem = {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-  requiredAttribution: string;
+  moduleKey?: string;
   requiredRoles?: string[];
 };
 
@@ -41,60 +42,46 @@ const navGroups: NavGroup[] = [
   {
     label: "PRINCIPAL",
     items: [
-      { name: "Panel de Control", href: "/", icon: LayoutDashboard, requiredAttribution: "view_dashboard" },
+      { name: "Panel de Control", href: "/", icon: LayoutDashboard },
     ],
   },
   {
     label: "COMERCIAL",
     items: [
-      { name: "Clientes Corporativos",   href: "/clientes",    icon: Building2,     requiredAttribution: "view_clients"   },
-      { name: "Leads",                 href: "/leads",       icon: Inbox,         requiredAttribution: "view_leads"     },
-      { name: "Cotizaciones",          href: "/cotizaciones", icon: FileText,      requiredAttribution: "view_quotes"    },
-      { name: "Agenda y Tareas",       href: "/agenda",      icon: Calendar,      requiredAttribution: "view_agenda"    },
+      { name: "Clientes Corporativos", href: "/clientes",    icon: Building2, moduleKey: "clientes" },
+      { name: "Leads",                href: "/leads",       icon: Inbox,     moduleKey: "leads" },
+      { name: "Cotizaciones",         href: "/cotizaciones", icon: FileText,  moduleKey: "cotizaciones" },
+      { name: "Agenda y Tareas",      href: "/agenda",      icon: Calendar,  moduleKey: "agenda" },
     ],
   },
   {
     label: "OPERACIONES",
     items: [
-      { name: "Inventario / Stock", href: "/inventario", icon: CarFront, requiredAttribution: "view_inventory" },
-      { name: "Postventa",          href: "/postventa",  icon: Wrench,   requiredAttribution: "view_postsale"  },
+      { name: "Inventario / Stock", href: "/inventario", icon: CarFront, moduleKey: "inventario" },
+      { name: "Postventa",          href: "/postventa",  icon: Wrench,   moduleKey: "postventa" },
     ],
   },
   {
     label: "GESTIÓN",
     items: [
-      { name: "Reportes", href: "/reportes", icon: BarChart3, requiredAttribution: "view_reports", requiredRoles: ["Administrador", "Jefatura"] },
+      { name: "Reportes", href: "/reportes", icon: BarChart3, moduleKey: "reportes", requiredRoles: ["Administrador", "Jefatura"] },
     ],
   },
   {
     label: "SISTEMA",
     items: [
-      { name: "Soporte",       href: "/soporte",       icon: LifeBuoy, requiredAttribution: "view_support" },
-      { name: "Configuración", href: "/configuracion", icon: Settings, requiredAttribution: "view_config" },
+      { name: "Configuración", href: "/configuracion", icon: Settings, moduleKey: "configuracion" },
     ],
   },
 ];
 
-const mockUserAttributions = [
-  "view_dashboard",
-  "view_clients",
-  "view_leads",
-  "view_quotes",
-  "view_pipeline",
-  "view_agenda",
-  "view_inventory",
-  "view_postsale",
-  "view_documents",
-  "view_reports",
-  "view_support",
-  "view_config",
-];
 
 export function Sidebar() {
   const pathname = usePathname();
   const router   = useRouter();
   const { theme, isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar, openChat } = useTheme();
   const { logout, user: authUser } = useAuth();
+  const { can } = usePermissions();
 
   // ── Globo animado AutonIA ──────────────────────────────────────────────────
   const BUBBLE_PHRASES = [
@@ -194,7 +181,7 @@ export function Sidebar() {
         <nav>
           {navGroups.map((group, gi) => {
             const visible = group.items.filter(i =>
-              mockUserAttributions.includes(i.requiredAttribution) &&
+              (!i.moduleKey || can(i.moduleKey, "view")) &&
               (!i.requiredRoles || (authUser?.role && i.requiredRoles.includes(authUser.role)))
             );
             if (visible.length === 0) return null;

@@ -3,10 +3,9 @@ import { getEffectivePermissions } from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
+    const userId = request.headers.get("x-user-id");
     if (!userId) {
-      return NextResponse.json({ error: "userId requerido" }, { status: 400 });
+      return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
     const permissions = await getEffectivePermissions(userId);
     return NextResponse.json(permissions);

@@ -72,8 +72,12 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
   },
 };
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    const userRole = request.headers.get("x-user-role");
+    if (userRole !== "Administrador") {
+      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    }
     // Upsert modules
     for (const m of SYSTEM_MODULES) {
       await prisma.appModule.upsert({

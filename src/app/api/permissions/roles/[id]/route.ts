@@ -24,6 +24,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 // PATCH: update role metadata OR update all permissions (bulk)
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const userRole = req.headers.get("x-user-role");
+    if (userRole !== "Administrador") {
+      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    }
     const { id } = await params;
     const body = await req.json();
     const role = await prisma.role.findUnique({ where: { id } });
@@ -66,6 +70,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const userRole = req.headers.get("x-user-role");
+    if (userRole !== "Administrador") {
+      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    }
     const { id } = await params;
     const role = await prisma.role.findUnique({ where: { id } });
     if (!role) return NextResponse.json({ error: "Rol no encontrado" }, { status: 404 });
