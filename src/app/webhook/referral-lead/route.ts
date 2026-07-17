@@ -52,6 +52,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No autorizado. Token de API inválido." }, { status: 401 });
     }
 
+    // 2.5. Manejar evento de eliminación (DELETE)
+    const isSupabaseDelete = requestBody?.type === "DELETE" && requestBody?.old_record?.id;
+    const isCustomDelete = requestBody?.action === "delete" && requestBody?.external_id;
+
+    if (isSupabaseDelete || isCustomDelete) {
+      const extIdToDelete = requestBody?.old_record?.id || requestBody?.external_id;
+      if (extIdToDelete) {
+        await prisma.lead.deleteMany({
+          where: { externalId: extIdToDelete }
+        });
+        const responseBody = { success: true, deleted: true };
+        if (webhookLogId) {
+          await prisma.webhookLog.update({
+            where: { id: webhookLogId },
+            data: { status: 200, response: JSON.stringify(responseBody), deliveryStatus: "SUCCESS" },
+          });
+        }
+        return NextResponse.json(responseBody, { status: 200 });
+      }
+    }
+
     // 3. Validar Estructura del Body (422)
     const lead = requestBody?.lead;
     const salesperson = requestBody?.assigned_salesperson;
