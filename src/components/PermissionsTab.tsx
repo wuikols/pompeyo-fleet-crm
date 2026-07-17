@@ -5,7 +5,7 @@ import { usePermissions } from "@/context/PermissionsContext";
 import {
   ShieldCheck, Plus, Trash2, RefreshCw, Save, AlertCircle,
   ChevronDown, Users, Eye, Edit, PlusCircle, Trash, Download, CheckSquare,
-  Loader2, Info, UserCog, X,
+  Loader2, Info, UserCog, X, CheckCircle,
 } from "lucide-react";
 
 interface AppModule {
@@ -74,9 +74,12 @@ export default function PermissionsTab() {
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
   const [needsSeed, setNeedsSeed] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
 
   // Draft: edited permissions for selected role (before saving)
   const [draft, setDraft] = useState<Record<string, RolePermission>>({});
+  // Draft: módulos activados/desactivados, pendiente hasta presionar Guardar
+  const [moduleActiveDraft, setModuleActiveDraft] = useState<Record<string, boolean>>({});
 
   // New role form
   const [showNewRole, setShowNewRole] = useState(false);
@@ -143,6 +146,13 @@ export default function PermissionsTab() {
     setDraft(map);
   }, [selectedRoleId, roles, modules]);
 
+  // Sincroniza el draft de isActive con lo que vino del servidor
+  useEffect(() => {
+    const map: Record<string, boolean> = {};
+    for (const mod of modules) map[mod.id] = mod.isActive;
+    setModuleActiveDraft(map);
+  }, [modules]);
+
   const handleSeedDefaults = async () => {
     setSeeding(true);
     try {
@@ -169,8 +179,21 @@ export default function PermissionsTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ permissions }),
       });
-      if (res.ok) { showToast("ok", "Permisos guardados correctamente"); await load(); }
-      else showToast("err", "Error al guardar permisos");
+      if (!res.ok) { showToast("err", "Error al guardar permisos"); setSaving(false); return; }
+
+      // Persistir cambios de isActive pendientes (solo los que cambiaron)
+      const changedModules = modules.filter(mod => moduleActiveDraft[mod.id] !== undefined && moduleActiveDraft[mod.id] !== mod.isActive);
+      for (const mod of changedModules) {
+        await fetch(`/api/permissions/modules/${mod.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isActive: moduleActiveDraft[mod.id] }),
+        });
+      }
+
+      await load();
+      await refreshPermissions();
+      setSuccessModal(true);
     } catch { showToast("err", "Error de red"); }
     setSaving(false);
   };
@@ -271,21 +294,9 @@ export default function PermissionsTab() {
     setSaving(false);
   };
 
-  const handleToggleModuleActive = async (moduleId: string, isActive: boolean) => {
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/permissions/modules/${moduleId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive }),
-      });
-      if (res.ok) {
-        showToast("ok", isActive ? "Módulo activado" : "Módulo desactivado");
-        await load();
-        await refreshPermissions();
-      } else showToast("err", "Error al cambiar estado");
-    } catch { showToast("err", "Error de red"); }
-    setSaving(false);
+  // Solo actualiza el draft local — se persiste recién al presionar "Guardar"
+  const setModuleActiveInDraft = (moduleId: string, isActive: boolean) => {
+    setModuleActiveDraft(prev => ({ ...prev, [moduleId]: isActive }));
   };
 
   const selectedRole = roles.find(r => r.id === selectedRoleId);
@@ -306,6 +317,24 @@ export default function PermissionsTab() {
         <div className={`fixed bottom-6 right-6 z-[200] flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-medium animate-in slide-in-from-bottom-4 ${toast.type === "ok" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-red-500/20 text-red-300 border border-red-500/30"}`}>
           {toast.type === "ok" ? <ShieldCheck className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
           {toast.msg}
+        </div>
+      )}
+
+      {/* Modal de éxito al guardar */}
+      {successModal && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
+          onClick={() => setSuccessModal(false)}>
+          <div onClick={e => e.stopPropagation()}
+            className="rounded-2xl p-6 max-w-sm w-full text-center space-y-3 animate-in zoom-in-95 duration-200"
+            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
+            <CheckCircle className="w-12 h-12 mx-auto text-emerald-400" />
+            <h3 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Modificación exitosa</h3>
+            <p className="text-sm" style={{ color: "var(--muted-text)" }}>Los permisos y el estado de los módulos se guardaron correctamente.</p>
+            <button onClick={() => setSuccessModal(false)}
+              className="px-5 py-2 rounded-xl bg-corporate-blue hover:bg-corporate-blueDark text-white font-medium text-sm transition-all">
+              Aceptar
+            </button>
+          </div>
         </div>
       )}
 
@@ -416,7 +445,8 @@ export default function PermissionsTab() {
                     const p = draft[mod.id];
                     if (!p) return null;
                     const allOn = ACTIONS.every(a => p[a.key]);
-                    const moduleOff = !mod.isActive;
+                    const activeDraftValue = moduleActiveDraft[mod.id] ?? mod.isActive;
+                    const moduleOff = !activeDraftValue;
                     return (
                       <tr key={mod.id}
                         style={{ borderBottom: "1px solid var(--card-border)", background: idx % 2 === 0 ? "transparent" : "var(--table-header-bg)", opacity: moduleOff ? 0.45 : 1 }}>
@@ -440,8 +470,8 @@ export default function PermissionsTab() {
                         <td className="px-2 py-3 text-center">
                           <span title={mod.key === "configuracion" ? "Configuración no puede desactivarse" : undefined}>
                             <Toggle
-                              value={mod.isActive}
-                              onChange={v => handleToggleModuleActive(mod.id, v)}
+                              value={activeDraftValue}
+                              onChange={v => setModuleActiveInDraft(mod.id, v)}
                               disabled={saving || mod.key === "configuracion"}
                             />
                           </span>
