@@ -928,3 +928,150 @@ tr.bulk-row-selected > td:first-child,
 .light-theme .bg-green-500\/10 {
   background-color: rgba(22, 163, 74, 0.08) !important;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   LEADS MODULE LIGHT THEME OVERRIDES (DÍA)
+   ═══════════════════════════════════════════════════════════ */
+.light-theme .leads-page .bg-slate-950\/60 {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+.light-theme .leads-page .border-dark-border\/20 {
+  border-color: #cbd5e1 !important;
+}
+
+.light-theme .leads-page .text-emerald-400 {
+  color: #047857 !important;
+}
+
+/* Overrides para botones de transición de referidos en modo Día */
+.light-theme .leads-page button.bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+.light-theme .leads-page button.bg-slate-800:hover {
+  background-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.light-theme .leads-page button.bg-blue-600\/20 {
+  background-color: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+}
+.light-theme .leads-page button.bg-blue-600\/20:hover {
+  background-color: #dbeafe !important;
+  color: #1e40af !important;
+}
+
+.light-theme .leads-page button.bg-indigo-600\/20 {
+  background-color: #eef2ff !important;
+  color: #4338ca !important;
+  border-color: #c7d2fe !important;
+}
+.light-theme .leads-page button.bg-indigo-600\/20:hover {
+  background-color: #e0e7ff !important;
+  color: #3730a3 !important;
+}
+
+.light-theme .leads-page button.bg-purple-600\/20 {
+  background-color: #faf5ff !important;
+  color: #7e22ce !important;
+  border-color: #e9d5ff !important;
+}
+.light-theme .leads-page button.bg-purple-600\/20:hover {
+  background-color: #f3e8ff !important;
+  color: #6b21a8 !important;
+}
+
+.light-theme .leads-page button.bg-emerald-600\/20 {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #a7f3d0 !important;
+}
+.light-theme .leads-page button.bg-emerald-600\/20:hover {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+.light-theme .leads-page button.bg-red-900\/20 {
+  background-color: #fef2f2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+.light-theme .leads-page button.bg-red-900\/20:hover {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+.light-theme .leads-page button.bg-amber-900\/20 {
+  background-color: #fffbeb !important;
+  color: #b45309 !important;
+  border-color: #fde68a !important;
+}
+.light-theme .leads-page button.bg-amber-900\/20:hover {
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.light-theme .leads-page button.bg-teal-600\/20 {
+  background-color: #f0fdfa !important;
+  color: #0f766e !important;
+  border-color: #99f6e4 !important;
+}
+.light-theme .leads-page button.bg-teal-600\/20:hover {
+  background-color: #ccfbf1 !important;
+  color: #115e59 !important;
+}
+
+/* Overrides para badges de origen y estado en la Bandeja de Leads */
+.light-theme .leads-page span.text-purple-400 {
+  color: #7e22ce !important;
+  background-color: #faf5ff !important;
+  border-color: #e9d5ff !important;
+}
+.light-theme .leads-page span.text-pink-400 {
+  color: #be185d !important;
+  background-color: #fdf2f8 !important;
+  border-color: #fbcfe8 !important;
+}
+.light-theme .leads-page span.text-blue-400 {
+  color: #1d4ed8 !important;
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+.light-theme .leads-page span.text-cyan-400 {
+  color: #0369a1 !important;
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+.light-theme .leads-page span.text-emerald-400 {
+  color: #047857 !important;
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.light-theme .leads-page span.text-amber-400 {
+  color: #b45309 !important;
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+.light-theme .leads-page span.text-red-400 {
+  color: #b91c1c !important;
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+}
+
+/* Modal de Vinculación: botones del listado de clientes */
+.light-theme .bg-slate-955\/40,
+.light-theme .bg-slate-950\/40 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+.light-theme .hover\:bg-slate-900\/50:hover {
+  background-color: #f1f5f9 !important;
+}
+.light-theme .hover\:bg-slate-800:hover {
+  background-color: #f1f5f9 !important;
+}
+
