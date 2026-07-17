@@ -43,9 +43,11 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
   const isAdmin = user?.role === "Administrador";
 
   const can = useCallback((module: string, action: Action): boolean => {
-    const mod = permissions[module];
-    if (!mod) return false; // module missing = inactive or unassigned, even for admin
+    // Administrador siempre ve todo, incluso módulos desactivados —
+    // así puede reactivarlos desde Configuración sin quedar bloqueado.
     if (isAdmin) return true;
+    const mod = permissions[module];
+    if (!mod) return false;
     const map: Record<Action, boolean> = {
       view:    mod.canView,
       create:  mod.canCreate,
