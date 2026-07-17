@@ -269,6 +269,20 @@ export default function PermissionsTab() {
     setSaving(false);
   };
 
+  const handleToggleModuleActive = async (moduleId: string, isActive: boolean) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/permissions/modules/${moduleId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive }),
+      });
+      if (res.ok) { showToast("ok", isActive ? "Módulo activado" : "Módulo desactivado"); await load(); }
+      else showToast("err", "Error al cambiar estado");
+    } catch { showToast("err", "Error de red"); }
+    setSaving(false);
+  };
+
   const selectedRole = roles.find(r => r.id === selectedRoleId);
 
   if (loading) {
@@ -389,6 +403,7 @@ export default function PermissionsTab() {
                     ))}
                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 90 }}>Solo propios</th>
                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 80 }}>Todo / Nada</th>
+                    <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 70 }}>Activo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -421,6 +436,12 @@ export default function PermissionsTab() {
                               : { background: "rgba(0,77,230,0.1)", color: "#60a5fa", border: "1px solid rgba(0,77,230,0.2)" }
                             }>
                             {allOn ? "Nada" : "Todo"}
+                          </button>
+                        </td>
+                        <td className="px-2 py-3 text-center">
+                          <button onClick={() => handleToggleModuleActive(mod.id, !mod.isActive)} disabled={saving}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition-all ${mod.isActive ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
+                            {mod.isActive ? "Sí" : "No"}
                           </button>
                         </td>
                       </tr>
