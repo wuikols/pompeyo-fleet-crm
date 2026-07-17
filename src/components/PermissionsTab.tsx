@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { usePermissions } from "@/context/PermissionsContext";
 import {
   ShieldCheck, Plus, Trash2, RefreshCw, Save, AlertCircle,
   ChevronDown, Users, Eye, Edit, PlusCircle, Trash, Download, CheckSquare,
@@ -63,6 +64,7 @@ function Toggle({ value, onChange, disabled = false }: { value: boolean; onChang
 }
 
 export default function PermissionsTab() {
+  const { refresh: refreshPermissions } = usePermissions();
   const [roles, setRoles] = useState<Role[]>([]);
   const [modules, setModules] = useState<AppModule[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
@@ -277,8 +279,11 @@ export default function PermissionsTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
       });
-      if (res.ok) { showToast("ok", isActive ? "Módulo activado" : "Módulo desactivado"); await load(); }
-      else showToast("err", "Error al cambiar estado");
+      if (res.ok) {
+        showToast("ok", isActive ? "Módulo activado" : "Módulo desactivado");
+        await load();
+        await refreshPermissions();
+      } else showToast("err", "Error al cambiar estado");
     } catch { showToast("err", "Error de red"); }
     setSaving(false);
   };
