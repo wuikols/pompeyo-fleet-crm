@@ -416,9 +416,10 @@ export default function PermissionsTab() {
                     const p = draft[mod.id];
                     if (!p) return null;
                     const allOn = ACTIONS.every(a => p[a.key]);
+                    const moduleOff = !mod.isActive;
                     return (
                       <tr key={mod.id}
-                        style={{ borderBottom: "1px solid var(--card-border)", background: idx % 2 === 0 ? "transparent" : "var(--table-header-bg)" }}>
+                        style={{ borderBottom: "1px solid var(--card-border)", background: idx % 2 === 0 ? "transparent" : "var(--table-header-bg)", opacity: moduleOff ? 0.45 : 1 }}>
                         <td className="px-4 py-3">
                           <div>
                             <p className="text-sm font-medium" style={{ color: "var(--heading-text)" }}>{mod.label}</p>
@@ -427,14 +428,14 @@ export default function PermissionsTab() {
                         </td>
                         {ACTIONS.map(a => (
                           <td key={a.key} className="px-2 py-3 text-center">
-                            <Toggle value={!!p[a.key]} onChange={v => toggleAction(mod.id, a.key, v)} />
+                            <Toggle value={!moduleOff && !!p[a.key]} onChange={v => toggleAction(mod.id, a.key, v)} disabled={moduleOff} />
                           </td>
                         ))}
                         <td className="px-2 py-3 text-center">
-                          <Toggle value={!!p.ownOnly} onChange={v => toggleOwnOnly(mod.id, v)} />
+                          <Toggle value={!moduleOff && !!p.ownOnly} onChange={v => toggleOwnOnly(mod.id, v)} disabled={moduleOff} />
                         </td>
                         <td className="px-2 py-3 text-center">
-                          <Toggle value={allOn} onChange={() => toggleRowAll(mod.id, !allOn)} />
+                          <Toggle value={!moduleOff && allOn} onChange={() => toggleRowAll(mod.id, !allOn)} disabled={moduleOff} />
                         </td>
                         <td className="px-2 py-3 text-center">
                           <span title={mod.key === "configuracion" ? "Configuración no puede desactivarse" : undefined}>
