@@ -62,22 +62,21 @@ export async function PATCH(
       }, { status: 422 });
     }
 
-    // 4. Preparar webhook de salida a Supabase Edge Function
+    // 4. Preparar webhook de salida a Supabase REST API
     const projectRef = process.env.SUPABASE_PROJECT_REF || "abcdefghijklmnop";
-    const supabaseUrl = `https://${projectRef}.supabase.co/functions/v1/crm-webhook/referrals/${lead.externalId}/status`;
+    const supabaseUrl = `https://${projectRef}.supabase.co/rest/v1/referrals?id=eq.${lead.externalId}`;
     const supabaseKey = process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiY2RlZmdoaWprbG1ub3AiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4MDQxOTM3OSwiZXhwIjoyMDk2MDAwMDAwfQ.invalid_key_for_testing";
     
     const payload = {
       status: status,
-      salesperson_id: lead.assignedSalespersonId || "uuid-vendedor-en-app",
-      note: note || `Estado actualizado en CRM Pompeyo a ${status}`,
-      crm_lead_id: lead.id,
+      notes: note || `Estado actualizado en CRM Pompeyo a ${status}`
     };
 
     const headers = {
       "Content-Type": "application/json",
+      "apikey": supabaseKey,
       "Authorization": `Bearer ${supabaseKey}`,
-      "X-CRM-Source": "flotas-professional",
+      "Prefer": "return=minimal"
     };
 
     // Crear log de webhook de salida (estado inicial)
@@ -88,7 +87,7 @@ export async function PATCH(
         url: supabaseUrl,
         payload: JSON.stringify(payload),
         headers: JSON.stringify({
-          "X-CRM-Source": "flotas-professional",
+          "apikey": "***",
           "Authorization": "Bearer ***",
         }),
         deliveryStatus: "PENDING",
@@ -109,7 +108,25 @@ export async function PATCH(
 
       fetchStatus = response.status;
       fetchResponseText = await response.text();
-      isSuccess = response.ok;
+      // Supabase REST API typically returns 204 No Content for PATCH with Prefer: return=minimal
+      isSuccess = response.ok || response.status === 204;
+      
+      // Si se marca como comprado, insertamos en la tabla rewards
+      if (isSuccess && status === "purchased") {
+        const rewardsUrl = `https://${projectRef}.supabase.co/rest/v1/rewards`;
+        const rewardsPayload = {
+          referral_id: lead.externalId,
+          employee_id: lead.serviceEmployeeId,
+          amount: 50000,
+          description: "Bono por venta de vehículo referido"
+        };
+        
+        await fetch(rewardsUrl, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(rewardsPayload)
+        });
+      }
     } catch (err: any) {
       fetchErrorMsg = err?.message || String(err);
       console.error("Fallo de conexión al enviar webhook a Supabase:", err);
