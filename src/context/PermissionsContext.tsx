@@ -43,11 +43,12 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
   const isAdmin = user?.role === "Administrador";
 
   const can = useCallback((module: string, action: Action): boolean => {
-    // Administrador siempre ve todo, incluso módulos desactivados —
-    // así puede reactivarlos desde Configuración sin quedar bloqueado.
-    if (isAdmin) return true;
+    // Módulo desactivado = ausente del mapa (getEffectivePermissions ya
+    // filtra isActive:true) — se oculta para TODOS, admin incluido.
+    // Configuración es la única excepción: no usa este sistema (ver Sidebar.tsx).
     const mod = permissions[module];
     if (!mod) return false;
+    if (isAdmin) return true;
     const map: Record<Action, boolean> = {
       view:    mod.canView,
       create:  mod.canCreate,

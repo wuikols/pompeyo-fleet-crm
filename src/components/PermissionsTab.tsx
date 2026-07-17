@@ -444,9 +444,12 @@ export default function PermissionsTab() {
                           </button>
                         </td>
                         <td className="px-2 py-3 text-center">
-                          <button onClick={() => handleToggleModuleActive(mod.id, !mod.isActive)} disabled={saving}
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition-all ${mod.isActive ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
-                            {mod.isActive ? "Sí" : "No"}
+                          <button
+                            onClick={() => mod.key !== "configuracion" && handleToggleModuleActive(mod.id, !mod.isActive)}
+                            disabled={saving || mod.key === "configuracion"}
+                            title={mod.key === "configuracion" ? "Configuración no puede desactivarse" : undefined}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed ${mod.isActive ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
+                            {mod.key === "configuracion" ? "Fijo" : mod.isActive ? "Sí" : "No"}
                           </button>
                         </td>
                       </tr>
