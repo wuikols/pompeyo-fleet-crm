@@ -43,9 +43,9 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
   const isAdmin = user?.role === "Administrador";
 
   const can = useCallback((module: string, action: Action): boolean => {
-    if (isAdmin) return true;
     const mod = permissions[module];
-    if (!mod) return false;
+    if (!mod) return false; // module missing = inactive or unassigned, even for admin
+    if (isAdmin) return true;
     const map: Record<Action, boolean> = {
       view:    mod.canView,
       create:  mod.canCreate,
