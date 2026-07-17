@@ -434,23 +434,16 @@ export default function PermissionsTab() {
                           <Toggle value={!!p.ownOnly} onChange={v => toggleOwnOnly(mod.id, v)} />
                         </td>
                         <td className="px-2 py-3 text-center">
-                          <button onClick={() => toggleRowAll(mod.id, !allOn)}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded transition-all"
-                            style={allOn
-                              ? { background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }
-                              : { background: "rgba(0,77,230,0.1)", color: "#60a5fa", border: "1px solid rgba(0,77,230,0.2)" }
-                            }>
-                            {allOn ? "Nada" : "Todo"}
-                          </button>
+                          <Toggle value={allOn} onChange={() => toggleRowAll(mod.id, !allOn)} />
                         </td>
                         <td className="px-2 py-3 text-center">
-                          <button
-                            onClick={() => mod.key !== "configuracion" && handleToggleModuleActive(mod.id, !mod.isActive)}
-                            disabled={saving || mod.key === "configuracion"}
-                            title={mod.key === "configuracion" ? "Configuración no puede desactivarse" : undefined}
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed ${mod.isActive ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"}`}>
-                            {mod.key === "configuracion" ? "Fijo" : mod.isActive ? "Sí" : "No"}
-                          </button>
+                          <span title={mod.key === "configuracion" ? "Configuración no puede desactivarse" : undefined}>
+                            <Toggle
+                              value={mod.isActive}
+                              onChange={v => handleToggleModuleActive(mod.id, v)}
+                              disabled={saving || mod.key === "configuracion"}
+                            />
+                          </span>
                         </td>
                       </tr>
                     );
