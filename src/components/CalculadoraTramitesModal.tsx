@@ -357,7 +357,7 @@ export default function CalculadoraTramitesModal({
     ].join("\n");
 
     const pct = valorBruto > 0 ? ` (${((totalTramites / valorBruto) * 100).toFixed(2)}% del bruto)` : "";
-    const totalLine = `TOTAL TRÁMITES TMDP: ${fmtCLP(totalTramites)}${pct}`;
+    const totalLine = `TOTAL TRÁMITES: ${fmtCLP(totalTramites)}${pct}`;
 
     return [
       encabezado,
