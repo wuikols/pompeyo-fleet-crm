@@ -17,8 +17,7 @@ import {
   calcularPermisoCirculacionNuevo,
   defaultSoapPorTipo,
   fmtCLP,
-  UTM_ENERO_2026,
-  UTM_MAYO_2026,
+  UTM_BASE_PERMISO,
   UTM_MES_ACTUAL,
   DEFAULT_INSCRIPCION,
   DEFAULT_CONTRATO_TAG,
@@ -168,7 +167,7 @@ export default function CalculadoraTramitesModal({
   const [homologFound, setHomologFound]   = useState<boolean | null>(null);
 
   // ── UTM / mes ──────────────────────────────────────────────────────────
-  const [utmBase, setUtmBase]       = useState(UTM_ENERO_2026);
+  const [utmBase, setUtmBase]       = useState(UTM_BASE_PERMISO);
   const [utmActual, setUtmActual]   = useState(UTM_MES_ACTUAL);
   const [mesFactura, setMesFactura] = useState(new Date().getMonth() + 1);
   const [showConfig, setShowConfig] = useState(false);
@@ -200,16 +199,7 @@ export default function CalculadoraTramitesModal({
     }
   }, [utmBase, utmBaseFocused]);
 
-  useEffect(() => {
-    if (tipoVehiculo) {
-      const isComercial = tipoEsVehiculoComercial(tipoVehiculo);
-      if (isComercial && utmBase === UTM_ENERO_2026) {
-        setUtmBase(UTM_MAYO_2026);
-      } else if (!isComercial && utmBase === UTM_MAYO_2026) {
-        setUtmBase(UTM_ENERO_2026);
-      }
-    }
-  }, [tipoVehiculo, utmBase]);
+  // (The UTM is now unified for new vehicles, so no need to auto-switch based on vehicle type)
 
   useEffect(() => {
     if (!utmActualFocused) {
@@ -467,8 +457,8 @@ export default function CalculadoraTramitesModal({
                 type="text"
                 value={utmBaseFocused ? utmBaseStr : formatInput(utmBase)}
                 onFocus={() => { setUtmBaseFocused(true); setUtmBaseStr(formatInput(utmBase)); }}
-                onChange={(e) => { setUtmBaseStr(e.target.value); setUtmBase(parseInput(e.target.value) || UTM_ENERO_2026); }}
-                onBlur={() => { setUtmBaseFocused(false); setUtmBase(parseInput(utmBaseStr) || UTM_ENERO_2026); }}
+                onChange={(e) => { setUtmBaseStr(e.target.value); setUtmBase(parseInput(e.target.value) || UTM_BASE_PERMISO); }}
+                onBlur={() => { setUtmBaseFocused(false); setUtmBase(parseInput(utmBaseStr) || UTM_BASE_PERMISO); }}
                 className={`${inputClass} w-44`}
               />
             </div>
