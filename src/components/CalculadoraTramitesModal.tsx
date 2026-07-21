@@ -971,7 +971,7 @@ export default function CalculadoraTramitesModal({
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="shrink-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted-text)" }}>Total Trámites TMDP</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted-text)" }}>Total Trámites</p>
               <p className="text-2xl font-black font-mono mt-0.5" style={{ color: "var(--heading-text)" }}>{fmtCLP(totalTramites)}</p>
               {valorBruto > 0 && (
                 <p className="text-[10px] mt-0.5" style={{ color: "var(--muted-text)" }}>
