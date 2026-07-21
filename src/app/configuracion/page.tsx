@@ -449,7 +449,7 @@ function ConfiguracionContent() {
     { id: "perfil", label: "Mi Perfil", icon: User },
     { id: "notificaciones", label: "Notificaciones", icon: Bell },
     { id: "seguridad", label: "Seguridad", icon: Lock },
-    { id: "integraciones", label: "Integraciones", icon: Database },
+    ...(isAdmin ? [{ id: "integraciones", label: "Integraciones", icon: Database }] : []),
     ...(isPowerUser
       ? [
           { id: "catalogos", label: "Catálogos", icon: Sliders },
@@ -921,7 +921,7 @@ function ConfiguracionContent() {
             </div>
           )}
 
-          {activeTab === "integraciones" && (
+          {activeTab === "integraciones" && isAdmin && (
             <div className="space-y-6 animate-in fade-in">
               {/* ── Otras integraciones ── */}
               <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6">

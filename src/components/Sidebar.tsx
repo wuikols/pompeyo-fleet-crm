@@ -70,9 +70,8 @@ const navGroups: NavGroup[] = [
   {
     label: "SISTEMA",
     items: [
-      // Sin moduleKey a propósito: nunca pasa por can(), nunca se apaga,
-      // solo Administrador — es la puerta de escape para reactivar módulos.
-      { name: "Configuración", href: "/configuracion", icon: Settings, requiredRoles: ["Administrador"] },
+      // Sin moduleKey a propósito: nunca pasa por can(), nunca se apaga.
+      { name: "Configuración", href: "/configuracion", icon: Settings },
     ],
   },
 ];
