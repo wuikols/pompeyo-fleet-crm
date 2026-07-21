@@ -96,7 +96,7 @@ export default function SiiActivitySelector({
         className="w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-4 py-2.5 text-left text-[var(--input-text)] focus-within:ring-2 focus-within:ring-corporate-blue focus-within:border-transparent transition-all flex items-center justify-between cursor-pointer group"
       >
         <span
-          className={`text-sm truncate select-none ${
+          className={`text-sm select-none break-words ${
             value ? "text-[var(--input-text)]" : "text-[var(--muted-text)]"
           }`}
         >
@@ -179,7 +179,7 @@ export default function SiiActivitySelector({
                       <span className="text-corporate-blue font-mono font-semibold shrink-0">
                         {item.code}
                       </span>
-                      <span className="truncate uppercase">{item.name}</span>
+                      <span className="uppercase text-left">{item.name}</span>
                     </div>
                     {isSelected(item) && (
                       <Check className="w-3.5 h-3.5 text-corporate-blue shrink-0 mt-0.5 animate-in zoom-in-50 duration-100" />

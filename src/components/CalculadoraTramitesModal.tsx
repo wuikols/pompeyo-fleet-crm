@@ -18,11 +18,13 @@ import {
   defaultSoapPorTipo,
   fmtCLP,
   UTM_ENERO_2026,
+  UTM_MAYO_2026,
   UTM_MES_ACTUAL,
   DEFAULT_INSCRIPCION,
   DEFAULT_CONTRATO_TAG,
   DEFAULT_TRAMITES,
   DEFAULT_SOAP_AUTO,
+  tipoEsVehiculoComercial,
 } from "@/lib/utils/tramitesCalculator";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────────
@@ -166,7 +168,7 @@ export default function CalculadoraTramitesModal({
   const [homologFound, setHomologFound]   = useState<boolean | null>(null);
 
   // ── UTM / mes ──────────────────────────────────────────────────────────
-  const [utmEnero, setUtmEnero]     = useState(UTM_ENERO_2026);
+  const [utmBase, setUtmBase]       = useState(UTM_ENERO_2026);
   const [utmActual, setUtmActual]   = useState(UTM_MES_ACTUAL);
   const [mesFactura, setMesFactura] = useState(new Date().getMonth() + 1);
   const [showConfig, setShowConfig] = useState(false);
@@ -187,16 +189,27 @@ export default function CalculadoraTramitesModal({
   const [impVerdeOverrideStr, setImpVerdeOverrideStr] = useState("");
   const [impVerdeInputFocused, setImpVerdeInputFocused] = useState(false);
 
-  const [utmEneroStr, setUtmEneroStr] = useState("");
-  const [utmEneroFocused, setUtmEneroFocused] = useState(false);
+  const [utmBaseStr, setUtmBaseStr] = useState("");
+  const [utmBaseFocused, setUtmBaseFocused] = useState(false);
   const [utmActualStr, setUtmActualStr] = useState("");
   const [utmActualFocused, setUtmActualFocused] = useState(false);
 
   useEffect(() => {
-    if (!utmEneroFocused) {
-      setUtmEneroStr(formatInput(utmEnero));
+    if (!utmBaseFocused) {
+      setUtmBaseStr(formatInput(utmBase));
     }
-  }, [utmEnero, utmEneroFocused]);
+  }, [utmBase, utmBaseFocused]);
+
+  useEffect(() => {
+    if (tipoVehiculo) {
+      const isComercial = tipoEsVehiculoComercial(tipoVehiculo);
+      if (isComercial && utmBase === UTM_ENERO_2026) {
+        setUtmBase(UTM_MAYO_2026);
+      } else if (!isComercial && utmBase === UTM_MAYO_2026) {
+        setUtmBase(UTM_ENERO_2026);
+      }
+    }
+  }, [tipoVehiculo, utmBase]);
 
   useEffect(() => {
     if (!utmActualFocused) {
@@ -377,7 +390,7 @@ export default function CalculadoraTramitesModal({
 
   const permisoCalculado = calcularPermisoCirculacionNuevo({
     valorFacturaNeto: valorNeto,
-    utmEnero,
+    utmBase,
     mesFactura,
     tipoVehiculo,
   });
@@ -449,13 +462,13 @@ export default function CalculadoraTramitesModal({
           <div className="px-6 py-3 border-b flex flex-wrap gap-4 items-end"
             style={{ borderColor: "var(--card-border)", background: "var(--table-header-bg)" }}>
             <div className="flex flex-col gap-1">
-              <label className={labelClass}>UTM Enero {new Date().getFullYear()} (Permiso Circ.)</label>
+              <label className={labelClass}>UTM Base (Permiso Circ.)</label>
               <input
                 type="text"
-                value={utmEneroFocused ? utmEneroStr : formatInput(utmEnero)}
-                onFocus={() => { setUtmEneroFocused(true); setUtmEneroStr(formatInput(utmEnero)); }}
-                onChange={(e) => { setUtmEneroStr(e.target.value); setUtmEnero(parseInput(e.target.value) || UTM_ENERO_2026); }}
-                onBlur={() => { setUtmEneroFocused(false); setUtmEnero(parseInput(utmEneroStr) || UTM_ENERO_2026); }}
+                value={utmBaseFocused ? utmBaseStr : formatInput(utmBase)}
+                onFocus={() => { setUtmBaseFocused(true); setUtmBaseStr(formatInput(utmBase)); }}
+                onChange={(e) => { setUtmBaseStr(e.target.value); setUtmBase(parseInput(e.target.value) || UTM_ENERO_2026); }}
+                onBlur={() => { setUtmBaseFocused(false); setUtmBase(parseInput(utmBaseStr) || UTM_ENERO_2026); }}
                 className={`${inputClass} w-44`}
               />
             </div>

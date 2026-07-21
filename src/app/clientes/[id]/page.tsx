@@ -206,6 +206,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             conditions,
             quotes: q.quotes,
             client: q.client,
+            estimatedPurchaseMonth: q.estimatedPurchaseMonth,
+            estimatedPurchaseYear: q.estimatedPurchaseYear,
           };
         });
         setSavedProjects(mapped);
@@ -781,6 +783,8 @@ const [projectSearch, setProjectSearch] = useState("");
               conditions,
               quotes: q.quotes,
               client: q.client,
+              estimatedPurchaseMonth: q.estimatedPurchaseMonth,
+              estimatedPurchaseYear: q.estimatedPurchaseYear,
             };
           });
           setSavedProjects(mapped);
@@ -1909,7 +1913,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       }`}>
                         <div className="flex items-start justify-between">
                           <div className="cursor-pointer flex-1" onClick={() => { setEditingProjectId(project.id); setSelectedProjectData(project); setIsQuoteEditorOpen(true); }}>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <span className="text-xs text-corporate-blueLight font-bold tracking-wider">
                                 {project.folio || 'COT-PENDIENTE'}{project.folioFinal ? ` / ${project.folioFinal}` : ''}
                               </span>
@@ -1920,6 +1924,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                   <span className="text-[10px] text-slate-500">•</span>
                                   <span title="Cotización bloqueada por compra real">
                                     <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                  </span>
+                                </>
+                              )}
+                              {project.estimatedPurchaseMonth && (
+                                <>
+                                  <span className="text-[10px] text-slate-500">•</span>
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase tracking-wider">
+                                    VENTA FUTURA - {['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][project.estimatedPurchaseMonth - 1]} {project.estimatedPurchaseYear}
                                   </span>
                                 </>
                               )}

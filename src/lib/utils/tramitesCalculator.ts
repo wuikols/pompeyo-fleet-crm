@@ -5,9 +5,9 @@
  */
 
 // ─── Constantes UTM (actualizar mensualmente) ──────────────────────────────
-// UTM enero del año en curso: base para permiso de circulación.
+// UTM base para permiso de circulación: 70.588
 // UTM del mes actual: base para impuesto verde.
-export const UTM_ENERO_2026 = 69_889;   // UTM marzo 2026 (municipalidades usan este valor — SII tabla: ene=69.751, mar=69.889)
+export const UTM_BASE_PERMISO = 70_588; // Base estandarizada según valores vigentes
 export const UTM_MES_ACTUAL = 71_506;   // UTM junio 2026 — actualizar mensualmente (fuente: sii.cl/valores_y_fechas/utm)
 
 // ─── Costos fijos por defecto (editables en el modal) ─────────────────────
@@ -30,7 +30,7 @@ export interface ImpuestoVerdeParams {
 
 export interface PermisoCirculacionParams {
   valorFacturaNeto: number;   // CLP neto (sin IVA)
-  utmEnero: number;           // Valor UTM de enero del año en curso
+  utmBase: number;            // Valor UTM base para el cálculo
   mesFactura: number;         // Mes de compra: 1=enero … 12=diciembre
   tipoVehiculo: string;       // Para exención eléctricos/PHEV (Ley 21.505)
 }
@@ -78,6 +78,10 @@ function tipoEsCamioneta(tipo: string): boolean {
   );
 }
 
+export function tipoEsVehiculoComercial(tipo: string): boolean {
+  return tipoEsFurgon(tipo) || tipoEsCamioneta(tipo);
+}
+
 // ─── Impuesto Verde — Ley 20.780 ──────────────────────────────────────────
 /**
  * Calcula el Impuesto Verde en CLP.
@@ -121,42 +125,42 @@ export function calcularImpuestoVerde(params: ImpuestoVerdeParams): number {
  * Exención Ley 21.505: Eléctricos y PHEV pagan $0 los primeros 2 años.
  */
 export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams): number {
-  const { valorFacturaNeto, utmEnero, mesFactura, tipoVehiculo } = params;
+  const { valorFacturaNeto, utmBase, mesFactura, tipoVehiculo } = params;
 
   // Exención Ley 21.505 (eléctricos y PHEV)
   if (tipoEsElectrico(tipoVehiculo) || tipoEsPHEV(tipoVehiculo)) return 0;
 
-  if (!valorFacturaNeto || !utmEnero) return 0;
+  if (!valorFacturaNeto || !utmBase) return 0;
 
-  const valorEnUTM = valorFacturaNeto / utmEnero;
+  const valorEnUTM = valorFacturaNeto / utmBase;
   let permisoAnualCLP = 0;
 
   // Tramo 1: 0 a 60 UTM — 1%
   const t1 = Math.min(valorEnUTM, 60);
-  permisoAnualCLP += t1 * utmEnero * 0.01;
+  permisoAnualCLP += t1 * utmBase * 0.01;
 
   // Tramo 2: 60 a 120 UTM — 2% sobre excedente
   if (valorEnUTM > 60) {
     const t2 = Math.min(valorEnUTM - 60, 60);
-    permisoAnualCLP += t2 * utmEnero * 0.02;
+    permisoAnualCLP += t2 * utmBase * 0.02;
   }
 
   // Tramo 3: 120 a 250 UTM — 3% sobre excedente
   if (valorEnUTM > 120) {
     const t3 = Math.min(valorEnUTM - 120, 130);
-    permisoAnualCLP += t3 * utmEnero * 0.03;
+    permisoAnualCLP += t3 * utmBase * 0.03;
   }
 
   // Tramo 4: 250 a 400 UTM — 4% sobre excedente
   if (valorEnUTM > 250) {
     const t4 = Math.min(valorEnUTM - 250, 150);
-    permisoAnualCLP += t4 * utmEnero * 0.04;
+    permisoAnualCLP += t4 * utmBase * 0.04;
   }
 
   // Tramo 5: más de 400 UTM — 4.5% sobre excedente
   if (valorEnUTM > 400) {
     const t5 = valorEnUTM - 400;
-    permisoAnualCLP += t5 * utmEnero * 0.045;
+    permisoAnualCLP += t5 * utmBase * 0.045;
   }
 
   // Prorrateo mensual: mes de compra cuenta como mes completo (Ley 3.063).
@@ -165,7 +169,7 @@ export function calcularPermisoCirculacionNuevo(params: PermisoCirculacionParams
   const permisoProrrateado = (permisoAnualCLP / 12) * mesesRestantes;
 
   // Mínimo legal: 0.5 UTM
-  const minimoLegal = 0.5 * utmEnero;
+  const minimoLegal = 0.5 * utmBase;
 
   return Math.round(Math.max(permisoProrrateado, minimoLegal));
 }
