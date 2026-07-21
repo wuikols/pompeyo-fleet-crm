@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateFolio } from "@/lib/folio";
 
@@ -7,8 +7,12 @@ import { generateFolio } from "@/lib/folio";
  * Filtros: clientId, stage, folio (busca en quotes.folio), ownerId
  * Devuelve project con sus quotes (preliminar + final si existe).
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "cotizaciones", "view");
+    if ("error" in authResult) return authResult.error;
+
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
     const stage = searchParams.get("stage");
@@ -67,8 +71,12 @@ export async function GET(request: Request) {
  * Crea proyecto + Quote PRELIMINAR vacía en estado borrador (con folio asignado).
  * Body: { clientId, name, date? }
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "cotizaciones", "create");
+    if ("error" in authResult) return authResult.error;
+
     const body = await request.json();
     const { clientId, name, date, projectedUnits, estimatedPurchaseMonth, estimatedPurchaseYear } = body;
 

@@ -1,9 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification, notifyManagement } from "@/lib/notifications";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "agenda", "view");
+    if ("error" in authResult) return authResult.error;
+
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
     const assigneeId = searchParams.get("assigneeId");
@@ -67,8 +71,12 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "agenda", "create");
+    if ("error" in authResult) return authResult.error;
+
     const body = await request.json();
     const {
       clientId, type, date, time, description, location,

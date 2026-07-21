@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 // Tipos de actividad que disparan el avance a "Clientes Contactados"
@@ -7,8 +7,11 @@ const CONTACT_ACTIVITY_TYPES = [
   "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
 ];
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "oportunidades", "view");
+    if ("error" in authResult) return authResult.error;
     // ── Disparador 1: Generación de Oportunidad ──────────────────────────────
     // Clientes activos sin ninguna oportunidad activa (no-FRACASADO)
     // → Se les crea automáticamente una en etapa PROSPECTO
@@ -144,8 +147,12 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "oportunidades", "create");
+    if ("error" in authResult) return authResult.error;
+
     const body = await request.json();
     const { clientId, company, description, amount, probability, date, contact, assignee, stage = "PROSPECTO" } = body;
 

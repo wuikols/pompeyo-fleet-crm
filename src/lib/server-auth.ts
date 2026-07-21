@@ -55,3 +55,38 @@ export function requireRole(
   }
   return result;
 }
+
+import { checkPermission, type Action } from "./permissions";
+
+/**
+ * Requiere que el usuario autenticado tenga permiso explícito en la matriz de permisos.
+ */
+export async function requirePermission(
+  request: NextRequest,
+  moduleKey: string,
+  action: Action
+): Promise<{ user: JwtPayload; ownOnly: boolean } | { error: NextResponse }> {
+  const result = requireAuth(request);
+  if ("error" in result) return result;
+
+  const { user } = result;
+
+  // Administrador tiene acceso total por defecto a todo (excepto ownOnly, que ignora)
+  if (user.role === "Administrador") {
+    return { user, ownOnly: false };
+  }
+
+  // Consultar base de datos para la matriz de permisos
+  const perm = await checkPermission(user.id, moduleKey, action);
+
+  if (!perm.allowed) {
+    return {
+      error: NextResponse.json(
+        { error: "No dispones de suficientes permisos para realizar esta acción." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { user, ownOnly: perm.ownOnly };
+}

@@ -5,6 +5,12 @@ import { clientQuerySchema, createClientSchema, validationError } from "@/lib/sc
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "clientes", "view");
+    if ("error" in authResult) return authResult.error;
+    const authUser = authResult.user;
+
     const queryParsed = clientQuerySchema.safeParse({
       ownerId:  searchParams.get("ownerId")  ?? undefined,
       sellerId: searchParams.get("sellerId") ?? undefined,
@@ -123,8 +129,12 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "clientes", "create");
+    if ("error" in authResult) return authResult.error;
+
     const body = await request.json();
     const parsed = createClientSchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
