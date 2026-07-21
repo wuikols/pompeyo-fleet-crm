@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={`font-sans antialiased min-h-screen flex transition-colors duration-300 ${outfit.variable} ${caveat.variable}`} style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
+      <body className={`font-sans antialiased min-h-screen overflow-x-hidden transition-colors duration-300 ${outfit.variable} ${caveat.variable}`} style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
         <ThemeProvider>
           <AuthProvider>
             <SessionGuard />
