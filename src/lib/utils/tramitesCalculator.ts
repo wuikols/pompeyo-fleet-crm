@@ -7,7 +7,9 @@
 // ─── Constantes UTM (actualizar mensualmente) ──────────────────────────────
 // UTM base para permiso de circulación: 70.588
 // UTM del mes actual: base para impuesto verde.
-export const UTM_BASE_PERMISO = 70_588; // Base estandarizada según valores vigentes
+export const UTM_ENERO_2026 = 69_889;   // UTM enero 2026 para autos pasajeros
+export const UTM_MAYO_2026 = 70_588;    // UTM mayo 2026 para vehículos comerciales
+export const UTM_BASE_PERMISO = UTM_ENERO_2026; // Base estandarizada según valores vigentes
 export const UTM_MES_ACTUAL = 71_506;   // UTM junio 2026 — actualizar mensualmente (fuente: sii.cl/valores_y_fechas/utm)
 
 // ─── Costos fijos por defecto (editables en el modal) ─────────────────────
