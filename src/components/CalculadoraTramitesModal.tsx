@@ -248,17 +248,23 @@ export default function CalculadoraTramitesModal({
     );
     if (!entry) return;
 
-    // Precarga precio bruto
-    const bruto = Math.round(entry.precioConIva);
-    setValorBrutoStr(bruto > 0 ? formatInput(bruto) : "");
-    setPermisoOverride(null);
-    setImpVerdeOverride(null);
+    // Precarga precio bruto solo si NO estamos en modo cotización
+    // (en modo cotización usamos el precio guardado de la línea)
+    if (!isQuoteMode) {
+      const bruto = Math.round(entry.precioConIva);
+      setValorBrutoStr(bruto > 0 ? formatInput(bruto) : "");
+      setPermisoOverride(null);
+      setImpVerdeOverride(null);
+    }
 
     const cit = entry.codigoRef?.trim() ?? "";
-    setCodigoCIT(cit);
+    // Solo sobreescribimos el CIT si no estamos en modo cotización, o si el vehículo no traía CIT
+    if (!isQuoteMode || !codigoCIT) {
+      setCodigoCIT(cit);
+    }
 
     // Tipo desde la hoja del Excel (Pasajero / Comercial) — se sobrescribe si homologación tiene más detalle
-    if (entry.tipo) {
+    if (entry.tipo && (!isQuoteMode || !tipoVehiculo)) {
       setTipoVehiculo(entry.tipo);
       setSoap(defaultSoapPorTipo(entry.tipo));
     }
