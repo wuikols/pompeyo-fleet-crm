@@ -103,7 +103,18 @@ function ConfiguracionContent() {
     eliminacion: true,           // Solicitud de eliminación
     cartera: true,               // Asignación / reasignación de cartera
     loginNuevo: true,            // Login desde nuevo dispositivo
+    soundEnabled: true,          // Emitir un sonido al notificar
+    pushEnabled: false,          // Mostrar notificaciones de escritorio
   });
+
+  // Request push permission when user toggles pushEnabled
+  useEffect(() => {
+    if (notifs.pushEnabled && "Notification" in window) {
+      if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+        Notification.requestPermission();
+      }
+    }
+  }, [notifs.pushEnabled]);
 
   // Cargar las opciones del catálogo seleccionado
   const loadCatalogOptions = async (type: string) => {
@@ -684,6 +695,8 @@ function ConfiguracionContent() {
                   { key: "eliminacion",     label: "Solicitud de eliminación",                desc: "Cuando se solicita o se aprueba/rechaza una eliminación de cliente, cartera o usuario" },
                   { key: "cartera",         label: "Asignación / reasignación de cartera",    desc: "Al asignarte un cliente nuevo o moverlo a otra cartera" },
                   { key: "loginNuevo",      label: "Login desde nuevo dispositivo",           desc: "Cuando se inicia sesión desde un dispositivo, IP o ubicación no reconocida" },
+                  { key: "pushEnabled",     label: "Notificaciones Push (Navegador)",         desc: "Recibir alertas en el sistema operativo (estilo WhatsApp Web)" },
+                  { key: "soundEnabled",    label: "Sonido de notificaciones",                desc: "Emitir un tono corto al recibir una alerta en tiempo real" },
                 ].map((item) => (
                   <div key={item.key} className="flex items-center justify-between p-4 rounded-xl hover:bg-dark-surface/50 transition-colors">
                     <div className="flex-1">

@@ -231,6 +231,54 @@ export function Header() {
           const brandNewUnread = items.filter((n: any) => !n.read && !prevNotifIds.current.has(n.id));
           if (brandNewUnread.length > 0) {
             setToastQueue(prev => [...prev, ...brandNewUnread]);
+            
+            // Check user preferences
+            let pushEnabled = false;
+            let soundEnabled = true; // default
+            try {
+              if ((user as any)?.notificationPrefs) {
+                const prefs = JSON.parse((user as any).notificationPrefs);
+                pushEnabled = !!prefs.pushEnabled;
+                soundEnabled = prefs.soundEnabled !== false;
+              }
+            } catch (e) {}
+
+            // Play sound
+            if (soundEnabled && typeof window !== "undefined") {
+              try {
+                const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.1);
+              } catch (e) {
+                console.error("Audio playback failed", e);
+              }
+            }
+
+            // Trigger OS Push Notification
+            if (pushEnabled && typeof Notification !== "undefined" && Notification.permission === "granted") {
+              brandNewUnread.forEach((notif: any) => {
+                const n = new Notification("CRM Flotas: " + notif.title, {
+                  body: notif.description,
+                  icon: "/favicon-azul.png",
+                });
+                n.onclick = () => {
+                  window.focus();
+                  n.close();
+                  if (notif.link) {
+                    router.push(notif.link);
+                  }
+                };
+              });
+            }
           }
         }
 
