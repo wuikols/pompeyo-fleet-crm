@@ -56,6 +56,9 @@ interface CalculadoraTramitesModalProps {
   initialCIT?: string;
   initialNeto?: number;
   initialTipo?: string;
+  // Modalidad Cotización
+  quoteVehicles?: any[];
+  onSaveVehicleTramites?: (vehicleId: string, tramitesData: any, totalTramites: number) => void;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -147,9 +150,15 @@ export default function CalculadoraTramitesModal({
   initialCIT,
   initialNeto,
   initialTipo,
+  quoteVehicles = [],
+  onSaveVehicleTramites,
 }: CalculadoraTramitesModalProps) {
   const { theme } = useTheme();
   const isDark = theme !== "light";
+
+  // ── Modalidad Cotización ───────────────────────────────────────────────
+  const isQuoteMode = quoteVehicles.length > 0;
+  const [selectedQuoteVehicleId, setSelectedQuoteVehicleId] = useState<string | null>(null);
 
   // ── Price list state ───────────────────────────────────────────────────
   const [priceEntries, setPriceEntries] = useState<PriceEntry[]>([]);
@@ -400,7 +409,33 @@ export default function CalculadoraTramitesModal({
   const roInputClass = `${inputClass} ${isDark ? "bg-slate-800/40 text-slate-300" : "bg-slate-100 text-slate-600"}`;
   const selectClass = `${inputClass} appearance-none pr-8`;
 
-  // Sub-componentes inline removidos (movido al nivel superior para evitar pérdida de foco)
+  // ── Selección de Vehículo de Cotización ────────────────────────────────
+  const handleSelectQuoteVehicle = (v: any) => {
+    setSelectedQuoteVehicleId(v.id);
+    setSelectedMarca(v.marca || "");
+    setSelectedVersion(v.version || v.modelo || "");
+    setCodigoCIT(v.vehicleSiiId || "");
+    setTipoVehiculo(v.tipo || "");
+    setSoap(defaultSoapPorTipo(v.tipo || ""));
+    const bruto = v.precioUnitarioNet > 0 ? Math.round(v.precioUnitarioNet * 1.19) : 0;
+    setValorNetoStr(v.precioUnitarioNet > 0 ? formatInput(v.precioUnitarioNet) : "");
+    setValorBrutoStr(bruto > 0 ? formatInput(bruto) : "");
+    setPermisoOverride(null);
+    setImpVerdeOverride(null);
+    prevCITRef.current = ""; // force homolog lookup
+
+    // Si el vehículo ya tiene trámites guardados, precargarlos
+    if (v.calcConfig?.tramites) {
+      const t = v.calcConfig.tramites;
+      if (t.permisoOverride) setPermisoOverride(t.permisoOverride);
+      if (t.impVerdeOverride) setImpVerdeOverride(t.impVerdeOverride);
+      if (t.contratoTag) setContratoTag(t.contratoTag);
+      if (t.inscripcion) setInscripcion(t.inscripcion);
+      if (t.soap) setSoap(t.soap);
+      if (t.tramites) setTramites(t.tramites);
+      if (t.mesFactura) setMesFactura(t.mesFactura);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[170] flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
@@ -497,91 +532,182 @@ export default function CalculadoraTramitesModal({
 
           {/* Sección 1 — Selección de Vehículo */}
           <div className={sectionClass}>
-            <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
-              Seleccionar Vehículo
-            </p>
-            {loadingPrices ? (
-              <div className="flex items-center gap-2 text-sm py-2" style={{ color: "var(--muted-text)" }}>
-                <Loader2 className="w-4 h-4 animate-spin" /> Cargando lista de precios…
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {/* Marca */}
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Marca</label>
-                  <div className="relative">
-                    <select
-                      value={selectedMarca}
-                      onChange={(e) => handleMarcaChange(e.target.value)}
-                      className={`${selectClass}`}
-                      style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
-                    >
-                      <option value="">— Selecciona marca —</option>
-                      {marcas.map((m) => <option key={m} value={m}>{m}</option>)}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
-                  </div>
-                </div>
-
-                {/* Modelo / Versión */}
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Modelo / Versión</label>
-                  <div className="relative">
-                    <select
-                      value={selectedVersion}
-                      onChange={(e) => setSelectedVersion(e.target.value)}
-                      disabled={!selectedMarca}
-                      className={`${selectClass} disabled:opacity-50`}
-                      style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
-                    >
-                      <option value="">— Selecciona modelo —</option>
-                      {modelos.map((e) => <option key={e.id} value={e.version}>{e.version}</option>)}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
-                  </div>
-                </div>
-
-                {/* CIT */}
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Código CIT</label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={codigoCIT}
-                      onChange={(e) => setCodigoCIT(e.target.value.toUpperCase())}
-                      placeholder="Ej: 001723-K"
-                      className={inputClass}
-                    />
-                    {loadingHomolog && (
-                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin" style={{ color: "var(--muted-text)" }} />
-                    )}
-                    {!loadingHomolog && homologFound === true && (
-                      <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-500" />
-                    )}
-                  </div>
-                  {homologFound === false && codigoCIT && (
-                    <p className="text-[10px] text-amber-500 font-medium">CIT no encontrado en la base de homologación — ingresa rendimiento y NOx manualmente.</p>
-                  )}
-                  {homologFound === true && (
-                    <p className="text-[10px] text-emerald-500 font-medium">Rendimiento y NOx autocargados desde la base de homologación.</p>
-                  )}
-                </div>
-
-                {/* Tipo de vehículo */}
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Tipo de Vehículo</label>
-                  <input
-                    type="text"
-                    value={tipoVehiculo}
+            {isQuoteMode ? (
+              <>
+                <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+                  Selecciona un Vehículo de la Cotización
+                </p>
+                <div className="relative mb-3">
+                  <select
+                    value={selectedQuoteVehicleId || ""}
                     onChange={(e) => {
-                      setTipoVehiculo(e.target.value);
-                      setSoap(defaultSoapPorTipo(e.target.value));
+                      const v = quoteVehicles.find((vh) => vh.id === e.target.value);
+                      if (v) handleSelectQuoteVehicle(v);
                     }}
-                    placeholder="Auto, Camioneta, Eléctrico…"
-                    className={inputClass}
-                  />
+                    className={`${selectClass} w-full text-sm font-semibold`}
+                    style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                  >
+                    <option value="" disabled>-- Selecciona un vehículo para calcular trámites --</option>
+                    {quoteVehicles.map((v) => {
+                      const hasTramites = (v.calcConfig?.tramites?.total || 0) > 0;
+                      
+                      const buildVehicleName = (vh: any) => {
+                        const mrc = vh.marca || "";
+                        const mdl = vh.modelo || "";
+                        const vrn = vh.version || "";
+                        if (!vrn || mdl.toLowerCase().includes(vrn.toLowerCase()) || vrn.toLowerCase().includes(mdl.toLowerCase())) {
+                          return `${mrc} ${mdl}`.trim();
+                        }
+                        return `${mrc} ${mdl} ${vrn}`.trim();
+                      };
+                      
+                      return (
+                        <option key={v.id} value={v.id}>
+                          {buildVehicleName(v)} - Neto: {fmtCLP(v.precioUnitarioNet || 0)} {hasTramites ? "(✅ Trámites Guardados)" : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
                 </div>
-              </div>
+                
+                {selectedQuoteVehicleId && (() => {
+                  const selectedVehicle = quoteVehicles.find((v) => v.id === selectedQuoteVehicleId);
+                  if (!selectedVehicle) return null;
+                  const neto = selectedVehicle.precioUnitarioNet || 0;
+                  const bruto = Math.round(neto * 1.19);
+                  const savedTotal = selectedVehicle.calcConfig?.tramites?.total || 0;
+                  
+                  const buildVehicleName = (vh: any) => {
+                    const mrc = vh.marca || "";
+                    const mdl = vh.modelo || "";
+                    const vrn = vh.version || "";
+                    if (!vrn || mdl.toLowerCase().includes(vrn.toLowerCase()) || vrn.toLowerCase().includes(mdl.toLowerCase())) {
+                      return `${mrc} ${mdl}`.trim();
+                    }
+                    return `${mrc} ${mdl} ${vrn}`.trim();
+                  };
+                  
+                  return (
+                    <div className="text-left p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-corporate-blue/10 border-corporate-blue/40 text-corporate-blue mb-3">
+                      <div>
+                        <p className="font-bold text-sm">
+                          {buildVehicleName(selectedVehicle)}
+                        </p>
+                        <p className="text-xs mt-0.5 opacity-80 font-medium">
+                          {selectedVehicle.tipo || "Sin tipo"} • Cantidad: {selectedVehicle.cantidad}
+                        </p>
+                      </div>
+                      <div className="text-right flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-4 sm:gap-0">
+                        <div>
+                          <p className="text-xs opacity-80 font-medium">Neto: {fmtCLP(neto)}</p>
+                          <p className="font-bold text-sm">Bruto: {fmtCLP(bruto)}</p>
+                        </div>
+                        {savedTotal > 0 && (
+                          <div className="mt-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-500/30">
+                            Trámites: {fmtCLP(savedTotal)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {selectedQuoteVehicleId && (
+                  <p className={`text-xs italic ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                    Puedes ajustar los valores base y CIT a continuación si es necesario.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+                  Seleccionar Vehículo
+                </p>
+                {loadingPrices ? (
+                  <div className="flex items-center gap-2 text-sm py-2" style={{ color: "var(--muted-text)" }}>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Cargando lista de precios…
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Marca */}
+                    <div className="flex flex-col gap-1">
+                      <label className={labelClass}>Marca</label>
+                      <div className="relative">
+                        <select
+                          value={selectedMarca}
+                          onChange={(e) => handleMarcaChange(e.target.value)}
+                          className={`${selectClass}`}
+                          style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                        >
+                          <option value="">— Selecciona marca —</option>
+                          {marcas.map((m) => <option key={m} value={m}>{m}</option>)}
+                        </select>
+                        <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+                      </div>
+                    </div>
+
+                    {/* Modelo / Versión */}
+                    <div className="flex flex-col gap-1">
+                      <label className={labelClass}>Modelo / Versión</label>
+                      <div className="relative">
+                        <select
+                          value={selectedVersion}
+                          onChange={(e) => setSelectedVersion(e.target.value)}
+                          disabled={!selectedMarca}
+                          className={`${selectClass} disabled:opacity-50`}
+                          style={{ background: "var(--input-bg)", color: "var(--input-text)", borderColor: "var(--input-border)" }}
+                        >
+                          <option value="">— Selecciona modelo —</option>
+                          {modelos.map((e) => <option key={e.id} value={e.version}>{e.version}</option>)}
+                        </select>
+                        <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--muted-text)" }} />
+                      </div>
+                    </div>
+
+                    {/* CIT */}
+                    <div className="flex flex-col gap-1">
+                      <label className={labelClass}>Código CIT</label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={codigoCIT}
+                          onChange={(e) => setCodigoCIT(e.target.value.toUpperCase())}
+                          placeholder="Ej: 001723-K"
+                          className={inputClass}
+                        />
+                        {loadingHomolog && (
+                          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 animate-spin" style={{ color: "var(--muted-text)" }} />
+                        )}
+                        {!loadingHomolog && homologFound === true && (
+                          <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-500" />
+                        )}
+                      </div>
+                      {homologFound === false && codigoCIT && (
+                        <p className="text-[10px] text-amber-500 font-medium">CIT no encontrado en la base de homologación — ingresa rendimiento y NOx manualmente.</p>
+                      )}
+                      {homologFound === true && (
+                        <p className="text-[10px] text-emerald-500 font-medium">Rendimiento y NOx autocargados desde la base de homologación.</p>
+                      )}
+                    </div>
+
+                    {/* Tipo de vehículo */}
+                    <div className="flex flex-col gap-1">
+                      <label className={labelClass}>Tipo de Vehículo</label>
+                      <input
+                        type="text"
+                        value={tipoVehiculo}
+                        onChange={(e) => {
+                          setTipoVehiculo(e.target.value);
+                          setSoap(defaultSoapPorTipo(e.target.value));
+                        }}
+                        placeholder="Auto, Camioneta, Eléctrico…"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -864,7 +990,30 @@ export default function CalculadoraTramitesModal({
               >
                 Cerrar
               </button>
-              {onPegarComentario && (
+              {isQuoteMode && selectedQuoteVehicleId && onSaveVehicleTramites && (
+                <button
+                  onClick={() => {
+                    const data = {
+                      permisoFinal,
+                      impVerdeFinal,
+                      contratoTag,
+                      inscripcion,
+                      soap,
+                      tramites,
+                      total: totalTramites,
+                      permisoOverride,
+                      impVerdeOverride,
+                      mesFactura
+                    };
+                    onSaveVehicleTramites(selectedQuoteVehicleId, data, totalTramites);
+                  }}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-corporate-blue text-white hover:bg-corporate-blue/90 transition-colors flex items-center gap-1.5"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Guardar Trámites
+                </button>
+              )}
+              {!isQuoteMode && onPegarComentario && (
                 <button
                   onClick={() => { onPegarComentario(generarResumen()); onClose(); }}
                   className="px-4 py-2 text-sm font-semibold rounded-lg bg-corporate-blue text-white hover:bg-corporate-blue/90 transition-colors flex items-center gap-1.5"

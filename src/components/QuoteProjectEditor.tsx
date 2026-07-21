@@ -2121,6 +2121,30 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           isOpen={tramitesModalOpen}
           onClose={() => setTramitesModalOpen(false)}
           onPegarComentario={handlePegarTramitesEnComentario}
+          quoteVehicles={(final || preliminar)?.vehicles.filter((v) => v.tipo !== "Adicional") || []}
+          onSaveVehicleTramites={(vehicleId, tramitesData) => {
+            if (final) {
+              setFinal((prev) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  vehicles: prev.vehicles.map((v) => 
+                    v.id === vehicleId ? { ...v, calcConfig: { ...(v.calcConfig || {}), tramites: tramitesData } } : v
+                  )
+                };
+              });
+            } else if (preliminar) {
+              setPreliminar((prev) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  vehicles: prev.vehicles.map((v) => 
+                    v.id === vehicleId ? { ...v, calcConfig: { ...(v.calcConfig || {}), tramites: tramitesData } } : v
+                  )
+                };
+              });
+            }
+          }}
         />
       )}
 

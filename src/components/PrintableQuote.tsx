@@ -361,5 +361,82 @@ export default function PrintableQuote({
     </div>
   );
 
-  return createPortal(content, portalContainer);
+  const tramitesVehicles = vehicles.filter((v) => v.calcConfig?.tramites?.total > 0);
+  const tramitesContent = tramitesVehicles.length > 0 ? (
+    <div className="w-full bg-white dark:bg-white text-slate-900 font-sans p-10 print:p-0 print:block print:break-before-page quote-container-print" style={{ fontSize: "12px", lineHeight: "1.5" }}>
+      <div className="flex justify-between items-start pb-4 print:pb-2 border-b-2 border-slate-100 mb-6">
+        <div>
+          <div className="relative mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/flotas-logo-1.png" alt="Pompeyo Carrasco Flotas Logo" className="h-12 w-auto object-contain" />
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 print:p-2 inline-block text-left min-w-[200px]">
+            <h4 className="text-[9px] font-medium text-slate-400 uppercase tracking-wider mb-0.5">Anexo de Cotización</h4>
+            <div className="text-base font-semibold text-slate-800 tracking-tight">Detalle de Trámites</div>
+          </div>
+        </div>
+      </div>
+      
+      <h3 className="text-base font-bold text-slate-800 mb-4">Resumen de Trámites e Impuestos por Vehículo</h3>
+      
+      <div className="space-y-4">
+        {tramitesVehicles.map((v, i) => {
+          const t = v.calcConfig.tramites;
+          return (
+            <div key={i} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <h4 className="text-sm font-bold text-slate-800 mb-3">
+                {v.cantidad}x {v.marca} {v.modelo} {v.version || ""}
+              </h4>
+              <div className="grid grid-cols-2 gap-6 text-xs text-slate-600">
+                <div>
+                  <h5 className="font-bold text-slate-700 border-b border-slate-200 pb-1 mb-2">Impuestos (TMDP)</h5>
+                  <div className="flex justify-between mb-1">
+                    <span>Permiso de Circulación</span>
+                    <span>{formatCurrency(t.permisoFinal)}</span>
+                  </div>
+                  <div className="flex justify-between mb-1">
+                    <span>Impuesto Verde</span>
+                    <span>{formatCurrency(t.impVerdeFinal)}</span>
+                  </div>
+                </div>
+                <div>
+                  <h5 className="font-bold text-slate-700 border-b border-slate-200 pb-1 mb-2">Trámites Operacionales</h5>
+                  <div className="flex justify-between mb-1">
+                    <span>Contrato TAG</span>
+                    <span>{formatCurrency(t.contratoTag)}</span>
+                  </div>
+                  <div className="flex justify-between mb-1">
+                    <span>Inscripción RNVM</span>
+                    <span>{formatCurrency(t.inscripcion)}</span>
+                  </div>
+                  <div className="flex justify-between mb-1">
+                    <span>Seguro Obligatorio (SOAP)</span>
+                    <span>{formatCurrency(t.soap)}</span>
+                  </div>
+                  <div className="flex justify-between mb-1">
+                    <span>Gestión Administrativa</span>
+                    <span>{formatCurrency(t.tramites)}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-between items-center border-t border-slate-200 mt-4 pt-3">
+                <span className="font-bold text-slate-700">Total Trámites por Unidad:</span>
+                <span className="font-bold text-sm text-blue-600">{formatCurrency(t.total)}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  ) : null;
+
+  return createPortal(
+    <>
+      {content}
+      {tramitesContent}
+    </>,
+    portalContainer
+  );
 }

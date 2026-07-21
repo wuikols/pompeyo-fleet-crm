@@ -416,6 +416,82 @@ export interface QuotePDFDocumentProps {
   fniSimulations?: any[];
 }
 
+export function TramitesPDFPage({ vehicles, logoDataUrl }: { vehicles: any[], logoDataUrl?: string }) {
+  if (!vehicles || vehicles.length === 0) return null;
+
+  return (
+    <Page size="A4" style={S.page}>
+      <View style={S.headerRow}>
+        <View>
+          {logoDataUrl ? (
+            <Image src={logoDataUrl} style={S.logo} />
+          ) : (
+            <Text style={{ fontSize: 16, fontFamily: "Helvetica-Bold", color: C.blue }}>
+              POMPEYO FLOTAS
+            </Text>
+          )}
+        </View>
+        <View style={S.folioBox}>
+          <Text style={S.folioLabel}>Anexo de Cotización</Text>
+          <Text style={S.folioNumber}>Detalle de Trámites</Text>
+        </View>
+      </View>
+      <View style={{ marginBottom: 12 }}>
+        <Text style={{ fontSize: 12, fontFamily: "Helvetica-Bold", color: C.s800, marginBottom: 8 }}>
+          Resumen de Trámites e Impuestos por Vehículo
+        </Text>
+        {vehicles.map((v, i) => {
+          const t = v.calcConfig?.tramites;
+          if (!t) return null;
+          return (
+            <View key={i} style={{ marginBottom: 10, borderWidth: 1, borderColor: C.s200, borderRadius: 8, padding: 10, backgroundColor: C.s50 }}>
+              <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: C.s800, marginBottom: 6 }}>
+                {v.cantidad}x {v.marca} {v.modelo} {v.version || ""}
+              </Text>
+              <View style={{ flexDirection: "row", gap: 20, fontSize: 8, color: C.s600 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: "Helvetica-Bold", marginBottom: 3, color: C.s700, borderBottomWidth: 1, borderBottomColor: C.s200, paddingBottom: 2 }}>Impuestos (TMDP)</Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Permiso de Circulación</Text>
+                    <Text>{fmt(t.permisoFinal)}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Impuesto Verde</Text>
+                    <Text>{fmt(t.impVerdeFinal)}</Text>
+                  </View>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: "Helvetica-Bold", marginBottom: 3, color: C.s700, borderBottomWidth: 1, borderBottomColor: C.s200, paddingBottom: 2 }}>Trámites Operacionales</Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Contrato TAG</Text>
+                    <Text>{fmt(t.contratoTag)}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Inscripción RNVM</Text>
+                    <Text>{fmt(t.inscripcion)}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Seguro Obligatorio (SOAP)</Text>
+                    <Text>{fmt(t.soap)}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
+                    <Text>Gestión Administrativa</Text>
+                    <Text>{fmt(t.tramites)}</Text>
+                  </View>
+                </View>
+              </View>
+              <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.s200, flexDirection: "row", justifyContent: "space-between" }}>
+                <Text style={{ fontSize: 9, fontFamily: "Helvetica-Bold", color: C.s700 }}>Total Trámites por Unidad:</Text>
+                <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold", color: C.blue }}>{fmt(t.total)}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </Page>
+  );
+}
+
 // ─── Componente principal ───────────────────────────────────────────────────
 export function QuotePDFDocument({
   quote,
@@ -773,6 +849,12 @@ export function QuotePDFDocument({
           logoDataUrl={logoDataUrl}
         />
       ))}
+      {calculatedVehicles && calculatedVehicles.some(v => v.calcConfig?.tramites?.total > 0) && (
+        <TramitesPDFPage 
+          vehicles={calculatedVehicles.filter(v => v.calcConfig?.tramites?.total > 0)} 
+          logoDataUrl={logoDataUrl} 
+        />
+      )}
     </Document>
   );
 }

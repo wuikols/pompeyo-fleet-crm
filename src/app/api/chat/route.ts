@@ -16,7 +16,8 @@ FLUJO OBLIGATORIO:
 - Para buscar un contacto especÃ­fico (WhatsApp, email, telÃ©fono), usa search_contacts.
 - Para informes de cotizaciones globales (todas las empresas), usa get_all_quotes sin clientId.
 - Para informes de crÃ©ditos F&I (todos o filtrados), usa get_fni_simulations.
-- Para informes de créditos F&I (todos o filtrados), usa get_fni_simulations.
+- Para buscar interacciones y observaciones previas, usa get_activities.
+- Si el usuario te pregunta cómo usar el sistema (cómo crear algo, qué botones apretar, etc), usa get_system_instructions para darle la respuesta correcta.
 
 DESPUÉS DE ACTUAR: Cuando completes una acción, confirma brevemente con los datos reales (empresa, fecha, tipo).
 
@@ -287,6 +288,28 @@ const TOOLS = [
         required: ["filename", "data"]
       }
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_activities",
+      description: "Obtiene las interacciones, observaciones y actividades (notas, llamadas, correos) registradas en el CRM. Permite ver las observaciones más frecuentes. Puede filtrar por cliente y límite.",
+      parameters: {
+        type: "object",
+        properties: {
+          clientId: { type: "string", description: "ID del cliente (opcional)" },
+          limit: { type: "number", description: "MÃ¡ximo de resultados (por defecto 20)" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_system_instructions",
+      description: "Obtiene un manual o instrucciones de cómo usar el sistema CRM (qué botones presionar, a qué módulo ir, cómo crear clientes, etc). Úsalo cuando el usuario pregunte cómo hacer algo en el sistema.",
+      parameters: { type: "object", properties: {} },
+    },
   }
 ];
 
@@ -786,6 +809,44 @@ async function executeTool(
         });
         return `RegistrÃ© la interacciÃ³n en el historial de ${client.name}: ${type} â€” ${description}.`;
       }
+
+      case "get_activities": {
+        const limit = Number(args.limit ?? 20);
+        const where: any = {};
+        if (args.clientId) where.clientId = String(args.clientId);
+
+        const activities = await prisma.activity.findMany({
+          where,
+          take: limit,
+          orderBy: { createdAt: "desc" },
+          include: {
+            client: { select: { name: true } },
+            user: { select: { name: true } },
+          },
+        });
+
+        if (!activities.length) return "No hay interacciones o actividades registradas con esos filtros.";
+
+        return JSON.stringify(activities.map(a => ({
+          tipo: a.type,
+          descripcion: a.description,
+          fecha: a.date.toISOString().split("T")[0],
+          cliente: a.client?.name ?? "â€”",
+          usuario: a.user?.name ?? "â€”",
+        })));
+      }
+
+      case "get_system_instructions": {
+        return `
+MANUAL BÁSICO DEL CRM:
+1. Crear un Cliente: Ve al módulo "Clientes" (menú lateral). Haz clic en el botón "Nuevo Cliente". Llena los datos básicos: RUT, Nombre/Razón Social, Industria, Tamaño y Región, luego guarda.
+2. Registrar una interacción/observación: Entra a la ficha de un cliente, ve a la pestaña "Historial / Actividades" y usa el formulario para agregar una Nota, Llamada o Correo.
+3. Crear Cotización: Desde la ficha del cliente, ve a "Cotizaciones" o "Proyectos", haz clic en "Nueva Cotización" y agrega los vehículos deseados.
+4. Crear Negocio/Oportunidad: En la ficha del cliente, sección "Negocios" o desde el Pipeline, presiona "Nueva Oportunidad" y define el monto y etapa.
+5. Agendar tarea: En la ficha de cliente o en "Agenda", haz clic en "Nueva Tarea/Gestión", selecciona la fecha, tipo y responsable.
+        `.trim();
+      }
+
 
       case "search_price_list": {
         const version = String(args.version ?? "").trim();
