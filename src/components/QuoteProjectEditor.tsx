@@ -773,16 +773,11 @@ function QuoteColumn({
                         <div className="overflow-y-auto animate-in fade-in duration-200" style={{ maxHeight: 240 }}>
                           {!v.marca ? (
                             <p className="px-3 py-3 text-xs text-slate-500">Selecciona primero una marca.</p>
-                          ) : modelsForMarca(v.marca).filter(e =>
-                              e.version.toLowerCase().includes(modelSearch.toLowerCase())
-                            ).length === 0 ? (
-                            <p className="px-3 py-3 text-xs text-slate-500">
-                              {modelSearch ? `Sin resultados para "${modelSearch}"` : "Sin modelos en lista de precios para esta marca."}
-                            </p>
                           ) : (
-                            modelsForMarca(v.marca)
-                              .filter(e => e.version.toLowerCase().includes(modelSearch.toLowerCase()))
-                              .map((entry: any) => (
+                            <>
+                              {modelsForMarca(v.marca).filter(e =>
+                                e.version.toLowerCase().includes(modelSearch.toLowerCase())
+                              ).map((entry: any) => (
                                 <button key={entry.id} type="button"
                                   onMouseDown={() => { selectModelo(v.id, entry); setOpenDropdown(null); setModelSearch(""); }}
                                   className="w-full text-left px-3 py-2.5 text-xs hover:bg-corporate-blue/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
@@ -790,7 +785,35 @@ function QuoteColumn({
                                   <span style={{ color: "var(--dropdown-text)" }}>{entry.version}</span>
                                   <span className="font-mono text-green-400 shrink-0 text-[11px]">${entry.precioSinIva.toLocaleString("es-CL")}</span>
                                 </button>
-                              ))
+                              ))}
+                              
+                              {modelSearch.trim() && !modelsForMarca(v.marca).some(e => e.version.toLowerCase() === modelSearch.trim().toLowerCase()) && (
+                                <button type="button"
+                                  onMouseDown={() => {
+                                    selectModelo(v.id, {
+                                      marca: v.marca,
+                                      version: modelSearch.trim(),
+                                      precioSinIva: 0,
+                                      bonoStellantis: 0,
+                                      bonoRed: 0,
+                                      bonoFi: 0
+                                    });
+                                    setOpenDropdown(null);
+                                    setModelSearch("");
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-xs hover:bg-slate-600/30 transition-colors cursor-pointer flex items-center gap-2 italic"
+                                  style={{ color: "var(--muted-text)" }}>
+                                  <span className="w-2 h-2 rounded-full bg-slate-500 shrink-0" />
+                                  Usar "{modelSearch.trim()}"
+                                </button>
+                              )}
+                              
+                              {modelsForMarca(v.marca).length === 0 && !modelSearch.trim() && (
+                                <p className="px-3 py-3 text-xs text-slate-500">
+                                  Sin modelos en lista de precios para esta marca. Escribe uno nuevo.
+                                </p>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>

@@ -13,11 +13,16 @@ export async function GET(request: NextRequest) {
     const authResult = await requirePermission(request, "cotizaciones", "view");
     if ("error" in authResult) return authResult.error;
 
+    const { user: authUser, permissions: { ownOnly, teamOnly } } = authResult;
+
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
     const stage = searchParams.get("stage");
     const folio = searchParams.get("folio");
     const ownerId = searchParams.get("ownerId");
+
+    const { getAccessibleUserIds } = await import("@/lib/permissions");
+    const accessibleIds = await getAccessibleUserIds(authUser.id, ownOnly, teamOnly);
 
     let where: any = {};
     if (clientId) where.clientId = clientId;
@@ -25,6 +30,9 @@ export async function GET(request: NextRequest) {
     if (folio) where.quotes = { some: { folio } };
 
     if (ownerId) {
+      if (accessibleIds !== null && !accessibleIds.includes(ownerId)) {
+        return NextResponse.json([]); // No tiene acceso a este usuario
+      }
       const portfolios = await prisma.portfolio.findMany({
         where: { ownerId },
         select: { name: true },
@@ -37,6 +45,22 @@ export async function GET(request: NextRequest) {
             { portfolio: { in: names } },
             { ownerId: ownerId },
             { creatorId: ownerId }
+          ]
+        }
+      };
+    } else if (accessibleIds !== null) {
+      const portfolios = await prisma.portfolio.findMany({
+        where: { ownerId: { in: accessibleIds } },
+        select: { name: true },
+      });
+      const names = portfolios.map((p) => p.name);
+      where = {
+        ...where,
+        client: {
+          OR: [
+            { portfolio: { in: names } },
+            { ownerId: { in: accessibleIds } },
+            { creatorId: { in: accessibleIds } }
           ]
         }
       };
