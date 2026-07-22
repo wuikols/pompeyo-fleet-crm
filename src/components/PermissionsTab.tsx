@@ -16,7 +16,7 @@ interface AppModule {
 interface RolePermission {
   id: string; moduleId: string; module: AppModule;
   canView: boolean; canCreate: boolean; canEdit: boolean;
-  canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean;
+  canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean; teamOnly: boolean;
 }
 
 interface Role {
@@ -28,7 +28,7 @@ interface UserOverride {
   moduleId: string; module: AppModule;
   canView: boolean | null; canCreate: boolean | null; canEdit: boolean | null;
   canDelete: boolean | null; canExport: boolean | null; canApprove: boolean | null;
-  ownOnly: boolean | null;
+  ownOnly: boolean | null; teamOnly: boolean | null;
 }
 
 interface UserWithOverrides {
@@ -139,7 +139,7 @@ export default function PermissionsTab() {
         map[mod.id] = {
           id: "", moduleId: mod.id, module: mod,
           canView: false, canCreate: false, canEdit: false,
-          canDelete: false, canExport: false, canApprove: false, ownOnly: false,
+          canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false,
         };
       }
     }
@@ -172,7 +172,7 @@ export default function PermissionsTab() {
         moduleId: p.moduleId,
         canView: p.canView, canCreate: p.canCreate, canEdit: p.canEdit,
         canDelete: p.canDelete, canExport: p.canExport, canApprove: p.canApprove,
-        ownOnly: p.ownOnly,
+        ownOnly: p.ownOnly, teamOnly: p.teamOnly,
       }));
       const res = await fetch(`/api/permissions/roles/${selectedRoleId}`, {
         method: "PATCH",
@@ -250,6 +250,10 @@ export default function PermissionsTab() {
 
   const toggleOwnOnly = (moduleId: string, value: boolean) => {
     setDraft(prev => ({ ...prev, [moduleId]: { ...prev[moduleId], ownOnly: value } }));
+  };
+
+  const toggleTeamOnly = (moduleId: string, value: boolean) => {
+    setDraft(prev => ({ ...prev, [moduleId]: { ...prev[moduleId], teamOnly: value } }));
   };
 
   const toggleRowAll = (moduleId: string, allOn: boolean) => {
@@ -436,6 +440,7 @@ export default function PermissionsTab() {
                       </th>
                     ))}
                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 90 }}>Solo propios</th>
+                    <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 90 }}>Solo equipo</th>
                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 80 }}>Todo / Nada</th>
                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-text)", minWidth: 70 }}>Activo</th>
                   </tr>
@@ -463,6 +468,9 @@ export default function PermissionsTab() {
                         ))}
                         <td className="px-2 py-3 text-center">
                           <Toggle value={!moduleOff && !!p.ownOnly} onChange={v => toggleOwnOnly(mod.id, v)} disabled={moduleOff} />
+                        </td>
+                        <td className="px-2 py-3 text-center">
+                          <Toggle value={!moduleOff && !!p.teamOnly} onChange={v => toggleTeamOnly(mod.id, v)} disabled={moduleOff} />
                         </td>
                         <td className="px-2 py-3 text-center">
                           <Toggle value={!moduleOff && allOn} onChange={() => toggleRowAll(mod.id, !allOn)} disabled={moduleOff} />
@@ -574,6 +582,7 @@ export default function PermissionsTab() {
                         </th>
                       ))}
                       <th className="px-2 py-2 text-center text-xs font-semibold uppercase" style={{ color: "var(--muted-text)", minWidth: 90 }}>Solo propios</th>
+                      <th className="px-2 py-2 text-center text-xs font-semibold uppercase" style={{ color: "var(--muted-text)", minWidth: 90 }}>Solo equipo</th>
                       <th className="px-2 py-2 text-center text-xs font-semibold uppercase" style={{ color: "var(--muted-text)", minWidth: 80 }}>Limpiar</th>
                     </tr>
                   </thead>
@@ -614,6 +623,12 @@ export default function PermissionsTab() {
                             <Toggle
                               value={hasOverride && ov.ownOnly !== undefined && ov.ownOnly !== null ? ov.ownOnly as boolean : !!rolePerms?.ownOnly}
                               onChange={v => setUserDraft(prev => ({ ...prev, [mod.id]: { ...(prev[mod.id] || {}), ownOnly: v, clear: false } }))}
+                            />
+                          </td>
+                          <td className="px-2 py-2.5 text-center">
+                            <Toggle
+                              value={hasOverride && ov.teamOnly !== undefined && ov.teamOnly !== null ? ov.teamOnly as boolean : !!rolePerms?.teamOnly}
+                              onChange={v => setUserDraft(prev => ({ ...prev, [mod.id]: { ...(prev[mod.id] || {}), teamOnly: v, clear: false } }))}
                             />
                           </td>
                           <td className="px-2 py-2.5 text-center">

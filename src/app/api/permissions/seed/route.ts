@@ -35,13 +35,13 @@ const SYSTEM_ROLES = [
 
 type PermRow = {
   canView: boolean; canCreate: boolean; canEdit: boolean;
-  canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean;
+  canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean; teamOnly: boolean;
 };
 
 type RolePerms = Record<string, PermRow>;
 
-const all: PermRow = { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: true, canApprove: true, ownOnly: false };
-const none: PermRow = { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false };
+const all: PermRow = { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: true, canApprove: true, ownOnly: false, teamOnly: false };
+const none: PermRow = { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false };
 
 const DEFAULT_PERMS: Record<string, RolePerms> = {
   Administrador: Object.fromEntries([
@@ -49,43 +49,47 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
   ].map(m => [m.key, all])),
 
   Jefatura: {
-    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
-    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
-    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: false },
-    carteras:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    reportes:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    usuarios:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
-    config_catalogos: { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: false, canApprove: false, ownOnly: false },
-    config_usuarios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    config_carteras: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    config_precios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    config_homologacion: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    config_solicitudes: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: true, ownOnly: false },
+    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false, teamOnly: false },
+    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false, teamOnly: false },
+    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false, teamOnly: false },
+    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    carteras:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false, teamOnly: false },
+    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    reportes:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false, teamOnly: false },
+    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false, teamOnly: false },
+    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false, teamOnly: false },
+    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    usuarios:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false, teamOnly: false },
+    config_catalogos: { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_usuarios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_carteras: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_precios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_homologacion: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_solicitudes: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: true, ownOnly: false, teamOnly: false },
+    config_ia: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_permisos: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_soporte: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_integraciones: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
   },
 
   Vendedor: {
-    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: true  },
+    clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    negocios:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    cotizaciones:  { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    agenda:        { canView: true,  canCreate: true,  canEdit: true,  canDelete: true,  canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
     carteras:      { ...none },
-    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
-    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    contactos:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    inventario:    { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    postventa:     { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
     reportes:      { ...none },
-    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
+    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
     usuarios:      { ...none },
-    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
+    leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true,  teamOnly: false },
   },
 };
 

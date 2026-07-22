@@ -45,7 +45,7 @@ export default function CarterasTab() {
       const res = await fetch("/api/agreements");
       if (res.ok) setAgreements(await res.json());
     } catch (error) {
-      console.error("Error al cargar convenios:", error);
+      console.error("Error al cargar canales de ingreso:", error);
     }
   };
 
@@ -128,7 +128,7 @@ export default function CarterasTab() {
   // Submit Agreement Form
   const handleSubmitAgreement = async () => {
     if (!agreementForm.name.trim()) {
-      setFormError("El nombre del convenio es requerido");
+      setFormError("El nombre del canal es requerido");
       return;
     }
 
@@ -155,7 +155,7 @@ export default function CarterasTab() {
         setShowAgreementModal(false);
       } else {
         const err = await res.json();
-        setFormError(err.error || "Error al guardar el convenio");
+        setFormError(err.error || "Error al guardar el canal");
       }
     } catch (error) {
       setFormError("Error de conexión con el servidor");
@@ -363,7 +363,7 @@ export default function CarterasTab() {
                             type="button"
                             onClick={() => openEditAgreement(agg)}
                             className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-all cursor-pointer text-corporate-blue"
-                            title="Editar convenio"
+                            title="Editar canal"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -371,7 +371,7 @@ export default function CarterasTab() {
                             type="button"
                             onClick={() => setAgreementToDelete(agg)}
                             className="p-2 bg-slate-800 hover:bg-red-500/15 border border-slate-700 hover:border-red-500/30 rounded-lg transition-all cursor-pointer text-red-400"
-                            title="Eliminar convenio"
+                            title="Eliminar canal"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -512,7 +512,7 @@ export default function CarterasTab() {
                     type="text"
                     value={agreementForm.name}
                     onChange={(e) => setAgreementForm({ ...agreementForm, name: e.target.value })}
-                    placeholder="Ej: Convenio Caja Los Andes"
+                    placeholder="Ej: Canal Caja Los Andes"
                     className="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all text-sm"
                   />
                 </div>
@@ -558,7 +558,7 @@ export default function CarterasTab() {
                   Ejecutivos con Acceso Autorizado (Visibilidad)
                 </label>
                 <p className="text-[11px] text-slate-500">
-                  Selecciona qué ejecutivos y KAMs podrán ver y registrar clientes bajo este convenio. Si no se selecciona ninguno, el convenio quedará restringido a Jefaturas y Administradores.
+                  Selecciona qué ejecutivos y KAMs podrán ver y registrar clientes bajo este canal. Si no se selecciona ninguno, el canal quedará restringido a Jefaturas y Administradores.
                 </p>
                 <div className="border border-dark-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-dark-bg max-h-[180px] overflow-y-auto custom-scrollbar">
                   {users
@@ -599,7 +599,7 @@ export default function CarterasTab() {
                 disabled={formSaving}
                 className="px-5 py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium transition-all disabled:opacity-50 cursor-pointer text-sm"
               >
-                {formSaving ? "Guardando..." : editingAgreement ? "Guardar Cambios" : "Crear Convenio"}
+                {formSaving ? "Guardando..." : editingAgreement ? "Guardar Cambios" : "Crear Canal"}
               </button>
             </div>
           </div>
@@ -612,7 +612,7 @@ export default function CarterasTab() {
         onClose={() => setAgreementToDelete(null)}
         targetType="Agreement"
         targetIds={agreementToDelete ? [agreementToDelete.id] : []}
-        targetLabel={agreementToDelete ? `Convenio: ${agreementToDelete.name}` : ""}
+        targetLabel={agreementToDelete ? `Canal: ${agreementToDelete.name}` : ""}
         onSuccess={() => { setAgreementToDelete(null); fetchAgreements(); }}
       />
     </div>

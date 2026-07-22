@@ -10,6 +10,7 @@ export interface ModulePermission {
   canExport: boolean;
   canApprove: boolean;
   ownOnly: boolean;
+  teamOnly: boolean;
 }
 
 export type PermissionsMap = Record<string, ModulePermission>;
@@ -62,6 +63,7 @@ export async function getEffectivePermissions(userId: string): Promise<Permissio
       canExport:  override?.canExport  ?? role?.canExport  ?? false,
       canApprove: override?.canApprove ?? role?.canApprove ?? false,
       ownOnly:    override?.ownOnly    ?? role?.ownOnly    ?? true,
+      teamOnly:   override?.teamOnly   ?? role?.teamOnly   ?? false,
     };
   }
 
@@ -73,10 +75,10 @@ export async function checkPermission(
   userId: string,
   moduleKey: string,
   action: Action
-): Promise<{ allowed: boolean; ownOnly: boolean }> {
+): Promise<{ allowed: boolean; ownOnly: boolean; teamOnly: boolean }> {
   const perms = await getEffectivePermissions(userId);
   const mod = perms[moduleKey];
-  if (!mod) return { allowed: false, ownOnly: true };
+  if (!mod) return { allowed: false, ownOnly: true, teamOnly: false };
 
   const actionMap: Record<Action, boolean> = {
     view:    mod.canView,
@@ -87,5 +89,43 @@ export async function checkPermission(
     approve: mod.canApprove,
   };
 
-  return { allowed: actionMap[action] ?? false, ownOnly: mod.ownOnly };
+  return { allowed: actionMap[action] ?? false, ownOnly: mod.ownOnly, teamOnly: mod.teamOnly };
+}
+
+// Devuelve un arreglo de IDs de usuarios a los que el userId actual tiene acceso
+// Si no hay restricciones (ownOnly y teamOnly son false), retorna null indicando acceso global.
+export async function getAccessibleUserIds(userId: string, ownOnly: boolean, teamOnly: boolean): Promise<string[] | null> {
+  if (!ownOnly && !teamOnly) return null; // Acceso total
+
+  const accessible = new Set<string>();
+  accessible.add(userId);
+
+  // Usuarios donde soy su jefe (solo si tengo permiso de equipo)
+  if (teamOnly) {
+    const team = await prisma.user.findMany({
+      where: { managerId: userId },
+      select: { id: true },
+    });
+    team.forEach((u) => accessible.add(u.id));
+  }
+
+  // Usuarios donde soy su reemplazo
+  const replacements = await prisma.user.findMany({
+    where: { replacementId: userId },
+    select: { id: true },
+  });
+
+  for (const r of replacements) {
+    accessible.add(r.id);
+    // Y también accedo al equipo de mi reemplazo, si tengo permiso de equipo
+    if (teamOnly) {
+      const rTeam = await prisma.user.findMany({
+        where: { managerId: r.id },
+        select: { id: true },
+      });
+      rTeam.forEach((u) => accessible.add(u.id));
+    }
+  }
+
+  return Array.from(accessible);
 }

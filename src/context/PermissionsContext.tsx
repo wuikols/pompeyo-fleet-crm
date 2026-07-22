@@ -9,6 +9,7 @@ interface PermissionsContextType {
   isLoading: boolean;
   can: (module: string, action: Action) => boolean;
   ownOnly: (module: string) => boolean;
+  teamOnly: (module: string) => boolean;
   refresh: () => void;
 }
 
@@ -17,6 +18,7 @@ const PermissionsContext = createContext<PermissionsContextType>({
   isLoading: true,
   can: () => false,
   ownOnly: () => true,
+  teamOnly: () => false,
   refresh: () => {},
 });
 
@@ -65,8 +67,13 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     return permissions[module]?.ownOnly ?? true;
   }, [isAdmin, permissions]);
 
+  const teamOnly = useCallback((module: string): boolean => {
+    if (isAdmin) return false;
+    return permissions[module]?.teamOnly ?? false;
+  }, [isAdmin, permissions]);
+
   return (
-    <PermissionsContext.Provider value={{ permissions, isLoading, can, ownOnly, refresh: fetchPermissions }}>
+    <PermissionsContext.Provider value={{ permissions, isLoading, can, ownOnly, teamOnly, refresh: fetchPermissions }}>
       {children}
     </PermissionsContext.Provider>
   );

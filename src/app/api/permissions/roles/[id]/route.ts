@@ -39,7 +39,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         body.permissions.map(async (p: {
           moduleId: string;
           canView: boolean; canCreate: boolean; canEdit: boolean;
-          canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean;
+          canDelete: boolean; canExport: boolean; canApprove: boolean; ownOnly: boolean; teamOnly: boolean;
         }) => {
           const { moduleId, ...perms } = p;
           return prisma.rolePermission.upsert({

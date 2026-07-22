@@ -377,10 +377,10 @@ export default function ChatBotWidget() {
           animation:    "autonia-fade-up 0.25s cubic-bezier(0.16,1,0.3,1) both",
         }}
       >
-        {/* Resize handle — esquina superior-izquierda */}
+        {/* Resize handle — esquina inferior-izquierda */}
         <div
           onMouseDown={onResizeDown}
-          className="absolute top-0 left-0 w-8 h-8 z-20 flex items-center justify-center cursor-nw-resize opacity-70 hover:opacity-100 transition-opacity bg-white/10 rounded-br-lg"
+          className="absolute bottom-0 left-0 w-8 h-8 z-20 flex items-center justify-center cursor-sw-resize opacity-70 hover:opacity-100 transition-opacity bg-white/10 rounded-tr-lg"
           title="Arrastrar para redimensionar"
         >
           <GripHorizontal className="w-4 h-4 rotate-45 text-white" />
@@ -405,7 +405,7 @@ export default function ChatBotWidget() {
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
             </div>
             <div>
-              <p className="font-semibold text-sm leading-tight" style={{ color: "white" }}>AutonIA</p>
+              <p className="font-semibold text-sm leading-tight text-white">AutonIA</p>
               <p className="text-[10px] leading-none" style={{ color: "rgba(255, 255, 255, 0.7)" }}>Asistente digital · En línea</p>
             </div>
           </div>
@@ -445,7 +445,7 @@ export default function ChatBotWidget() {
               <div
                 className={`max-w-[82%] px-3.5 py-2.5 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "rounded-2xl rounded-br-sm"
+                    ? "rounded-2xl rounded-br-sm text-white"
                     : "rounded-2xl rounded-bl-sm"
                 }`}
                 style={
@@ -464,7 +464,7 @@ export default function ChatBotWidget() {
               >
                 {msg.role === "assistant"
                   ? renderAssistantMessage(msg.content)
-                  : <p className="whitespace-pre-wrap" style={{ color: "white" }}>{msg.content}</p>
+                  : <div className="whitespace-pre-wrap text-white">{msg.content}</div>
                 }
               </div>
             </div>

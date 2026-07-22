@@ -42,15 +42,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // Bulk upsert permission overrides
     if (Array.isArray(body.overrides)) {
       for (const ov of body.overrides) {
-        const { moduleId, canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly, clear } = ov;
+        const { moduleId, canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly, teamOnly, clear } = ov;
         if (clear) {
           // Remove override for this module (revert to role default)
           await prisma.userPermission.deleteMany({ where: { userId: id, moduleId } });
         } else {
           await prisma.userPermission.upsert({
             where: { userId_moduleId: { userId: id, moduleId } },
-            update: { canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly },
-            create: { userId: id, moduleId, canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly },
+            update: { canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly, teamOnly },
+            create: { userId: id, moduleId, canView, canCreate, canEdit, canDelete, canExport, canApprove, ownOnly, teamOnly },
           });
         }
       }

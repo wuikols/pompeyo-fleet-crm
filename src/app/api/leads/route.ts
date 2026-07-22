@@ -12,12 +12,28 @@ export async function GET(request: NextRequest) {
     }
 
     // Verificar permisos para ver leads
-    const { allowed } = await checkPermission(user.id, "leads", "view");
-    if (!allowed && user.role !== "Administrador") {
-      return NextResponse.json({ error: "No dispones de suficientes permisos para esto" }, { status: 403 });
+    const { requirePermission } = await import("@/lib/server-auth");
+    const authResult = await requirePermission(request, "leads", "view");
+    if ("error" in authResult) return authResult.error;
+    const authUser = authResult.user;
+    const { ownOnly, teamOnly } = authResult.permissions;
+
+    const { getAccessibleUserIds } = await import("@/lib/permissions");
+    const accessibleIds = await getAccessibleUserIds(authUser.id, ownOnly, teamOnly);
+
+    let whereClause: any = undefined;
+    if (accessibleIds !== null) {
+      // Filtrar a leads asignados al usuario o a su equipo/reemplazo,
+      // O si el esquema de lead no tiene owner, pero tiene clientId (que tiene owner).
+      // En Pompeyo, si el Lead no tiene owner, asumamos que filtra por clientId.ownerId.
+      // Wait, let's look at lead schema...
+      // El Lead solo tiene clientId, no tiene un ownerId directo. 
+      // Actually the Lead has assignedSalespersonId! We can filter by assignedSalespersonId.
+      whereClause = { assignedSalespersonId: { in: accessibleIds } };
     }
 
     const leads = await prisma.lead.findMany({
+      where: whereClause,
       orderBy: { createdAt: "desc" },
       include: {
         client: {

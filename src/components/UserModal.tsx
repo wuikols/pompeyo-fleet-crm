@@ -23,8 +23,12 @@ export default function UserModal({ isOpen, onClose, initialData, onSave }: User
     branch: "",
     position: "",
     role: "Vendedor",
-    password: ""
+    password: "",
+    managerId: "",
+    replacementId: "",
   });
+
+  const [users, setUsers] = useState<any[]>([]);
 
   const [options, setOptions] = useState<{
     role: string[];
@@ -63,6 +67,16 @@ export default function UserModal({ isOpen, onClose, initialData, onSave }: User
           }
         })
         .catch((err) => console.error("Error al cargar opciones:", err));
+
+      // Fetch users for manager and replacement dropdowns
+      fetch("/api/users")
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) {
+            setUsers(data);
+          }
+        })
+        .catch(err => console.error("Error fetching users", err));
     }
   }, [isOpen]);
 
@@ -77,7 +91,9 @@ export default function UserModal({ isOpen, onClose, initialData, onSave }: User
         branch: initialData.branch || "",
         position: initialData.position || "",
         role: initialData.role || "Vendedor",
-        password: ""
+        password: "",
+        managerId: initialData.managerId || "",
+        replacementId: initialData.replacementId || "",
       });
     } else {
       setFormData({
@@ -89,7 +105,9 @@ export default function UserModal({ isOpen, onClose, initialData, onSave }: User
         branch: "",
         position: "",
         role: "Vendedor",
-        password: ""
+        password: "",
+        managerId: "",
+        replacementId: "",
       });
     }
     setErrors({});
@@ -378,6 +396,47 @@ export default function UserModal({ isOpen, onClose, initialData, onSave }: User
                     {options.position.map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Jefatura y Reemplazo */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    <User className="w-4 h-4 text-slate-400" />
+                    Jefe Directo
+                  </label>
+                  <select
+                    value={formData.managerId}
+                    onChange={(e) => setFormData({...formData, managerId: e.target.value})}
+                    className="w-full bg-dark-surface border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                  >
+                    <option value="">Seleccionar Jefe...</option>
+                    {users
+                      .filter((u) => u.role === "Jefatura" || u.role === "Administrador")
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>{u.name}</option>
+                      ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    <User className="w-4 h-4 text-slate-400" />
+                    Reemplazo (Vacaciones/Licencia)
+                  </label>
+                  <select
+                    value={formData.replacementId}
+                    onChange={(e) => setFormData({...formData, replacementId: e.target.value})}
+                    className="w-full bg-dark-surface border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all"
+                  >
+                    <option value="">Sin reemplazo...</option>
+                    {users
+                      .filter((u) => u.id !== initialData?.id && (u.role === formData.role || u.role === "Jefatura" || u.role === "Administrador"))
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>{u.name}</option>
+                      ))}
                   </select>
                 </div>
               </div>

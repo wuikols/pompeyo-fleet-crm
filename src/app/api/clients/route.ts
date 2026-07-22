@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     const authResult = await requirePermission(request, "clientes", "view");
     if ("error" in authResult) return authResult.error;
     const authUser = authResult.user;
+    const { ownOnly, teamOnly } = authResult.permissions;
 
     const queryParsed = clientQuerySchema.safeParse({
       ownerId:  searchParams.get("ownerId")  ?? undefined,
@@ -31,10 +32,27 @@ export async function GET(request: NextRequest) {
     const filterById = ownerId || sellerId;
     let whereClause: any = undefined;
 
+    const { getAccessibleUserIds } = await import("@/lib/permissions");
+    const accessibleIds = await getAccessibleUserIds(authUser.id, ownOnly, teamOnly);
+
     if (filterById) {
       // Filtrar solo por asignación directa: evita traer clientes de otros vendedores
       // que estén en convenios con visibilidad compartida.
       whereClause = { ownerId: filterById };
+      
+      // Si el usuario tiene acceso restringido, asegurarse de que el filterById esté dentro de sus accesibles
+      if (accessibleIds !== null && !accessibleIds.includes(filterById)) {
+        return NextResponse.json([]); // No tiene acceso a este usuario
+      }
+    } else if (accessibleIds !== null) {
+      // Si no se pide un filtro específico, pero el usuario tiene restricciones,
+      // solo mostrar los clientes que le pertenecen a él o a su equipo/reemplazos.
+      whereClause = {
+        OR: [
+          { ownerId: { in: accessibleIds } },
+          { creatorId: { in: accessibleIds } },
+        ]
+      };
     }
 
     const clients = await prisma.client.findMany({

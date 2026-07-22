@@ -50,6 +50,8 @@ export const createUserSchema = z.object({
   canApproveDeletions: z.boolean().optional().default(false),
   canExportData: z.boolean().optional().default(false),
   canManageUsers: z.boolean().optional().default(false),
+  managerId: z.string().optional().nullable(),
+  replacementId: z.string().optional().nullable(),
 });
 
 export const updateUserSchema = createUserSchema.partial().omit({ password: true });

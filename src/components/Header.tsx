@@ -233,12 +233,12 @@ export function Header() {
             setToastQueue(prev => [...prev, ...brandNewUnread]);
             
             // Check user preferences
-            let pushEnabled = false;
+            let pushEnabled = true; // default
             let soundEnabled = true; // default
             try {
               if ((user as any)?.notificationPrefs) {
                 const prefs = JSON.parse((user as any).notificationPrefs);
-                pushEnabled = !!prefs.pushEnabled;
+                pushEnabled = prefs.pushEnabled !== false;
                 soundEnabled = prefs.soundEnabled !== false;
               }
             } catch (e) {}
@@ -264,20 +264,32 @@ export function Header() {
             }
 
             // Trigger OS Push Notification
-            if (pushEnabled && typeof Notification !== "undefined" && Notification.permission === "granted") {
-              brandNewUnread.forEach((notif: any) => {
-                const n = new Notification("CRM Flotas: " + notif.title, {
-                  body: notif.description,
-                  icon: "/favicon-azul.png",
+            if (pushEnabled && typeof Notification !== "undefined") {
+              const showNotifications = () => {
+                brandNewUnread.forEach((notif: any) => {
+                  const n = new Notification("CRM Flotas: " + notif.title, {
+                    body: notif.description,
+                    icon: "/favicon-azul.png",
+                  });
+                  n.onclick = () => {
+                    window.focus();
+                    n.close();
+                    if (notif.link) {
+                      router.push(notif.link);
+                    }
+                  };
                 });
-                n.onclick = () => {
-                  window.focus();
-                  n.close();
-                  if (notif.link) {
-                    router.push(notif.link);
+              };
+
+              if (Notification.permission === "granted") {
+                showNotifications();
+              } else if (Notification.permission === "default") {
+                Notification.requestPermission().then((perm) => {
+                  if (perm === "granted") {
+                    showNotifications();
                   }
-                };
-              });
+                });
+              }
             }
           }
         }

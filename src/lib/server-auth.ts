@@ -65,7 +65,7 @@ export async function requirePermission(
   request: NextRequest,
   moduleKey: string,
   action: Action
-): Promise<{ user: JwtPayload; ownOnly: boolean } | { error: NextResponse }> {
+): Promise<{ user: JwtPayload; permissions: { ownOnly: boolean; teamOnly: boolean } } | { error: NextResponse }> {
   const result = requireAuth(request);
   if ("error" in result) return result;
 
@@ -73,7 +73,7 @@ export async function requirePermission(
 
   // Administrador tiene acceso total por defecto a todo (excepto ownOnly, que ignora)
   if (user.role === "Administrador") {
-    return { user, ownOnly: false };
+    return { user, permissions: { ownOnly: false, teamOnly: false } };
   }
 
   // Consultar base de datos para la matriz de permisos
@@ -88,5 +88,5 @@ export async function requirePermission(
     };
   }
 
-  return { user, ownOnly: perm.ownOnly };
+  return { user, permissions: { ownOnly: perm.ownOnly, teamOnly: perm.teamOnly } };
 }

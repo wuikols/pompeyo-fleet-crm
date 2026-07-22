@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) return validationError(parsed.error);
     const { rut, name, email, password, phone, costCenter, branch, position,
             role, status, canReassignPortfolios, canApproveDeletions,
-            canExportData, canManageUsers } = parsed.data;
+            canExportData, canManageUsers, managerId, replacementId } = parsed.data;
 
     // Validar y formatear RUT si se provee
     let formattedRut = null;
@@ -86,6 +86,8 @@ export async function POST(request: NextRequest) {
         canApproveDeletions: !!canApproveDeletions,
         canExportData: !!canExportData,
         canManageUsers: !!canManageUsers,
+        managerId: managerId || null,
+        replacementId: replacementId || null,
       },
     });
 

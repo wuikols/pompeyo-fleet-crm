@@ -45,6 +45,14 @@ model User {
   historyAsModifier     AssignmentHistory[]  @relation("HistoryModifier")
   agreementVisibilities AgreementVisibility[]
   supportTickets        SupportTicket[]
+
+  managerId             String?
+  manager               User?                @relation("UserManager", fields: [managerId], references: [id])
+  subordinates          User[]               @relation("UserManager")
+
+  replacementId         String?
+  replacement           User?                @relation("UserReplacement", fields: [replacementId], references: [id])
+  replacedFor           User[]               @relation("UserReplacement")
 }
 
 // ─── Ticket de Soporte (sugerencias, solicitudes, modificaciones al CRM) ───
@@ -626,6 +634,7 @@ model RolePermission {
   canExport  Boolean   @default(false)
   canApprove Boolean   @default(false)
   ownOnly    Boolean   @default(false)
+  teamOnly   Boolean   @default(false)
 
   @@unique([roleId, moduleId])
   @@index([roleId])
@@ -645,6 +654,7 @@ model UserPermission {
   canExport  Boolean?
   canApprove Boolean?
   ownOnly    Boolean?
+  teamOnly   Boolean?
 
   @@unique([userId, moduleId])
   @@index([userId])

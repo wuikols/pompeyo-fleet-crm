@@ -54,6 +54,8 @@ export async function PATCH(
       notificationPrefs,
       photoUrl,
       branchAddress,
+      managerId,
+      replacementId,
     } = body;
 
     const user = await prisma.user.findUnique({
@@ -134,6 +136,8 @@ export async function PATCH(
         notificationPrefs: notificationPrefs !== undefined ? notificationPrefs : undefined,
         photoUrl:      photoUrl      !== undefined ? photoUrl      : undefined,
         branchAddress: branchAddress !== undefined ? branchAddress : undefined,
+        managerId: managerId !== undefined ? (managerId || null) : undefined,
+        replacementId: replacementId !== undefined ? (replacementId || null) : undefined,
       },
     });
 
