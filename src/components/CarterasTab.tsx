@@ -217,9 +217,9 @@ export default function CarterasTab() {
         <div>
           <h2 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-3">
             <Building2 className="text-corporate-blue w-7 h-7" />
-            Convenios y Asignaciones
+            Canales y Asignaciones
           </h2>
-          <p className="text-slate-400 mt-1">Gestiona acuerdos comerciales compartidos y traspasos de ejecutivos</p>
+          <p className="text-slate-400 mt-1">Gestiona canales comerciales compartidos y traspasos de ejecutivos</p>
         </div>
         {activeSubTab === "agreements" && (
           <button
@@ -228,7 +228,7 @@ export default function CarterasTab() {
             className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2 self-start md:self-auto cursor-pointer"
           >
             <Plus className="w-5 h-5" />
-            Nuevo Convenio
+            Nuevo Canal
           </button>
         )}
       </div>
@@ -237,13 +237,13 @@ export default function CarterasTab() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
           <span className="text-slate-400 text-xs font-medium uppercase tracking-wider block mb-1">
-            Clientes en Convenios
+            Clientes en Canales
           </span>
           <span className="text-3xl font-bold text-corporate-blue">{totalClientsInAgreements.toLocaleString()}</span>
         </div>
         <div className="bg-slate-900/50 backdrop-blur-xl border border-dark-border rounded-xl p-5">
           <span className="text-slate-400 text-xs font-medium uppercase tracking-wider block mb-1">
-            Convenios Activos
+            Canales Activos
           </span>
           <span className="text-3xl font-semibold text-white">
             {activeAgreementsCount} <span className="text-xs text-slate-500 font-normal">de {agreements.length}</span>
@@ -268,7 +268,7 @@ export default function CarterasTab() {
               : "border-transparent text-slate-400 hover:text-slate-200"
           }`}
         >
-          Convenios Comerciales
+          Canales Comerciales
         </button>
         <button
           onClick={() => { setActiveSubTab("batches"); setSearchQuery(""); }}
@@ -291,13 +291,13 @@ export default function CarterasTab() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={activeSubTab === "agreements" ? "Buscar convenio, código..." : "Buscar lote, motivo, creador..."}
+              placeholder={activeSubTab === "agreements" ? "Buscar canal, código..." : "Buscar lote, motivo, creador..."}
               className="w-full bg-slate-900/50 border border-dark-border rounded-lg pl-10 pr-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue transition-all placeholder:text-slate-500 text-sm"
             />
           </div>
           <span className="text-sm text-slate-400 shrink-0">
             {activeSubTab === "agreements"
-              ? `${filteredAgreements.length} de ${agreements.length} convenios`
+              ? `${filteredAgreements.length} de ${agreements.length} canales`
               : `${filteredBatches.length} de ${batches.length} lotes`}
           </span>
         </div>
@@ -306,18 +306,18 @@ export default function CarterasTab() {
         {activeSubTab === "agreements" && (
           <div className="overflow-x-auto min-h-[300px]">
             {loading ? (
-              <div className="p-12 text-center text-slate-500">Cargando convenios...</div>
+              <div className="p-12 text-center text-slate-500">Cargando canales...</div>
             ) : filteredAgreements.length === 0 ? (
               <div className="py-16 text-center text-slate-500">
                 <Building2 className="w-10 h-10 mx-auto mb-2 opacity-30 text-corporate-blue" />
-                <p className="font-semibold text-sm">Sin convenios para mostrar</p>
+                <p className="font-semibold text-sm">Sin canales para mostrar</p>
                 {searchQuery && <p className="text-xs mt-1">Prueba redefiniendo los términos de búsqueda</p>}
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-dark-border bg-slate-900/40 text-xs font-medium uppercase tracking-wider text-slate-400">
-                    <th className="px-6 py-4">Nombre de Convenio</th>
+                    <th className="px-6 py-4">Nombre de Canal</th>
                     <th className="px-6 py-4">Código</th>
                     <th className="px-6 py-4">Descripción</th>
                     <th className="px-6 py-4 text-center">Estado</th>
@@ -497,7 +497,7 @@ export default function CarterasTab() {
             <div className="flex items-center justify-between mb-6 shrink-0">
               <h3 className="text-xl font-semibold text-white flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-corporate-blue" />
-                {editingAgreement ? "Editar Convenio Comercial" : "Nuevo Convenio Comercial"}
+                {editingAgreement ? "Editar Canal" : "Nuevo Canal"}
               </h3>
               <button type="button" onClick={() => setShowAgreementModal(false)} className="text-slate-400 hover:text-white transition-colors cursor-pointer" title="Cerrar">
                 <X className="w-5 h-5" />
@@ -507,7 +507,7 @@ export default function CarterasTab() {
             <div className="space-y-4 overflow-y-auto custom-scrollbar flex-1 pr-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Nombre del Convenio *</label>
+                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Nombre del Canal *</label>
                   <input
                     type="text"
                     value={agreementForm.name}
@@ -518,7 +518,7 @@ export default function CarterasTab() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Código de Convenio (opcional)</label>
+                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5 block">Código de Canal (opcional)</label>
                   <input
                     type="text"
                     value={agreementForm.code}

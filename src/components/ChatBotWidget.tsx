@@ -23,6 +23,7 @@ const CHIPS = [
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
 
 const WELCOME: Message = {
   role: "assistant",
@@ -112,6 +113,7 @@ function renderAssistantMessage(content: string) {
           <ReactMarkdown 
             key={index} 
             remarkPlugins={[remarkGfm]}
+            rehypePlugins={[rehypeRaw]}
             urlTransform={(value) => value}
             components={{
               a: ({ node, ...props }) => {
@@ -378,10 +380,10 @@ export default function ChatBotWidget() {
         {/* Resize handle — esquina superior-izquierda */}
         <div
           onMouseDown={onResizeDown}
-          className="absolute top-0 left-0 w-7 h-7 z-20 flex items-center justify-center cursor-nw-resize opacity-40 hover:opacity-80 transition-opacity"
+          className="absolute top-0 left-0 w-8 h-8 z-20 flex items-center justify-center cursor-nw-resize opacity-70 hover:opacity-100 transition-opacity bg-white/10 rounded-br-lg"
           title="Arrastrar para redimensionar"
         >
-          <GripHorizontal className="w-3.5 h-3.5 rotate-45" style={{ color: "var(--muted-text)" }} />
+          <GripHorizontal className="w-4 h-4 rotate-45 text-white" />
         </div>
 
         {/* ── Header ── */}
@@ -403,8 +405,8 @@ export default function ChatBotWidget() {
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-blue-600" />
             </div>
             <div>
-              <p className="text-white font-semibold text-sm leading-tight">AutonIA</p>
-              <p className="text-white/50 text-[10px] leading-none">Asistente digital · En línea</p>
+              <p className="font-semibold text-sm leading-tight" style={{ color: "white" }}>AutonIA</p>
+              <p className="text-[10px] leading-none" style={{ color: "rgba(255, 255, 255, 0.7)" }}>Asistente digital · En línea</p>
             </div>
           </div>
           <div className="flex items-center gap-1" onMouseDown={e => e.stopPropagation()}>
@@ -443,7 +445,7 @@ export default function ChatBotWidget() {
               <div
                 className={`max-w-[82%] px-3.5 py-2.5 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "text-white rounded-2xl rounded-br-sm"
+                    ? "rounded-2xl rounded-br-sm"
                     : "rounded-2xl rounded-bl-sm"
                 }`}
                 style={
@@ -462,7 +464,7 @@ export default function ChatBotWidget() {
               >
                 {msg.role === "assistant"
                   ? renderAssistantMessage(msg.content)
-                  : <p className="text-white whitespace-pre-wrap">{msg.content}</p>
+                  : <p className="whitespace-pre-wrap" style={{ color: "white" }}>{msg.content}</p>
                 }
               </div>
             </div>

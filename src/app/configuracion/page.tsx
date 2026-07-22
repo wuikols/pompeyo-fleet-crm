@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/context/PermissionsContext";
 import { formatPhone, formatRUT, cleanRUT, validateRUT } from "@/lib/formatters";
 import UsuariosTab from "@/components/UsuariosTab";
 import CarterasTab from "@/components/CarterasTab";
@@ -36,6 +37,7 @@ function ConfiguracionContent() {
   const searchParams = useSearchParams();
   const { theme } = useTheme();
   const { user, refresh } = useAuth();
+  const { can } = usePermissions();
 
   const [activeTab, setActiveTab] = useState(() => {
     const tab = searchParams.get("tab");
@@ -449,20 +451,16 @@ function ConfiguracionContent() {
     { id: "perfil", label: "Mi Perfil", icon: User },
     { id: "notificaciones", label: "Notificaciones", icon: Bell },
     { id: "seguridad", label: "Seguridad", icon: Lock },
-    ...(isAdmin ? [{ id: "integraciones", label: "Integraciones", icon: Database }] : []),
-    ...(isPowerUser
-      ? [
-          { id: "catalogos", label: "Catálogos", icon: Sliders },
-          { id: "usuarios", label: "Usuarios", icon: Users },
-          { id: "carteras", label: "Convenios y Asignaciones", icon: FolderKanban },
-          { id: "precios", label: "Precios de Lista", icon: Tag },
-          { id: "homologacion", label: "Rendim. y Emisiones", icon: Leaf },
-        ]
-      : []),
-    ...(isApprover ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
-    ...(isAdmin ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
-    ...(isAdmin ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
-    ...(isAdmin ? [{ id: "soporte", label: "Tickets de Soporte", icon: Bell }] : []),
+    ...(can("config_integraciones", "view") ? [{ id: "integraciones", label: "Integraciones", icon: Database }] : []),
+    ...(can("config_catalogos", "view") ? [{ id: "catalogos", label: "Catálogos", icon: Sliders }] : []),
+    ...(can("config_usuarios", "view") ? [{ id: "usuarios", label: "Usuarios", icon: Users }] : []),
+    ...(can("config_carteras", "view") ? [{ id: "carteras", label: "Canales de ingreso", icon: FolderKanban }] : []),
+    ...(can("config_precios", "view") ? [{ id: "precios", label: "Precios de Lista", icon: Tag }] : []),
+    ...(can("config_homologacion", "view") ? [{ id: "homologacion", label: "Rendim. y Emisiones", icon: Leaf }] : []),
+    ...(can("config_solicitudes", "view") ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
+    ...(can("config_ia", "view") ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
+    ...(can("config_permisos", "view") ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
+    ...(can("config_soporte", "view") ? [{ id: "soporte", label: "Tickets de Soporte", icon: Bell }] : []),
   ];
 
   return (

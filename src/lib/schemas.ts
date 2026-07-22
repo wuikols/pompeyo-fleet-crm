@@ -63,7 +63,7 @@ const FLEET_SIZE = ["Tramo 1", "Tramo 2", "Grandes Cuentas", "Sin especificar"] 
 export const createClientSchema = z.object({
   name: z.string().min(2, "El nombre de la empresa es obligatorio").max(200),
   rut: rutSchema,
-  industry: z.string().max(100).optional(),
+  industry: z.string().max(1000).optional(),
   size: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(CLIENT_SIZE).optional().default("Sin especificar")),
   fleetSize: z.preprocess(v => (!v || v === "") ? undefined : v, z.enum(FLEET_SIZE).optional().default("Sin especificar")),
   vehicleCount: z.preprocess(v => (!v && v !== 0) ? 0 : Number(v), z.number().int().min(0)).optional().default(0),

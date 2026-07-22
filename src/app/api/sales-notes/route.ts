@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification, notifyManagement } from "@/lib/notifications";
+import { requirePermission } from "@/lib/server-auth";
 
 export async function GET(request: Request) {
+  const authResult = await requirePermission(request as any, "cotizaciones", "view");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
@@ -37,6 +41,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const authResult = await requirePermission(request as any, "cotizaciones", "create");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const body = await request.json();
     const { clientId, quoteProjectId, purchaseOrderId, amount, observations } = body;

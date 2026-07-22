@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/server-auth";
 // notifyManagement removido: jefatura solo recibe notificaciones de solicitudes de usuarios
 
 function mapModalidadToMeetingType(modalidad?: string): string {
@@ -14,6 +15,9 @@ function mapModalidadToMeetingType(modalidad?: string): string {
 }
 
 export async function GET(request: Request) {
+  const authResult = await requirePermission(request as any, "clientes", "view");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId");
@@ -36,6 +40,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const authResult = await requirePermission(request as any, "clientes", "create");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const body = await request.json();
     const {

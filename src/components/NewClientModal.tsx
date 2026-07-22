@@ -645,7 +645,7 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                   </div>
                 </div>
 
-                {/* Fila Convenios */}
+                {/* Fila Canales */}
                 <div className="space-y-3">
                   <label className="flex items-center gap-2 text-sm font-medium text-slate-300 cursor-pointer select-none">
                     <input
@@ -659,14 +659,14 @@ export default function NewClientModal({ isOpen, onClose, initialData, onSave, c
                       }}
                       className="w-4 h-4 accent-corporate-blue cursor-pointer"
                     />
-                    ¿Convenio?
+                    ¿Canal?
                   </label>
 
                   {hasAgreement && (
                     <div className="space-y-1.5 animate-in slide-in-from-top-2 duration-200">
                       <div className="bg-slate-800/40 border border-dark-border rounded-lg p-3 max-h-[140px] overflow-y-auto custom-scrollbar space-y-2">
                         {agreements.length === 0 ? (
-                          <p className="text-xs text-slate-500 italic">No hay convenios comerciales activos</p>
+                          <p className="text-xs text-slate-500 italic">No hay canales activos</p>
                         ) : (
                           agreements.map((agg) => {
                             const isChecked = selectedAgreementIds.includes(agg.id);

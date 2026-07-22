@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { requirePermission } from "@/lib/server-auth";
 
 const prisma = new PrismaClient();
 
 export async function POST(request: Request) {
+  const authResult = await requirePermission(request as any, "cotizaciones", "create");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const data = await request.json();
     

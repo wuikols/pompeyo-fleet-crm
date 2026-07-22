@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 import { validateSpreadsheetFile } from "@/lib/upload-validation";
+import { requirePermission } from "@/lib/server-auth";
 
 // ── GET: listar registros (filtrables por cit o marca) ──────────────────────
 export async function GET(req: NextRequest) {
+  const authResult = await requirePermission(req as any, "inventario", "view");
+  if ("error" in authResult) return authResult.error;
+
   const { searchParams } = new URL(req.url);
   const cit   = searchParams.get("cit")   ?? undefined;
   const marca = searchParams.get("marca") ?? undefined;
@@ -77,6 +81,9 @@ function cleanStr(val: any): string {
 // Usa operaciones batch: collect → deduplicate → deleteMany → createMany
 // para evitar timeout con archivos de 7000+ filas.
 export async function POST(req: NextRequest) {
+  const authResult = await requirePermission(req as any, "inventario", "create");
+  if ("error" in authResult) return authResult.error;
+
   try {
     const formData = await req.formData();
     const files = formData.getAll("files") as File[];

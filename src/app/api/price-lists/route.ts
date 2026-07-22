@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 import { validateSpreadsheetFile } from "@/lib/upload-validation";
 import { recalcPendingQuotesForBrands } from "@/lib/recalcPendingQuotes";
+import { requirePermission } from "@/lib/server-auth";
 
 function normalizeString(s: string): string {
   return String(s).toUpperCase().replace(/ /g, '').trim();
@@ -273,9 +274,12 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
 }
 
 // ── POST: upload Excel ────────────────────────────────────────────────────────
-export async function POST(request: NextRequest) {
+export async function POST(req: NextRequest) {
+  const authResult = await requirePermission(req as any, "inventario", "create");
+  if ("error" in authResult) return authResult.error;
+
   try {
-    const formData = await request.formData();
+    const formData = await req.formData();
     const files = formData.getAll("files") as File[];
     if (!files.length) return NextResponse.json({ error: "No se recibieron archivos" }, { status: 400 });
 
@@ -425,6 +429,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const authResult = await requirePermission(request as any, "inventario", "view");
+  if ("error" in authResult) return authResult.error;
+
   const { searchParams } = new URL(request.url);
   const marca = searchParams.get("marca");
   const q = searchParams.get("q");
@@ -460,6 +467,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const authResult = await requirePermission(request as any, "inventario", "delete");
+  if ("error" in authResult) return authResult.error;
+
   const { searchParams } = new URL(request.url);
   const marca = searchParams.get("marca");
   try {

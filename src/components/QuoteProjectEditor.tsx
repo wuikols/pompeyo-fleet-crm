@@ -407,7 +407,7 @@ function QuoteColumn({
 
   return (
     <div 
-      className="flex-1 flex flex-col bg-dark-bg border rounded-2xl overflow-hidden h-full min-h-0"
+      className="flex-1 flex flex-col bg-dark-bg border rounded-2xl overflow-hidden min-h-[600px] xl:h-full xl:min-h-0"
       style={{ borderColor: isFinal ? 'rgba(255, 92, 0, 0.3)' : 'rgba(0, 77, 230, 0.3)' }}
     >
       {fniModalData && (
@@ -593,9 +593,9 @@ function QuoteColumn({
                 {isVehicleExpanded(v) && (
                   v.tipo === "Adicional" ? (
                     <div className="flex flex-col gap-3 mt-2 pt-2 border-t border-dark-border/40">
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <div className="grid grid-cols-12 gap-2">
                         {/* Cant. */}
-                        <div className="col-span-1 sm:col-span-1">
+                        <div className="col-span-3 sm:col-span-1">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
                           <input type="text" value={v.cantidad || ""} disabled={isLocked}
                             onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
@@ -603,7 +603,7 @@ function QuoteColumn({
                         </div>
 
                         {/* Descripción */}
-                        <div className="col-span-1 sm:col-span-3 relative">
+                        <div className="col-span-9 sm:col-span-3 relative">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Descripción</label>
                           <input type="text" value={v.modelo || ""} disabled={isLocked}
                             onChange={(e) => updateLine(v.id, { modelo: e.target.value, version: e.target.value })}
@@ -611,7 +611,7 @@ function QuoteColumn({
                         </div>
 
                         {/* Precio U. Neto */}
-                        <div className="col-span-1 sm:col-span-2">
+                        <div className="col-span-6 sm:col-span-2">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. U. Neto</label>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -622,7 +622,7 @@ function QuoteColumn({
                         </div>
 
                         {/* Precio U. Bruto */}
-                        <div className="col-span-1 sm:col-span-2">
+                        <div className="col-span-6 sm:col-span-2">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. U. Bruto</label>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -633,7 +633,7 @@ function QuoteColumn({
                         </div>
 
                         {/* Total Neto */}
-                        <div className="col-span-1 sm:col-span-2">
+                        <div className="col-span-6 sm:col-span-2">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Neto</label>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -643,7 +643,7 @@ function QuoteColumn({
                         </div>
 
                         {/* Total Bruto */}
-                        <div className="col-span-1 sm:col-span-2">
+                        <div className="col-span-6 sm:col-span-2">
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Bruto</label>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -656,9 +656,9 @@ function QuoteColumn({
                   ) : (
                   <div className="flex flex-col gap-3 mt-2 pt-2 border-t border-dark-border/40">
                     {/* FILA 1: Estructural (Cant., Marca, Modelo, Año) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div className="grid grid-cols-12 gap-2">
                       {/* Cant. */}
-                      <div className="col-span-1 sm:col-span-1">
+                      <div className="col-span-3 sm:col-span-1">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cant.</label>
                     <input type="text" value={v.cantidad || ""} disabled={isLocked}
                       onChange={(e) => updateLine(v.id, { cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 })}
@@ -666,7 +666,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Marca */}
-                  <div className="col-span-1 sm:col-span-3 relative">
+                  <div className="col-span-9 sm:col-span-3 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Marca</label>
                     <button
                       type="button"
@@ -731,7 +731,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Modelo */}
-                  <div className="col-span-1 sm:col-span-6 relative">
+                  <div className="col-span-8 sm:col-span-6 relative">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Modelo</label>
                     <button
                       type="button"
@@ -798,7 +798,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Año */}
-                  <div className="col-span-1 sm:col-span-2">
+                  <div className="col-span-4 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Año</label>
                     <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
                       onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
@@ -807,9 +807,9 @@ function QuoteColumn({
                 </div>
 
                 {/* FILA 2: Comerciales - Inputs en Pesos $ (P. Lista, Bono Stellantis, Bono RED, Descuento Total) */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
                   {/* P. Lista */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. Lista</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -820,7 +820,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Bono Stellantis */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono Stellantis</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -831,7 +831,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Bono RED */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono RED</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -842,7 +842,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Descuento Total */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dscto Flota</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -853,9 +853,9 @@ function QuoteColumn({
                 </div>
 
                 {/* FILA 3: Comerciales - Bono F&I, Precio U. Neto, Precio U. Bruto, Total Neto, Total Bruto */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
+                <div className="grid grid-cols-12 gap-2 pt-2 border-t border-dark-border/40">
                   {/* Bono F&I */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -866,7 +866,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Precio U. Neto */}
-                  <div className="col-span-1 sm:col-span-3">
+                  <div className="col-span-6 sm:col-span-3">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Neto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -876,7 +876,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Precio U. Bruto */}
-                  <div className="col-span-1 sm:col-span-2">
+                  <div className="col-span-6 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio U. Bruto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -886,7 +886,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Total Neto */}
-                  <div className="col-span-1 sm:col-span-2">
+                  <div className="col-span-6 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Neto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -896,7 +896,7 @@ function QuoteColumn({
                   </div>
 
                   {/* Total Bruto */}
-                  <div className="col-span-1 sm:col-span-2">
+                  <div className="col-span-6 sm:col-span-2">
                     <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Bruto</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
@@ -1239,14 +1239,14 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                 </div>
 
                 {sel.selected && (
-                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 mt-3 pl-7">
-                    <div className="col-span-1 sm:col-span-2">
+                  <div className="grid grid-cols-12 gap-2 mt-3 pl-7">
+                    <div className="col-span-4 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cantidad</label>
                       <input type="text" value={sel.cantidad || ""}
                         onChange={(e) => setPicked({ ...picked, [v.id]: { ...sel, cantidad: parseInt(e.target.value.replace(/\D/g, "")) || 0 } })}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-1 sm:col-span-3">
+                    <div className="col-span-8 sm:col-span-3">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Precio Lista</label>
                       <input type="text" value={formatMonto(sel.precioLista)}
                         onChange={(e) => {
@@ -1256,7 +1256,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-1 sm:col-span-2">
+                    <div className="col-span-6 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. Stellantis</label>
                       <input type="text" value={formatMonto(sel.bonoStellantis)}
                         onChange={(e) => {
@@ -1266,7 +1266,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-1 sm:col-span-2">
+                    <div className="col-span-6 sm:col-span-2">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">B. RED</label>
                       <input type="text" value={formatMonto(sel.bonoRed)}
                         onChange={(e) => {
@@ -1276,7 +1276,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
                         }}
                         className="w-full bg-slate-900/50 border border-dark-border rounded-lg px-2 py-1 text-white text-sm" />
                     </div>
-                    <div className="col-span-2 sm:col-span-3">
+                    <div className="col-span-12 sm:col-span-3">
                       <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bono F&I</label>
                       <input type="text" value={formatMonto(sel.bonoFi)}
                         onChange={(e) => {

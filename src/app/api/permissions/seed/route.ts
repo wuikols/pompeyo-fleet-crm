@@ -16,8 +16,17 @@ const SYSTEM_MODULES = [
   { key: "configuracion",  label: "Configuración",           icon: "Settings",       order: 12, description: "Ajustes del sistema" },
   { key: "usuarios",       label: "Usuarios",                icon: "UserCheck",      order: 13, description: "Gestión de colaboradores y accesos" },
   { key: "leads",          label: "Leads",                   icon: "Inbox",          order: 14, description: "Gestión de leads y referidos" },
+  { key: "config_integraciones", label: "Cfg: Integraciones", icon: "Database", order: 15, description: "Configuración de integraciones" },
+  { key: "config_catalogos", label: "Cfg: Catálogos", icon: "Sliders", order: 16, description: "Gestión de catálogos del sistema" },
+  { key: "config_usuarios", label: "Cfg: Usuarios", icon: "Users", order: 17, description: "Gestión de usuarios" },
+  { key: "config_carteras", label: "Cfg: Canales de ingreso", icon: "FolderKanban", order: 18, description: "Configuración de canales y asignaciones" },
+  { key: "config_precios", label: "Cfg: Precios de Lista", icon: "Tag", order: 19, description: "Gestión de precios" },
+  { key: "config_homologacion", label: "Cfg: Rendim. y Emisiones", icon: "Leaf", order: 20, description: "Configuración de homologación" },
+  { key: "config_solicitudes", label: "Cfg: Solicitudes", icon: "ShieldAlert", order: 21, description: "Aprobación de solicitudes pendientes" },
+  { key: "config_ia", label: "Cfg: Asistente IA", icon: "Bot", order: 22, description: "Configuración del asistente IA" },
+  { key: "config_permisos", label: "Cfg: Permisos", icon: "ShieldPlus", order: 23, description: "Gestión de roles y permisos" },
+  { key: "config_soporte", label: "Cfg: Tickets de Soporte", icon: "Bell", order: 24, description: "Gestión de tickets" },
 ];
-
 const SYSTEM_ROLES = [
   { name: "Administrador", label: "Administrador", isSystem: true, color: "#004de6" },
   { name: "Jefatura",      label: "Jefatura",      isSystem: true, color: "#f59e0b" },
@@ -35,7 +44,9 @@ const all: PermRow = { canView: true, canCreate: true, canEdit: true, canDelete:
 const none: PermRow = { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false };
 
 const DEFAULT_PERMS: Record<string, RolePerms> = {
-  Administrador: Object.fromEntries(SYSTEM_MODULES.map(m => [m.key, all])),
+  Administrador: Object.fromEntries([
+    ...SYSTEM_MODULES
+  ].map(m => [m.key, all])),
 
   Jefatura: {
     clientes:      { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
@@ -49,9 +60,15 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
     reportes:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
     documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
     minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: false, ownOnly: false },
-    configuracion: { canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
     usuarios:      { canView: true,  canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
     leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: true,  canApprove: true,  ownOnly: false },
+    config_catalogos: { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: false, canApprove: false, ownOnly: false },
+    config_usuarios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    config_carteras: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    config_precios: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    config_homologacion: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
+    config_solicitudes: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: true, ownOnly: false },
   },
 
   Vendedor: {
@@ -66,7 +83,7 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
     reportes:      { ...none },
     documentos:    { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
     minutas:       { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
-    configuracion: { ...none },
+    configuracion: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false },
     usuarios:      { ...none },
     leads:         { canView: true,  canCreate: true,  canEdit: true,  canDelete: false, canExport: false, canApprove: false, ownOnly: true  },
   },
