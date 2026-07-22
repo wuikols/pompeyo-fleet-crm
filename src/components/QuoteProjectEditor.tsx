@@ -1355,6 +1355,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [isPDFModalOpen, setIsPDFModalOpen] = useState(false);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
   const [autoOpenSend, setAutoOpenSend] = useState(false);
+  const [autoOpenWhatsApp, setAutoOpenWhatsApp] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
   const [showMedioModal, setShowMedioModal] = useState(false);
   const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
@@ -1547,12 +1548,15 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     const clientId = initialData?.client?.id || (client as any)?.id;
     const folio = preliminar?.folio || "";
 
-    if (medio === "Correo") {
-      // El modal PDF avanza el stage cuando el email se envía efectivamente (onSendEmail)
-      setAutoOpenSend(true);
+    if (medio === "Correo" || medio === "WhatsApp") {
+      if (medio === "Correo") {
+        setAutoOpenSend(true);
+      } else {
+        setAutoOpenWhatsApp(true);
+      }
       setIsPDFModalOpen(true);
     } else {
-      // WhatsApp o Presencial: registrar actividad + marcar "enviada"
+      // Presencial: registrar actividad + marcar "enviada"
       if (clientId) {
         try {
           await fetch("/api/activities", {
@@ -2053,8 +2057,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           client={client}
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
-          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
-          onSendEmail={() => { setAutoOpenSend(false); handleEnviarCliente(); }}
+          autoOpenWhatsApp={autoOpenWhatsApp}
+          onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setAutoOpenWhatsApp(false); }}
+          onSendEmail={() => { setAutoOpenSend(false); advanceSalesStage("Cotización Enviada"); setIsPDFModalOpen(false); }}
+          onSendWhatsApp={() => { setAutoOpenWhatsApp(false); advanceSalesStage("Cotización Enviada"); setIsPDFModalOpen(false); }}
         />
       )}
 

@@ -39,7 +39,7 @@ const S = StyleSheet.create({
     color: C.s900,
     backgroundColor: C.white,
     paddingTop: 34,
-    paddingBottom: 34,
+    paddingBottom: 50,
     paddingLeft: 28,
     paddingRight: 28,
     flexDirection: "column",
@@ -420,7 +420,7 @@ export function TramitesPDFPage({ vehicles, logoDataUrl }: { vehicles: any[], lo
   if (!vehicles || vehicles.length === 0) return null;
 
   return (
-    <Page size="A4" style={S.page}>
+    <Page size="LETTER" style={S.page}>
       <View style={S.headerRow}>
         <View>
           {logoDataUrl ? (
@@ -550,7 +550,7 @@ export function QuotePDFDocument({
       subject="Cotización Corporativa de Flota"
       creator="Pompeyo Flotas CRM"
     >
-      <Page size="A4" style={S.page}>
+      <Page size="LETTER" style={S.page}>
 
         {/* ══ ENCABEZADO (fijo en todas las páginas, adaptativo) ══════════════════════ */}
         <View fixed render={({ pageNumber }) => {

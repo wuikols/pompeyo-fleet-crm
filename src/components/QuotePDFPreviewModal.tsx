@@ -31,9 +31,11 @@ interface QuotePDFPreviewModalProps {
   client?: any;
   quoteProjectId?: string;
   autoOpenSend?: boolean;
+  autoOpenWhatsApp?: boolean;
+  onSendWhatsApp?: () => void;
 }
 
-export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId, autoOpenSend }: QuotePDFPreviewModalProps) {
+export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId, autoOpenSend, autoOpenWhatsApp, onSendWhatsApp }: QuotePDFPreviewModalProps) {
   const [exportingPDF, setExportingPDF] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
@@ -41,6 +43,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
   const [whatsappMsg, setWhatsappMsg] = useState("");
   const [userModifiedMsg, setUserModifiedMsg] = useState(false);
+  const [showWhatsappModal, setShowWhatsappModal] = useState(false);
+  const [whatsappContact, setWhatsappContact] = useState<any>(null);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [channelSending, setChannelSending] = useState(false);
+  const [channelError, setChannelError] = useState<string | null>(null);
   const { user } = useAuth();
 
   const sellerName     = seller?.name     || user?.name     || "Ejecutivo de Flotas";
@@ -236,14 +243,29 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     if (isOpen) {
       setShowSendModal(false);
       setSendToEmail(defaultClientEmail);
+      
+      // WhatsApp resets
+      setShowWhatsappModal(false);
+      setChannelSending(false);
+      setChannelError(null);
+      const primary = client?.contacts?.find((c: any) => c.isPrimary) || client?.contacts?.[0] || null;
+      setWhatsappContact(primary);
+      setWhatsappMsg("");
+      setUserModifiedMsg(false);
     }
-  }, [isOpen]);
+  }, [isOpen, defaultClientEmail, client]);
 
   useEffect(() => {
     if (isOpen && autoOpenSend && pdfBlob) {
        setShowSendModal(true);
     }
   }, [isOpen, autoOpenSend, pdfBlob]);
+
+  useEffect(() => {
+    if (isOpen && autoOpenWhatsApp && pdfBlob) {
+       setShowWhatsappModal(true);
+    }
+  }, [isOpen, autoOpenWhatsApp, pdfBlob]);
 
   const handleSendViaResend = async () => {
     const email = sendToEmail.trim();
@@ -277,8 +299,12 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         }),
       });
       const data = await res.json();
-      if (res.ok) setSendResult({ ok: true });
-      else setSendResult({ error: data.error || "Error al enviar." });
+      if (res.ok) {
+        setSendResult({ ok: true });
+        if (onSendEmail) onSendEmail();
+      } else {
+        setSendResult({ error: data.error || "Error al enviar." });
+      }
     } catch { setSendResult({ error: "Error de red." }); }
     setSendingEmail(false);
   };
@@ -301,8 +327,11 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button onClick={() => { if (onSendEmail) onSendEmail(); else setShowSendModal(true); }} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
-            <Mail className="w-4 h-4" /> <span className="hidden sm:inline">Enviar</span>
+          <button onClick={() => setShowSendModal(true)} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
+            <Mail className="w-4 h-4" /> <span className="hidden sm:inline">Correo</span>
+          </button>
+          <button onClick={() => setShowWhatsappModal(true)} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
+            <MessageCircle className="w-4 h-4" /> <span className="hidden sm:inline">WhatsApp</span>
           </button>
           <button onClick={handlePrint} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
             <Printer className="w-4 h-4" /> <span className="hidden sm:inline">Imprimir</span>
@@ -399,6 +428,163 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
                   </div>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal Enviar por WhatsApp ── */}
+      {showWhatsappModal && (
+        <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/60" onClick={() => { if (!channelSending) setShowWhatsappModal(false); }}>
+          <div className="w-full max-w-md rounded-2xl shadow-2xl bg-white border border-slate-200" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-5 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#25D366]/20 flex items-center justify-center">
+                  <MessageCircle className="w-4 h-4 text-[#128C7E]" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-800 text-sm">Enviar por WhatsApp</p>
+                  <p className="text-xs text-slate-500">Folio: {quote.id}</p>
+                </div>
+              </div>
+              {!channelSending && <button onClick={() => setShowWhatsappModal(false)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"><X className="w-4 h-4" /></button>}
+            </div>
+            <div className="p-5 space-y-4">
+              {(() => {
+                const contacts = client?.contacts || [];
+                const selectedContact = whatsappContact;
+                const phone = (selectedContact?.phone || "").replace(/\D/g, "");
+                const fmtCLP = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(n);
+                
+                const vehicleLines = (calculatedVehicles || []).map((v: any) => {
+                  const unitNet = v.valorUniNeto || Math.max(0, (v.precioLista || 0) - (v.descuentoTotal$ || 0) - (v.bonoFinanciamiento || 0));
+                  const listaNet = v.precioLista || 0;
+                  const marca  = v.marca || "";
+                  const modelo = v.modelo || v.tipoVehiculo || "";
+                  return `* ${v.cantidad}x *${marca}* _${modelo}_ | Lista: ${fmtCLP(listaNet)} | Precio Final: *${fmtCLP(unitNet)}* + IVA`;
+                }).join("\n");
+                
+                const contactName = selectedContact?.name ? `*${selectedContact.name}*` : "";
+                const defaultMsg = [
+                  `Hola ${contactName}, te comparto la cotización de flota de Pompeyo Carrasco SpA.`,
+                  "",
+                  `*Cotización N°*: ${quote.id}`,
+                  `*Vehículos cotizados*:`,
+                  vehicleLines,
+                  "",
+                  `¡Quedamos atentos a tus consultas!`,
+                ].join("\n");
+                
+                const currentMsg = userModifiedMsg ? whatsappMsg : defaultMsg;
+
+                const handleEnhanceWithAI = async () => {
+                  setIsAiLoading(true);
+                  setChannelError(null);
+                  try {
+                    const res = await fetch("/api/ai/enhance-whatsapp", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        originalMsg: currentMsg,
+                        contactName: selectedContact?.name || "",
+                        sellerName: sellerName,
+                        quoteDetails: {
+                          id: quote.id,
+                          amount: quote.amount,
+                          vehicles: quote.vehicles
+                        }
+                      })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Error al mejorar el mensaje");
+                    setWhatsappMsg(data.enhancedMsg);
+                    setUserModifiedMsg(true);
+                  } catch (error: any) {
+                    setChannelError(error.message);
+                  } finally {
+                    setIsAiLoading(false);
+                  }
+                };
+
+                return (
+                  <div className="space-y-4">
+                    {contacts.length > 1 && (
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Contacto</label>
+                        <div className="flex flex-col gap-1.5 max-h-[120px] overflow-y-auto pr-1">
+                          {contacts.map((c: any, i: number) => (
+                            <button
+                              key={i}
+                              onClick={() => setWhatsappContact(c)}
+                              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-left transition-all ${
+                                whatsappContact === c
+                                  ? "border-green-500 bg-green-50 text-green-800"
+                                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              <span className="font-semibold">{c.name || "Sin nombre"}</span>
+                              {c.phone && <span className="text-xs text-slate-500">{c.phone}</span>}
+                              {c.isPrimary && <span className="ml-auto text-[10px] text-green-700 font-bold bg-green-100 px-1.5 py-0.5 rounded">PRINCIPAL</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="relative group">
+                      <textarea
+                        className="w-full bg-slate-50 rounded-lg p-3 text-xs text-slate-800 border border-slate-200 font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:border-[#25D366] transition-all resize-y min-h-[200px]"
+                        value={currentMsg}
+                        onChange={(e) => {
+                          setWhatsappMsg(e.target.value);
+                          setUserModifiedMsg(true);
+                        }}
+                      />
+                      <button
+                        onClick={handleEnhanceWithAI}
+                        disabled={isAiLoading || channelSending}
+                        className="absolute top-2 right-2 p-1.5 bg-white border border-slate-200 rounded-md text-amber-500 hover:text-amber-600 shadow-sm hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed group-hover:opacity-100 opacity-70"
+                        title="Mejorar texto con IA"
+                      >
+                        {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin text-slate-400" /> : <Sparkles className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {!phone && (
+                      <p className="text-xs text-amber-600">Este contacto no tiene teléfono registrado.</p>
+                    )}
+                    {channelError && (
+                      <div className="flex items-center gap-2 text-xs text-red-600 p-3 rounded-lg bg-red-50 border border-red-200">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {channelError}
+                      </div>
+                    )}
+                    <div className="flex gap-3 pt-1">
+                      <button
+                        onClick={async () => {
+                          if (!phone) { setChannelError("El contacto no tiene teléfono registrado."); return; }
+                          setChannelSending(true);
+                          setChannelError(null);
+                          
+                          const encodeWaText = (t: string) => [...t].map(c => (c.codePointAt(0)! > 127 ? c : encodeURIComponent(c))).join("");
+                          window.open(`https://wa.me/${phone}?text=${encodeWaText(currentMsg)}`, "_blank");
+                          
+                          setChannelSending(false);
+                          setShowWhatsappModal(false);
+                          // We trigger the hook from parent
+                          if (onSendWhatsApp) onSendWhatsApp();
+                        }}
+                        disabled={channelSending || !phone}
+                        className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#25D366] hover:bg-[#128C7E] text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {channelSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
+                        {channelSending ? "Procesando..." : "Enviar por WhatsApp"}
+                      </button>
+                      <button onClick={() => setShowWhatsappModal(false)} disabled={channelSending} className="px-4 py-2.5 rounded-lg text-sm font-medium bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition-colors disabled:opacity-50">
+                        Cerrar
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500 text-center">Para entregar el PDF al cliente, usa descargar o imprimir.</p>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
