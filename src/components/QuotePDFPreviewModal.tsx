@@ -179,7 +179,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
         if (isCancelled) return;
 
-        const finalBlob = new Blob([finalPdfBytes], { type: "application/pdf" });
+        const finalBlob = new Blob([finalPdfBytes as unknown as BlobPart], { type: "application/pdf" });
         setPdfBlob(finalBlob);
         setPdfBlobUrl(URL.createObjectURL(finalBlob));
       } catch (err) {
