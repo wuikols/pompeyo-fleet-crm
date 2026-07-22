@@ -149,18 +149,15 @@ function UploadModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    // Fetch unique brands and models from pricelist/vehicles
-    fetch("/api/vehicles?distinct=brand")
-      .then(res => res.json())
-      .then(data => {
-         // Assuming API returns array of vehicles or strings. For simplicity, just fetch all vehicles and extract unique.
-         fetch("/api/vehicles")
-           .then(r => r.json())
-           .then(vehicles => {
-             const uniqueBrands = Array.from(new Set(vehicles.map((v: any) => v.brand))) as string[];
-             setBrands(uniqueBrands.sort());
-           });
-      });
+    fetch("/api/vehicles")
+      .then(r => r.json())
+      .then(vehicles => {
+        if (Array.isArray(vehicles)) {
+          const uniqueBrands = Array.from(new Set(vehicles.map((v: any) => v.brand))) as string[];
+          setBrands(uniqueBrands.sort());
+        }
+      })
+      .catch(e => console.error("Error fetching vehicles:", e));
   }, []);
 
   const handleBrandChange = async (brand: string) => {
