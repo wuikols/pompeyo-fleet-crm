@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff, FileText } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/context/PermissionsContext";
@@ -15,6 +15,7 @@ import HomologacionTab from "@/components/HomologacionTab";
 import IaConfigTab from "@/components/IaConfigTab";
 import PermissionsTab from "@/components/PermissionsTab";
 import SupportTicketsTab from "@/components/SupportTicketsTab";
+import FichasTecnicasTab from "@/components/FichasTecnicasTab";
 
 interface ToggleProps {
   enabled: boolean;
@@ -458,6 +459,7 @@ function ConfiguracionContent() {
     ...(can("config_precios", "view") ? [{ id: "precios", label: "Precios de Lista", icon: Tag }] : []),
     ...(can("config_homologacion", "view") ? [{ id: "homologacion", label: "Rendim. y Emisiones", icon: Leaf }] : []),
     ...(can("config_solicitudes", "view") ? [{ id: "solicitudes", label: "Solicitudes", icon: ShieldAlert }] : []),
+    ...(isAdmin ? [{ id: "fichastecnicas", label: "Fichas Técnicas", icon: FileText }] : []),
     ...(can("config_ia", "view") ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
     ...(can("config_permisos", "view") ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
     ...(can("config_soporte", "view") ? [{ id: "soporte", label: "Tickets de Soporte", icon: Bell }] : []),
@@ -976,13 +978,19 @@ function ConfiguracionContent() {
             </div>
           )}
 
-          {activeTab === "solicitudes" && isApprover && (
+          {activeTab === "solicitudes" && can("config_solicitudes", "view") && (
             <div className="animate-in fade-in">
               <SolicitudesPendientesTab />
             </div>
           )}
 
-          {activeTab === "ia" && isAdmin && (
+          {activeTab === "fichastecnicas" && isAdmin && (
+            <div className="animate-in fade-in">
+              <FichasTecnicasTab isPowerUser={isPowerUser} />
+            </div>
+          )}
+
+          {activeTab === "ia" && can("config_ia", "view") && (
             <div className="animate-in fade-in">
               <IaConfigTab />
             </div>

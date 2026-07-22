@@ -854,3 +854,20 @@ model WebhookLog {
 
 
 
+
+model TechnicalSheet {
+  id           String   @id @default(uuid())
+  brand        String
+  model        String
+  originalName String
+  mimeType     String?
+  sizeBytes    Int?
+  fileData     String   @db.Text
+  uploadedById String?
+  uploadedByName String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([brand, model])
+  @@index([brand, model])
+}

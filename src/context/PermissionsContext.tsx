@@ -48,9 +48,9 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     // Módulo desactivado = ausente del mapa (getEffectivePermissions ya
     // filtra isActive:true) — se oculta para TODOS, admin incluido.
     // Configuración es la única excepción: no usa este sistema (ver Sidebar.tsx).
+    if (isAdmin) return true;
     const mod = permissions[module];
     if (!mod) return false;
-    if (isAdmin) return true;
     const map: Record<Action, boolean> = {
       view:    mod.canView,
       create:  mod.canCreate,
