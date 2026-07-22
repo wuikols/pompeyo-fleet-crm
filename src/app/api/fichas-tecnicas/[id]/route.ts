@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const resolvedParams = await params;
     const sheet = await prisma.technicalSheet.findUnique({
-      where: { id: params.id }
+      where: { id: resolvedParams.id }
     });
     if (!sheet) {
       return NextResponse.json({ error: "No encontrado" }, { status: 404 });
@@ -16,10 +17,11 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const resolvedParams = await params;
     await prisma.technicalSheet.delete({
-      where: { id: params.id }
+      where: { id: resolvedParams.id }
     });
     return NextResponse.json({ success: true });
   } catch (e: any) {
