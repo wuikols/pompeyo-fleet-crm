@@ -2054,13 +2054,13 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           quoteProjectId={initialData?.id}
           autoOpenSend={autoOpenSend}
           onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); }}
-          onSendEmail={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); advanceSalesStage("Cotización Enviada"); }}
+          onSendEmail={() => { setAutoOpenSend(false); handleEnviarCliente(); }}
         />
       )}
 
       {/* MODAL: ¿Por qué medio se envió? */}
       {showMedioModal && (
-        <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
+        <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 10000 }}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowMedioModal(false)} />
           <div className="relative w-full max-w-sm rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "1px solid var(--card-border)" }}>

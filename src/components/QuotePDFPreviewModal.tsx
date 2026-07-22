@@ -135,7 +135,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
 
         if (isCancelled) return;
 
-        const uniqueVehicles = Array.from(new Set((calculatedVehicles || []).map((v: any) => `${v.marca}|${v.modelo}`)))
+        const uniqueVehicles = Array.from(new Set((calculatedVehicles || []).map((v: any) => `${v.marca}|${v.version || v.modelo}`)))
           .map((key: string) => {
             const [brand, model] = key.split("|");
             return { brand, model };
@@ -286,7 +286,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/90 backdrop-blur-sm sm:p-4">
+    <div className="fixed inset-0 flex flex-col bg-slate-900/90 backdrop-blur-sm sm:p-4" style={{ zIndex: 9999 }}>
       
       {/* ── HEADER DE ACCIONES ── */}
       <div className="bg-white border-b border-slate-200 p-4 sm:rounded-t-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm shrink-0">
@@ -301,7 +301,7 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button onClick={() => setShowSendModal(true)} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
+          <button onClick={() => { if (onSendEmail) onSendEmail(); else setShowSendModal(true); }} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">
             <Mail className="w-4 h-4" /> <span className="hidden sm:inline">Enviar</span>
           </button>
           <button onClick={handlePrint} disabled={!pdfBlob} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors text-sm disabled:opacity-50">

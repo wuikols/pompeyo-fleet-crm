@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 import { validateSpreadsheetFile } from "@/lib/upload-validation";
 import { recalcPendingQuotesForBrands } from "@/lib/recalcPendingQuotes";
-import { requirePermission } from "@/lib/server-auth";
+import { requirePermission, requireAuth } from "@/lib/server-auth";
 
 function normalizeString(s: string): string {
   return String(s).toUpperCase().replace(/ /g, '').trim();
@@ -429,7 +429,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const authResult = await requirePermission(request as any, "inventario", "view");
+  const authResult = requireAuth(request);
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(request.url);

@@ -10,7 +10,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (!sheet) {
       return NextResponse.json({ error: "No encontrado" }, { status: 404 });
     }
-    return NextResponse.json(sheet);
+    let base64Data = null;
+    if (sheet.fileData) {
+      const text = Buffer.from(sheet.fileData).toString("utf8");
+      if (text.startsWith("data:")) {
+        base64Data = text.split(",")[1];
+      } else {
+        base64Data = Buffer.from(sheet.fileData).toString("base64");
+      }
+    }
+    
+    return NextResponse.json({
+      ...sheet,
+      fileData: base64Data
+    });
   } catch (e: any) {
     console.error("GET /api/fichas-tecnicas/[id] error:", e);
     return NextResponse.json({ error: "Error al obtener ficha técnica" }, { status: 500 });

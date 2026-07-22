@@ -21,7 +21,30 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json(sheets);
+    // Deduplicate the matched sheets based on their originalName or fileData length.
+    // If multiple vehicles match sheets with the same underlying file, we only append it once.
+    const uniqueSheetsMap = new Map();
+    for (const sheet of sheets) {
+      if (!uniqueSheetsMap.has(sheet.originalName)) {
+        uniqueSheetsMap.set(sheet.originalName, sheet);
+      }
+    }
+    const deduplicatedSheets = Array.from(uniqueSheetsMap.values());
+
+    const processedSheets = deduplicatedSheets.map(sheet => {
+      let base64Data = "";
+      if (sheet.fileData) {
+        const text = Buffer.from(sheet.fileData).toString("utf8");
+        if (text.startsWith("data:")) {
+          base64Data = text.split(",")[1];
+        } else {
+          base64Data = Buffer.from(sheet.fileData).toString("base64");
+        }
+      }
+      return { ...sheet, fileData: base64Data };
+    });
+
+    return NextResponse.json(processedSheets);
   } catch (e: any) {
     console.error("POST /api/fichas-tecnicas/query error:", e);
     return NextResponse.json({ error: "Error al consultar fichas técnicas" }, { status: 500 });

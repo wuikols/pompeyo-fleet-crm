@@ -16,9 +16,9 @@ const CSP = [
   "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co",
   // react-pdf v4 usa blob: workers internamente para rendering PDF
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  "frame-src 'self' blob: data:",
   "frame-ancestors 'none'",
-  "object-src 'none'",
+  "object-src 'self' blob: data:",
   "base-uri 'self'",
   "form-action 'self'",
   "upgrade-insecure-requests",
