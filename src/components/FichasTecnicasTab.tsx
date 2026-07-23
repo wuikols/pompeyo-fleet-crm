@@ -231,35 +231,31 @@ function UploadModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
         <div className="p-6 space-y-4 flex-1 overflow-y-auto">
           <div className="space-y-2">
             <label className="text-sm font-medium text-slate-300">Marca</label>
-            <input
-              list="brands-list"
+            <select
               value={selectedBrand}
               onChange={(e) => handleBrandChange(e.target.value)}
-              placeholder="Escribe o selecciona una marca..."
               className="w-full bg-slate-950 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-            />
-            <datalist id="brands-list">
+            >
+              <option value="">Selecciona una marca...</option>
               {brands.map(b => (
-                <option key={b} value={b} />
+                <option key={b} value={b}>{b}</option>
               ))}
-            </datalist>
+            </select>
           </div>
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-slate-300">Modelo</label>
-            <input
-              list="models-list"
+            <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              placeholder="Escribe o selecciona un modelo..."
               disabled={!selectedBrand}
               className="w-full bg-slate-950 border border-dark-border rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-corporate-blue disabled:opacity-50"
-            />
-            <datalist id="models-list">
+            >
+              <option value="">Selecciona un modelo...</option>
               {models.map(m => (
-                <option key={m} value={m} />
+                <option key={m} value={m}>{m}</option>
               ))}
-            </datalist>
+            </select>
           </div>
 
           <div className="space-y-2 pt-2">
