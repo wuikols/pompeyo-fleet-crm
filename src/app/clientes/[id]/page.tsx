@@ -1930,13 +1930,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                               {project.estimatedPurchaseMonth && (
                                 <>
                                   <span className="text-[10px] text-slate-500">•</span>
-                                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider ${
+                                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border tracking-wider ${
                                     (project.estimatedPurchaseYear > new Date().getFullYear() || (project.estimatedPurchaseYear === new Date().getFullYear() && project.estimatedPurchaseMonth > new Date().getMonth() + 1))
                                       ? "bg-purple-500/10 text-purple-400 border-purple-500/20"
                                       : "bg-blue-500/10 text-blue-400 border-blue-500/20"
                                   }`}>
-                                    {(project.estimatedPurchaseYear > new Date().getFullYear() || (project.estimatedPurchaseYear === new Date().getFullYear() && project.estimatedPurchaseMonth > new Date().getMonth() + 1)) ? "VENTA FUTURA - " : "PROYECCIÓN - "}
-                                    {['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][project.estimatedPurchaseMonth - 1]} {project.estimatedPurchaseYear}
+                                    {(project.estimatedPurchaseYear > new Date().getFullYear() || (project.estimatedPurchaseYear === new Date().getFullYear() && project.estimatedPurchaseMonth > new Date().getMonth() + 1)) ? "Venta Futura - " : "Proyección - "}
+                                    {['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][project.estimatedPurchaseMonth - 1]}
                                   </span>
                                 </>
                               )}
