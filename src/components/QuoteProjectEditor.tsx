@@ -1858,7 +1858,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   return (
     <>
       <div
-        className="fixed inset-y-0 right-0 z-[120] flex justify-end pointer-events-none print:hidden"
+        className="fixed inset-0 z-[120] flex justify-end pointer-events-none print:hidden"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -1870,8 +1870,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             className="h-auto min-h-[80px] backdrop-blur-xl flex flex-col gap-4 px-4 sm:px-6 py-4 shrink-0"
             style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--card-border)' }}
           >
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 w-full min-w-0">
+              <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0 w-full">
                 <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0 hidden sm:flex">
                   <Calculator className="w-6 h-6 text-corporate-blueLight" />
                 </div>
@@ -1882,11 +1882,12 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     onChange={(e) => setProjectName(e.target.value)}
                     onBlur={handleProjectNameBlur}
                     disabled={projectClosed || !canEdit}
-                    className="bg-transparent text-xl font-semibold text-white focus:outline-none focus:border-b border-corporate-blue w-full placeholder:text-slate-600 disabled:opacity-75"
+                    className="bg-transparent text-xl font-semibold focus:outline-none focus:border-b border-corporate-blue w-full disabled:opacity-75 truncate"
+                    style={{ color: 'var(--heading-text)' }}
                     placeholder="Nombre del Proyecto..."
                   />
                   <div className="flex flex-wrap items-center gap-y-1 gap-x-2 sm:gap-x-3 mt-1 text-xs">
-                    <span className="text-slate-400">RUT: <span className="text-white font-medium pr-2 border-r border-slate-600 mr-2">{client?.rut || "—"}</span>Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
+                    <span className="text-slate-400">RUT: <span className="font-medium pr-2 border-r border-slate-600 mr-2" style={{ color: 'var(--heading-text)' }}>{client?.rut || "—"}</span>Cliente: <span className="font-medium" style={{ color: 'var(--heading-text)' }}>{client?.name || "—"}</span></span>
                     <span className="text-slate-600 hidden sm:inline">•</span>
                     <span className="text-slate-500" title="Fecha de creación">{projectDate}</span>
                     <span className="text-slate-600">•</span>
