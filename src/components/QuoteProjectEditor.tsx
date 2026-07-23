@@ -1364,6 +1364,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [projectName, setProjectName] = useState("Nuevo Proyecto de Flota");
   const [projectStage, setProjectStage] = useState("preliminar");
   const [projectDate, setProjectDate] = useState("");
+  const [estimatedPurchaseMonth, setEstimatedPurchaseMonth] = useState<number | null>(null);
+  const [estimatedPurchaseYear, setEstimatedPurchaseYear] = useState<number | null>(null);
   const [preliminar, setPreliminar] = useState<QuoteState | null>(null);
   const [final, setFinal] = useState<QuoteState | null>(null);
   // SalesPath automático
@@ -1468,6 +1470,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       setProjectName(initialData.name || "Nuevo Proyecto");
       setProjectStage(initialData.stage || "preliminar");
       setProjectDate(initialData.date || "");
+      setEstimatedPurchaseMonth(initialData.estimatedPurchaseMonth || null);
+      setEstimatedPurchaseYear(initialData.estimatedPurchaseYear || null);
       const loadedStage = (initialData.salesStage as SalesStage) || "Contacto Inicial";
       setCurrentSalesStage(loadedStage);
       const quotes = Array.isArray(initialData.quotes) ? initialData.quotes : [];
@@ -1759,6 +1763,24 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     }
   };
 
+  const handleEstimatedDateChange = async (month: number | null, year: number | null) => {
+    setEstimatedPurchaseMonth(month);
+    setEstimatedPurchaseYear(year);
+    if (!initialData?.id) return;
+    try {
+      await fetch(`/api/quote-projects/${initialData.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": user?.role || "",
+          "x-user-id": user?.id || "",
+        },
+        body: JSON.stringify({ estimatedPurchaseMonth: month, estimatedPurchaseYear: year }),
+      });
+      if (onSave) onSave({ id: initialData.id });
+    } catch {}
+  };
+
   // ── Renombrar proyecto ──────────────────────────────────────────────────
   const handleProjectNameBlur = async () => {
     if (!initialData?.id || projectName === initialData.name) return;
@@ -1866,7 +1888,33 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                   <div className="flex items-center gap-3 mt-1 text-xs">
                     <span className="text-slate-400">RUT: <span className="text-white font-medium pr-2 border-r border-slate-600 mr-2">{client?.rut || "—"}</span>Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
                     <span className="text-slate-600">•</span>
-                    <span className="text-slate-500">{projectDate}</span>
+                    <span className="text-slate-500" title="Fecha de creación">{projectDate}</span>
+                    <span className="text-slate-600">•</span>
+                    <div className="flex items-center bg-slate-800/50 rounded px-2 py-0.5 border border-slate-700/50 hover:border-corporate-blue/50 transition-colors" title="Fecha de Compra Estimada">
+                      <select
+                        value={estimatedPurchaseMonth || ""}
+                        onChange={(e) => handleEstimatedDateChange(e.target.value ? parseInt(e.target.value) : null, estimatedPurchaseYear)}
+                        disabled={projectClosed || !canEdit}
+                        className="bg-transparent text-slate-300 focus:outline-none cursor-pointer text-xs appearance-none"
+                      >
+                        <option value="">Mes</option>
+                        {["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"].map((m, i) => (
+                          <option key={m} value={i + 1}>{m}</option>
+                        ))}
+                      </select>
+                      <span className="text-slate-500 mx-1">/</span>
+                      <select
+                        value={estimatedPurchaseYear || ""}
+                        onChange={(e) => handleEstimatedDateChange(estimatedPurchaseMonth, e.target.value ? parseInt(e.target.value) : null)}
+                        disabled={projectClosed || !canEdit}
+                        className="bg-transparent text-slate-300 focus:outline-none cursor-pointer text-xs appearance-none"
+                      >
+                        <option value="">Año</option>
+                        {[new Date().getFullYear(), new Date().getFullYear() + 1, new Date().getFullYear() + 2].map(y => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </div>
                     <span className="text-slate-600">•</span>
                     <span className={`px-2 py-0.5 rounded font-semibold uppercase text-[10px] tracking-wider ${
                       projectStage === "compra_real" ? "bg-green-500/10 text-green-400 border border-green-500/20" :
