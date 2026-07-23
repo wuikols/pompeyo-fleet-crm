@@ -1930,16 +1930,16 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto mt-2 xl:mt-0 justify-end">
+              <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto mt-2 xl:mt-0 justify-end relative">
                 {!canEdit && (
-                  <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 mr-2">
+                  <div className="bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 mr-2 w-full xl:w-auto mb-2 xl:mb-0">
                     <Lock className="w-3.5 h-3.5" />
                     <span>Sólo lectura (Pertenece a otro vendedor)</span>
                   </div>
                 )}
                 <button
                   onClick={() => setTramitesModalOpen(true)}
-                  className="h-10 px-3 rounded-xl font-semibold text-sm border inline-flex items-center gap-1.5 transition-colors"
+                  className="flex-1 xl:flex-none justify-center h-10 px-3 rounded-xl font-semibold text-sm border inline-flex items-center gap-1.5 transition-colors"
                   style={{ background: "var(--card-bg)", color: "var(--card-text)", borderColor: "var(--card-border)" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = "rgba(255,92,0,0.08)";
@@ -1952,14 +1952,14 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     e.currentTarget.style.color = "var(--card-text)";
                   }}
                 >
-                  <Calculator className="w-4 h-4" /> Calculadora de Trámites
+                  <Calculator className="w-4 h-4 shrink-0" /> <span className="truncate">Trámites</span>
                 </button>
                 <button onClick={handleOpenPDFModal}
-                  className="h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
-                  <FileText className="w-4 h-4" /> Cotización Preliminar
+                  className="flex-1 xl:flex-none justify-center h-10 px-3 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-xl font-semibold text-sm border border-transparent shadow-[0_0_15px_rgba(0,77,230,0.4)] inline-flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 shrink-0" /> <span className="truncate">Previsualizar</span>
                 </button>
                 <button onClick={onClose}
-                  className="h-10 w-10 flex items-center justify-center rounded-xl"
+                  className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl absolute top-[-60px] right-0 xl:static xl:top-auto xl:right-auto"
                   style={{ color: "var(--muted-text)", background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.color = "var(--heading-text)";
