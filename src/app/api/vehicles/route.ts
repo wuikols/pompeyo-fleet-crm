@@ -7,24 +7,26 @@ export async function GET(req: Request) {
     const brandParam = searchParams.get("brand");
 
     if (brandParam) {
-      const vehicles = await prisma.vehicle.findMany({
+      const vehicles = await prisma.vehiclePriceList.findMany({
         where: { marca: brandParam },
-        select: { marca: true, modelo: true }
+        select: { marca: true, version: true },
+        distinct: ['version']
       });
       const data = vehicles.map(v => ({
         brand: v.marca,
-        model: v.modelo
+        model: v.version
       }));
       return NextResponse.json(data);
     }
 
-    const vehicles = await prisma.vehicle.findMany({
-      select: { marca: true, modelo: true }
+    const vehicles = await prisma.vehiclePriceList.findMany({
+      select: { marca: true, version: true },
+      distinct: ['marca']
     });
 
     const data = vehicles.map(v => ({
       brand: v.marca,
-      model: v.modelo
+      model: v.version
     }));
 
     return NextResponse.json(data);
