@@ -131,18 +131,10 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
               {/* Actions for pending schedules */}
               {isSchedule && ev.status === "pendiente" && (
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-dark-border/50">
-                  <button
-                    onClick={() => onCompleteSchedule(ev.raw)}
-                    className="flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20"
-                  >
-                    <Check className="w-3 h-3" /> Marcar Completada
-                  </button>
-                  <button
-                    onClick={() => onCancelSchedule(ev.raw)}
-                    className="flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded transition-all bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
-                  >
-                    <X className="w-3 h-3" /> Cancelar
-                  </button>
+                  <span className="text-[10px] text-slate-500 italic flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    Gestionar desde Agendamiento
+                  </span>
                 </div>
               )}
 
