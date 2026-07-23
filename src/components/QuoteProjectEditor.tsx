@@ -1871,8 +1871,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--card-border)' }}
           >
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-              <div className="flex items-center gap-4 flex-1 min-w-0">
-                <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0">
+              <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
+                <div className="w-12 h-12 bg-corporate-blue/20 rounded-xl flex items-center justify-center border border-corporate-blue/30 shrink-0 hidden sm:flex">
                   <Calculator className="w-6 h-6 text-corporate-blueLight" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -1885,9 +1885,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
                     className="bg-transparent text-xl font-semibold text-white focus:outline-none focus:border-b border-corporate-blue w-full placeholder:text-slate-600 disabled:opacity-75"
                     placeholder="Nombre del Proyecto..."
                   />
-                  <div className="flex items-center gap-3 mt-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-y-1 gap-x-2 sm:gap-x-3 mt-1 text-xs">
                     <span className="text-slate-400">RUT: <span className="text-white font-medium pr-2 border-r border-slate-600 mr-2">{client?.rut || "—"}</span>Cliente: <span className="text-white font-medium">{client?.name || "—"}</span></span>
-                    <span className="text-slate-600">•</span>
+                    <span className="text-slate-600 hidden sm:inline">•</span>
                     <span className="text-slate-500" title="Fecha de creación">{projectDate}</span>
                     <span className="text-slate-600">•</span>
                     <div className="flex items-center bg-slate-800/50 rounded px-2 py-0.5 border border-slate-700/50 hover:border-corporate-blue/50 transition-colors" title="Fecha de Compra Estimada">
