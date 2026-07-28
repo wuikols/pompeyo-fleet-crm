@@ -291,9 +291,9 @@ export default function ClientesPage() {
   useEffect(() => {
     if (!user?.id || autoFilterSet.current) return;
     autoFilterSet.current = true;
-    // Admin/Jefatura: pre-seleccionar su propia cartera; Vendedor: "" (API filtra por userId)
-    setFilterSellerId(isAdminOrJefatura ? user.id : "");
-  }, [user, isAdminOrJefatura]);
+    // Jefatura/Admin verán "Todos los vendedores" por defecto (value=""). Vendedores normales siempre filtrados por API.
+    setFilterSellerId("");
+  }, [user]);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const fetchClients = async () => {
@@ -577,7 +577,7 @@ export default function ClientesPage() {
               {canSelectRows && <col style={{ width: "3%" }} />}
               <col style={{ width: "21%" }} />{/* Razón Social */}
               <col style={{ width: "7%"  }} />{/* Vendedor ID */}
-              <col style={{ width: "10%" }} />{/* Convenio */}
+              <col style={{ width: "10%" }} />{/* Canal de Ingreso */}
               <col style={{ width: "9%"  }} />{/* Industria */}
               <col style={{ width: "8%"  }} />{/* Tramo */}
               <col style={{ width: "5%"  }} />{/* Flota */}
@@ -595,7 +595,7 @@ export default function ClientesPage() {
                 )}
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Razón Social / RUT</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>ID</th>
-                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Convenio</th>
+                <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Canal de Ingreso</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Industria</th>
                 <th className="px-4 py-3" style={{ background: "var(--table-header-bg)" }}>Tramo</th>
                 <th className="px-4 py-3 text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>

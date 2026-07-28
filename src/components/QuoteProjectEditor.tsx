@@ -66,6 +66,7 @@ interface QuoteVehicleLine {
   bonoRed: number;
   bonoFi: number;
   calcConfig?: any; // Config guardada del cotizador para reabrirlo igual
+  _precioUnitarioBruto?: number;
 }
 
 interface QuoteState {
@@ -616,7 +617,13 @@ function QuoteColumn({
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
                             <input type="text" value={formatMonto(v.precioUnitarioNet)} disabled={isLocked}
-                              onChange={(e) => updateLine(v.id, { precioUnitarioNet: parseMonto(e.target.value) })}
+                              onChange={(e) => {
+                                const neto = parseMonto(e.target.value);
+                                updateLine(v.id, { 
+                                  precioUnitarioNet: neto,
+                                  _precioUnitarioBruto: Math.round(neto * 1.19)
+                                });
+                              }}
                               className={`${inputCls} pl-5 text-xs`} placeholder="0" />
                           </div>
                         </div>
@@ -626,8 +633,14 @@ function QuoteColumn({
                           <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">P. U. Bruto</label>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
-                            <input type="text" value={formatMonto(Math.round((v.precioUnitarioNet || 0) * 1.19))} disabled={isLocked}
-                              onChange={(e) => updateLine(v.id, { precioUnitarioNet: Math.round(parseMonto(e.target.value) / 1.19) })}
+                            <input type="text" value={formatMonto(v._precioUnitarioBruto ?? Math.round((v.precioUnitarioNet || 0) * 1.19))} disabled={isLocked}
+                              onChange={(e) => {
+                                const bruto = parseMonto(e.target.value);
+                                updateLine(v.id, { 
+                                  precioUnitarioNet: Math.round(bruto / 1.19),
+                                  _precioUnitarioBruto: bruto
+                                });
+                              }}
                               className={`${inputCls} pl-5 text-xs`} placeholder="0" />
                           </div>
                         </div>
