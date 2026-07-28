@@ -841,6 +841,7 @@ const [projectSearch, setProjectSearch] = useState("");
     compra_real: "Compra real",
     rechazada: "Rechazada",
     vencida: "Vencida",
+    VENTA_FUTURA: "Venta futura",
   };
   const projectBadge = (stage: string, sentAt?: string | null): { label: string; color: string } => {
     if (stage === "vigente" && sentAt) {
@@ -1936,7 +1937,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                       ? "bg-purple-500/10 text-purple-400 border-purple-500/20"
                                       : "bg-blue-500/10 text-blue-400 border-blue-500/20"
                                   }`}>
-                                    {(project.estimatedPurchaseYear > new Date().getFullYear() || (project.estimatedPurchaseYear === new Date().getFullYear() && project.estimatedPurchaseMonth > new Date().getMonth() + 1)) ? "Venta Futura - " : "Proyección - "}
+                                    "Proyección "
                                     {['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][project.estimatedPurchaseMonth - 1]}
                                   </span>
                                 </>
