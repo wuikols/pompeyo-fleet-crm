@@ -264,12 +264,13 @@ export default function DashboardGeneralPanel() {
     const facturadosList: any[] = [];
 
     scoped.quotes.forEach(q => {
-      if (q.stage === "compra_real") {
+      const st = q.status || (q as any).stage;
+      if (st === "compra_real") {
         const aq = getActiveQuote(q);
         const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
         vehiculos += count;
         if (count > 0) vehiculosList.push(q);
-      } else if (q.stage === "facturado") {
+      } else if (st === "facturado") {
         const aq = getActiveQuote(q);
         const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
         facturados += count;
