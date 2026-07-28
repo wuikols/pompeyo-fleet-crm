@@ -395,9 +395,14 @@ export default function CotizacionesPage() {
   // muestra "cuántas habría si además hiciera clic en ella" dado lo demás ya filtrado
   // (ej: si el jefe elige un vendedor, cada pestaña cuenta solo las de ese vendedor).
   const matchesFiltersExceptEstado = (q: QuoteRow) => {
+    const searchLower = searchTerm.toLowerCase();
     const matchesSearch =
-      q.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      q.folio.toLowerCase().includes(searchTerm.toLowerCase());
+      q.client.toLowerCase().includes(searchLower) ||
+      q.folio.toLowerCase().includes(searchLower) ||
+      (q.vehiclesList || []).some((v: any) => {
+        const vText = `${v.marca || ""} ${v.modelo || ""} ${v.version || ""} ${v.tipoVehiculo || ""}`.toLowerCase();
+        return vText.includes(searchLower);
+      });
 
     let matchesFecha = true;
     if (filterStartDate || filterEndDate) {
@@ -797,7 +802,7 @@ export default function CotizacionesPage() {
             <Search className="absolute left-3 top-3.5 w-5 h-5" style={{ color: 'var(--muted-text)' }} />
             <input
               type="text"
-              placeholder="Buscar por cliente o folio..."
+              placeholder="Buscar por cliente, folio o vehículo..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-corporate-blue transition duration-200 text-sm"

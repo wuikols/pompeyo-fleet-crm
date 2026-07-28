@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatRut, validateRut } from "@/lib/rut";
@@ -13,7 +14,7 @@ import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
   Building2, ChevronLeft, Car, ChevronDown, ChevronRight,
-  ArrowRight, Wallet, Search, Calculator,
+  ArrowRight, Wallet, Search, Calculator, Trash2,
 } from "lucide-react";
 import CalculadoraTramitesModal from "@/components/CalculadoraTramitesModal";
 
@@ -34,9 +35,10 @@ const STAGE_META: Record<string, Omit<Column, "id" | "items">> = {
   REUNION_REALIZADA:  { title: "Clientes Contactados",       subtitle: "Reunión o llamada registrada",                  color: "bg-blue-500",    triggerLabel: "Auto: reunión / llamada en historial",                 defaultProb: 30  },
   COTIZACION_ENVIADA: { title: "Cotizaciones Generadas",     subtitle: "Cotización activa generada",                    color: "bg-orange-500",  triggerLabel: "Auto: primera cotización creada",                      defaultProb: 50  },
   ORDEN_COMPRA:       { title: "Ventas",                     subtitle: "Negocio cerrado exitosamente",                  color: "bg-emerald-500", triggerLabel: "Auto: cotización en compra real",                            defaultProb: 100 },
+  FACTURADO:          { title: "Facturado",                  subtitle: "Negocio facturado exitosamente",                color: "bg-purple-500",  triggerLabel: "Manual (Solo Jefatura/Admin)",                         defaultProb: 100 },
 };
 
-const VISIBLE_STAGES = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA"];
+const VISIBLE_STAGES = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
 
 // Colores del dot de la barra lateral por stage
 const STAGE_RING: Record<string, string> = {
@@ -44,6 +46,7 @@ const STAGE_RING: Record<string, string> = {
   REUNION_REALIZADA:  "border-blue-500    bg-blue-500/10    hover:bg-blue-500/15",
   COTIZACION_ENVIADA: "border-orange-500  bg-orange-500/10  hover:bg-orange-500/15",
   ORDEN_COMPRA:       "border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15",
+  FACTURADO:          "border-purple-500  bg-purple-500/10  hover:bg-purple-500/15",
   FRACASADO:          "border-red-500     bg-red-500/10     hover:bg-red-500/15",
 };
 const STAGE_ACTIVE: Record<string, string> = {
@@ -51,11 +54,12 @@ const STAGE_ACTIVE: Record<string, string> = {
   REUNION_REALIZADA:  "border-blue-500    bg-blue-500/20    text-blue-200",
   COTIZACION_ENVIADA: "border-orange-500  bg-orange-500/20  text-orange-200",
   ORDEN_COMPRA:       "border-emerald-500 bg-emerald-500/20 text-emerald-200",
+  FACTURADO:          "border-purple-500  bg-purple-500/20  text-purple-200",
   FRACASADO:          "border-red-500     bg-red-500/20     text-red-200",
 };
 const DOT_COLOR: Record<string, string> = {
   PROSPECTO: "bg-slate-400", REUNION_REALIZADA: "bg-blue-500", COTIZACION_ENVIADA: "bg-orange-500",
-  ORDEN_COMPRA: "bg-emerald-500", FRACASADO: "bg-red-500",
+  ORDEN_COMPRA: "bg-emerald-500", FACTURADO: "bg-purple-500", FRACASADO: "bg-red-500",
 };
 
 function makeEmptyColumns(): Record<string, Column> {
@@ -74,21 +78,80 @@ const emptyForm = {
 const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Sucursal", "WhatsApp", "Correo", "Nota"];
 
 // ── MoveStageDropdown ─────────────────────────────────────────────────────────
-function MoveStageDropdown({ currentStage, onMove }: { currentStage: string; onMove: (stage: string, prob: number) => void }) {
+function MoveStageDropdown({ currentStage, onMove, isAdminOrJefatura }: { currentStage: string; onMove: (stage: string, prob: number) => void; isAdminOrJefatura: boolean }) {
   const [open, setOpen] = useState(false);
-  const ALL_STAGES = [...VISIBLE_STAGES, "FRACASADO"];
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, bottomUp: false });
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const ALL_STAGES = [...VISIBLE_STAGES, "FRACASADO"].filter(s => s !== "FACTURADO" || isAdminOrJefatura);
+
+  useEffect(() => {
+    if (!open) return;
+    const updatePosition = () => {
+      if (buttonRef.current) {
+        const rect = buttonRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const h = 200; // aprox height of dropdown
+        const bottomUp = spaceBelow < h && rect.top > h;
+        setCoords({
+          top: bottomUp ? rect.top - 4 : rect.bottom + 4,
+          left: rect.right,
+          width: rect.width,
+          bottomUp
+        });
+      }
+    };
+    updatePosition();
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = () => setOpen(false);
+    setTimeout(() => window.addEventListener('click', onClick), 0);
+    return () => window.removeEventListener('click', onClick);
+  }, [open]);
+
   return (
-    <div className="relative">
+    <>
       <button
-        onClick={e => { e.stopPropagation(); setOpen(o => !o); }}
+        ref={buttonRef}
+        onClick={e => { 
+          e.stopPropagation(); 
+          if (!open && buttonRef.current) {
+            const rect = buttonRef.current.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const h = 200;
+            const bottomUp = spaceBelow < h && rect.top > h;
+            setCoords({
+              top: bottomUp ? rect.top - 4 : rect.bottom + 4,
+              left: rect.right,
+              width: rect.width,
+              bottomUp
+            });
+          }
+          setOpen(o => !o); 
+        }}
         className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
         style={{ background: "var(--badge-bg)", border: "1px solid var(--card-border)", color: "var(--muted-text)" }}
       >
         <ArrowRight className="w-3 h-3" /> Mover etapa <ChevronDown className="w-3 h-3" />
       </button>
-      {open && (
-        <div className="absolute left-0 top-full mt-1 w-52 z-50 rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-          style={{ background: "var(--dropdown-bg)", border: "1px solid var(--card-border)" }}>
+      {open && typeof document !== 'undefined' && createPortal(
+        <div 
+          onClick={e => e.stopPropagation()}
+          className="fixed w-52 z-[99999] rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          style={{ 
+            background: "var(--dropdown-bg)", 
+            border: "1px solid var(--card-border)",
+            top: coords.bottomUp ? 'auto' : coords.top,
+            bottom: coords.bottomUp ? window.innerHeight - coords.top + 8 : 'auto',
+            left: coords.left - 208, // 52 rem = 208px
+          }}>
           <div className="p-1">
             {ALL_STAGES.filter(s => s !== currentStage).map(s => {
               const meta = s === "FRACASADO" ? { title: "Perdidas", defaultProb: 0 } : STAGE_META[s];
@@ -104,9 +167,10 @@ function MoveStageDropdown({ currentStage, onMove }: { currentStage: string; onM
               );
             })}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </div>
+    </>
   );
 }
 
@@ -224,6 +288,26 @@ export default function NegociosTab() {
   };
 
   const handleFail = (colId: string, itemId: string) => handleMoveStage(colId, itemId, "FRACASADO", 0);
+
+  const handleDelete = async (colId: string, itemId: string) => {
+    if (!window.confirm("¿Seguro que deseas eliminar este negocio? Esta acción no se puede deshacer.")) return;
+    
+    // Optimistic UI update
+    const srcCol = columns[colId];
+    if (srcCol) {
+      setColumns({
+        ...columns,
+        [colId]: { ...srcCol, items: srcCol.items.filter(i => i.id !== itemId) }
+      });
+    }
+    
+    try {
+      const res = await fetch(`/api/opportunities/${itemId}`, { method: "DELETE" });
+      if (!res.ok) fetchOpportunities();
+    } catch {
+      fetchOpportunities();
+    }
+  };
 
   const handleAdd = async () => {
     setFormError(""); setIsSubmitting(true);
@@ -437,6 +521,8 @@ export default function NegociosTab() {
               bgClass = "bg-[#F97316] shadow-[0_2px_8px_rgba(249,115,22,0.3)]";
             } else if (stageId === "ORDEN_COMPRA") {
               bgClass = "bg-[#10B981] shadow-[0_2px_8px_rgba(16,185,129,0.3)]";
+            } else if (stageId === "FACTURADO") {
+              bgClass = "bg-[#A855F7] shadow-[0_2px_8px_rgba(168,85,247,0.3)]";
             } else {
               bgClass = "bg-[#EF4444] shadow-[0_2px_8px_rgba(239,68,68,0.3)]";
             }
@@ -542,7 +628,7 @@ export default function NegociosTab() {
                   <th className="px-4 py-3 w-[15%]" style={{ background: "var(--table-header-bg)" }}>Descripción</th>
                   <th className="px-4 py-3 w-[8%] text-center" style={{ background: "var(--table-header-bg)" }}>Flota</th>
                   <th className="px-4 py-3 w-[10%] text-right" style={{ background: "var(--table-header-bg)" }}>Monto</th>
-                  {selectedStage !== "ORDEN_COMPRA" && selectedStage !== "FRACASADO" && (
+                  {selectedStage !== "ORDEN_COMPRA" && selectedStage !== "FACTURADO" && selectedStage !== "FRACASADO" && (
                     <th className="px-4 py-3 w-[10%] text-center" style={{ background: "var(--table-header-bg)" }}>Prob.</th>
                   )}
                   <th className="px-4 py-3 w-[12%]" style={{ background: "var(--table-header-bg)" }}>F. Cierre</th>
@@ -552,7 +638,7 @@ export default function NegociosTab() {
               </thead>
               <tbody>
                 {paginatedItems.map(item => {
-                  const isWon  = selectedStage === "ORDEN_COMPRA";
+                  const isWon  = selectedStage === "ORDEN_COMPRA" || selectedStage === "FACTURADO";
                   const isFail = selectedStage === "FRACASADO";
                   return (
                     <tr key={item.id} className="transition-colors"
@@ -638,15 +724,23 @@ export default function NegociosTab() {
                       {/* Acciones */}
                       <td className="px-4 py-3 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          {selectedStage !== "FRACASADO" && selectedStage !== "ORDEN_COMPRA" && (
+                          {selectedStage !== "FRACASADO" && selectedStage !== "FACTURADO" && (
                             <>
-                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => persistMove(item.id, stage, prob)} />
-                              <button onClick={() => persistMove(item.id, "FRACASADO", 0)}
+                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => handleMoveStage(selectedStage, item.id, stage, prob)} isAdminOrJefatura={isAdminOrJefatura} />
+                              <button onClick={() => handleFail(selectedStage, item.id)}
                                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30"
                                 style={{ color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)" }}>
                                 <XCircle className="w-3 h-3 shrink-0" /> Fracasar
                               </button>
                             </>
+                          )}
+                          {isAdminOrJefatura && (
+                            <button onClick={() => handleDelete(selectedStage, item.id)}
+                              title="Eliminar negocio"
+                              className="flex items-center justify-center p-1.5 rounded-lg transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 ml-1"
+                              style={{ color: "var(--muted-text)", border: "1px solid transparent" }}>
+                              <Trash2 className="w-4 h-4 shrink-0" />
+                            </button>
                           )}
                         </div>
                       </td>

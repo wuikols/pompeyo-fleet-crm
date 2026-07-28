@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Users, UserCheck, Percent, CalendarCheck, FileText, Car } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import KpiDetailModal from "@/components/KpiDetailModal";
 
 // Tarjetas del Panel de Control Ejecutivo (mes en curso), reutilizables en otros módulos.
 // Vendedor: solo su cartera. Jefatura/Admin: todo el equipo.
@@ -20,6 +21,10 @@ export default function ExecutiveKpiCards() {
   const [clients,    setClients]    = useState<any[]>([]);
   const [activities, setActivities] = useState<any[]>([]);
   const [quotes,     setQuotes]     = useState<any[]>([]);
+
+  const [modalState, setModalState] = useState<{ isOpen: boolean; title: string; data: any[]; type: "clients"|"quotes"|"activities" }>({
+    isOpen: false, title: "", data: [], type: "clients"
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -57,46 +62,92 @@ export default function ExecutiveKpiCards() {
       ? quotes.filter(q => q.client?.id && clientIdSet.has(q.client.id))
       : quotes;
 
-    const nuevos = clients.filter(c => inBounds(c.createdAt)).length;
+    const nuevosList = clients.filter(c => inBounds(c.createdAt));
+    const nuevos = nuevosList.length;
 
-    const contactadosSet = new Set<string>();
+    const contactadosMap = new Map<string, any>();
     let reunionesAgendadas = 0;
     let reunionesRealizadas = 0;
+    const reunionesList: any[] = [];
     const nowMs = Date.now();
     scopedActivities.forEach(a => {
       const t = new Date(a.date).getTime();
       if (isNaN(t) || t < start || t >= end) return;
       const cid = a.client?.id || a.opportunity?.client?.id;
-      if (cid) contactadosSet.add(cid);
+      if (cid && !contactadosMap.has(cid)) {
+        contactadosMap.set(cid, a.client || a.opportunity?.client || { id: cid, name: "Cliente Contactado" });
+      }
       if (MEETING_TYPES.has(a.type)) {
+        reunionesList.push(a);
         if (t > nowMs) reunionesAgendadas++;
         else reunionesRealizadas++;
       }
     });
-    const contactados = contactadosSet.size;
+    const contactadosList = Array.from(contactadosMap.values());
+    const contactados = contactadosList.length;
     const contactabilidad = nuevos > 0 ? (contactados / nuevos) * 100 : 0;
-    const cotizaciones = scopedQuotes.filter(q => inBounds(q.createdAt || q.dateISO)).length;
-    const vehiculos = scopedQuotes
-      .filter(q => q.status === "compra_real")
-      .reduce((s, q) => s + (q.vehicleCount || 0), 0);
+    const cotizacionesList = scopedQuotes.filter(q => inBounds(q.createdAt || q.dateISO));
+    const cotizaciones = cotizacionesList.length;
+    const getActiveQuote = (project: any) => {
+      const qs = project.quotes || [];
+      return qs.find((q: any) => q.kind === "FINAL") || qs.find((q: any) => q.kind === "PRELIMINAR");
+    };
 
-    return { nuevos, contactados, contactabilidad, reunionesAgendadas, reunionesRealizadas, cotizaciones, vehiculos };
+    let vehiculos = 0;
+    const vehiculosList: any[] = [];
+    let facturados = 0;
+    const facturadosList: any[] = [];
+    
+    scopedQuotes.forEach(q => {
+      if (q.stage === "compra_real") {
+        const aq = getActiveQuote(q);
+        const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
+        vehiculos += count;
+        if (count > 0) vehiculosList.push(q);
+      } else if (q.stage === "facturado") {
+        const aq = getActiveQuote(q);
+        const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
+        facturados += count;
+        if (count > 0) facturadosList.push(q);
+      }
+    });
+
+    return { 
+      nuevos, nuevosList, 
+      contactados, contactadosList, 
+      contactabilidad, 
+      reunionesAgendadas, reunionesRealizadas, reunionesList, 
+      cotizaciones, cotizacionesList, 
+      vehiculos, vehiculosList, 
+      facturados, facturadosList 
+    };
   }, [clients, activities, quotes, isAdminOrJefatura]);
 
   const cards = [
-    { title: "Nuevos Clientes Ingresados", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10" },
-    { title: "Clientes Contactados", value: String(kpis.contactados), icon: UserCheck, color: "text-green-400", bg: "bg-green-400/10" },
+    { title: "Nuevos Clientes Ingresados", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10", data: kpis.nuevosList, type: "clients" },
+    { title: "Clientes Contactados", value: String(kpis.contactados), icon: UserCheck, color: "text-green-400", bg: "bg-green-400/10", data: kpis.contactadosList, type: "clients" },
     { title: "Contactabilidad", value: `${kpis.contactabilidad.toFixed(1)}%`, icon: Percent, color: "text-purple-400", bg: "bg-purple-400/10" },
-    { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: true },
-    { title: "Cotizaciones Generadas", value: String(kpis.cotizaciones), icon: FileText, color: "text-blue-400", bg: "bg-blue-400/10" },
-    { title: "Vehículos en Facturación", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10" },
+    { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: true, data: kpis.reunionesList, type: "activities" },
+    { title: "Cotizaciones Generadas", value: String(kpis.cotizaciones), icon: FileText, color: "text-blue-400", bg: "bg-blue-400/10", data: kpis.cotizacionesList, type: "quotes" },
+    { title: "Venta Vigente", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
+    { title: "Facturado", value: `${kpis.facturados} ${kpis.facturados === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-purple-400", bg: "bg-purple-400/10", data: kpis.facturadosList, type: "quotes" },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-      {cards.map((kpi, index) => (
-        <div key={index} className="rounded-xl p-4" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
-          <div className="flex items-center gap-2 mb-2">
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+        {cards.map((kpi, index) => (
+          <div 
+            key={index} 
+            onClick={() => {
+              if (kpi.data && kpi.type) {
+                setModalState({ isOpen: true, title: kpi.title, data: kpi.data, type: kpi.type as any });
+              }
+            }}
+            className={`rounded-xl p-4 transition-all duration-300 group ${kpi.data ? "cursor-pointer hover:shadow-lg hover:-translate-y-1" : ""}`} 
+            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
+          >
+            <div className="flex items-center gap-2 mb-2">
             <div className={`p-2 rounded-lg ${kpi.bg}`}>
               <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
             </div>
@@ -114,6 +165,15 @@ export default function ExecutiveKpiCards() {
           )}
         </div>
       ))}
-    </div>
+      </div>
+      
+      <KpiDetailModal
+        isOpen={modalState.isOpen}
+        onClose={() => setModalState(prev => ({ ...prev, isOpen: false }))}
+        title={modalState.title}
+        data={modalState.data}
+        type={modalState.type}
+      />
+    </>
   );
 }

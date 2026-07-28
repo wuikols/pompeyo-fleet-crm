@@ -253,9 +253,29 @@ export default function DashboardGeneralPanel() {
     const cotizacionesList = scoped.quotes.filter(q => inBounds(q.createdAt || q.dateISO));
     const cotizaciones = cotizacionesList.length;
 
-    // 6. Vehículos en Facturación = unidades de cotizaciones en compra real (estado actual)
-    const vehiculosList = scoped.quotes.filter(q => q.status === "compra_real");
-    const vehiculos = vehiculosList.reduce((s, q) => s + (q.vehicleCount || 0), 0);
+    const getActiveQuote = (project: any) => {
+      const qs = project.quotes || [];
+      return qs.find((q: any) => q.kind === "FINAL") || qs.find((q: any) => q.kind === "PRELIMINAR");
+    };
+
+    let vehiculos = 0;
+    const vehiculosList: any[] = [];
+    let facturados = 0;
+    const facturadosList: any[] = [];
+
+    scoped.quotes.forEach(q => {
+      if (q.stage === "compra_real") {
+        const aq = getActiveQuote(q);
+        const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
+        vehiculos += count;
+        if (count > 0) vehiculosList.push(q);
+      } else if (q.stage === "facturado") {
+        const aq = getActiveQuote(q);
+        const count = aq?.vehicles?.reduce((acc: number, v: any) => acc + (v.tipo === "Adicional" ? 0 : (v.cantidad || 0)), 0) || aq?.vehicleCount || 0;
+        facturados += count;
+        if (count > 0) facturadosList.push(q);
+      }
+    });
 
     // KPIs para Vendedores
     let tareasPendientes = 0;
@@ -332,7 +352,7 @@ export default function DashboardGeneralPanel() {
       }
     });
 
-    return { nuevos, nuevosList, contactados, contactadosList, contactabilidad, reunionesAgendadas, reunionesRealizadas, reunionesList, cotizaciones, cotizacionesList, vehiculos, vehiculosList, tareasPendientes, negociosActivos, cotizacionesPendientes, cotsVigentes, cotsVencidas, cotsVentaFutura, cotsCompraReal, cotsFracasadas };
+    return { nuevos, nuevosList, contactados, contactadosList, contactabilidad, reunionesAgendadas, reunionesRealizadas, reunionesList, cotizaciones, cotizacionesList, vehiculos, vehiculosList, facturados, facturadosList, tareasPendientes, negociosActivos, cotizacionesPendientes, cotsVigentes, cotsVencidas, cotsVentaFutura, cotsCompraReal, cotsFracasadas };
   }, [scoped, periodBounds, isAdminOrJefatura, cotsSellerFilter, cotsPeriod, cotsSelectedMonth, cotsRangeStart, cotsRangeEnd, clients, quotes]);
 
   const kpiCards = isAdminOrJefatura ? [
@@ -341,14 +361,15 @@ export default function DashboardGeneralPanel() {
     { title: "Contactabilidad", value: `${kpis.contactabilidad.toFixed(1)}%`, icon: Percent, color: "text-purple-400", bg: "bg-purple-400/10" },
     { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: { agendadas: kpis.reunionesAgendadas, realizadas: kpis.reunionesRealizadas }, data: kpis.reunionesList, type: "activities" },
     { title: "Cotizaciones Generadas", value: String(kpis.cotizaciones), icon: FileText, color: "text-blue-400", bg: "bg-blue-400/10", data: kpis.cotizacionesList, type: "quotes" },
-    { title: "Vehículos en Facturación", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
+    { title: "Venta Vigente", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
+    { title: "Facturado", value: `${kpis.facturados} ${kpis.facturados === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-purple-400", bg: "bg-purple-400/10", data: kpis.facturadosList, type: "quotes" },
   ] : [
     { title: "Tareas Pendientes (Próximas)", value: String(kpis.tareasPendientes), icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10" },
     { title: "Negocios Activos", value: String(kpis.negociosActivos), icon: KanbanSquare, color: "text-blue-400", bg: "bg-blue-400/10" },
     { title: "Cotizaciones Abiertas", value: String(kpis.cotizacionesPendientes), icon: FileText, color: "text-purple-400", bg: "bg-purple-400/10" },
     { title: "Nuevos Clientes (Periodo)", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10", data: kpis.nuevosList, type: "clients" },
     { title: "Contactabilidad", value: `${kpis.contactabilidad.toFixed(1)}%`, icon: Percent, color: "text-emerald-400", bg: "bg-emerald-400/10" },
-    { title: "Vehículos en Facturación", value: `${kpis.vehiculos}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
+    { title: "Venta Vigente", value: `${kpis.vehiculos}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
   ];
 
   // ── Pipeline de clientes por período ─────────────────────────────────
@@ -535,7 +556,7 @@ export default function DashboardGeneralPanel() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
         {kpiCards.map((kpi, index) => (
           <div 
             key={index} 
@@ -544,24 +565,24 @@ export default function DashboardGeneralPanel() {
                 setKpiModalState({ isOpen: true, title: kpi.title, data: (kpi as any).data, type: (kpi as any).type });
               }
             }}
-            className={`relative overflow-hidden backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300 ease-out group ${((kpi as any).data && (kpi as any).type) ? "cursor-pointer hover:shadow-xl hover:-translate-y-1" : ""}`} 
-            style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
+            className={`rounded-xl p-4 transition-all duration-300 group ${((kpi as any).data && (kpi as any).type) ? "cursor-pointer hover:shadow-lg hover:-translate-y-1" : ""}`} 
+            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
           >
-            <div className="flex items-center justify-between mb-4 relative z-10">
-              <div className={`p-3.5 rounded-xl ${kpi.bg} shadow-sm group-hover:scale-110 transition-transform duration-300 ease-out`}>
-                <kpi.icon className={`w-6 h-6 ${kpi.color}`} />
+            <div className="flex items-center gap-2 mb-2">
+              <div className={`p-2 rounded-lg ${kpi.bg}`}>
+                <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
               </div>
+              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>{kpi.title}</p>
             </div>
-            <h3 className="text-sm font-semibold tracking-wide relative z-10" style={{ color: "var(--muted-text)" }}>{kpi.title}</h3>
             {(kpi as any).split ? (
-              <div className="mt-1 flex items-baseline gap-3">
-                <span className="text-2xl font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.agendadas}</span>
-                <span className="text-[11px] font-medium text-corporate-orange uppercase">Agendadas</span>
-                <span className="text-2xl font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.realizadas}</span>
-                <span className="text-[11px] font-medium text-green-400 uppercase">Realizadas</span>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.agendadas}</span>
+                <span className="text-[10px] font-medium text-corporate-orange uppercase">Agend.</span>
+                <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.realizadas}</span>
+                <span className="text-[10px] font-medium text-green-400 uppercase">Realiz.</span>
               </div>
             ) : (
-              <p className="text-2xl font-semibold mt-1" style={{ color: "var(--heading-text)" }}>{kpi.value}</p>
+              <p className="text-lg font-semibold truncate" style={{ color: "var(--heading-text)" }}>{kpi.value}</p>
             )}
           </div>
         ))}
