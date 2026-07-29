@@ -180,6 +180,11 @@
     "descripcion": "Sistema Inmovilizador Antirrobo"
   },
   {
+    "id": "fef5a4c5-bf29-4329-92ba-60e24a04669f",
+    "codigo": "Siglas",
+    "descripcion": "Descripción"
+  },
+  {
     "id": "e10e8d04-641b-4456-8a9e-1dbcc96ca903",
     "codigo": "SLL",
     "descripcion": "Sensor De Lluvia"
@@ -188,11 +193,6 @@
     "id": "eb4fbcf9-766b-4827-8671-067b0e63c81e",
     "codigo": "STR",
     "descripcion": "Spoiler Trasero"
-  },
-  {
-    "id": "fef5a4c5-bf29-4329-92ba-60e24a04669f",
-    "codigo": "Siglas",
-    "descripcion": "Descripción"
   },
   {
     "id": "855f6d92-5937-4cae-8eab-7183fa3e269f",

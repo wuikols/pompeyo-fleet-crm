@@ -78,17 +78,17 @@ export default function DashboardGeneralPanel() {
   const [isLoading,   setIsLoading]   = useState(true);
 
   // ── Filtros globales del panel ────────────────────────────────────────
-  const [period,       setPeriod]       = useState<Period>("dia");
+  const [period,       setPeriod]       = useState<Period>("mes");
   const [rangeStart,   setRangeStart]   = useState<string>(toInputDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [rangeEnd,     setRangeEnd]     = useState<string>(toInputDate(new Date()));
   const [sellerFilter, setSellerFilter] = useState<string>("");
   const [cotsSellerFilter, setCotsSellerFilter] = useState<string>("");
-  const [cotsPeriod, setCotsPeriod] = useState<Period>("dia");
+  const [cotsPeriod, setCotsPeriod] = useState<Period>("mes");
   const [cotsRangeStart, setCotsRangeStart] = useState<string>(toInputDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [cotsRangeEnd, setCotsRangeEnd] = useState<string>(toInputDate(new Date()));
   const [cotsSelectedMonth, setCotsSelectedMonth] = useState<string>(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`);
 
-  const [actPeriod, setActPeriod] = useState<Period>("dia");
+  const [actPeriod, setActPeriod] = useState<Period>("mes");
   const [actRangeStart, setActRangeStart] = useState<string>(toInputDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [actRangeEnd, setActRangeEnd] = useState<string>(toInputDate(new Date()));
   const [actSelectedMonth, setActSelectedMonth] = useState<string>(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`);

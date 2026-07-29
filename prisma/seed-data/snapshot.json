@@ -1,31 +1,39 @@
 {
-  "generatedAt": "2026-05-22T18:34:17.023Z",
+  "generatedAt": "2026-07-28T21:12:45.069Z",
   "users": [
     {
       "id": "u3",
       "rut": "17.644.160-7",
       "name": "Maykol Ardiles  Ávalos",
       "email": "maykol.ardiles@pompeyo.cl",
-      "password": "Pompeyo2026",
-      "phone": "+56 9 8900 8619",
+      "password": "$2b$10$z6St4SCirMbjjv7RloqUueTYE4zpdWTpbSO5yMfzmM4UHFtODzwH.",
+      "phone": "+56 9 9037 7173",
       "costCenter": "Flotas",
       "branch": "Flotas Professional",
-      "position": "Administrador IT",
+      "position": "Key Account Manager",
       "role": "Administrador",
       "status": "Activo",
       "canReassignPortfolios": false,
       "canApproveDeletions": false,
       "canExportData": false,
       "canManageUsers": false,
+      "notificationPrefs": "{\"interaction\":false,\"scheduleReminder\":true,\"scheduleReminderDays\":0,\"scheduleOverdue\":true,\"cotizacion\":true,\"quoteExpiring\":true,\"ordenCompra\":true,\"notaVenta\":true,\"minuta\":true,\"cambioDatos\":true,\"eliminacion\":true,\"cartera\":true,\"loginNuevo\":false,\"soundEnabled\":true,\"pushEnabled\":true}",
+      "branchAddress": "Avda Salvador 2288, Ñuñoa",
+      "photoUrl": "data:image/jpeg;base64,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",
+      "employeeCode": null,
+      "dealershipId": null,
       "createdAt": "2026-05-20T18:11:10.662Z",
-      "updatedAt": "2026-05-21T22:48:14.957Z"
+      "updatedAt": "2026-07-23T13:23:12.573Z",
+      "customRoleId": null,
+      "managerId": "6c90469f-a3a2-4aa6-896d-9faea56de337",
+      "replacementId": null
     },
     {
       "id": "3d44774c-9192-42cd-97e5-26da95e6e85e",
       "rut": "14.169.266-6",
       "name": "Felipe Gallardo Sepúlveda",
       "email": "felipe.gallardo@pompeyo.cl",
-      "password": "123123",
+      "password": "$2b$10$dAHN0s4Ec2mJJx7gkBbm1..ZPSh38hiWEYXOxLZTj/RlbCu/mjPuq",
       "phone": "+56 9 5189 9919",
       "costCenter": "Flotas",
       "branch": "Flotas Professional",
@@ -36,27 +44,43 @@
       "canApproveDeletions": false,
       "canExportData": false,
       "canManageUsers": false,
+      "notificationPrefs": "{\"interaction\":true,\"scheduleReminder\":true,\"scheduleReminderDays\":1,\"scheduleOverdue\":true,\"cotizacion\":true,\"quoteExpiring\":true,\"ordenCompra\":true,\"notaVenta\":true,\"minuta\":true,\"cambioDatos\":true,\"eliminacion\":true,\"cartera\":true,\"loginNuevo\":true,\"soundEnabled\":true,\"pushEnabled\":true}",
+      "branchAddress": "Avda. Salvador 2288, Ñuñoa",
+      "photoUrl": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADIAIYDASIAAhEBAxEB/8QAHQAAAQMFAQAAAAAAAAAAAAAAAAMECAECBQYHCf/EAEIQAAIBAwIEBAMFBgQCCwAAAAECAwAEEQUhBgcSMRNBUWEIcYEUIjKRoSNCUrHB0RVyguFikgkXJCUmQ2ODssPw/8QAGgEAAgMBAQAAAAAAAAAAAAAAAAIDBAUBBv/EACkRAAICAgIBAwMEAwAAAAAAAAABAgMEERIxIQVB8BQVQhMyUVIiU4H/2gAMAwEAAhEDEQA/AJl0UUUAFFFFABRRRQAUUUUAFFFFABRRRXGgKGrWFXmrajOoQdaRlXanLikZBSsYYTR5Pail5BvRSDGUoooq0RBRRRQAUUUUAFFc751c3OHeWGmxtqCSX2qXKk2thCwDMN/vux/BHkAdWCd9gcHEWuLfip5j6pM66M2naDCHyggtlmfp9GaXqB+YVew7VxvR1RbJ00VBfhD4muZljcrJquo2WtRF164Lqyji+7ncK8QXBI8yG3A28jKPlBzh4V5j2/gWUh0/WEXM2nXDjr7ZLRsNpF77jB2yVXIoUkzri0dFooorooVQ1Wg0jAsYUjIKXNJSCkYyGsg3oq5xvRSaOj+iiirIgUUUUAFcP+K7mvNwHoNvoeiXPg65qSmQyjvbW4yC49GZvur8mOxAruFefnxj6peX/PfVYp3Jis44ba3U4+4gjDED5uztv60smNFeTVLfTOKOPNQ8WS9urojYy3MjNgZ9TW3cPckb+7mMGoXy20o7Y+91/Lbatw5LR2tlwrby3DRQlz3YhQQfnXXNK+z3UiFLiJiudwwP02+VZdmTPlpdG5j4dTipS7I+8R8ntR0W1a4sY2vo846CMOPoNjXNZNTutE1WG5s2uLC8tpQySKxV4nU7HI3G4qZ3E2saFpNmsmq38SGTAWMAszE9gFG5J9q4JzPtOH+I7LVLi30y70/UY4jMrzQ9AnVMk498En8vo9V8+pdCZOLWvMH5/gllyG44XmByz03XZXVr9Qba/CjGJ02J7AfeBV8DYdWPKt7qLn/R6nUH4X4reVnOnfbYFtwW+6JehjJgeuDFk+e1SjrSj0YsuwoNFFcZwpSbilKsftSM6hs43oq5+9FIMO6KKKsCBRRRQAVAL4xtDu7DnnrF3NGUjv4YLq2JIPiJ4aoSMdvvI439PTFT9rnvPzgSHjngK6t4YYP8Ws1M9jK6jIYDdOo7hWHl2yFJ7Us+tjw/dpkUbXR5rzT9Ol+yy3sccEfg2vWUQsVGWY+gH1radKsLzSLiwvDbWllM0v7cWhboCYOFwe/zrLWM8Caqgji8KOSJHVM9gfL9K2Di+3sl02zSB08Xq8R1B7DBxt5nOD9KxpSlviekoqi4qYjxpw/JrohkhmMEnhACRTh1Xz6T5eR+grCw8MCxsJor2ae8jdTGWnfqYgjBwcZ377+dbHZ6hqTWlob5EiVIgJPDjPn+9n5eX60y13XoJ5Gt4BsFyW8j/vSOMl4J5qt/5HSvhh4NtuC+VsNnE6SzXV3PcTSp++esouR5HoRc++fnXUa1jlfbX1twbZC9mikEqieAJ+5G6hgDsN8lvXv3rZ62623BbPK2pKbS6CiiimZGUPerW7Vce9Wv2qNnUION6KG70UjGHVFFFWBAooooAKoyqylWAZSMEHsRVa4n8QHPXSeCLW70DQJ0veJ2TpHSA0VkTtlz2LjuE3/4sDY9SbekBybV2gtONdW02F0YaVqE1kFV1ICI5ZACpPZGUHO4ZWB3FZK7snl1NLmz1CcRdAypAfc+npXE+XuqQpxPOuvXsscOqPmW/bLPDNklZW/iGWIYejZ7gV1rUoOKOD76MalZGW1lXMVxCeuOUA/iRux8sjYjIyKz8nFnXLaNjDyo6SkbbLYyy2qrLNqUhGDgydKD+XlWMh0yfUNbtdB02MGa6lAGPL1JPngAkn2pe34tNzoS2cFoJOpi3U3fNZfljqdtw3rN/wAR6sssy29hNK6xAFlRelnKgkZwP5Gq0YcppMuZGS5QbiSG0+1jsbC3soc+FbxLEme+FAA/lS9a1wLx3wnxvbSz8M6zBfeCcSxYZJY/cowDY98Y962WtjWvB5vsKKKDSsChq1u1XVa3ao2dQ3fvRRJ3opRh3RRRVgQKtmkjhieaaRY40Us7scBQNySfIVdUY/i+5nTw3f8A1e6NOI18NZNVkBwW6t1hHtjDN65UeRB7GPJ6Ae87PiCtBp9xofAFy0lzJlJdUAwIx2IiB3JP8fl3GcgiLM1tJcyvLMWd3JLMxyWJ7kmnVkiu+STn1rJeEB37/wA6v11KKObMFDbdUbqR+0iOG9x5H/8Ae9d15CccRataxcuuJ3WdZSE01rh8ByBhYuv9xwNkbzGEOR0iuQTQhJvHjUsCvS6jAJ9O/pv+dMLgusiXEDNGykOjKcFT3BB9aknWpx4yOxk4vaJS3/LrUbK5lfSS11Ghy9u0fTcRj/KNmHuue3YUhy+txqnG8+lqJFSxtCL1yDhRK2CpH8RCHb5+9bN8PHHMfMXh6Jb+5KcQ6OgiusbNOh2SYE98gEMP4hnABWl+cFxqGk8BcxNSW3S3lj8CC1u4VHiyRNDEh6io6shpZRknYbjGKxXhRVqaZe+tk63FohYqSKC0LsrY7qcVs3B/MHjfhZVTReItRtoo36hD4xeLPqY2yp+orBQgZDfnToWyorMNwd+1bDgmUCRnLj4nrcJHZcfWTI5ZVW/s4/u7nGZI87AZySuf8tSUgmhuLeO4t5UmhlUPHIjBldSMggjuCPOvMrV48BVG24P61OP4VuKl4n5P6dFJJNJd6Ox024aRAAegAx9OO4EbRjJ3yDn1NK+pRW0B1WrHq6rGqox0JSd6Ko53opTo7oooqwIYnjLVjoHCGs66EDnTrCe7Cns3hxs+P0rzXuL6+1nVrnVNRuXuby6laaaVzku7HJJ+tejHNeMzcreLIQQDJol4uT5ZgevODTiARU9HYMzlkTHjI2rIiVGXZtv5UwgLdIIB+hpcDrG3T1f8p/sa0IiirkOWgc4JGAfUelMG6us20+etR90n94f3q5HcytayZ6lHXETsdu4+m350v0JewhXysifhYdwa72Bk+VXF1zwDzC07iCEv9nR/CvI1/wDNgbZ19z5j3UVMTnhJbT8huJbu3mSeK5sfGSVOzq7KykHzGCMVByaMyB1cASJs4/qPau5cHcbvq/wx8W8I3s3VfaPbxm26ju9q8yDHfJ6CSvoAyCq10NtSR1HDItgKyS5MeCPPamCoRgCn6MCgB/KrBww+rj9scgkqRgfT/eu7/Atq4s+M9f0CQb39klyjZ2DRPgrj3EpP+muF6g+b2RdyVAGD64rNcpdWm0Lmpw1qkVysCx6lCkr9RAETsEkzjy6Gaq90eUWjp6KntSbGlD2pF/OspjoRkO9FUkO9FIdH9FFFWRDEcb2bahwZrdgilmudOuIQoGSS0bDH615mWDHPrXqVXmFr1oumcW6xpixtELO/ntxG3dOiRlwfyqal+QH0EkgUYDj5YP8AOnIlkK4ZVI91IP5imlrISlOBLgYHWD59q0IisQuZJEnhuD0YibDEtuFOxHrjenh/ZThh+FqTeOO6jaO4UFGBHvj5+VJ20hCNaTZEkR+6Sd2XOxpl2cHl4hcLcxjLoNwP3h5iiK8nsredrWQrHdxeBKPJ0ZlOD9Qp+YFFvKAuD8qbXREREQx0O4ZR753/AF3+tdkjqFZFw2ewAzV0TBew396rIRn9KsLgdu9DAx2Ekup8AdRkYH07mk7uLpAZMAjsRVmn3C5lkDDMkrtg9vxGnNw4aPqZenI28waiXlAegvJ/iRuLuWOgcQSMzz3Noq3DMoBaZCY5DgeRdWI9sVssnnUavgc4qLwa5wZPIv7IjUbQbk9Jwko9MA+GQPVmqS02xrIujxk0SIayHeiqSHeioBjJ0UUVaIwqCPxgcHScKc4ZdZgiC6bxGn2uMqgVVnXAmXY7nPS5OBnxPPBNTurhXxu8M/43yabV4Yozc6HeR3QfH3xEx8N1U+mWRj7J7U0XpgQ6sZcritv5W6jw7p/HdlLxZaQ3OkSRvDIJlykbsB0u3sNxnyznyzXP9JuhLHk7ODhh6Gsi58TCqCxOwA3Jq7pWQcd6GhLhJPWzuvE3JuO4upLnhHVYvs0hLRw3LZUA7gCQb4x6gn3rnXFvL/i7RbX7bfaa3hQ7+NA4kVR5hsbge5Ap5yv03mH9sig0m5u9M04spk+0L9zpzv0Iw2J33GB71J/h+J4rURXNwZ2I+91AYrInnXY8+DkpL589zYWHTfDmouL+fPYhVFeJ1bsAfMUtdypJJayCQAKxBHrt/tWd4ih/wvivU7I26qttdyxIuPwqGPTj2ximVta201zJJIizB+xcZZD9e1b8HzipL3MSS4yaZjnvYQ+C4zTa6kvZJvChtpUB/fkUqBWxxWsESjCqCD2UYzSibgqcY9DTOLYpr1tot34SrJcJ0hQo8NmUnbzwRVJ7KaBen7Q/0B3+fUTWfZgpx29KZ3rjGGOxGx9KXgkd2bH8M+rx6Lz04emv7pbW2nkltmkUlUkMkTqisPLLlO+2celT1uK8zoYLi51mzt7NyLiS4RIio3DFgBsPevTG4/pWZmRSaY8RnJ3oq2Q70VQJDLUVSjNWNkRWsFzE0lNd4C1/RpIxIL3TZ4AMD8TRsARnbIOCD5EVna07nfqj6Nyg4r1CNykiaVOkbDuruhRT+bCmTA8zVke1k8Rc5Gzj1H9xUneX8HC/DEK2Foh1HVXXrM0MYkklU+fX+FEyNgSBt5neoyzKz5YY6s5rrvw/a2sOl3mkRQ28bpcCeR5JMMVYAbKN2x0+w3FRZ0JOvafg0fTpxjbp+52zTbtnvnd0eBjv0MQT+m1bnY3KrEqhTvuSFzWhvJp8l1m3u2uZ1UMUijyE+eBt9TvW2aPdQS2qyYdV7dJbtWKjfk+UTgXPG2S25mXskeQLuKOY/PHSf/iK1OPBIcbMPMVtfPi/tbnmGkNrIjmC2/ahTnpJOwP61pQuYY26ZJUVsZIJ3r13p0948eR5bMSV8tGT6iDvVDIAaZrcKcYIIPberZpttquuSKuhe4mQeYrFahdqVKk0+0PROIOKL+Sw4e0m81O5jXrkS2jLlFJwGbH4RnzNdv5WfDFc6na2msceX89ijks+lQqBLgHYPJkhc4zgAnB7g9q1uRGPYyRzL4buFdW4s5t6LcWltK1jpN5FfXlz0nw4xGwdVJ7dTEAAdzuewJE9blxvTHQNE0XhjR4tI0DTLbTrKIDpigQKCcAdTHuzEAZY5J8yaUnfc1k33fqS2SRQnK29FJSNRVbZJozitVciubQ83OH2ALxzL9KXTmzw0Tu0o/00fU1P8iw/T8n+jOh1yn4tboWvw/cS4kVHlFvEgJwW6riMED/T1fka2KDmZwvKBm86SfLFcS+NLjzQNS4B0vhzT7kz3l1frdMq4wkUaMCW3yMs64236W32qam2E5qMWQWYt1a5Si0iJltF1DBpW38bTtSt9Qt44pJIJBIElTqRsHOCPMUpZqdux3p6VUruPzrX/TUo6ZXUmntG12PODXIYfstrZadZFhhh4bY6vUDqx/OsZqHFPFGoqUuddvSrblYpPCU/MJgVgJbSBz95QaBZwgAAsB6BjUdWJXX1FE08q2a05Mv0u3FlFLugklbqZyaWNrZuwkkcyMBjOSRSa28AGPDH13q+OKOPdVA+lWeK1og2LILaNCkffvnOTSFwHZcAsRjG5/pWxcB8L3HF2rXWm2J/7XFYzXMK/wAbRgMV+oB+uKwEhGBSvS8AbdyJ4wPA3MvStWZ8WjzfZ77/AIoXAVif8uA3+kV6Eytha8vTaXN5dQW1oOqeSVVjUsAGYnAGTsM5869NNJjuYNDsYL+dZryK2jS4cH8UgUBj9Tms7KSTQ0Ssrkmm0pzS8hX1FIOR6iqLZKkN3NFEgXPeio9jGlT8l9C8P9nquqI3YfeQ7/8ALSa8kdKCj/vvUC3nlU/tXWI8O3V5DtSlSfSUv8Sb7jkr82coHJfT1IMWt3SY/wDTU5qKPxTcO3XCvNj/AA+8vo7uCSwhms3AwyxHqUq4xsfEWQ9zsRv5D0Frzy+KrW21zn3xEy3PjwWUkdjCOrIj8NAHUf8AueIT7k1YxceuuzlFeSO7NvuhwnLaNDtgMBlII9qdAkDvTK2jRkyQM+o704KkAdMjDHvn+dbKKYupwKMjJFJZcrswz7irhnue9dAvyKTnlEcbOckAE7VUnbvSMz0MDsPwbzRXPOmNo2Z0i02VyekgEsqgr9CxHvj3rVueuk2+hc1dd0+2hEMIn8aOMdlDjq29s5+WceVdN+BqytG4l4k1i5d0NvZRWkeD90CRy5+oMK/rTv437zg+4k0CS01Gwk4lDtFPDAQZGgK5y+M9IDAdIbv1NjODVRyas0x9eCOKytFLDMjFWVsgjyIqUf8A4wlsIL+1j1zwLmFZo2VXIKsAQdh6GoqTsVt1Pox/pXojyH1WLXOS3Cd7EHAXTIrduvuXhHhMfqyE1S9Rx1dxe9aLuFmyxdpRT2cEuNR40jbp8XWkPqY3/tTQ8S8X2zEPqWor/n6v61K+WME7gH6U2ktoW/FFGfmtZX0TX5Gh91T7rRFteOuKwNtVuT8wTRUkzY2guJU+yQYJDD7g3zRXFiS/sd+5V/618/4bNGTgAMPypUE+o/KiitUwmWXU8NrbS3NxII4YkLyOeyqBkn8q8sNd1WTXeJtU1uZSsmoXkt04LZIMjljv596KKsY/YvsK2LZTpJ3FOuraiir8ejhTNV6veiimOFC1JSmiihgZSC+vtJ0iH7Nq1zai4zP0QuUxuU3Ibcnp7EbD51pV/OVvRIMsesMztnPnn880UVk9ycn/ACWG9JIzdw3XZhh6n+Qqc3waaibzkJpsDAD7Dd3NuD65kMn/ANlFFTZP7SJHWJXGTuKbySD1FFFUWSoxmo3PgSrL3yCpxRRRVecmn4J4pNH/2Q==",
+      "employeeCode": null,
+      "dealershipId": null,
       "createdAt": "2026-05-22T13:18:41.180Z",
-      "updatedAt": "2026-05-22T13:18:41.180Z"
+      "updatedAt": "2026-07-22T20:53:12.377Z",
+      "customRoleId": null,
+      "managerId": "6c90469f-a3a2-4aa6-896d-9faea56de337",
+      "replacementId": null
     },
     {
       "id": "6c90469f-a3a2-4aa6-896d-9faea56de337",
       "rut": "12.581.196-5",
       "name": "Manuel Urzúa Hernández",
       "email": "manuel.urzua@pompeyo.cl",
-      "password": "123123",
+      "password": "$2b$10$DJp.TXqdW6sOgmaCjp5b/u/S5rVXi6ZLKNvG3zAc698BRqiKcCv2K",
       "phone": "+56 9 4071 7748",
       "costCenter": "Flotas",
       "branch": "Flotas Professional",
-      "position": "Gerente B2B",
+      "position": "Jefe de Flotas",
       "role": "Jefatura",
       "status": "Activo",
       "canReassignPortfolios": true,
       "canApproveDeletions": true,
       "canExportData": true,
       "canManageUsers": true,
+      "notificationPrefs": null,
+      "branchAddress": null,
+      "photoUrl": null,
+      "employeeCode": null,
+      "dealershipId": null,
       "createdAt": "2026-05-22T13:54:41.029Z",
-      "updatedAt": "2026-05-22T17:02:58.293Z"
+      "updatedAt": "2026-07-28T21:07:44.828Z",
+      "customRoleId": null,
+      "managerId": null,
+      "replacementId": null
     }
   ],
   "dropdownOptions": [
@@ -86,19 +110,19 @@
       "value": "Ejecutiva Comercial"
     },
     {
-      "id": "a17a9f42-ec41-41e6-9423-9ffa40194175",
+      "id": "1b7ad292-f5d4-4f9d-a4e7-ca3878611e77",
       "type": "position",
-      "value": "Gerente B2B"
+      "value": "Gerente de Marca"
+    },
+    {
+      "id": "c9c9f342-fdd5-4038-829d-3b5498f69ca2",
+      "type": "position",
+      "value": "Jefe de Flotas"
     },
     {
       "id": "d7b1b337-10cf-49b6-9c58-9c41eff88b85",
       "type": "position",
       "value": "Key Account Manager"
-    },
-    {
-      "id": "31d77f1c-0e03-43bd-9186-0512c4460f40",
-      "type": "position",
-      "value": "Supervisora Flotas"
     },
     {
       "id": "abb144d4-453c-4f1a-87ff-33f746fbdd5c",
@@ -118,121 +142,116 @@
   ],
   "portfolios": [
     {
-      "id": "3207c38c-e74f-4095-a6fa-8e2e9df4d8b4",
-      "name": "Q1",
+      "id": "52211504-c778-4a1b-9cb3-f638825d83d8",
+      "name": "MAYKOL ARDILES",
       "region": "Metropolitana",
       "ownerId": "u3",
       "targetRevenue": 0,
-      "createdAt": "2026-05-22T01:22:53.736Z",
-      "updatedAt": "2026-05-22T01:27:27.122Z"
+      "createdAt": "2026-06-01T21:39:49.462Z",
+      "updatedAt": "2026-06-01T21:41:40.289Z"
     },
     {
-      "id": "17bf63de-d7b8-4fbe-90e0-6b03c7243adc",
-      "name": "Q2",
+      "id": "c60abb73-7bed-46eb-8f44-cc7c30024b03",
+      "name": "FELIPE GALLARDO",
       "region": "Metropolitana",
       "ownerId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
       "targetRevenue": 0,
-      "createdAt": "2026-05-22T01:23:19.739Z",
-      "updatedAt": "2026-05-22T13:19:46.518Z"
+      "createdAt": "2026-06-01T21:41:11.337Z",
+      "updatedAt": "2026-06-01T21:41:11.337Z"
     },
     {
-      "id": "e86c412a-3e68-46e6-82cc-2fa5c3c12278",
-      "name": "Q3",
+      "id": "660625e9-315a-4a83-868b-05a30a810993",
+      "name": "CONVENIO AEROPUERTO",
       "region": "Metropolitana",
-      "ownerId": "u3",
+      "ownerId": null,
       "targetRevenue": 0,
-      "createdAt": "2026-05-22T01:23:30.265Z",
-      "updatedAt": "2026-05-22T13:19:58.774Z"
-    },
-    {
-      "id": "b799190f-a9e4-4cb7-8147-54ab0c0db9c1",
-      "name": "Q4",
-      "region": "Metropolitana",
-      "ownerId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
-      "targetRevenue": 0,
-      "createdAt": "2026-05-22T01:23:39.782Z",
-      "updatedAt": "2026-05-22T13:19:52.202Z"
+      "createdAt": "2026-06-04T13:55:39.057Z",
+      "updatedAt": "2026-06-04T13:55:39.057Z"
     }
   ],
   "clients": [
     {
-      "id": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+      "id": "579b3394-0936-4192-affd-57c6e31b3892",
       "rut": "96.927.260-1",
-      "name": "Lugamed S.A",
-      "industry": "Salud",
+      "name": "LUGAMED S.A",
+      "industry": "451002 - VENTA AL POR MENOR DE VEHÍCULOS AUTOMOTORES NUEVOS O USADOS (INCLUYE COMPRAVENTA)",
       "size": "Pequeña",
       "fleetSize": "Tramo 1 (1–5)",
       "vehicles": 1,
       "region": "Región Metropolitana de Santiago",
       "provincia": "Santiago",
-      "comuna": "La Reina",
-      "address": "Mateo de Toro y Zambrano 3344",
+      "comuna": "Ñuñoa",
+      "address": "Av Salvador 2288",
       "secondaryAddress": null,
+      "website": null,
       "status": "Activo",
-      "portfolio": "Q2",
+      "portfolio": "FELIPE GALLARDO",
       "lastContact": "Hoy",
-      "fleetRenewalMonths": 48,
+      "fleetRenewalMonths": 36,
       "creatorId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
-      "createdAt": "2026-05-22T14:12:33.935Z",
-      "updatedAt": "2026-05-22T14:34:59.933Z",
+      "ownerId": "3d44774c-9192-42cd-97e5-26da95e6e85e",
+      "createdAt": "2026-06-03T19:59:57.983Z",
+      "updatedAt": "2026-06-04T14:40:59.195Z",
       "contacts": [
         {
-          "id": "c6098ba7-1085-4379-9f9e-bd873f0dbe15",
-          "name": "Alejandra Gallardo",
-          "email": "agallardo@lugamed.cl",
-          "phone": "+56 9 9979 0691",
-          "role": "Gerente",
+          "id": "3b27fd8b-b409-456e-a013-e9724f8deaf0",
+          "name": "PABLO GONZALEZ",
+          "email": "sinacol4023@gmail.com",
+          "phone": "+56 9 9999 9999",
+          "phone2": null,
+          "role": "Otro",
           "isPrimary": true,
-          "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
-          "createdAt": "2026-05-22T14:12:33.935Z",
-          "updatedAt": "2026-05-22T14:12:33.935Z"
-        },
-        {
-          "id": "852f02ba-1f57-4b93-a12f-d5c8cea69dac",
-          "name": "Luis Gallardo",
-          "email": "lgallardo@lugamed.cl",
-          "phone": "+56 9 9863 4614",
-          "role": "Gerente",
-          "isPrimary": false,
-          "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
-          "createdAt": "2026-05-22T14:12:33.935Z",
-          "updatedAt": "2026-05-22T14:12:33.935Z"
+          "clientId": "579b3394-0936-4192-affd-57c6e31b3892",
+          "createdAt": "2026-06-03T19:59:57.983Z",
+          "updatedAt": "2026-06-03T19:59:57.983Z"
         }
       ]
     }
   ],
   "opportunities": [
     {
-      "id": "c942bd78-0dbc-40b5-8bc4-09b672fb7ae2",
-      "amount": 0,
+      "id": "65c388d4-549e-44de-851e-f2ca5baa86e4",
+      "amount": 66077647.6,
       "probability": 60,
-      "date": "22 may 2026",
+      "date": "03 jun 2026",
       "contact": null,
       "description": null,
       "companyName": null,
       "stage": "COTIZACION_ENVIADA",
-      "createdAt": "2026-05-22T14:21:59.664Z",
-      "updatedAt": "2026-05-22T16:40:45.809Z",
-      "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5",
+      "createdAt": "2026-06-03T20:00:07.408Z",
+      "updatedAt": "2026-06-03T20:03:42.636Z",
+      "clientId": "579b3394-0936-4192-affd-57c6e31b3892",
       "assigneeId": null
     }
   ],
   "quoteProjects": [
     {
-      "id": "6698d3d4-50b2-43f8-bdca-3616c8dc84c0",
-      "folio": "BORRADOR-1779468045655",
-      "name": "ksjdbklsjfnk",
-      "status": "borrador",
-      "statusLabel": "Borrador",
-      "date": "22-05-2026",
-      "dateISO": "2026-05-22T16:40:45.658Z",
-      "vehicleCount": 0,
-      "amount": 0,
-      "projectData": "{\"id\":\"PRJ-MPH5BYGY\",\"name\":\"ksjdbklsjfnk\",\"status\":\"borrador\",\"statusLabel\":\"Borrador\",\"date\":\"22-05-2026\",\"dateISO\":\"2026-05-22T16:40:49.474Z\",\"vehicleCount\":0,\"amount\":0,\"vehicles\":[],\"accessories\":[],\"conditions\":{\"fechaValidez\":\"31-05-2026\",\"plazoEntrega\":\"Por totalidad\",\"lugarEntrega\":\"Sucursal Vicuña Mackenna\",\"garantia\":\"3 años o 100.000 km\",\"comentario\":\"Valores sujetos a evaluación crediticia.\",\"bonoFinanciamiento\":0}}",
-      "createdAt": "2026-05-22T16:40:45.658Z",
-      "updatedAt": "2026-05-22T16:40:45.658Z",
-      "clientId": "1e39c58f-1ecf-4f98-ba36-164d1d2c3cd5"
+      "id": "8bbfffcf-a6fc-417f-a99b-11fcb71db124",
+      "name": "PRUEBA 1",
+      "stage": "rechazada",
+      "date": "30 jun 2026",
+      "dateISO": "2026-06-30T16:48:03.607Z",
+      "closedAt": "2026-07-10T16:41:21.376Z",
+      "projectedUnits": null,
+      "estimatedPurchaseMonth": null,
+      "estimatedPurchaseYear": null,
+      "salesStage": "Contacto Inicial",
+      "createdAt": "2026-06-30T16:48:03.607Z",
+      "updatedAt": "2026-07-10T16:41:21.377Z",
+      "clientId": "579b3394-0936-4192-affd-57c6e31b3892"
     }
   ],
-  "activities": []
+  "activities": [
+    {
+      "id": "7c9f9efc-5a60-424d-ada8-14b9e2eb7940",
+      "type": "Correo",
+      "description": "Rut de prueba para poder cotizar.",
+      "date": "2026-06-03T00:00:00.000Z",
+      "createdAt": "2026-06-03T20:13:42.210Z",
+      "updatedAt": "2026-06-03T20:13:42.210Z",
+      "opportunityId": null,
+      "clientId": "579b3394-0936-4192-affd-57c6e31b3892",
+      "userId": "3d44774c-9192-42cd-97e5-26da95e6e85e"
+    }
+  ]
 }

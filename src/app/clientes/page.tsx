@@ -965,7 +965,7 @@ export default function ClientesPage() {
           {canBulkActions && (
             <>
               <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-                <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar convenios
+                <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar Origen
               </button>
               <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger">
                 <Trash2 className="w-3.5 h-3.5" /> Eliminar
