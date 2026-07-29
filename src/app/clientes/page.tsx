@@ -944,35 +944,37 @@ export default function ClientesPage() {
 
       {/* Barra acciones bulk */}
       {(canBulkActions || canReassign) && selectedIds.size > 0 && (
-        <div className="bulk-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] rounded-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-4 duration-200 flex-wrap">
-          <span className="text-sm font-semibold" style={{ color: "var(--heading-text)" }}>{selectedIds.size} {selectedIds.size === 1 ? "cliente seleccionado" : "clientes seleccionados"}</span>
-          <div className="h-6 w-px" style={{ background: "var(--card-border)" }} />
+        <div className="bulk-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] rounded-2xl px-4 py-3 flex items-center flex-nowrap gap-2 animate-in slide-in-from-bottom-4 duration-200 w-max max-w-[95vw] overflow-x-auto">
+          <span className="text-sm font-semibold whitespace-nowrap" style={{ color: "var(--heading-text)" }}>{selectedIds.size} {selectedIds.size === 1 ? "cliente" : "clientes"}</span>
+          <div className="h-6 w-px shrink-0" style={{ background: "var(--card-border)" }} />
           {canBulkActions && (
             <>
-              <button type="button" onClick={() => handleBulkStatus("Activo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.2)" }}>
+              <button type="button" onClick={() => handleBulkStatus("Activo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50 whitespace-nowrap" style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.2)" }}>
                 Marcar Activos
               </button>
-              <button type="button" onClick={() => handleBulkStatus("Inactivo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <button type="button" onClick={() => handleBulkStatus("Inactivo")} disabled={bulkProcessing} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all disabled:opacity-50 whitespace-nowrap" style={{ background: "rgba(239,68,68,0.1)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
                 Marcar Inactivos
               </button>
             </>
           )}
           {canReassign && (
-            <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-              <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar ejecutivo
+            <button type="button" onClick={() => setBulkReassignOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+              <ArrowRightLeft className="w-3.5 h-3.5 text-corporate-blue" /> Reasignar
             </button>
           )}
           {canBulkActions && (
             <>
-              <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-                <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Asignar Origen
+              <button type="button" onClick={() => setBulkAgreementOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap" style={{ background: "var(--badge-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+                <Briefcase className="w-3.5 h-3.5 text-corporate-blue" /> Origen
               </button>
-              <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger">
+              <button type="button" onClick={() => setBulkDeleteOpen(true)} className="btn-danger whitespace-nowrap">
                 <Trash2 className="w-3.5 h-3.5" /> Eliminar
               </button>
             </>
           )}
-          <button type="button" onClick={clearSelection} className="text-xs transition-colors ml-2" style={{ color: "var(--muted-text)" }}>Cancelar</button>
+          <button type="button" onClick={clearSelection} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-dark-border bg-transparent text-slate-500 hover:bg-slate-800/10 hover:text-slate-700 transition-colors cursor-pointer whitespace-nowrap ml-1">
+            Cancelar
+          </button>
         </div>
       )}
 

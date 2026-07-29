@@ -170,8 +170,7 @@ export default function BulkAgreementModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm transition-colors cursor-pointer"
-              style={{ color: "var(--muted-text)" }}
+              className="px-5 py-2.5 text-sm font-medium rounded-lg border border-dark-border bg-transparent text-slate-500 hover:bg-slate-800/10 hover:text-slate-700 transition-colors cursor-pointer"
             >
               Cancelar
             </button>

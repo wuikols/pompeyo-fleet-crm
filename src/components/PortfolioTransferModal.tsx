@@ -221,10 +221,10 @@ export default function PortfolioTransferModal({
                 <button
                   type="button"
                   onClick={() => setAssignmentType("DEFINITIVE")}
-                  className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+                  className={`px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all cursor-pointer ${
                     assignmentType === "DEFINITIVE"
-                      ? "bg-corporate-blue/15 border-corporate-blue text-white ring-1 ring-corporate-blue"
-                      : "bg-slate-850 border-dark-border text-slate-400 hover:bg-slate-800"
+                      ? "bg-corporate-blue/10 border-corporate-blue text-corporate-blue"
+                      : "bg-transparent border-dark-border text-slate-400 hover:bg-slate-800/50"
                   }`}
                 >
                   Definitiva
@@ -232,10 +232,10 @@ export default function PortfolioTransferModal({
                 <button
                   type="button"
                   onClick={() => setAssignmentType("TEMPORARY")}
-                  className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+                  className={`px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all cursor-pointer ${
                     assignmentType === "TEMPORARY"
-                      ? "bg-corporate-blue/15 border-corporate-blue text-white ring-1 ring-corporate-blue"
-                      : "bg-slate-850 border-dark-border text-slate-400 hover:bg-slate-800"
+                      ? "bg-corporate-blue/10 border-corporate-blue text-corporate-blue"
+                      : "bg-transparent border-dark-border text-slate-400 hover:bg-slate-800/50"
                   }`}
                 >
                   Temporal
@@ -285,7 +285,7 @@ export default function PortfolioTransferModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 text-slate-400 hover:text-white font-medium transition-colors cursor-pointer"
+            className="px-5 py-2.5 text-sm font-medium rounded-lg border border-dark-border bg-transparent text-slate-500 hover:bg-slate-800/10 hover:text-slate-700 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
