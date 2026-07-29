@@ -90,7 +90,7 @@ export default function BulkAgreementModal({
         <div className="flex items-start justify-between mb-4">
           <h3 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
             <Briefcase className="w-5 h-5 text-corporate-blue" />
-            Asignar Convenios en Lote
+            Asignar Origen en Lote
           </h3>
           <button
             type="button"
@@ -180,7 +180,7 @@ export default function BulkAgreementModal({
               disabled={saving || loading}
               className="px-5 py-2 text-sm font-medium text-white bg-corporate-blue hover:bg-corporate-blueDark disabled:opacity-50 rounded-lg transition-all cursor-pointer"
             >
-              {saving ? "Asignando..." : "Asignar Convenios"}
+              {saving ? "Asignando..." : "Asignar Origen"}
             </button>
           </div>
         </form>
