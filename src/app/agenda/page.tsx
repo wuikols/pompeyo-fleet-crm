@@ -596,10 +596,11 @@ export default function AgendaPage() {
   }, [tasks, searchTerm]);
 
   const stats = useMemo(() => {
-    const total     = tasks.length;
-    const pending   = tasks.filter((t) => t.status === "pendiente").length;
-    const completed = tasks.filter((t) => t.status === "completada").length;
+    const pending   = tasks.filter((t) => (t.status || "pendiente").toLowerCase() === "pendiente").length;
+    const completed = tasks.filter((t) => (t.status || "").toLowerCase() === "completada").length;
+    const canceled  = tasks.filter((t) => (t.status || "").toLowerCase() === "cancelada").length;
     const overdue   = tasks.filter(isOverdue).length;
+    const total     = pending + completed + canceled; // Refleja la carga real sumando estados conocidos
     return { total, pending, completed, overdue };
   }, [tasks]);
 

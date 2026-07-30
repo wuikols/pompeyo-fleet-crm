@@ -10,7 +10,7 @@ const CONTACT_ACTIVITY_TYPES = [
 export async function GET(request: NextRequest) {
   try {
     const { requirePermission } = await import("@/lib/server-auth");
-    const authResult = await requirePermission(request, "oportunidades", "view");
+    const authResult = await requirePermission(request, "negocios", "view");
     if ("error" in authResult) return authResult.error;
     // ── Disparador 1: Generación de Oportunidad ──────────────────────────────
     // Clientes activos sin ninguna oportunidad activa (no-FRACASADO)
@@ -150,7 +150,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const { requirePermission } = await import("@/lib/server-auth");
-    const authResult = await requirePermission(request, "oportunidades", "create");
+    const authResult = await requirePermission(request, "negocios", "create");
     if ("error" in authResult) return authResult.error;
 
     const body = await request.json();
