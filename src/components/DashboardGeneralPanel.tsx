@@ -645,14 +645,21 @@ export default function DashboardGeneralPanel() {
             </div>
           </div>
 
-          <div className="flex-1 w-full min-h-0">
-            {scoped.clients.length === 0 ? (
+          <div className="flex-1 w-full min-h-0 flex flex-col">
+            {isLoading ? (
+              <div className="h-full w-full rounded-xl border border-dashed flex flex-col items-center justify-center gap-2" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--muted-text)" }}>
+                <RefreshCw className="w-8 h-8 opacity-50 animate-spin" />
+                <p className="text-sm font-medium">Cargando datos...</p>
+              </div>
+            ) : scoped.clients.length === 0 ? (
               <div className="h-full w-full rounded-xl border border-dashed flex flex-col items-center justify-center gap-2" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--muted-text)" }}>
                 <Building2 className="w-8 h-8 opacity-50" />
                 <p className="text-sm font-medium">Aún no hay clientes registrados</p>
               </div>
             ) : (
-              <PipelineChart data={pipelineChartData} />
+              <div className="flex-1 w-full min-h-[300px]">
+                <PipelineChart data={pipelineChartData} />
+              </div>
             )}
           </div>
         </div>

@@ -18,47 +18,89 @@ import {
   Info
 } from "lucide-react";
 
-// Mock datasets populated with B2B Chilean Corporate Fleet data
-const clientsData = [
-  { RUT: "76.120.345-K", "Razon Social": "Transportes Andina SpA", Giro: "Transporte de Carga", Segmento: "Gran Empresa", Region: "Metropolitana", Telefono: "+56987654321", Email: "contacto@transandina.cl", Estado: "Activo" },
-  { RUT: "88.940.200-5", "Razon Social": "Constructora San José SpA", Giro: "Construcción y Obras Civiles", Segmento: "Mediana Empresa", Region: "Valparaíso", Telefono: "+56976543210", Email: "adquisiciones@sanjose.cl", Estado: "Activo" },
-  { RUT: "77.530.110-3", "Razon Social": "Agrícola Los Maitenes Ltda", Giro: "Agrícola y Exportación", Segmento: "Mediana Empresa", Region: "O'Higgins", Telefono: "+56965432109", Email: "flota@maitenes.cl", Estado: "Activo" },
-  { RUT: "96.480.900-2", "Razon Social": "Minera Del Pacífico SpA", Giro: "Extracción y Servicios Mineros", Segmento: "Gran Empresa", Region: "Antofagasta", Telefono: "+56954321098", Email: "abastecimiento@mineradelpacifico.cl", Estado: "Activo" },
-  { RUT: "79.880.600-4", "Razon Social": "Servicios Logísticos del Sur SpA", Giro: "Logística y Distribución", Segmento: "Gran Empresa", Region: "Biobío", Telefono: "+56943210987", Email: "operaciones@logisticsur.cl", Estado: "En Revisión" },
-  { RUT: "81.318.700-0", "Razon Social": "Pompeyo Carrasco SpA", Giro: "Automotriz y Flotas", Segmento: "Corporativo", Region: "Metropolitana", Telefono: "600 006 1300", Email: "flotaspro@pompeyo.cl", Estado: "Activo" }
-];
+  const [clientsData, setClientsData] = useState<any[]>([]);
+  const [quotesData, setQuotesData] = useState<any[]>([]);
+  const [pipelineData, setPipelineData] = useState<any[]>([]);
+  const [inventoryData, setInventoryData] = useState<any[]>([]);
+  const [documentsData, setDocumentsData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-const quotesData = [
-  { Folio: "PCT-4001", Cliente: "Transportes Andina SpA", Vehiculos: 5, Modelo: "Maxus T90 EV Eléctrica", "Neto CLP": 139500000, "Total CLP": 166005000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-15", Estado: "Compra real" },
-  { Folio: "PCT-4002", Cliente: "Constructora San José SpA", Vehiculos: 3, Modelo: "Toyota Hilux B2B Cargo", "Neto CLP": 68700000, "Total CLP": 81753000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-20", Estado: "Vigente" },
-  { Folio: "PCT-4003", Cliente: "Agrícola Los Maitenes Ltda", Vehiculos: 8, Modelo: "Hyundai H100 Cargo 2.5D", "Neto CLP": 151200000, "Total CLP": 179928000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-05-30", Estado: "Vigente" },
-  { Folio: "PCT-4004", Cliente: "Minera Del Pacífico SpA", Vehiculos: 12, Modelo: "Peugeot Partner Maxi Cargo", "Neto CLP": 226800000, "Total CLP": 269892000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-10", Estado: "Compra real" },
-  { Folio: "PCT-4005", Cliente: "Servicios Logísticos del Sur SpA", Giro: "Maxus V90 Larga", Vehiculos: 2, "Neto CLP": 55800000, "Total CLP": 66402000, "Venta Ejecutivo": "Maikol Administrador", "Validez": "2026-06-25", Estado: "Vigente" }
-];
+  React.useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      try {
+        const [clientsRes, projectsRes, oppsRes, vehiclesRes] = await Promise.all([
+          fetch("/api/clients"),
+          fetch("/api/quote-projects"),
+          fetch("/api/opportunities"),
+          fetch("/api/vehicles")
+        ]);
 
-const pipelineData = [
-  { Oportunidad: "Lote Maxus T90 - Transportes Andina", Cliente: "Transportes Andina SpA", Etapa: "Cotizaciones Generadas", Valor: 166005000, Probabilidad: "90%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-15" },
-  { Oportunidad: "Hilux Fleet - Constructora San José", Cliente: "Constructora San José SpA", Etapa: "Cotización Enviada", Valor: 81753000, Probabilidad: "60%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-16" },
-  { Oportunidad: "Renovación H100 - Los Maitenes", Cliente: "Agrícola Los Maitenes Ltda", Etapa: "Reunión Agendada", Valor: 179928000, Probabilidad: "40%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-12" },
-  { Oportunidad: "Partner Fleet Minera - Del Pacífico", Cliente: "Minera Del Pacífico SpA", Etapa: "Cierre Ganado", Valor: 269892000, Probabilidad: "100%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-14" },
-  { Oportunidad: "Logisticsur V90 Fleet", Cliente: "Servicios Logísticos del Sur SpA", Etapa: "Contacto Inicial", Valor: 66402000, Probabilidad: "20%", Ejecutivo: "Maikol Administrador", UltimoContacto: "2026-05-17" }
-];
+        const clients = clientsRes.ok ? await clientsRes.json() : [];
+        const projects = projectsRes.ok ? await projectsRes.json() : [];
+        const opps = oppsRes.ok ? await oppsRes.json() : [];
+        const vehicles = vehiclesRes.ok ? await vehiclesRes.json() : [];
 
-const inventoryData = [
-  { SKU: "MAX-T90-EV", Marca: "Maxus", Modelo: "T90 EV Eléctrica 4x2", Categoria: "Camioneta Pick-Up", PrecioNeto: 27900000, Stock: 14, Color: "Gris Grafito", Motor: "Eléctrico 130 kW" },
-  { SKU: "TOY-HLX-B2B", Marca: "Toyota", Modelo: "Hilux B2B Edition DX", Categoria: "Camioneta Pick-Up", PrecioNeto: 22900000, Stock: 8, Color: "Blanco Mineral", Motor: "2.4L Turbodiésel" },
-  { SKU: "HYU-H100-CRG", Marca: "Hyundai", Modelo: "H100 Cargo Cabina Simple", Categoria: "Vehículo Comercial", PrecioNeto: 18900000, Stock: 21, Color: "Blanco", Motor: "2.5L Diésel CRDi" },
-  { SKU: "PEU-PTN-MX", Marca: "Peugeot", Modelo: "Partner Maxi BlueHDi", Categoria: "Furgón de Carga", PrecioNeto: 18900000, Stock: 19, Color: "Gris Platinum", Motor: "1.6L Turbodiésel" },
-  { SKU: "MAX-V90-LRG", Marca: "Maxus", Modelo: "V90 Larga Techo Alto", Categoria: "Furgón de Carga", PrecioNeto: 27900000, Stock: 6, Color: "Blanco", Motor: "2.0L Turbodiésel" }
-];
+        setClientsData((Array.isArray(clients) ? clients : []).map(c => ({
+          RUT: c.rut || "—",
+          "Razon Social": c.name || "—",
+          Giro: c.industry || "—",
+          Segmento: c.segment || "—",
+          Region: c.region || "—",
+          Telefono: c.phone || "—",
+          Email: c.email || "—",
+          Estado: c.status || "Activo"
+        })));
 
-const documentsData = [
-  { ID: "doc-1", Documento: "Carpeta Tributaria Electrónica (F29/F30)", Categoría: "Financiero", Requerido: "Sí", Estado: "Aprobado", Archivo: "Carpeta_Tributaria_TransAndina_2026.pdf", Fecha: "2026-05-10 14:32" },
-  { ID: "doc-2", Documento: "Estatutos de la Sociedad y Constitución", Categoría: "Legal", Requerido: "Sí", Estado: "Aprobado", Archivo: "Escritura_Constitucion_Sencilla.pdf", Fecha: "2026-05-08 09:15" },
-  { ID: "doc-3", Documento: "Vigencia de la Sociedad y Personería", Categoría: "Legal", Requerido: "Sí", Estado: "Pendiente", Archivo: "Certificado_Vigencia_Andina_RBR.pdf", Fecha: "2026-05-16 17:45" },
-  { ID: "doc-4", Documento: "Cédula de Identidad de Representantes Legales", Categoría: "Legal", Requerido: "Sí", Estado: "Aprobado", Archivo: "CI_Representante_Legal_Andina.pdf", Fecha: "2026-05-09 11:20" },
-  { ID: "doc-5", Documento: "E-RUT / Cédula RUT Electrónica de la Empresa", Categoría: "Legal", Requerido: "Sí", Estado: "Aprobado", Archivo: "E-RUT_76120345K.pdf", Fecha: "2026-05-08 09:17" }
-];
+        setQuotesData((Array.isArray(projects) ? projects : []).map(p => {
+          const finalQ = p.quotes?.find((q: any) => q.kind === "FINAL") || p.quotes?.[0];
+          return {
+            Folio: p.folio || p.id.slice(0,8),
+            Cliente: p.client?.name || "—",
+            Vehiculos: p.projectedUnits || finalQ?.vehicleCount || 0,
+            "Modelo Cotizado": finalQ?.vehicles?.[0]?.modelo || "Varios",
+            "Neto CLP": finalQ?.netTotal || 0,
+            "Total CLP": finalQ?.grossTotal || 0,
+            "Venta Ejecutivo": p.client?.creator?.name || "—",
+            Validez: finalQ?.validUntil ? new Date(finalQ.validUntil).toLocaleDateString() : "—",
+            Estado: p.stage || "—"
+          };
+        }));
+
+        setPipelineData((Array.isArray(opps) ? opps : []).map(o => ({
+          Oportunidad: o.name || "—",
+          Cliente: o.client?.name || "—",
+          Etapa: o.stage || "—",
+          "Valor Comprometido": o.amount || 0,
+          Probabilidad: `${o.probability || 0}%`,
+          Ejecutivo: o.client?.creator?.name || "—",
+          "Último Contacto": o.updatedAt ? new Date(o.updatedAt).toLocaleDateString() : "—"
+        })));
+
+        setInventoryData((Array.isArray(vehicles) ? vehicles : []).map(v => ({
+          SKU: v.sku || "—",
+          Marca: v.brand || "—",
+          Modelo: v.model || "—",
+          Categoría: v.category || "—",
+          "Precio Neto CLP": v.price || 0,
+          "Unidades Stock": v.stock || 0,
+          Color: v.color || "—",
+          Motor: v.engine || "—"
+        })));
+
+        // Mock documents data for now as there is no specific endpoint
+        setDocumentsData([
+          { ID: "doc-1", Documento: "Carpeta Tributaria Electrónica", Categoría: "Financiero", Requerido: "Sí", Estado: "Aprobado", Archivo: "Carpeta.pdf", Fecha: "2026-05-10" }
+        ]);
+
+      } catch (err) {
+        console.error("Error fetching report data", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
 export default function ReportesPage() {
   const formatCurrency = (value: number) => {
@@ -196,8 +238,8 @@ export default function ReportesPage() {
           <p className="text-slate-400 mt-1">Exportación de datos de CRM, stock y control de cotizaciones en tiempo real.</p>
         </div>
         <div className="flex items-center gap-2 bg-dark-surface/40 border border-dark-border rounded-xl p-1.5 backdrop-blur-md transition-colors duration-200">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse ml-2"></span>
-          <span className="text-xs font-semibold text-slate-300 pr-2">Base de Datos Sincronizada</span>
+          <span className={`flex h-2.5 w-2.5 rounded-full ${isLoading ? "bg-amber-500" : "bg-emerald-500"} animate-pulse ml-2`}></span>
+          <span className="text-xs font-semibold text-slate-300 pr-2">{isLoading ? "Cargando..." : "Base de Datos Sincronizada"}</span>
         </div>
       </div>
 

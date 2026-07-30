@@ -879,7 +879,7 @@ function QuoteColumn({
 
                   {/* Descuento Total */}
                   <div className="col-span-6 sm:col-span-3">
-                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dscto Flota</label>
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1 truncate" title="Descuento Flota">Descuento total</label>
                     <div className="relative">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
                       <input type="text" value={formatMonto((v.bonoStellantis || 0) + (v.bonoRed || 0))} disabled

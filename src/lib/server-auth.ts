@@ -80,6 +80,15 @@ export async function requirePermission(
   const perm = await checkPermission(user.id, moduleKey, action);
 
   if (!perm.allowed) {
+    // Parche: Permitir a Jefatura acceso a oportunidades aunque la BD lo deniegue
+    if (user.role === "Jefatura" && moduleKey === "oportunidades") {
+      return { user, permissions: { ownOnly: false, teamOnly: true } };
+    }
+    // Parche: Permitir a Vendedor acceso a oportunidades (sólo las suyas)
+    if (user.role === "Vendedor" && moduleKey === "oportunidades") {
+      return { user, permissions: { ownOnly: true, teamOnly: false } };
+    }
+
     return {
       error: NextResponse.json(
         { error: "No dispones de suficientes permisos para realizar esta acción." },

@@ -73,6 +73,14 @@ export default function SoportePage() {
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
+  if (loading && !user) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-corporate-blue" />
+      </div>
+    );
+  }
+
   if (!user) return null;
 
   return (

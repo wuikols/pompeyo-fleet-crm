@@ -11,6 +11,7 @@ type Quote = {
   kind: string;
   status: string;
   vehicleCount: number;
+  amount: number;
 };
 
 type Project = {
@@ -135,6 +136,12 @@ export default function ProyeccionTab() {
         const sellerId = p.client?.ownerId || p.client?.creatorId;
         if (sellerId !== sellerFilter) return false;
       }
+      
+      // Filter out quotes with $0 amount or cancelled/expired status
+      const prelim = p.quotes?.find(q => q.kind === "PRELIMINAR");
+      if (prelim && prelim.amount === 0) return false;
+      if (p.stage === "rechazada" || p.stage === "vencida" || p.stage === "perdida" || p.stage === "fracasada") return false;
+      
       return true;
     });
   }, [projects, dateFrom, dateTo, sellerFilter]);
@@ -148,6 +155,12 @@ export default function ProyeccionTab() {
         const sellerId = p.client?.ownerId || p.client?.creatorId;
         if (sellerId !== sellerFilter) return false;
       }
+      
+      // Filter out quotes with $0 amount or cancelled/expired status
+      const prelim = p.quotes?.find(q => q.kind === "PRELIMINAR");
+      if (prelim && prelim.amount === 0) return false;
+      if (p.stage === "rechazada" || p.stage === "vencida" || p.stage === "perdida" || p.stage === "fracasada") return false;
+      
       return true;
     });
   }, [projects, calendarYear, sellerFilter]);
