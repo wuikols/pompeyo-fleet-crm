@@ -26,6 +26,7 @@ const SYSTEM_MODULES = [
   { key: "config_ia", label: "Cfg: Asistente IA", icon: "Bot", order: 22, description: "Configuración del asistente IA" },
   { key: "config_permisos", label: "Cfg: Permisos", icon: "ShieldPlus", order: 23, description: "Gestión de roles y permisos" },
   { key: "config_soporte", label: "Cfg: Tickets de Soporte", icon: "Bell", order: 24, description: "Gestión de tickets" },
+  { key: "config_metas", label: "Cfg: Metas Mensuales", icon: "Target", order: 25, description: "Configuración de metas comerciales" },
 ];
 const SYSTEM_ROLES = [
   { name: "Administrador", label: "Administrador", isSystem: true, color: "#004de6" },
@@ -73,6 +74,7 @@ const DEFAULT_PERMS: Record<string, RolePerms> = {
     config_permisos: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
     config_soporte: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
     config_integraciones: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
+    config_metas: { canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: false, canApprove: false, ownOnly: false, teamOnly: false },
   },
 
   Vendedor: {

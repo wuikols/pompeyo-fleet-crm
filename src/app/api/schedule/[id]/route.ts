@@ -44,8 +44,14 @@ export async function PATCH(
       if (body.status !== "completada") data.completedAt = null;
     }
     const originalItem = await prisma.scheduleItem.findUnique({ where: { id } });
-    const item = await prisma.scheduleItem.update({ where: { id }, data });
     
+    // Si envían un comment u historyEntry, lo agregamos al arreglo history
+    if (body.historyEntry && originalItem) {
+      const currentHistory = Array.isArray(originalItem.history) ? originalItem.history : [];
+      data.history = [...currentHistory, body.historyEntry];
+    }
+
+    const item = await prisma.scheduleItem.update({ where: { id }, data });
 
 
     return NextResponse.json(item);

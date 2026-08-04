@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Building2, MapPinned, Clock, Check, X, RotateCcw, FileText, Plus, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Building2, MapPinned, Clock, Check, X, RotateCcw, FileText, Plus, Trash2, History } from "lucide-react";
 
 interface ScheduleEventCardProps {
   item: any;
@@ -36,6 +36,9 @@ export default function ScheduleEventCard({
     if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
     return item.date;
   })();
+
+  const [showHistory, setShowHistory] = useState(false);
+  const hasHistory = item.history && item.history.length > 0;
 
   return (
     <div
@@ -72,6 +75,33 @@ export default function ScheduleEventCard({
         <p className={`text-sm mb-2.5 line-clamp-2 ${isClosed ? "text-slate-500 line-through" : "text-slate-300"}`}>
           {item.description}
         </p>
+
+        {hasHistory && (
+          <button 
+            onClick={() => setShowHistory(!showHistory)}
+            className="text-xs text-corporate-blue hover:underline mb-2 flex items-center gap-1"
+          >
+            <History className="w-3 h-3" /> 
+            {showHistory ? "Ocultar historial" : "Ver historial"}
+          </button>
+        )}
+        
+        {showHistory && hasHistory && (
+          <div className="mb-3 pl-2 border-l-2 border-corporate-blue/30 space-y-2 bg-dark-surface/50 p-2 rounded-md">
+            {item.history.map((entry: any, i: number) => (
+              <div key={i} className="text-xs text-slate-300">
+                <div className="flex gap-2 items-center flex-wrap">
+                  <span className="font-semibold text-slate-200 capitalize">{entry.action}:</span>
+                  <span className="text-slate-400">
+                    {new Date(entry.date).toLocaleString('es-CL', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <span className="text-slate-500">por {entry.user}</span>
+                </div>
+                {entry.comment && <p className="mt-0.5 text-slate-400 italic">"{entry.comment}"</p>}
+              </div>
+            ))}
+          </div>
+        )}
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
           <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-dark-bg/50 px-2 py-1 rounded-md border border-dark-border/50">

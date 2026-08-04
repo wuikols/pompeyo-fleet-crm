@@ -53,13 +53,22 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = createActivitySchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
-    const { opportunityId, clientId, userId, type, description, date, assigneeName, notifyAbsentSeller } = parsed.data;
+    const { opportunityId, clientId, userId, type, description, date, contactPerson, meetingTopics, assigneeName, notifyAbsentSeller } = parsed.data;
 
     if (!opportunityId && !clientId) {
       return NextResponse.json(
         { error: "Se requiere opportunityId o clientId" },
         { status: 400 }
       );
+    }
+
+    if (type === "Visita en terreno" || type === "Reunión Terreno") {
+      if (!contactPerson || !meetingTopics) {
+        return NextResponse.json(
+          { error: "Los campos persona de contacto y temas de reunión son obligatorios para visitas en terreno" },
+          { status: 400 }
+        );
+      }
     }
 
     // Resolver el usuario: 1) userId explícito, 2) por nombre, 3) primer activo
@@ -98,6 +107,8 @@ export async function POST(request: NextRequest) {
         type,
         description,
         date: parsedDate,
+        contactPerson: contactPerson || null,
+        meetingTopics: meetingTopics || null,
         opportunityId: opportunityId || null,
         clientId: clientId || null,
         userId: user.id,

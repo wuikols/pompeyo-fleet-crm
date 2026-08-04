@@ -217,6 +217,7 @@ model ScheduleItem {
   assignedRole  String?  // Cargo objetivo si la asignación es genérica por rol/cargo
   status        String   @default("pendiente") // "pendiente" | "completada" | "cancelada"
   completedAt   DateTime?
+  history       Json?    @default("[]")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   clientId      String
@@ -264,9 +265,11 @@ model Opportunity {
 
 model Activity {
   id            String      @id @default(uuid())
-  type          String      // "Llamada" | "Correo" | "Reunión" | "Nota"
+  type          String      // "Llamada" | "Correo" | "Reunión" | "Nota" | "Visita en terreno"
   description   String
   date          DateTime    @default(now())
+  contactPerson String?     // Obligatorio para visitas en terreno
+  meetingTopics String?     // Reemplaza al checkbox simple, detalla qué se conversó
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -353,6 +356,12 @@ model QuoteProject {
   estimatedPurchaseMonth Int?                             // Mes estimado de compra (1-12), lo llena el vendedor a mano
   estimatedPurchaseYear  Int?                             // Año estimado de compra
   salesStage             String    @default("Contacto Inicial") // Contacto Inicial | Análisis | Cotización Enviada | Negociación | Cierre
+  
+  // Tracking de tiempos de conversión de embudo
+  stageCotizacionEnviadaAt DateTime?
+  stageCompraRealAt        DateTime?
+  stageFracasadaAt         DateTime?
+  
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -830,6 +839,55 @@ model Lead {
   @@index([status])
   @@index([clientId])
   @@index([externalId])
+}
+
+// ─── NUEVO: Módulo de Metas Mensuales ───
+model Goal {
+  id           String   @id @default(uuid())
+  month        Int
+  year         Int
+  userId       String?  // Nulo si es meta global del departamento
+  metric       String   // ej: "visitas_terreno", "cumplimiento_cadencia", etc.
+  targetValue  Float
+  actualValue  Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([month, year])
+  @@index([userId])
+}
+
+// ─── NUEVO: Motor de Cadencia ───
+model ClientCadence {
+  id                 String   @id @default(uuid())
+  clientId           String
+  ownerId            String
+  type               String   @default("POST_QUOTE") // PRE_QUOTE | POST_QUOTE
+  status             String   @default("active") // active, paused, completed, stopped
+  firstTouchUnder24h Boolean? 
+  pausedUntil        DateTime?
+  pauseReason        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  touches            CadenceTouch[]
+
+  @@index([clientId])
+  @@index([ownerId])
+  @@index([status])
+}
+
+model CadenceTouch {
+  id               String   @id @default(uuid())
+  cadenceId        String
+  cadence          ClientCadence @relation(fields: [cadenceId], references: [id], onDelete: Cascade)
+  touchNumber      Int
+  scheduledDate    DateTime // Pre-calculada (saltando fines de semana)
+  completedAt      DateTime?
+  result           String?  // "Contactado", "Llamé, no contestó", "Reagendado"
+  isLate           Boolean  @default(false)
+
+  @@index([cadenceId])
+  @@index([scheduledDate])
 }
 
 model WebhookLog {

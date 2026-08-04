@@ -2094,16 +2094,16 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             {/* ── Tab: Historial ── */}
             {activeTab === "historial" && (
               <div className="bg-dark-surface/50 backdrop-blur-xl border border-dark-border rounded-2xl p-5 animate-in fade-in duration-300">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                  <div className="flex gap-1 bg-dark-surface/50 border border-dark-border rounded-lg p-0.5">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-5">
+                  <div className="flex gap-1 bg-dark-surface/50 border border-dark-border rounded-lg p-0.5 overflow-x-auto hide-scrollbar shrink-0">
                     {(["interacciones", "agendamiento", "minutas", "cambios"] as const).map(t => (
-                      <button key={t} onClick={() => setHistorialTab(t)} className={`px-4 py-2 rounded-md text-xs font-bold transition-all ${historialTab === t ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-slate-300"}`}>
-                        {t === "interacciones" ? "📞 Interacciones" : t === "agendamiento" ? "📅 Agendamiento" : t === "minutas" ? "📋 Minutas" : "📝 Auditoría de Cambios"}
+                      <button key={t} onClick={() => setHistorialTab(t)} className={`whitespace-nowrap px-4 py-2 rounded-md text-xs font-bold transition-all ${historialTab === t ? "bg-corporate-blue text-white" : "text-slate-400 hover:text-slate-300"}`}>
+                        {t === "interacciones" ? "📞 Interacciones" : t === "agendamiento" ? "📅 Agenda" : t === "minutas" ? "📋 Minutas" : "📝 Auditoría de Cambios"}
                       </button>
                     ))}
                   </div>
                   {historialTab === "interacciones" && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 xl:justify-end">
                       <select value={filterHistorialType} onChange={(e) => setFilterHistorialType(e.target.value)} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
                         <option value="todos">Todos los Tipos</option>
                         <option value="Llamada">Llamadas</option>
@@ -2111,30 +2111,33 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         <option value="WhatsApp">WhatsApp</option>
                         <option value="Cita en Sucursal">Cita en Sucursal</option>
                         <option value="Minuta">Minutas</option>
+                        <option value="Nota">Notas de Sistema</option>
                       </select>
-                      <input
-                        type="date"
-                        value={filterHistorialDate}
-                        onChange={(e) => setFilterHistorialDate(e.target.value)}
-                        className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
-                      />
-                      {filterHistorialDate && (
-                        <button
-                          onClick={() => setFilterHistorialDate("")}
-                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg text-xs"
-                          title="Limpiar fecha"
-                        >
-                          <X className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="date"
+                          value={filterHistorialDate}
+                          onChange={(e) => setFilterHistorialDate(e.target.value)}
+                          className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue"
+                        />
+                        {filterHistorialDate && (
+                          <button
+                            onClick={() => setFilterHistorialDate("")}
+                            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg text-xs"
+                            title="Limpiar fecha"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button onClick={() => {
+                          if (!showNewInteraction) {
+                            setNewInteraction({ type: "Llamada", description: "", date: new Date().toISOString() });
+                          }
+                          setShowNewInteraction(!showNewInteraction);
+                        }} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
+                          <Plus className="w-3.5 h-3.5" /> Registrar
                         </button>
-                      )}
-                      <button onClick={() => {
-                        if (!showNewInteraction) {
-                          setNewInteraction({ type: "Llamada", description: "", date: new Date().toISOString() });
-                        }
-                        setShowNewInteraction(!showNewInteraction);
-                      }} className="text-xs font-bold text-white bg-corporate-blue hover:bg-corporate-blueDark px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
-                        <Plus className="w-3.5 h-3.5" /> Registrar
-                      </button>
+                      </div>
                     </div>
                   )}
                 </div>

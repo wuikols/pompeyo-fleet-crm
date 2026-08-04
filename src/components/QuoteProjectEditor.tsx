@@ -1500,11 +1500,18 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           // Avanzar silenciosamente vía API
           fetch(`/api/quote-projects/${initialData.id}/stage`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { 
+              "Content-Type": "application/json",
+              "x-user-id": user?.id || "",
+              "x-user-role": user?.role || "",
+              "x-user-email": user?.email || ""
+            },
             body: JSON.stringify({ salesStage: "Análisis" }),
-          }).then(() => {
-            setCurrentSalesStage("Análisis");
-            initialData.salesStage = "Análisis";
+          }).then((res) => {
+            if (res.ok) {
+              setCurrentSalesStage("Análisis");
+              initialData.salesStage = "Análisis";
+            }
           }).catch(() => {});
         }
       }
@@ -1529,13 +1536,20 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     // Solo avanzar, nunca retroceder (excepto cuando se pide forzar)
     if (!forceEvenIfAhead && targetIdx <= currentIdx) return;
     try {
-      await fetch(`/api/quote-projects/${projectId}/stage`, {
+      const res = await fetch(`/api/quote-projects/${projectId}/stage`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "x-user-id": user?.id || "",
+          "x-user-role": user?.role || "",
+          "x-user-email": user?.email || ""
+        },
         body: JSON.stringify({ salesStage: target }),
       });
-      setCurrentSalesStage(target);
-      if (initialData) initialData.salesStage = target;
+      if (res.ok) {
+        setCurrentSalesStage(target);
+        if (initialData) initialData.salesStage = target;
+      }
     } catch { /* silencioso */ }
   };
 
@@ -1544,13 +1558,20 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     const projectId = initialData?.id;
     if (!projectId) return;
     try {
-      await fetch(`/api/quote-projects/${projectId}/stage`, {
+      const res = await fetch(`/api/quote-projects/${projectId}/stage`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "x-user-id": user?.id || "",
+          "x-user-role": user?.role || "",
+          "x-user-email": user?.email || ""
+        },
         body: JSON.stringify({ salesStage: target }),
       });
-      setCurrentSalesStage(target);
-      if (initialData) initialData.salesStage = target;
+      if (res.ok) {
+        setCurrentSalesStage(target);
+        if (initialData) initialData.salesStage = target;
+      }
     } catch { /* silencioso */ }
   };
 
@@ -1616,8 +1637,12 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         try {
           await fetch(`/api/quotes/${preliminar.id}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sentAt: new Date().toISOString(), channel: medio }),
+          headers: { 
+            "Content-Type": "application/json",
+            "x-user-role": user?.role || "",
+            "x-user-id": user?.id || "",
+          },
+          body: JSON.stringify({ sentAt: new Date().toISOString(), channel: medio }),
           });
           showToast("ok", `Cotización marcada como Enviada · ${folio}`);
         } catch {}
@@ -1634,7 +1659,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       try {
         await fetch(`/api/quotes/${preliminar.id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "x-user-role": user?.role || "",
+            "x-user-id": user?.id || "",
+          },
           body: JSON.stringify({ status }),
         });
       } catch {}
@@ -1647,7 +1676,11 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       try {
         await fetch(`/api/quotes/${final.id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "x-user-role": user?.role || "",
+            "x-user-id": user?.id || "",
+          },
           body: JSON.stringify({ status }),
         });
       } catch {}
@@ -2146,6 +2179,8 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           onClose={() => { setIsPDFModalOpen(false); setAutoOpenSend(false); setAutoOpenWhatsApp(false); }}
           onSendEmail={() => { setAutoOpenSend(false); advanceSalesStage("Cotización Enviada"); setIsPDFModalOpen(false); }}
           onSendWhatsApp={() => { setAutoOpenWhatsApp(false); advanceSalesStage("Cotización Enviada"); setIsPDFModalOpen(false); }}
+          onDownloadPDF={() => { advanceSalesStage("Cotización Enviada"); }}
+          onPrint={() => { advanceSalesStage("Cotización Enviada"); }}
         />
       )}
 

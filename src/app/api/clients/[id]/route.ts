@@ -17,6 +17,10 @@ export async function GET(
         owner: { select: { id: true, name: true, email: true, phone: true } },
         agreements: { include: { agreement: true } },
         legalRepresentatives: true,
+        cadences: { 
+          include: { touches: { orderBy: { touchNumber: "asc" } } },
+          orderBy: { createdAt: "desc" }
+        },
       },
     });
 

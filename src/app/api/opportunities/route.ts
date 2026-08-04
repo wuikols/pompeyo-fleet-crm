@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { generateCadenceTouches } from "@/lib/cadence-service";
 
 // Tipos de actividad que disparan el avance a "Clientes Contactados"
 const CONTACT_ACTIVITY_TYPES = [
@@ -35,8 +36,8 @@ export async function GET(request: NextRequest) {
         year: "numeric",
       });
       await Promise.all(
-        clientsWithoutActiveOpp.map((client) =>
-          prisma.opportunity.create({
+        clientsWithoutActiveOpp.map(async (client) => {
+          const opp = await prisma.opportunity.create({
             data: {
               amount: 0,
               probability: 10,
@@ -44,8 +45,21 @@ export async function GET(request: NextRequest) {
               stage: "PROSPECTO",
               clientId: client.id,
             },
-          })
-        )
+          });
+          
+          // Crear Cadencia PRE_QUOTE
+          const cadence = await prisma.clientCadence.create({
+            data: {
+              clientId: client.id,
+              ownerId: "system", // o assigneeId si estuviese asignado
+              type: "PRE_QUOTE",
+              status: "active"
+            }
+          });
+          await generateCadenceTouches(cadence.id, "PRE_QUOTE");
+          
+          return opp;
+        })
       );
     }
 
@@ -121,6 +135,32 @@ export async function GET(request: NextRequest) {
             amount: totalAmount > 0 ? totalAmount : c.opportunities[0].amount,
           },
         });
+
+        // Si avanzamos a COTIZACION_ENVIADA, generamos la cadencia POST_QUOTE
+        if (nextStage === "COTIZACION_ENVIADA") {
+          // Detener cadencia PRE_QUOTE si existía
+          await prisma.clientCadence.updateMany({
+            where: { clientId: c.id, type: "PRE_QUOTE", status: "active" },
+            data: { status: "stopped" }
+          });
+
+          // Verificar si ya tiene POST_QUOTE activa
+          const existingPost = await prisma.clientCadence.findFirst({
+            where: { clientId: c.id, type: "POST_QUOTE", status: "active" }
+          });
+
+          if (!existingPost) {
+            const newCadence = await prisma.clientCadence.create({
+              data: {
+                clientId: c.id,
+                ownerId: c.opportunities[0].assigneeId || "system",
+                type: "POST_QUOTE",
+                status: "active"
+              }
+            });
+            await generateCadenceTouches(newCadence.id, "POST_QUOTE");
+          }
+        }
       }
     }
 
@@ -202,6 +242,18 @@ export async function POST(request: NextRequest) {
         assignee: true,
       },
     });
+
+    if (client && stage === "PROSPECTO") {
+      const cadence = await prisma.clientCadence.create({
+        data: {
+          clientId: client.id,
+          ownerId: assigneeUser ? assigneeUser.id : "system",
+          type: "PRE_QUOTE",
+          status: "active"
+        }
+      });
+      await generateCadenceTouches(cadence.id, "PRE_QUOTE");
+    }
 
     // El cliente Prisma puede estar sin regenerar; guardamos description por SQL directo
     if (description) {

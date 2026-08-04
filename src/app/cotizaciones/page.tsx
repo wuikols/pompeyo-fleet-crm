@@ -58,6 +58,7 @@ type ApiQuoteProject = {
   clientId: string;
   client: { id: string; name: string; rut: string | null; portfolio: string; creator?: any } | null;
   quotes: ApiQuote[];
+  salesStage?: string;
   estimatedPurchaseMonth?: number | null;
   estimatedPurchaseYear?: number | null;
 };
@@ -83,6 +84,7 @@ type QuoteRow = {
   validity: string;
   isExpired: boolean;
   isBlocked: boolean;    // true si ya se generó la FINAL
+  salesStage?: string;
   hasFinal: boolean;
   hasFni: boolean;       // true si alguna cotización tiene configuración de F&I
   vehiclesList: any[];
@@ -175,6 +177,7 @@ function normalizeQuote(q: ApiQuoteProject): QuoteRow {
     amountFormatted: fmtCLP(live?.amount ?? 0),
     vehicles: live?.vehicleCount ?? 0,
     rawStatus: q.stage,
+    salesStage: q.salesStage,
     status: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     displayStatus: isExpired ? "Vencida" : STAGE_DISPLAY[q.stage] || q.stage,
     validity,

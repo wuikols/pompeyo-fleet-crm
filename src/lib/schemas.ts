@@ -125,7 +125,7 @@ export const clientQuerySchema = z.object({
 const ACTIVITY_TYPES = [
   "Reunión", "Llamada", "Cita en Sucursal", "Reunión Terreno",
   "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
-  "Email", "WhatsApp", "Visita", "Otro",
+  "Email", "WhatsApp", "Visita", "Otro", "Visita en terreno",
 ] as const;
 
 export const createActivitySchema = z.object({
@@ -135,11 +135,23 @@ export const createActivitySchema = z.object({
   type: z.string().min(1, "El tipo de actividad es requerido").max(80),
   description: z.string().min(1, "La descripción es requerida").max(5000),
   date: z.string().min(1, "La fecha es requerida"),
+  contactPerson: z.string().optional(),
+  meetingTopics: z.string().optional(),
   assigneeName: z.string().max(120).optional(),
   notifyAbsentSeller: z.boolean().optional().default(false),
-}).refine(
+})
+.refine(
   (d) => d.opportunityId || d.clientId,
-  { message: "Se requiere opportunityId o clientId" }
+  { message: "Se requiere opportunityId o clientId", path: ["opportunityId"] }
+)
+.refine(
+  (d) => {
+    if (d.type === "Visita en terreno") {
+      return !!d.contactPerson && !!d.meetingTopics;
+    }
+    return true;
+  },
+  { message: "Persona de contacto y temas tratados son obligatorios para Visitas en terreno", path: ["type"] }
 );
 
 export const activityQuerySchema = z.object({

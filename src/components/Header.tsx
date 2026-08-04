@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Bell, ChevronDown, Calendar, CheckCircle2, AlertCircle, UserPlus, Building2, Moon, Sun, LogOut, Menu, Search, X, FileText, Users, ShoppingCart, Wrench, BarChart2, Monitor, LifeBuoy, Eye, RefreshCw, XCircle, CheckSquare } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useTheme } from "./ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
@@ -687,10 +688,10 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => {
-                    router.push("/notificaciones");
                     setIsNotificationsOpen(false);
+                    router.push("/notificaciones");
                   }}
-                  className="text-xs font-semibold text-corporate-blue hover:text-corporate-orange transition-colors cursor-pointer w-full"
+                  className="text-xs font-semibold text-corporate-blue hover:text-corporate-orange transition-colors cursor-pointer w-full text-center block"
                 >
                   Ver todo el historial
                 </button>

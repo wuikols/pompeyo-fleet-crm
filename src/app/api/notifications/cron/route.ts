@@ -68,7 +68,7 @@ export async function GET(request: Request) {
       where: { id: { in: targetUserIds } },
       select: { id: true, notificationPrefs: true },
     });
-    const prefsByUser: Record<string, { scheduleReminder: boolean; scheduleReminderDays: number; scheduleOverdue: boolean }> = {};
+    const prefsByUser: Record<string, { scheduleReminder: boolean; scheduleReminderDays: number; scheduleOverdue: boolean; quoteExpiring: boolean }> = {};
     for (const u of users) {
       let p: any = {};
       try { p = u.notificationPrefs ? JSON.parse(u.notificationPrefs) : {}; } catch {}
@@ -76,6 +76,7 @@ export async function GET(request: Request) {
         scheduleReminder: p.scheduleReminder !== false,
         scheduleReminderDays: typeof p.scheduleReminderDays === "number" ? p.scheduleReminderDays : 1,
         scheduleOverdue: p.scheduleOverdue !== false,
+        quoteExpiring: p.quoteExpiring !== false,
       };
     }
 
@@ -112,20 +113,19 @@ export async function GET(request: Request) {
         const prefs = prefsByUser[userId];
         if (!prefs) continue;
 
-        // Recordatorio (se calcula el momento exacto en el que debe aparecer)
-        if (prefs.scheduleReminder && diffDays <= prefs.scheduleReminderDays) {
+        // Recordatorio
+        if (prefs.scheduleReminder && diffDays === prefs.scheduleReminderDays) {
           const key = `${userId}|${item.id}|schedule_reminder`;
           if (!existingKey.has(key)) {
-            const targetReminderTime = new Date(eventTime.getTime() - prefs.scheduleReminderDays * 24 * 60 * 60 * 1000);
+            const diasTexto = diffDays === 0 ? "hoy" : diffDays === 1 ? "mañana" : `en ${diffDays} días`;
             await createNotification({
               userId,
               type: "schedule_reminder",
-              title: `Recordatorio: ${item.type} en ${prefs.scheduleReminderDays === 0 ? "hoy" : prefs.scheduleReminderDays === 1 ? "1 día" : prefs.scheduleReminderDays + " días"}`,
-              description: `${item.client?.name || "Cliente"} — ${item.date}${item.time ? " " + item.time : ""} · ${item.description.slice(0, 100)}`,
+              title: `Recordatorio: ${item.type} ${diasTexto}`,
+              description: `${item.client?.name || "Cliente"} — ${item.date} ${item.time || "09:00"}. ${item.description.slice(0, 100)}`,
               link: `/clientes/${item.clientId}`,
               entityType: "schedule",
               entityId: item.id,
-              createdAt: targetReminderTime,
             });
             remindersCreated++;
           }
@@ -181,21 +181,24 @@ export async function GET(request: Request) {
       const targetUserId = cli?.ownerId || cli?.creatorId;
       if (!targetUserId) continue;
 
+      const prefs = prefsByUser[targetUserId];
+      if (prefs && prefs.quoteExpiring === false) continue;
+
       const expiryDate = computeQuoteExpiryDate(quote.project.dateISO, quote.validUntil);
       const expiryDay = new Date(expiryDate.getFullYear(), expiryDate.getMonth(), expiryDate.getDate());
       const diffDays = Math.round((expiryDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
-      if (diffDays < 0 || diffDays > 2) continue;
+      if (diffDays > 0) continue; // Solo notificar cuando ya esté vencida
 
       const key = `${targetUserId}|${quote.id}`;
       if (existingQuoteKey.has(key)) continue;
 
-      const diasTexto = diffDays === 0 ? "hoy" : diffDays === 1 ? "en 1 día" : `en ${diffDays} días`;
+      const diasTexto = diffDays === 0 ? "hoy" : `hace ${Math.abs(diffDays)} días`;
       await createNotification({
         userId: targetUserId,
         type: "quote_expiring",
-        title: "Cotización por vencer",
-        description: `${quote.folio} (${cli?.name || "Cliente"}) vence ${diasTexto}. Recotízala o márcala como fracasada.`,
+        title: "Cotización vencida",
+        description: `${quote.folio} (${cli?.name || "Cliente"}) ha vencido ${diasTexto}. Recotízala o márcala como fracasada.`,
         link: "/cotizaciones",
         entityType: "quote",
         entityId: quote.id,

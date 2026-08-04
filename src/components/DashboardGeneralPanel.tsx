@@ -18,6 +18,7 @@ import {
   TrendingUp,
   CheckCircle2,
   XCircle,
+  AlertTriangle,
 } from "lucide-react";
 import PipelineChart from "@/components/PipelineChart";
 import NewClientModal from "@/components/NewClientModal";
@@ -41,6 +42,14 @@ type Activity = {
   id: string; type: string; description: string; date: string;
   client?: { id: string; name: string } | null;
   opportunity?: { id: string; client?: { id: string; name: string } | null } | null;
+};
+type CadenceTouch = {
+  id: string; touchNumber: number; expectedDate: string; status: string;
+};
+type ClientCadence = {
+  id: string; status: string; clientId: string;
+  client?: { id: string; name: string; ownerId: string };
+  touches: CadenceTouch[];
 };
 type QuoteProject = {
   id: string; folio: string; status: string; amount: number; vehicleCount: number;
@@ -70,9 +79,11 @@ export default function DashboardGeneralPanel() {
   const [isNewClientModalOpen, setIsNewClientModalOpen] = useState(false);
   const [kpiModalState, setKpiModalState] = useState<{isOpen: boolean; title: string; data: any[]; type: "clients" | "quotes" | "activities"}>({ isOpen: false, title: "", data: [], type: "clients" });
   const [clients,    setClients]    = useState<Client[]>([]);
-  const [opps,       setOpps]       = useState<Opportunity[]>([]);
+  const [opps, setOpps] = useState<Opportunity[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [quotes,     setQuotes]     = useState<QuoteProject[]>([]);
+  const [quotes, setQuotes] = useState<any[]>([]);
+  const [cadences, setCadences] = useState<any[]>([]);
+  const [goals, setGoals] = useState<any[]>([]);
   const [sellers,    setSellers]    = useState<any[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isLoading,   setIsLoading]   = useState(true);
@@ -122,16 +133,20 @@ export default function DashboardGeneralPanel() {
     const clientsUrl = isVendedor ? `/api/clients?ownerId=${user.id}` : "/api/clients";
 
     try {
-      const [cRes, oRes, aRes, qRes] = await Promise.all([
+      const [cRes, oRes, aRes, qRes, cadRes, gRes] = await Promise.all([
         fetch(clientsUrl).then(r => r.ok ? r.json() : []),
         fetch("/api/opportunities").then(r => r.ok ? r.json() : []),
         fetch("/api/activities").then(r => r.ok ? r.json() : []),
         fetch("/api/quote-projects").then(r => r.ok ? r.json() : []),
+        fetch(isVendedor ? `/api/cadences?sellerId=${user.id}` : "/api/cadences").then(r => r.ok ? r.json() : []),
+        fetch("/api/goals?month=" + (new Date().getMonth() + 1) + "&year=" + new Date().getFullYear()).then(r => r.ok ? r.json() : []),
       ]);
       setClients(Array.isArray(cRes) ? cRes : []);
       setOpps(Array.isArray(oRes) ? oRes : []);
       setActivities(Array.isArray(aRes) ? aRes : []);
       setQuotes(Array.isArray(qRes) ? qRes : []);
+      setCadences(Array.isArray(cadRes) ? cadRes : []);
+      setGoals(Array.isArray(gRes) ? gRes : []);
       setLastUpdated(new Date());
     } catch (err) {
       console.error("Dashboard fetch error:", err);
@@ -207,8 +222,12 @@ export default function DashboardGeneralPanel() {
         })
       : opps;
 
-    return { clients: scopedClients, activities: scopedActivities, quotes: scopedQuotes, opps: scopedOpps };
-  }, [clients, activities, quotes, opps, isAdminOrJefatura, sellerFilter]);
+    const scopedCadences = restrict
+      ? cadences.filter(c => c.client?.ownerId === sellerFilter)
+      : cadences;
+
+    return { clients: scopedClients, activities: scopedActivities, quotes: scopedQuotes, opps: scopedOpps, cadences: scopedCadences };
+  }, [clients, activities, quotes, opps, cadences, isAdminOrJefatura, sellerFilter]);
 
   // ── KPIs del período ──────────────────────────────────────────────────
   const kpis = useMemo(() => {
@@ -507,6 +526,73 @@ export default function DashboardGeneralPanel() {
     return d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" }) + `, ${hh} hrs`;
   };
 
+  // ── Alertas de Cadencia ──
+  const cadencesAlerts = useMemo(() => {
+    const nowTime = Date.now();
+    const alerts: { cadenceId: string; clientName: string; clientId: string; touchNumber: number; expectedDate: string }[] = [];
+    
+    scoped.cadences.forEach(cad => {
+      // Buscar el toque activo (el primero no completado)
+      const sortedTouches = [...(cad.touches || [])].sort((a, b) => a.touchNumber - b.touchNumber);
+      const currentTouch = sortedTouches.find(t => !t.completedAt);
+      if (currentTouch) {
+         const expected = new Date(currentTouch.scheduledDate).getTime();
+         if (expected < nowTime) {
+            alerts.push({
+               cadenceId: cad.id,
+               clientName: cad.client?.name || "Sin cliente",
+               clientId: cad.clientId,
+               touchNumber: currentTouch.touchNumber,
+               expectedDate: currentTouch.scheduledDate
+            });
+         }
+      }
+    });
+
+    return alerts.sort((a, b) => new Date(a.expectedDate).getTime() - new Date(b.expectedDate).getTime());
+  }, [scoped.cadences]);
+  // ── Alertas Generales (Altura 2) ──
+  const generalAlerts = useMemo(() => {
+    const alerts: any[] = [];
+    const nowTime = Date.now();
+    const thirtyDaysAgo = nowTime - 30 * 86400000;
+    const ninetyDaysAgo = nowTime - 90 * 86400000;
+
+    // Negocios estancados > 30 días
+    scoped.opps.forEach(o => {
+      if (o.stage !== "Cerrado Ganado" && o.stage !== "Cerrado Perdido" && o.stage !== "Ganado" && o.stage !== "Perdido") {
+        const lastUpdate = new Date(o.updatedAt || o.createdAt).getTime();
+        if (lastUpdate < thirtyDaysAgo) {
+          alerts.push({ id: o.id, type: "stalled_deal", title: o.name, desc: "Sin movimiento > 30 días", link: `/negocios/${o.id}`, date: lastUpdate });
+        }
+      }
+    });
+
+    // Clientes sin contacto > 90 días
+    scoped.clients.forEach(c => {
+      const lastContact = c.lastContactDate ? new Date(c.lastContactDate).getTime() : new Date(c.createdAt).getTime();
+      if (lastContact < ninetyDaysAgo) {
+        alerts.push({ id: c.id, type: "forgotten_client", title: c.name, desc: "Sin contacto > 90 días", link: `/clientes/${c.id}`, date: lastContact });
+      }
+    });
+
+    // Cotizaciones por vencer (asumiendo 30 días de validez desde creación, alerta a los 7 días de vencer)
+    scoped.quotes.forEach(q => {
+       const st = q.status || (q as any).stage;
+       if (st === "vigente" || st === "activa" || (!st && (q.dateISO || q.date))) {
+          const creationDate = new Date(q.createdAt || q.dateISO || q.date).getTime();
+          const validUntil = creationDate + 30 * 86400000; // 30 días
+          const daysLeft = (validUntil - nowTime) / 86400000;
+          if (daysLeft > 0 && daysLeft <= 7) {
+            alerts.push({ id: q.id, type: "expiring_quote", title: `Cotización ${q.client?.name || "Sin cliente"}`, desc: `Vence en ${Math.ceil(daysLeft)} días`, link: `/cotizaciones`, date: validUntil });
+          }
+       }
+    });
+
+    return alerts.sort((a, b) => a.date - b.date);
+  }, [scoped]);
+
+
   const periodLabel = (() => {
     const dM = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short" });          // "22 jun"
     const dMY = (d: Date) => d.toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" }); // "28 jun 2026"
@@ -556,44 +642,260 @@ export default function DashboardGeneralPanel() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
-        {kpiCards.map((kpi, index) => (
-          <div 
-            key={index} 
-            onClick={() => {
-              if ((kpi as any).data && (kpi as any).type) {
-                setKpiModalState({ isOpen: true, title: kpi.title, data: (kpi as any).data, type: (kpi as any).type });
-              }
-            }}
-            className={`rounded-xl p-4 transition-all duration-300 group ${((kpi as any).data && (kpi as any).type) ? "cursor-pointer hover:shadow-lg hover:-translate-y-1" : ""}`} 
-            style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <div className={`p-2 rounded-lg ${kpi.bg}`}>
-                <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
-              </div>
-              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>{kpi.title}</p>
-            </div>
-            {(kpi as any).split ? (
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.agendadas}</span>
-                <span className="text-[10px] font-medium text-corporate-orange uppercase">Agend.</span>
-                <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.realizadas}</span>
-                <span className="text-[10px] font-medium text-green-400 uppercase">Realiz.</span>
-              </div>
-            ) : (
-              <p className="text-lg font-semibold truncate" style={{ color: "var(--heading-text)" }}>{kpi.value}</p>
-            )}
+      {/* ── ALTURA 1: METAS Y KPIS ──────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Tarjeta Relacional */}
+          <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+             <h3 className="text-lg font-bold mb-4" style={{ color: "var(--heading-text)" }}>Metas Relacionales (Mes Actual)</h3>
+             <div className="space-y-4">
+                <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Nuevos Clientes</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.nuevos} / {goals.find(g => g.metric === 'nuevos_clientes')?.targetValue || 0}</span>
+                   </div>
+                   <div className="h-2 w-full bg-corporate-blue/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-corporate-blue transition-all duration-500" style={{ width: `${Math.min(100, (kpis.nuevos / Math.max(1, goals.find(g => g.metric === 'nuevos_clientes')?.targetValue || 1)) * 100)}%` }}></div>
+                   </div>
+                </div>
+                <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Reuniones Realizadas</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.reunionesRealizadas} / {goals.find(g => g.metric === 'reuniones')?.targetValue || 0}</span>
+                   </div>
+                   <div className="h-2 w-full bg-green-400/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-green-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.reunionesRealizadas / Math.max(1, goals.find(g => g.metric === 'reuniones')?.targetValue || 1)) * 100)}%` }}></div>
+                   </div>
+                </div>
+             </div>
           </div>
-        ))}
+          {/* Tarjeta Transaccional */}
+          <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+             <h3 className="text-lg font-bold mb-4" style={{ color: "var(--heading-text)" }}>Metas Transaccionales (Mes Actual)</h3>
+             <div className="space-y-4">
+                <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Cotizaciones Generadas</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.cotizaciones} / {goals.find(g => g.metric === 'cotizaciones')?.targetValue || 0}</span>
+                   </div>
+                   <div className="h-2 w-full bg-purple-400/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.cotizaciones / Math.max(1, goals.find(g => g.metric === 'cotizaciones')?.targetValue || 1)) * 100)}%` }}></div>
+                   </div>
+                </div>
+                <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Negocios Cerrados (Unidades)</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.facturados + kpis.vehiculos} / {goals.find(g => g.metric === 'cierres')?.targetValue || 0}</span>
+                   </div>
+                   <div className="h-2 w-full bg-emerald-400/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${Math.min(100, ((kpis.facturados + kpis.vehiculos) / Math.max(1, goals.find(g => g.metric === 'cierres')?.targetValue || 1)) * 100)}%` }}></div>
+                   </div>
+                </div>
+             </div>
+          </div>
+        </div>
+
+        {/* KPI Cards Originales */}
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+          {kpiCards.map((kpi, index) => (
+            <div 
+              key={index} 
+              onClick={() => {
+                if ((kpi as any).data && (kpi as any).type) {
+                  setKpiModalState({ isOpen: true, title: kpi.title, data: (kpi as any).data, type: (kpi as any).type });
+                }
+              }}
+              className={`rounded-xl p-4 transition-all duration-300 group ${((kpi as any).data && (kpi as any).type) ? "cursor-pointer hover:shadow-lg hover:-translate-y-1" : ""}`} 
+              style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <div className={`p-2 rounded-lg ${kpi.bg}`}>
+                  <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
+                </div>
+                <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>{kpi.title}</p>
+              </div>
+              {(kpi as any).split ? (
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.agendadas}</span>
+                  <span className="text-[10px] font-medium text-corporate-orange uppercase">Agend.</span>
+                  <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.realizadas}</span>
+                  <span className="text-[10px] font-medium text-green-400 uppercase">Realiz.</span>
+                </div>
+              ) : (
+                <p className="text-lg font-semibold truncate" style={{ color: "var(--heading-text)" }}>{kpi.value}</p>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* ── PIPELINE + COTIZACIONES + ACTIVIDADES ─────────────────────── */}
+      {/* ── ALERTS (Height 2) ──────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        
+        {/* Alertas de Cadencia (Atrasadas) */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                Alertas de Cadencia
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Cadencias pendientes o atrasadas que requieren atención.</p>
+          </div>
+          
+          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
+            {cadencesAlerts.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
+                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>No tienes alertas de cadencia</p>
+                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todas tus cadencias están al día</p>
+              </div>
+            ) : cadencesAlerts.map(alert => (
+              <Link key={alert.cadenceId} href={`/clientes/${alert.clientId}?tab=cadencia`}>
+                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-red-500/10 hover:bg-red-500/5 bg-red-500/5 cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4 text-red-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.clientName}</h4>
+                      <span className="text-xs font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-md shrink-0">
+                        Toque #{alert.touchNumber}
+                      </span>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
+                      Atrasado desde: {new Date(alert.expectedDate).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" })}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+        {/* Otras Alertas y Urgencias */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                Otras Urgencias
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Negocios estancados, clientes olvidados y cotizaciones por vencer.</p>
+          </div>
+          
+          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
+            {generalAlerts.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
+                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin urgencias generales</p>
+                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todo parece estar al día</p>
+              </div>
+            ) : generalAlerts.map((alert, i) => (
+              <Link key={i} href={alert.link}>
+                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-orange-500/10 hover:bg-orange-500/5 bg-orange-500/5 cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-4 h-4 text-orange-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.title}</h4>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
+                      {alert.desc}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Actividades Próximas */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Actividades</h2>
+              <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+            </div>
+            {isAdminOrJefatura && sellers.length > 0 && (
+              <CustomSelect 
+                value={actSellerFilter} 
+                onChange={val => setActSellerFilter(val)}
+                options={[{value: "", label: "Todo el equipo"}, ...sellers.map(s => ({value: s.id, label: s.name}))]}
+                className="w-full"
+              />
+            )}
+            <div className="flex flex-col gap-2 mt-1">
+               <div className="flex rounded-lg overflow-hidden border w-full" style={{ borderColor: "var(--card-border)" }}>
+                 {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
+                   <button key={p} onClick={() => setActPeriod(p)}
+                     className="flex-1 py-1 text-[10px] font-semibold transition-all"
+                     style={{ background: actPeriod === p ? "#004de6" : "var(--card-bg)", color: actPeriod === p ? "#ffffff" : "var(--muted-text)" }}
+                   >
+                     {p === "dia" ? "Día" : p === "semana" ? "Sem." : p === "mes" ? "Mes" : "Rango"}
+                   </button>
+                 ))}
+               </div>
+               {actPeriod === "mes" && (
+                 <CustomSelect 
+                   value={actSelectedMonth} 
+                   onChange={val => setActSelectedMonth(val)}
+                   options={availableMonths}
+                   className="w-full text-xs"
+                 />
+               )}
+               {actPeriod === "rango" && (
+                 <div className="flex items-center gap-1 w-full">
+                   <input type="date" value={actRangeStart} onChange={e => setActRangeStart(e.target.value)}
+                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
+                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
+                   />
+                   <span className="text-xs" style={{ color: "var(--muted-text)" }}>-</span>
+                   <input type="date" value={actRangeEnd} onChange={e => setActRangeEnd(e.target.value)}
+                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
+                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
+                   />
+                 </div>
+               )}
+             </div>
+          </div>
+          <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 pr-1">
+            {upcomingActivities.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <Calendar className="w-8 h-8 mb-2 opacity-50" style={{ color: "var(--muted-text)" }} />
+                <p className="text-sm" style={{ color: "var(--muted-text)" }}>Sin actividades registradas</p>
+              </div>
+            ) : upcomingActivities.map(act => {
+              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
+              const clientId   = act.client?.id   || act.opportunity?.client?.id;
+              const content = (
+                <div className="flex items-start gap-3 p-2.5 rounded-xl transition-colors border border-transparent hover:bg-[var(--table-row-hover)] hover:border-[var(--card-border)] cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-3.5 h-3.5 text-corporate-orange" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-semibold truncate" style={{ color: "var(--heading-text)" }}>{act.type} · {clientName}</h4>
+                    <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-text)" }}>{formatActDate(act.date)}</p>
+                    {act.description && <p className="text-[11px] mt-0.5 truncate opacity-70" style={{ color: "var(--muted-text)" }}>{act.description}</p>}
+                  </div>
+                </div>
+              );
+              return clientId
+                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
+                : <div key={act.id}>{content}</div>;
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* ── PIPELINE + COTIZACIONES (Height 3) ─────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
 
-        {/* Gráfico — ocupa 2/4 */}
-        <div className="xl:col-span-2 backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "calc(100vh - 420px)" }}>
+        {/* Gráfico — ocupa 3/4 */}
+        <div className="xl:col-span-3 backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "350px", height: "450px" }}>
+
           <div className="flex flex-col gap-3 mb-4 shrink-0">
             <div className="flex items-center justify-between">
               <div>
@@ -664,8 +966,8 @@ export default function DashboardGeneralPanel() {
           </div>
         </div>
 
-        {/* ── Nueva Tarjeta: Estado de Cotizaciones ── */}
-        <div className="xl:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "calc(100vh - 420px)" }}>
+        {/* ── Nueva Tarjeta: Estado de Cotizaciones — ocupa 1/4 ── */}
+        <div className="xl:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "350px", height: "450px" }}>
            <div className="flex flex-col gap-1 mb-4 shrink-0">
              <div className="flex items-center justify-between">
                <h2 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Cotizaciones</h2>
@@ -758,83 +1060,6 @@ export default function DashboardGeneralPanel() {
                <span className="text-lg font-bold text-slate-400">{kpis.cotsFracasadas}</span>
              </div>
            </div>
-        </div>
-
-        {/* Actividades — ocupa 1/4 */}
-        <div className="xl:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "calc(100vh - 420px)" }}>
-          <div className="flex flex-col gap-2 mb-3 shrink-0">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Actividades</h2>
-              <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
-            </div>
-            {isAdminOrJefatura && sellers.length > 0 && (
-              <CustomSelect 
-                value={actSellerFilter} 
-                onChange={val => setActSellerFilter(val)}
-                options={[{value: "", label: "Todo el equipo"}, ...sellers.map(s => ({value: s.id, label: s.name}))]}
-                className="w-full"
-              />
-            )}
-            <div className="flex flex-col gap-2 mt-1">
-               <div className="flex rounded-lg overflow-hidden border w-full" style={{ borderColor: "var(--card-border)" }}>
-                 {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
-                   <button key={p} onClick={() => setActPeriod(p)}
-                     className="flex-1 py-1 text-[10px] font-semibold transition-all"
-                     style={{ background: actPeriod === p ? "#004de6" : "var(--card-bg)", color: actPeriod === p ? "#ffffff" : "var(--muted-text)" }}
-                   >
-                     {p === "dia" ? "Día" : p === "semana" ? "Sem." : p === "mes" ? "Mes" : "Rango"}
-                   </button>
-                 ))}
-               </div>
-               {actPeriod === "mes" && (
-                 <CustomSelect 
-                   value={actSelectedMonth} 
-                   onChange={val => setActSelectedMonth(val)}
-                   options={availableMonths}
-                   className="w-full text-xs"
-                 />
-               )}
-               {actPeriod === "rango" && (
-                 <div className="flex items-center gap-1 w-full">
-                   <input type="date" value={actRangeStart} onChange={e => setActRangeStart(e.target.value)}
-                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
-                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
-                   />
-                   <span className="text-xs" style={{ color: "var(--muted-text)" }}>-</span>
-                   <input type="date" value={actRangeEnd} onChange={e => setActRangeEnd(e.target.value)}
-                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
-                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
-                   />
-                 </div>
-               )}
-             </div>
-          </div>
-          <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 pr-1">
-            {upcomingActivities.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                <Calendar className="w-8 h-8 mb-2 opacity-50" style={{ color: "var(--muted-text)" }} />
-                <p className="text-sm" style={{ color: "var(--muted-text)" }}>Sin actividades registradas</p>
-              </div>
-            ) : upcomingActivities.map(act => {
-              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
-              const clientId   = act.client?.id   || act.opportunity?.client?.id;
-              const content = (
-                <div className="flex items-start gap-3 p-2.5 rounded-xl transition-colors border border-transparent hover:bg-[var(--table-row-hover)] hover:border-[var(--card-border)] cursor-pointer">
-                  <div className="w-8 h-8 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
-                    <Calendar className="w-3.5 h-3.5 text-corporate-orange" />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-semibold truncate" style={{ color: "var(--heading-text)" }}>{act.type} · {clientName}</h4>
-                    <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-text)" }}>{formatActDate(act.date)}</p>
-                    {act.description && <p className="text-[11px] mt-0.5 truncate opacity-70" style={{ color: "var(--muted-text)" }}>{act.description}</p>}
-                  </div>
-                </div>
-              );
-              return clientId
-                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
-                : <div key={act.id}>{content}</div>;
-            })}
-          </div>
         </div>
 
       </div>

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff, FileText } from "lucide-react";
+import { Settings, User, Bell, Lock, Database, Camera, Mail, Phone, Building, ShieldCheck, KeySquare, Laptop, Smartphone, CheckCircle, Moon, Sun, CreditCard, Plus, Trash2, Sliders, UserCheck, Briefcase, DollarSign, Users, FolderKanban, ShieldAlert, Tag, Bot, ShieldPlus, Leaf, Eye, EyeOff, FileText, Target } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/context/PermissionsContext";
@@ -16,6 +16,7 @@ import IaConfigTab from "@/components/IaConfigTab";
 import PermissionsTab from "@/components/PermissionsTab";
 import SupportTicketsTab from "@/components/SupportTicketsTab";
 import FichasTecnicasTab from "@/components/FichasTecnicasTab";
+import MetasTab from "@/components/MetasTab";
 
 interface ToggleProps {
   enabled: boolean;
@@ -462,6 +463,7 @@ function ConfiguracionContent() {
     ...(isAdmin ? [{ id: "fichastecnicas", label: "Fichas Técnicas", icon: FileText }] : []),
     ...(isAdmin || can("config_ia", "view") ? [{ id: "ia", label: "Asistente IA", icon: Bot }] : []),
     ...(isAdmin || can("config_permisos", "view") ? [{ id: "permisos", label: "Permisos", icon: ShieldPlus }] : []),
+    ...(isAdmin || can("config_metas", "view") ? [{ id: "metas", label: "Metas Mensuales", icon: Target }] : []),
     ...(isAdmin || can("config_soporte", "view") ? [{ id: "soporte", label: "Tickets de Soporte", icon: Bell }] : []),
   ];
 
@@ -498,6 +500,8 @@ function ConfiguracionContent() {
         </div>
 
         <div className="space-y-6 min-w-0 w-full">
+
+          {activeTab === "metas" && <MetasTab />}
 
           {activeTab === "perfil" && (
             <div className="bg-glass-gradient backdrop-blur-xl border border-dark-border rounded-2xl shadow-glass p-6 animate-in fade-in">

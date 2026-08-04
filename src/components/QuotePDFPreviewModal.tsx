@@ -33,9 +33,26 @@ interface QuotePDFPreviewModalProps {
   autoOpenSend?: boolean;
   autoOpenWhatsApp?: boolean;
   onSendWhatsApp?: () => void;
+  onDownloadPDF?: () => void;
 }
 
-export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicles, calculatedAccessories, conditions, onSendEmail, onPrint, seller, client, quoteProjectId, autoOpenSend, autoOpenWhatsApp, onSendWhatsApp }: QuotePDFPreviewModalProps) {
+export function QuotePDFPreviewModal({ 
+  isOpen, 
+  onClose, 
+  quote, 
+  calculatedVehicles, 
+  calculatedAccessories, 
+  conditions, 
+  onSendEmail, 
+  onPrint, 
+  seller, 
+  client, 
+  quoteProjectId, 
+  autoOpenSend = false, 
+  autoOpenWhatsApp = false, 
+  onSendWhatsApp, 
+  onDownloadPDF 
+}: QuotePDFPreviewModalProps) {
   const [exportingPDF, setExportingPDF] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
@@ -221,6 +238,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    if (onDownloadPDF) {
+      onDownloadPDF();
+    }
   };
 
   const handlePrint = () => {
@@ -229,6 +249,9 @@ export function QuotePDFPreviewModal({ isOpen, onClose, quote, calculatedVehicle
       if (printWindow) {
         printWindow.focus();
         printWindow.print();
+        if (onPrint) {
+          onPrint();
+        }
       }
     }
   };

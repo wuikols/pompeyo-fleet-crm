@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { checkPermission, FORBIDDEN_RESPONSE } from "@/lib/permissions";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const quote = await prisma.quote.findUnique({
@@ -288,6 +290,42 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         where: { id: current.projectId },
         data: { stage: "rechazada", closedAt: new Date() },
       });
+
+      // Crear interacción de fracaso
+      if (current.project.clientId) {
+        try {
+          const cli = current.project.client;
+          let actorId: string | null = userId || cli?.ownerId || cli?.creatorId || null;
+          if (actorId) {
+            const exists = await prisma.user.findUnique({ where: { id: actorId }, select: { id: true } });
+            if (!exists) actorId = null;
+          }
+          if (!actorId) {
+            const fallback = await prisma.user.findFirst({ where: { status: "Activo" }, select: { id: true } });
+            actorId = fallback?.id ?? null;
+          }
+          if (actorId) {
+            const reason = body.closeReason || "Sin especificar";
+            const vehCount = updated.vehicleCount ?? current.vehicleCount ?? 0;
+            const amt = updated.amount ?? current.amount ?? 0;
+            const amtFormatted = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(amt);
+            
+            const desc = `El proyecto "${current.project.name}" (Cotización ${current.folio}) ha sido marcado como FRACASADO.\n\nMotivo de rechazo: ${reason}\n\nResumen de cotización:\n- Vehículos: ${vehCount}\n- Monto Total Neto: ${amtFormatted}`;
+            
+            await prisma.activity.create({
+              data: {
+                type: "Nota",
+                description: desc,
+                date: new Date(),
+                clientId: current.project.clientId,
+                userId: actorId,
+              },
+            });
+          }
+        } catch (e) {
+          console.error("Error registrando interacción de fracaso:", e);
+        }
+      }
     }
 
     return NextResponse.json(updated);
