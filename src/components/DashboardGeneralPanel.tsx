@@ -30,9 +30,9 @@ const MONTH_LABELS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "S
 
 type Period = "dia" | "semana" | "mes" | "rango";
 
-type Client = { id: string; name: string; status: string; createdAt?: string; creatorId?: string; ownerId?: string };
+type Client = { id: string; name: string; status: string; createdAt?: string; updatedAt?: string; creatorId?: string; ownerId?: string };
 type Opportunity = {
-  id: string; amount: number; probability: number; stage: string;
+  id: string; amount: number; probability: number; stage: string; description?: string;
   createdAt: string; updatedAt: string;
   client?: { id: string; name: string } | null;
   companyName?: string | null;
@@ -570,7 +570,7 @@ export default function DashboardGeneralPanel() {
 
     // Clientes sin contacto > 90 días
     scoped.clients.forEach(c => {
-      const lastContact = c.updatedAt ? new Date(c.updatedAt).getTime() : new Date(c.createdAt).getTime();
+      const lastContact = c.updatedAt ? new Date(c.updatedAt).getTime() : (c.createdAt ? new Date(c.createdAt).getTime() : Date.now());
       if (lastContact < ninetyDaysAgo) {
         alerts.push({ id: c.id, type: "forgotten_client", title: c.name, desc: "Sin contacto > 90 días", link: `/clientes/${c.id}`, date: lastContact });
       }
