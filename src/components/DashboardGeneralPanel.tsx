@@ -798,7 +798,7 @@ export default function DashboardGeneralPanel() {
                   new Date(o.updatedAt || o.createdAt).getTime() < fifteenDaysAgo
                 )
                 .sort((a, b) => new Date(a.updatedAt || a.createdAt).getTime() - new Date(b.updatedAt || b.createdAt).getTime())
-                .slice(0, 8);
+                .slice(0, 5);
 
               if (riskOpps.length === 0) {
                 return (
