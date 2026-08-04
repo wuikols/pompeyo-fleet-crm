@@ -265,8 +265,9 @@ export default function DashboardGeneralPanel() {
     const contactadosList = Array.from(contactadosMap.values());
     const contactados = contactadosList.length;
 
-    // 3. Contactabilidad = Contactados / Nuevos Ingresados (%)
-    const contactabilidad = nuevos > 0 ? (contactados / nuevos) * 100 : 0;
+    // 3. Contactabilidad = Contactados / Total de Clientes en Cartera (%)
+    const totalCartera = scoped.clients.length;
+    const contactabilidad = totalCartera > 0 ? (contactados / totalCartera) * 100 : 0;
 
     // 5. Cotizaciones Generadas = cotizaciones creadas en el período
     const cotizacionesList = scoped.quotes.filter(q => inBounds(q.createdAt || q.dateISO));
