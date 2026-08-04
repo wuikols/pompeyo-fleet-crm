@@ -9,7 +9,6 @@ import { formatChileanPhone } from "@/lib/phone";
 import { validateEmail } from "@/lib/utils/formatters";
 import { CHILE_REGIONES } from "@/lib/chile-geo";
 import SiiActivitySelector from "@/components/SiiActivitySelector";
-import ExecutiveKpiCards from "@/components/ExecutiveKpiCards";
 import {
   Layers, Activity, Calendar, User, XCircle, Plus, X,
   TrendingUp, CheckCircle2, Zap, RefreshCw, AlertCircle, Loader2,
@@ -195,8 +194,10 @@ export default function NegociosTab() {
   const [rutError,        setRutError]        = useState("");
   const [emailError,      setEmailError]      = useState("");
   const [filterExecutive, setFilterExecutive] = useState<string>("");
-  const [filterDateFrom,  setFilterDateFrom]  = useState<string>("");
-  const [filterDateTo,    setFilterDateTo]    = useState<string>("");
+  const [period,          setPeriod]          = useState<"dia" | "semana" | "mes" | "rango">("mes");
+  const [selectedMonth,   setSelectedMonth]   = useState<string>(new Date().toISOString().slice(0, 7));
+  const [rangeStart,      setRangeStart]      = useState<string>("");
+  const [rangeEnd,        setRangeEnd]        = useState<string>("");
   const [searchOpps,      setSearchOpps]      = useState<string>("");
   const [currentPage,     setCurrentPage]     = useState(1);
   const [pageSize,        setPageSize]        = useState<number | "custom">(10);
@@ -243,7 +244,7 @@ export default function NegociosTab() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedStage, pageSize, customPageSize, searchOpps, filterExecutive, filterDateFrom, filterDateTo]);
+  }, [selectedStage, pageSize, customPageSize, searchOpps, filterExecutive, period, selectedMonth, rangeStart, rangeEnd]);
 
   const closeModal = useCallback(() => {
     setShowModal(false); setFormError(""); setRutError(""); setEmailError("");
@@ -363,12 +364,34 @@ export default function NegociosTab() {
       }
       // Filtro ejecutivo (solo admin/jefatura)
       if (isAdminOrJefatura && filterExecutive && item.assignee !== filterExecutive) return false;
-      // Filtro fechas (fecha probable de cierre)
-      if (filterDateFrom && item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-        if (item.date < filterDateFrom) return false;
-      }
-      if (filterDateTo && item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-        if (item.date > filterDateTo) return false;
+      // Filtro fechas basado en period
+      if (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+        const now = new Date();
+        let dateFrom = "";
+        let dateTo = "";
+        if (period === "dia") {
+          dateFrom = now.toISOString().split("T")[0];
+          dateTo = dateFrom;
+        } else if (period === "semana") {
+          const day = now.getDay();
+          const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+          const start = new Date(now.setDate(diff));
+          dateFrom = start.toISOString().split("T")[0];
+          const end = new Date(start);
+          end.setDate(end.getDate() + 6);
+          dateTo = end.toISOString().split("T")[0];
+        } else if (period === "mes") {
+          dateFrom = `${selectedMonth}-01`;
+          const [y, m] = selectedMonth.split("-");
+          const end = new Date(Number(y), Number(m), 0);
+          dateTo = end.toISOString().split("T")[0];
+        } else if (period === "rango") {
+          dateFrom = rangeStart;
+          dateTo = rangeEnd;
+        }
+
+        if (dateFrom && item.date < dateFrom) return false;
+        if (dateTo && item.date > dateTo) return false;
       }
       // Búsqueda de texto
       if (searchOpps.trim()) {
@@ -449,9 +472,6 @@ export default function NegociosTab() {
         </div>
       </div>
 
-      {/* ── KPIs (tarjetas del Panel de Control Ejecutivo) ── */}
-      <div className="shrink-0"><ExecutiveKpiCards /></div>
-
       {/* ── Barra de filtros ── */}
       <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl shrink-0" style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}>
         {/* Buscador */}
@@ -471,20 +491,57 @@ export default function NegociosTab() {
             {allExecutives.map(e => <option key={e} value={e}>{e}</option>)}
           </select>
         )}
-        {/* Rango de fechas */}
-        <div className="flex items-center gap-2">
-          <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>Cierre desde</label>
-          <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)}
-            className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
-          <label className="text-xs shrink-0" style={{ color: "var(--muted-text)" }}>hasta</label>
-          <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)}
-            className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
-            style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }} />
+        
+        {/* Selector de periodo */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
+            {(["dia", "semana", "mes", "rango"] as const).map(p => (
+              <button key={p} onClick={() => setPeriod(p)}
+                className="px-3 py-1.5 text-xs font-semibold transition-all"
+                style={{ background: period === p ? "#004de6" : "var(--card-bg)", color: period === p ? "#ffffff" : "var(--muted-text)" }}
+              >
+                {p === "dia" ? "Día" : p === "semana" ? "Semana" : p === "mes" ? "Mes" : "Rango"}
+              </button>
+            ))}
+          </div>
+          {period === "mes" && (
+            <select
+              value={selectedMonth}
+              onChange={e => setSelectedMonth(e.target.value)}
+              className="py-1.5 px-2 text-xs rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+              style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)" }}
+            >
+              {Array.from({ length: 12 }, (_, i) => {
+                const d = new Date();
+                d.setMonth(d.getMonth() - i);
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, "0");
+                return (
+                  <option key={`${yyyy}-${mm}`} value={`${yyyy}-${mm}`}>
+                    {new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(d)}
+                  </option>
+                );
+              })}
+            </select>
+          )}
+          {period === "rango" && (
+            <div className="flex items-center gap-1">
+              <input type="date" value={rangeStart} onChange={e => setRangeStart(e.target.value)}
+                className="text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+              />
+              <span className="text-xs" style={{ color: "var(--muted-text)" }}>—</span>
+              <input type="date" value={rangeEnd} onChange={e => setRangeEnd(e.target.value)}
+                className="text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-corporate-blue"
+                style={{ background: "var(--input-bg)", border: "1px solid var(--card-border)", color: "var(--heading-text)" }}
+              />
+            </div>
+          )}
         </div>
+
         {/* Limpiar filtros */}
-        {(searchOpps || filterExecutive || filterDateFrom || filterDateTo) && (
-          <button onClick={() => { setSearchOpps(""); setFilterExecutive(""); setFilterDateFrom(""); setFilterDateTo(""); }}
+        {(searchOpps || filterExecutive || (period === "rango" && (rangeStart || rangeEnd))) && (
+          <button onClick={() => { setSearchOpps(""); setFilterExecutive(""); setPeriod("mes"); setRangeStart(""); setRangeEnd(""); }}
             className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg transition-all"
             style={{ background: "rgba(239,68,68,0.08)", color: "#f87171", border: "1px solid rgba(239,68,68,0.2)" }}>
             <X className="w-3 h-3" /> Limpiar
