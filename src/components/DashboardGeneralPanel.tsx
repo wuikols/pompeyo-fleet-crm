@@ -564,7 +564,8 @@ export default function DashboardGeneralPanel() {
       if (o.stage !== "Cerrado Ganado" && o.stage !== "Cerrado Perdido" && o.stage !== "Ganado" && o.stage !== "Perdido") {
         const lastUpdate = new Date(o.updatedAt || o.createdAt).getTime();
         if (lastUpdate < thirtyDaysAgo) {
-          alerts.push({ id: o.id, type: "stalled_deal", title: o.description || "Oportunidad", desc: "Sin movimiento > 30 días", link: `/negocios/${o.id}`, date: lastUpdate });
+          const title = o.description || o.client?.name || o.companyName || "Oportunidad";
+          alerts.push({ id: o.id, type: "stalled_deal", title: title, desc: "Sin movimiento > 30 días", link: `/negocios/${o.id}`, date: lastUpdate });
         }
       }
     });
