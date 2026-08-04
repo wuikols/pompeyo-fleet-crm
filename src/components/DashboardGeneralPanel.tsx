@@ -702,7 +702,7 @@ export default function DashboardGeneralPanel() {
       </div>
 
       <div className="flex flex-col gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Columna izquierda: metas apiladas */}
           <div className="flex flex-col gap-4">
 
@@ -781,7 +781,7 @@ export default function DashboardGeneralPanel() {
 
           </div>
 
-          {/* Columna derecha: Negocios en Riesgo — ocupa el alto de ambas tarjetas */}
+          {/* Columna Centro: Negocios en Riesgo */}
           <div className="backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
             <div className="flex items-center gap-2 mb-3">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
@@ -829,6 +829,64 @@ export default function DashboardGeneralPanel() {
                       </Link>
                     );
                   })}
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Columna Derecha: Vehículos más cotizados */}
+          <div className="backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Car className="w-4 h-4 text-corporate-blue shrink-0" />
+              <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Vehículos Más Cotizados</h3>
+            </div>
+            {(() => {
+              const vehicleCount: Record<string, { name: string; count: number; price: number }> = {};
+              scoped.quotes.forEach((project: any) => {
+                project.quotes?.forEach((q: any) => {
+                  if (q.kind === "PRELIMINAR" && q.active) {
+                    q.vehicles?.forEach((v: any) => {
+                      const name = `${v.marca} ${v.modelo}`.trim();
+                      if (!name) return;
+                      if (!vehicleCount[name]) {
+                        vehicleCount[name] = { name, count: 0, price: v.precioLista || 0 };
+                      }
+                      vehicleCount[name].count += v.cantidad || 1;
+                      if ((v.precioLista || 0) > vehicleCount[name].price) {
+                        vehicleCount[name].price = v.precioLista || 0;
+                      }
+                    });
+                  }
+                });
+              });
+              const topVehicles = Object.values(vehicleCount).sort((a, b) => b.count - a.count).slice(0, 5);
+              
+              if (topVehicles.length === 0) {
+                return (
+                  <div className="flex flex-col items-center justify-center h-24 gap-1">
+                    <p className="text-xs font-medium" style={{ color: "var(--muted-text)" }}>Sin vehículos cotizados</p>
+                  </div>
+                );
+              }
+              
+              return (
+                <div className="space-y-1.5">
+                  {topVehicles.map((v, i) => (
+                    <div key={i} className="flex items-center justify-between p-2 rounded-lg hover:bg-corporate-blue/5 transition-colors group">
+                      <div className="min-w-0 flex-1 flex items-center gap-3">
+                        <div className="w-6 h-6 rounded-full bg-corporate-blue/10 flex items-center justify-center shrink-0">
+                          <span className="text-[10px] font-bold text-corporate-blue">{i + 1}</span>
+                        </div>
+                        <p className="text-xs font-semibold truncate group-hover:text-corporate-blue transition-colors" style={{ color: "var(--heading-text)" }}>{v.name}</p>
+                      </div>
+                      <div className="flex flex-col items-end shrink-0 ml-2">
+                        <span className="text-[11px] font-bold" style={{ color: "var(--heading-text)" }}>
+                          {v.price > 0 ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(v.price) : "-"}
+                        </span>
+                        <span className="text-[9px]" style={{ color: "var(--muted-text)" }}>{v.count} unid.</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               );
             })()}
