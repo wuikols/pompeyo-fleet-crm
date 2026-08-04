@@ -701,80 +701,135 @@ export default function DashboardGeneralPanel() {
         </div>
       </div>
 
-      {/* ── ALTURA 1: METAS Y KPIS ──────────────────────────────────────────────── */}
       <div className="flex flex-col gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Tarjeta Relacional */}
-          <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-             <div className="flex items-start justify-between mb-4">
-               <h3 className="text-lg font-bold" style={{ color: "var(--heading-text)" }}>Metas Relacionales</h3>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+
+          {/* Tarjeta Relacional — 1/4 */}
+          <div className="md:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+             <div className="flex items-center justify-between mb-3">
+               <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Metas Relacionales</h3>
                {sellerFilter && (
-                 <span className="text-xs px-2 py-1 rounded-full bg-corporate-blue/10 text-corporate-blue font-medium">
-                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Ejecutivo"}
+                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-corporate-blue/10 text-corporate-blue font-semibold">
+                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Exec"}
                  </span>
                )}
              </div>
-             <div className="space-y-4">
+             <div className="space-y-3">
                 <div>
                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Nuevos Clientes</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.nuevos} / {activeGoals["nuevos_clientes"] || 0}</span>
+                      <span className="text-xs" style={{ color: "var(--muted-text)" }}>Nuevos Clientes</span>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{kpis.nuevos}/{activeGoals["nuevos_clientes"] || 0}</span>
                    </div>
-                   <div className="h-2 w-full bg-corporate-blue/10 rounded-full overflow-hidden">
+                   <div className="h-1.5 w-full bg-corporate-blue/10 rounded-full overflow-hidden">
                       <div className="h-full bg-corporate-blue transition-all duration-500" style={{ width: `${Math.min(100, (kpis.nuevos / Math.max(1, activeGoals["nuevos_clientes"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
                 <div>
                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Reuniones Realizadas</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.reunionesRealizadas} / {activeGoals["reuniones"] || 0}</span>
+                      <span className="text-xs" style={{ color: "var(--muted-text)" }}>Reuniones</span>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{kpis.reunionesRealizadas}/{activeGoals["reuniones"] || 0}</span>
                    </div>
-                   <div className="h-2 w-full bg-green-400/10 rounded-full overflow-hidden">
+                   <div className="h-1.5 w-full bg-green-400/10 rounded-full overflow-hidden">
                       <div className="h-full bg-green-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.reunionesRealizadas / Math.max(1, activeGoals["reuniones"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
                 <div>
                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Contactabilidad</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.contactabilidad.toFixed(1)}% / {activeGoals["contactabilidad"] || 0}%</span>
+                      <span className="text-xs" style={{ color: "var(--muted-text)" }}>Contactabilidad</span>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{kpis.contactabilidad.toFixed(0)}%/{activeGoals["contactabilidad"] || 0}%</span>
                    </div>
-                   <div className="h-2 w-full bg-purple-400/10 rounded-full overflow-hidden">
+                   <div className="h-1.5 w-full bg-purple-400/10 rounded-full overflow-hidden">
                       <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.contactabilidad / Math.max(1, activeGoals["contactabilidad"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
              </div>
           </div>
-          {/* Tarjeta Transaccional */}
-          <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-             <div className="flex items-start justify-between mb-4">
-               <h3 className="text-lg font-bold" style={{ color: "var(--heading-text)" }}>Metas Transaccionales</h3>
+
+          {/* Tarjeta Transaccional — 1/4 */}
+          <div className="md:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+             <div className="flex items-center justify-between mb-3">
+               <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Metas Transaccionales</h3>
                {sellerFilter && (
-                 <span className="text-xs px-2 py-1 rounded-full bg-emerald-400/10 text-emerald-400 font-medium">
-                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Ejecutivo"}
+                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 font-semibold">
+                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Exec"}
                  </span>
                )}
              </div>
-             <div className="space-y-4">
+             <div className="space-y-3">
                 <div>
                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Cotizaciones Generadas</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.cotizaciones} / {activeGoals["cotizaciones"] || 0}</span>
+                      <span className="text-xs" style={{ color: "var(--muted-text)" }}>Cotizaciones</span>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{kpis.cotizaciones}/{activeGoals["cotizaciones"] || 0}</span>
                    </div>
-                   <div className="h-2 w-full bg-purple-400/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.cotizaciones / Math.max(1, activeGoals["cotizaciones"] || 1)) * 100)}%` }}></div>
+                   <div className="h-1.5 w-full bg-blue-400/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.cotizaciones / Math.max(1, activeGoals["cotizaciones"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
                 <div>
                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Negocios Cerrados (Unidades)</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.facturados + kpis.vehiculos} / {activeGoals["cierres"] || 0}</span>
+                      <span className="text-xs" style={{ color: "var(--muted-text)" }}>Negocios Cerrados</span>
+                      <span className="text-xs font-bold" style={{ color: "var(--heading-text)" }}>{kpis.facturados + kpis.vehiculos}/{activeGoals["cierres"] || 0}</span>
                    </div>
-                   <div className="h-2 w-full bg-emerald-400/10 rounded-full overflow-hidden">
+                   <div className="h-1.5 w-full bg-emerald-400/10 rounded-full overflow-hidden">
                       <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${Math.min(100, ((kpis.facturados + kpis.vehiculos) / Math.max(1, activeGoals["cierres"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
              </div>
           </div>
+
+          {/* ⚠️ Negocios en Riesgo — 2/4 */}
+          <div className="md:col-span-2 backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Negocios en Riesgo</h3>
+              <span className="ml-auto text-[10px] text-amber-400 font-semibold">Sin movimiento +15 días</span>
+            </div>
+            {(() => {
+              const nowMs = Date.now();
+              const fifteenDaysAgo = nowMs - 15 * 86400000;
+              const riskOpps = scoped.opps
+                .filter(o =>
+                  o.stage !== "Cerrado Ganado" && o.stage !== "Cerrado Perdido" &&
+                  o.stage !== "Ganado" && o.stage !== "Perdido" &&
+                  new Date(o.updatedAt || o.createdAt).getTime() < fifteenDaysAgo
+                )
+                .sort((a, b) => new Date(a.updatedAt || a.createdAt).getTime() - new Date(b.updatedAt || b.createdAt).getTime())
+                .slice(0, 5);
+
+              if (riskOpps.length === 0) {
+                return (
+                  <div className="flex flex-col items-center justify-center h-20 gap-1">
+                    <CheckCircle2 className="w-5 h-5 text-green-400" />
+                    <p className="text-xs font-medium text-green-400">Sin negocios en riesgo</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-2">
+                  {riskOpps.map(o => {
+                    const lastUpdate = new Date(o.updatedAt || o.createdAt);
+                    const daysStalled = Math.floor((nowMs - lastUpdate.getTime()) / 86400000);
+                    const clientName = o.client?.name || o.companyName || "Sin cliente";
+                    const title = o.description || clientName;
+                    return (
+                      <Link key={o.id} href={`/negocios/${o.id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-amber-400/5 transition-colors group">
+                        <div className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold truncate group-hover:text-amber-400 transition-colors" style={{ color: "var(--heading-text)" }}>{title}</p>
+                          <p className="text-[10px]" style={{ color: "var(--muted-text)" }}>{clientName} · {o.stage}</p>
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${daysStalled > 30 ? "bg-red-400/10 text-red-400" : "bg-amber-400/10 text-amber-400"}`}>
+                          {daysStalled}d
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+
         </div>
 
         {/* KPI Cards Originales */}
@@ -811,7 +866,10 @@ export default function DashboardGeneralPanel() {
         </div>
       </div>
 
+          {/* Tarjeta Relacional */}
+
       {/* ── PIPELINE + COTIZACIONES (Height 3) ─────────────────────── */}
+
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
 
         {/* Gráfico — ocupa 3/4 */}
