@@ -265,8 +265,8 @@ export default function DashboardGeneralPanel() {
       }
       if (MEETING_TYPES.has(a.type)) {
         reunionesList.push(a);
-        if (t > nowTime) reunionesAgendadas++;
-        else reunionesRealizadas++;
+        // Toda actividad registrada es considerada "Realizada/Finalizada"
+        reunionesRealizadas++;
       }
     });
     const contactadosList = Array.from(contactadosMap.values());
@@ -278,7 +278,7 @@ export default function DashboardGeneralPanel() {
       if (isNaN(t) || t < start || t >= end) return;
       if (MEETING_TYPES.has(s.type) && s.status === "pendiente") {
         reunionesList.push({ ...s, date: `${s.date}T${s.time || "00:00"}:00`, isSchedule: true });
-        if (t > nowTime) reunionesAgendadas++;
+        reunionesAgendadas++; // Toda reunión en schedule pendiente es "Agendada" independientemente de la fecha
       }
     });
 
@@ -301,6 +301,10 @@ export default function DashboardGeneralPanel() {
     const facturadosList: any[] = [];
 
     scoped.quotes.forEach(q => {
+      // Filtrar cotizaciones por el periodo para "Venta Vigente" y "Facturado"
+      const t = new Date(q.createdAt || q.dateISO).getTime();
+      if (isNaN(t) || t < start || t >= end) return;
+
       const st = q.status || (q as any).stage;
       if (st === "compra_real") {
         const aq = getActiveQuote(q);
@@ -397,7 +401,7 @@ export default function DashboardGeneralPanel() {
     { title: "Nuevos Clientes Ingresados", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10", data: kpis.nuevosList, type: "clients" },
     { title: "Clientes Contactados", value: String(kpis.contactados), icon: UserCheck, color: "text-green-400", bg: "bg-green-400/10", data: kpis.contactadosList, type: "clients" },
     { title: "Contactabilidad", value: `${kpis.contactabilidad.toFixed(1)}%`, icon: Percent, color: "text-purple-400", bg: "bg-purple-400/10" },
-    { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: { agendadas: kpis.reunionesAgendadas, realizadas: kpis.reunionesRealizadas }, data: kpis.reunionesList, type: "activities" },
+    { title: "Reuniones", value: "", icon: CalendarCheck, color: "text-corporate-orange", bg: "bg-corporate-orange/10", split: { agendadas: kpis.reunionesAgendadas, finalizadas: kpis.reunionesRealizadas }, data: kpis.reunionesList, type: "activities" },
     { title: "Cotizaciones Generadas", value: String(kpis.cotizaciones), icon: FileText, color: "text-blue-400", bg: "bg-blue-400/10", data: kpis.cotizacionesList, type: "quotes" },
     { title: "Venta Vigente", value: `${kpis.vehiculos} ${kpis.vehiculos === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-green-400", bg: "bg-green-400/10", data: kpis.vehiculosList, type: "quotes" },
     { title: "Facturado", value: `${kpis.facturados} ${kpis.facturados === 1 ? "Unidad" : "Unidades"}`, icon: Car, color: "text-purple-400", bg: "bg-purple-400/10", data: kpis.facturadosList, type: "quotes" },
@@ -737,8 +741,8 @@ export default function DashboardGeneralPanel() {
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.agendadas}</span>
                   <span className="text-[10px] font-medium text-corporate-orange uppercase">Agend.</span>
-                  <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.realizadas}</span>
-                  <span className="text-[10px] font-medium text-green-400 uppercase">Realiz.</span>
+                  <span className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>{(kpi as any).split.finalizadas}</span>
+                  <span className="text-[10px] font-medium text-green-400 uppercase">Finaliz.</span>
                 </div>
               ) : (
                 <p className="text-lg font-semibold truncate" style={{ color: "var(--heading-text)" }}>{kpi.value}</p>
