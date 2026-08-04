@@ -702,10 +702,10 @@ export default function DashboardGeneralPanel() {
       </div>
 
       <div className="flex flex-col gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
 
           {/* Tarjeta Relacional — 1/4 */}
-          <div className="md:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+          <div className="md:col-span-1 self-start backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
              <div className="flex items-center justify-between mb-3">
                <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Metas Relacionales</h3>
                {sellerFilter && (
@@ -746,7 +746,7 @@ export default function DashboardGeneralPanel() {
           </div>
 
           {/* Tarjeta Transaccional — 1/4 */}
-          <div className="md:col-span-1 backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+          <div className="md:col-span-1 self-start backdrop-blur-xl border rounded-[1.25rem] p-4 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
              <div className="flex items-center justify-between mb-3">
                <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: "var(--muted-text)" }}>Metas Transaccionales</h3>
                {sellerFilter && (
