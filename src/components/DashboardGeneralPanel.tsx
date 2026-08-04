@@ -729,167 +729,6 @@ export default function DashboardGeneralPanel() {
         </div>
       </div>
 
-      {/* ── ALERTS (Height 2) ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        
-        {/* Alertas de Cadencia (Atrasadas) */}
-        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
-          <div className="flex flex-col gap-2 mb-3 shrink-0">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                Alertas de Cadencia
-              </h2>
-            </div>
-            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Cadencias pendientes o atrasadas que requieren atención.</p>
-          </div>
-          
-          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
-            {cadencesAlerts.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
-                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>No tienes alertas de cadencia</p>
-                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todas tus cadencias están al día</p>
-              </div>
-            ) : cadencesAlerts.map(alert => (
-              <Link key={alert.cadenceId} href={`/clientes/${alert.clientId}?tab=cadencia`}>
-                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-red-500/10 hover:bg-red-500/5 bg-red-500/5 cursor-pointer">
-                  <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center shrink-0">
-                    <Calendar className="w-4 h-4 text-red-500" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.clientName}</h4>
-                      <span className="text-xs font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-md shrink-0">
-                        Toque #{alert.touchNumber}
-                      </span>
-                    </div>
-                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
-                      Atrasado desde: {new Date(alert.expectedDate).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" })}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-        {/* Otras Alertas y Urgencias */}
-        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
-          <div className="flex flex-col gap-2 mb-3 shrink-0">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
-                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
-                Otras Urgencias
-              </h2>
-            </div>
-            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Negocios estancados, clientes olvidados y cotizaciones por vencer.</p>
-          </div>
-          
-          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
-            {generalAlerts.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
-                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin urgencias generales</p>
-                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todo parece estar al día</p>
-              </div>
-            ) : generalAlerts.map((alert, i) => (
-              <Link key={i} href={alert.link}>
-                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-orange-500/10 hover:bg-orange-500/5 bg-orange-500/5 cursor-pointer">
-                  <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-4 h-4 text-orange-500" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.title}</h4>
-                    </div>
-                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
-                      {alert.desc}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Actividades Próximas */}
-        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
-          <div className="flex flex-col gap-2 mb-3 shrink-0">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Actividades</h2>
-              <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
-            </div>
-            {isAdminOrJefatura && sellers.length > 0 && (
-              <CustomSelect 
-                value={actSellerFilter} 
-                onChange={val => setActSellerFilter(val)}
-                options={[{value: "", label: "Todo el equipo"}, ...sellers.map(s => ({value: s.id, label: s.name}))]}
-                className="w-full"
-              />
-            )}
-            <div className="flex flex-col gap-2 mt-1">
-               <div className="flex rounded-lg overflow-hidden border w-full" style={{ borderColor: "var(--card-border)" }}>
-                 {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
-                   <button key={p} onClick={() => setActPeriod(p)}
-                     className="flex-1 py-1 text-[10px] font-semibold transition-all"
-                     style={{ background: actPeriod === p ? "#004de6" : "var(--card-bg)", color: actPeriod === p ? "#ffffff" : "var(--muted-text)" }}
-                   >
-                     {p === "dia" ? "Día" : p === "semana" ? "Sem." : p === "mes" ? "Mes" : "Rango"}
-                   </button>
-                 ))}
-               </div>
-               {actPeriod === "mes" && (
-                 <CustomSelect 
-                   value={actSelectedMonth} 
-                   onChange={val => setActSelectedMonth(val)}
-                   options={availableMonths}
-                   className="w-full text-xs"
-                 />
-               )}
-               {actPeriod === "rango" && (
-                 <div className="flex items-center gap-1 w-full">
-                   <input type="date" value={actRangeStart} onChange={e => setActRangeStart(e.target.value)}
-                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
-                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
-                   />
-                   <span className="text-xs" style={{ color: "var(--muted-text)" }}>-</span>
-                   <input type="date" value={actRangeEnd} onChange={e => setActRangeEnd(e.target.value)}
-                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
-                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
-                   />
-                 </div>
-               )}
-             </div>
-          </div>
-          <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 pr-1">
-            {upcomingActivities.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                <Calendar className="w-8 h-8 mb-2 opacity-50" style={{ color: "var(--muted-text)" }} />
-                <p className="text-sm" style={{ color: "var(--muted-text)" }}>Sin actividades registradas</p>
-              </div>
-            ) : upcomingActivities.map(act => {
-              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
-              const clientId   = act.client?.id   || act.opportunity?.client?.id;
-              const content = (
-                <div className="flex items-start gap-3 p-2.5 rounded-xl transition-colors border border-transparent hover:bg-[var(--table-row-hover)] hover:border-[var(--card-border)] cursor-pointer">
-                  <div className="w-8 h-8 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
-                    <Calendar className="w-3.5 h-3.5 text-corporate-orange" />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-semibold truncate" style={{ color: "var(--heading-text)" }}>{act.type} · {clientName}</h4>
-                    <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-text)" }}>{formatActDate(act.date)}</p>
-                    {act.description && <p className="text-[11px] mt-0.5 truncate opacity-70" style={{ color: "var(--muted-text)" }}>{act.description}</p>}
-                  </div>
-                </div>
-              );
-              return clientId
-                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
-                : <div key={act.id}>{content}</div>;
-            })}
-          </div>
-        </div>
-      </div>
-
       {/* ── PIPELINE + COTIZACIONES (Height 3) ─────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
 
@@ -1062,6 +901,167 @@ export default function DashboardGeneralPanel() {
            </div>
         </div>
 
+      </div>
+
+      {/* ── ALERTS (Height 2) ──────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        
+        {/* Alertas de Cadencia (Atrasadas) */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                Alertas de Cadencia
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Cadencias pendientes o atrasadas que requieren atención.</p>
+          </div>
+          
+          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
+            {cadencesAlerts.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
+                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>No tienes alertas de cadencia</p>
+                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todas tus cadencias están al día</p>
+              </div>
+            ) : cadencesAlerts.map(alert => (
+              <Link key={alert.cadenceId} href={`/clientes/${alert.clientId}?tab=cadencia`}>
+                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-red-500/10 hover:bg-red-500/5 bg-red-500/5 cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4 text-red-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.clientName}</h4>
+                      <span className="text-xs font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-md shrink-0">
+                        Toque #{alert.touchNumber}
+                      </span>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
+                      Atrasado desde: {new Date(alert.expectedDate).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" })}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+        {/* Otras Alertas y Urgencias */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: "var(--heading-text)" }}>
+                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                Otras Urgencias
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: "var(--muted-text)" }}>Negocios estancados, clientes olvidados y cotizaciones por vencer.</p>
+          </div>
+          
+          <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 pr-1">
+            {generalAlerts.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <CheckCircle2 className="w-8 h-8 mb-2 opacity-50 text-emerald-400" />
+                <p className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Sin urgencias generales</p>
+                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Todo parece estar al día</p>
+              </div>
+            ) : generalAlerts.map((alert, i) => (
+              <Link key={i} href={alert.link}>
+                <div className="flex items-start gap-3 p-3 rounded-xl transition-colors border border-orange-500/10 hover:bg-orange-500/5 bg-orange-500/5 cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-4 h-4 text-orange-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold truncate" style={{ color: "var(--heading-text)" }}>{alert.title}</h4>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
+                      {alert.desc}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Actividades Próximas */}
+        <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", minHeight: "300px", height: "350px" }}>
+          <div className="flex flex-col gap-2 mb-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold" style={{ color: "var(--heading-text)" }}>Actividades</h2>
+              <Link href="/agenda" className="text-xs text-corporate-blueLight hover:text-corporate-blue transition-colors">Ver agenda</Link>
+            </div>
+            {isAdminOrJefatura && sellers.length > 0 && (
+              <CustomSelect 
+                value={actSellerFilter} 
+                onChange={val => setActSellerFilter(val)}
+                options={[{value: "", label: "Todo el equipo"}, ...sellers.map(s => ({value: s.id, label: s.name}))]}
+                className="w-full"
+              />
+            )}
+            <div className="flex flex-col gap-2 mt-1">
+               <div className="flex rounded-lg overflow-hidden border w-full" style={{ borderColor: "var(--card-border)" }}>
+                 {(["dia", "semana", "mes", "rango"] as Period[]).map(p => (
+                   <button key={p} onClick={() => setActPeriod(p)}
+                     className="flex-1 py-1 text-[10px] font-semibold transition-all"
+                     style={{ background: actPeriod === p ? "#004de6" : "var(--card-bg)", color: actPeriod === p ? "#ffffff" : "var(--muted-text)" }}
+                   >
+                     {p === "dia" ? "Día" : p === "semana" ? "Sem." : p === "mes" ? "Mes" : "Rango"}
+                   </button>
+                 ))}
+               </div>
+               {actPeriod === "mes" && (
+                 <CustomSelect 
+                   value={actSelectedMonth} 
+                   onChange={val => setActSelectedMonth(val)}
+                   options={availableMonths}
+                   className="w-full text-xs"
+                 />
+               )}
+               {actPeriod === "rango" && (
+                 <div className="flex items-center gap-1 w-full">
+                   <input type="date" value={actRangeStart} onChange={e => setActRangeStart(e.target.value)}
+                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
+                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
+                   />
+                   <span className="text-xs" style={{ color: "var(--muted-text)" }}>-</span>
+                   <input type="date" value={actRangeEnd} onChange={e => setActRangeEnd(e.target.value)}
+                     className="text-[10px] w-full rounded-lg px-1 py-1 focus:outline-none border"
+                     style={{ background: "var(--input-bg)", borderColor: "var(--card-border)", color: "var(--heading-text)" }}
+                   />
+                 </div>
+               )}
+             </div>
+          </div>
+          <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 pr-1">
+            {upcomingActivities.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center">
+                <Calendar className="w-8 h-8 mb-2 opacity-50" style={{ color: "var(--muted-text)" }} />
+                <p className="text-sm" style={{ color: "var(--muted-text)" }}>Sin actividades registradas</p>
+              </div>
+            ) : upcomingActivities.map(act => {
+              const clientName = act.client?.name || act.opportunity?.client?.name || "Sin cliente";
+              const clientId   = act.client?.id   || act.opportunity?.client?.id;
+              const content = (
+                <div className="flex items-start gap-3 p-2.5 rounded-xl transition-colors border border-transparent hover:bg-[var(--table-row-hover)] hover:border-[var(--card-border)] cursor-pointer">
+                  <div className="w-8 h-8 rounded-full bg-corporate-orange/20 flex items-center justify-center shrink-0">
+                    <Calendar className="w-3.5 h-3.5 text-corporate-orange" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-semibold truncate" style={{ color: "var(--heading-text)" }}>{act.type} · {clientName}</h4>
+                    <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-text)" }}>{formatActDate(act.date)}</p>
+                    {act.description && <p className="text-[11px] mt-0.5 truncate opacity-70" style={{ color: "var(--muted-text)" }}>{act.description}</p>}
+                  </div>
+                </div>
+              );
+              return clientId
+                ? <Link key={act.id} href={`/clientes/${clientId}`}>{content}</Link>
+                : <div key={act.id}>{content}</div>;
+            })}
+          </div>
+        </div>
       </div>
 
       <KpiDetailModal
