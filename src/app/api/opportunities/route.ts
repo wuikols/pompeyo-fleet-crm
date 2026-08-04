@@ -173,6 +173,13 @@ export async function GET(request: NextRequest) {
         client: {
           include: {
             quoteProjects: {
+              include: {
+                quotes: {
+                  where: { active: true },
+                  orderBy: { createdAt: "desc" },
+                  take: 1
+                }
+              },
               orderBy: { createdAt: "desc" },
               take: 1
             }

@@ -219,16 +219,24 @@ export default function NegociosTab() {
         const newCols = makeEmptyColumns();
         data.forEach((opp: any) => {
           let purchaseDateStr: string | undefined = undefined;
+          let calculatedAmount = opp.amount;
+          let calculatedVehicles = opp.client?.vehicles ?? 0;
+
           if (opp.client?.quoteProjects?.length > 0) {
             const qp = opp.client.quoteProjects[0];
             if (qp.estimatedPurchaseYear && qp.estimatedPurchaseMonth) {
               purchaseDateStr = `${qp.estimatedPurchaseYear}-${String(qp.estimatedPurchaseMonth).padStart(2, "0")}-01`;
             }
+            if (qp.quotes && qp.quotes.length > 0) {
+              const activeQuote = qp.quotes[0];
+              calculatedAmount = activeQuote.amount * 1.19; // Using bruto value based on 19% IVA
+              calculatedVehicles = activeQuote.vehicleCount;
+            }
           }
           const item: OpportunityItem = {
             id: opp.id, company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
-            rut: opp.client?.rut || "", vehicles: opp.client?.vehicles ?? 0,
-            description: opp.description || "", amount: opp.amount, probability: opp.probability,
+            rut: opp.client?.rut || "", vehicles: calculatedVehicles,
+            description: opp.description || "", amount: calculatedAmount, probability: opp.probability,
             date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
             purchaseDate: purchaseDateStr
           };
