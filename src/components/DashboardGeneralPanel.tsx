@@ -276,9 +276,17 @@ export default function DashboardGeneralPanel() {
     scoped.schedules.forEach((s: any) => {
       const t = new Date(`${s.date}T${s.time || "00:00"}:00`).getTime();
       if (isNaN(t) || t < start || t >= end) return;
-      if (MEETING_TYPES.has(s.type) && s.status === "pendiente") {
-        reunionesList.push({ ...s, date: `${s.date}T${s.time || "00:00"}:00`, isSchedule: true });
-        reunionesAgendadas++; // Toda reunión en schedule pendiente es "Agendada" independientemente de la fecha
+      if (MEETING_TYPES.has(s.type)) {
+        if (s.status === "pendiente") {
+          reunionesList.push({ ...s, date: `${s.date}T${s.time || "00:00"}:00`, isSchedule: true });
+          reunionesAgendadas++;
+        } else if (s.status === "completada") {
+          // If we count it here, avoid double-counting if an activity was also created
+          if (!reunionesList.some(a => a.type === s.type && new Date(a.date).toISOString().split('T')[0] === s.date && (a.client?.id === s.clientId || a.opportunity?.client?.id === s.clientId))) {
+            reunionesList.push({ ...s, date: `${s.date}T${s.time || "00:00"}:00`, isSchedule: true, isCompleted: true });
+            reunionesRealizadas++;
+          }
+        }
       }
     });
 

@@ -585,7 +585,7 @@ const [projectSearch, setProjectSearch] = useState("");
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            type: "Nota",
+            type: item.type,
             description: `[${verbo.charAt(0).toUpperCase() + verbo.slice(1)}] ${item.type}: ${finalComment}`,
             clientId: id,
             userId: user?.id ?? null,
