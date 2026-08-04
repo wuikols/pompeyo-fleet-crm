@@ -170,7 +170,14 @@ export async function GET(request: NextRequest) {
     // ── Retornar todas las oportunidades con sus relaciones ──────────────────
     const opportunities = await prisma.opportunity.findMany({
       include: {
-        client: true,
+        client: {
+          include: {
+            quoteProjects: {
+              orderBy: { createdAt: "desc" },
+              take: 1
+            }
+          }
+        },
         assignee: true,
         activities: {
           include: { user: true },

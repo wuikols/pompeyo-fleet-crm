@@ -23,6 +23,7 @@ interface OpportunityItem {
   id: string; company: string; rut: string; vehicles: number;
   description: string; amount: number; probability: number;
   date: string; contact: string; assignee: string;
+  purchaseDate?: string;
 }
 interface Column {
   id: string; title: string; subtitle: string; color: string;
@@ -217,11 +218,19 @@ export default function NegociosTab() {
         const data = await res.json();
         const newCols = makeEmptyColumns();
         data.forEach((opp: any) => {
+          let purchaseDateStr: string | undefined = undefined;
+          if (opp.client?.quoteProjects?.length > 0) {
+            const qp = opp.client.quoteProjects[0];
+            if (qp.estimatedPurchaseYear && qp.estimatedPurchaseMonth) {
+              purchaseDateStr = `${qp.estimatedPurchaseYear}-${String(qp.estimatedPurchaseMonth).padStart(2, "0")}-01`;
+            }
+          }
           const item: OpportunityItem = {
             id: opp.id, company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
             rut: opp.client?.rut || "", vehicles: opp.client?.vehicles ?? 0,
             description: opp.description || "", amount: opp.amount, probability: opp.probability,
             date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
+            purchaseDate: purchaseDateStr
           };
           if (newCols[opp.stage]) newCols[opp.stage].items.push(item);
           else newCols["PROSPECTO"].items.push(item);
@@ -356,7 +365,7 @@ export default function NegociosTab() {
   // KPIs
 
   // ── Filtrar items según roles, ejecutivo, fechas y búsqueda ────────────
-  const filterItems = (items: OpportunityItem[]): OpportunityItem[] => {
+  const filterItems = (items: OpportunityItem[], stageId: string): OpportunityItem[] => {
     return items.filter(item => {
       // Rol: vendedor ve solo sus negocios
       if (!isAdminOrJefatura && authUser?.name) {
@@ -365,33 +374,65 @@ export default function NegociosTab() {
       // Filtro ejecutivo (solo admin/jefatura)
       if (isAdminOrJefatura && filterExecutive && item.assignee !== filterExecutive) return false;
       // Filtro fechas basado en period
-      if (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-        const now = new Date();
-        let dateFrom = "";
-        let dateTo = "";
-        if (period === "dia") {
-          dateFrom = now.toISOString().split("T")[0];
-          dateTo = dateFrom;
-        } else if (period === "semana") {
-          const day = now.getDay();
-          const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-          const start = new Date(now.setDate(diff));
-          dateFrom = start.toISOString().split("T")[0];
-          const end = new Date(start);
-          end.setDate(end.getDate() + 6);
-          dateTo = end.toISOString().split("T")[0];
-        } else if (period === "mes") {
-          dateFrom = `${selectedMonth}-01`;
-          const [y, m] = selectedMonth.split("-");
-          const end = new Date(Number(y), Number(m), 0);
-          dateTo = end.toISOString().split("T")[0];
-        } else if (period === "rango") {
-          dateFrom = rangeStart;
-          dateTo = rangeEnd;
+      const advancedStages = ["COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
+      const usePurchaseDate = advancedStages.includes(stageId) && !!item.purchaseDate;
+      const targetDate = usePurchaseDate ? item.purchaseDate! : item.date;
+
+      if (targetDate) {
+        let itemDateObj: Date | null = null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+          const [y, m, d] = targetDate.split('-');
+          itemDateObj = new Date(Number(y), Number(m) - 1, Number(d));
+        } else {
+          const match = targetDate.match(/^(\d{2})\s+([a-zA-Z]+)\.?\s+(\d{4})$/);
+          if (match) {
+            const day = Number(match[1]);
+            const monthStr = match[2].toLowerCase().substring(0, 3);
+            const year = Number(match[3]);
+            const monthMap: Record<string, number> = {
+              'ene': 0, 'feb': 1, 'mar': 2, 'abr': 3, 'may': 4, 'jun': 5,
+              'jul': 6, 'ago': 7, 'sep': 8, 'oct': 9, 'nov': 10, 'dic': 11
+            };
+            itemDateObj = new Date(year, monthMap[monthStr] ?? 0, day);
+          } else if (targetDate.includes("/")) {
+            const parts = targetDate.split("/");
+            if (parts.length === 3) {
+              itemDateObj = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+            }
+          }
         }
 
-        if (dateFrom && item.date < dateFrom) return false;
-        if (dateTo && item.date > dateTo) return false;
+        if (itemDateObj && !isNaN(itemDateObj.getTime())) {
+          const now = new Date();
+          let dateFrom: Date | null = null;
+          let dateTo: Date | null = null;
+
+          if (period === "dia") {
+            dateFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            dateTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+          } else if (period === "semana") {
+            const day = now.getDay();
+            const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+            dateFrom = new Date(now.getFullYear(), now.getMonth(), diff);
+            dateTo = new Date(dateFrom.getFullYear(), dateFrom.getMonth(), dateFrom.getDate() + 6, 23, 59, 59);
+          } else if (period === "mes") {
+            const [y, m] = selectedMonth.split("-");
+            dateFrom = new Date(Number(y), Number(m) - 1, 1);
+            dateTo = new Date(Number(y), Number(m), 0, 23, 59, 59);
+          } else if (period === "rango") {
+            if (rangeStart) {
+              const [y, m, d] = rangeStart.split("-");
+              dateFrom = new Date(Number(y), Number(m) - 1, Number(d));
+            }
+            if (rangeEnd) {
+              const [y, m, d] = rangeEnd.split("-");
+              dateTo = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
+            }
+          }
+
+          if (dateFrom && itemDateObj < dateFrom) return false;
+          if (dateTo && itemDateObj > dateTo) return false;
+        }
       }
       // Búsqueda de texto
       if (searchOpps.trim()) {
@@ -409,7 +450,7 @@ export default function NegociosTab() {
 
   // Columnas filtradas para sidebar y panel
   const filteredColumns: Record<string, Column> = Object.fromEntries(
-    Object.entries(columns).map(([k, col]) => [k, { ...col, items: filterItems(col.items) }])
+    Object.entries(columns).map(([k, col]) => [k, { ...col, items: filterItems(col.items, k) }])
   );
 
   const currentCol = filteredColumns[selectedStage];
