@@ -148,6 +148,7 @@ export default function DashboardGeneralPanel() {
       setActivities(Array.isArray(aRes) ? aRes : []);
       setQuotes(Array.isArray(qRes) ? qRes : []);
       setCadences(Array.isArray(cadRes) ? cadRes : []);
+      // gRes trae TODAS las metas del mes (por ejecutivo y globales)
       setGoals(Array.isArray(gRes) ? gRes : []);
       setSchedules(Array.isArray(sRes) ? sRes : []);
       setLastUpdated(new Date());
@@ -404,6 +405,33 @@ export default function DashboardGeneralPanel() {
 
     return { nuevos, nuevosList, contactados, contactadosList, contactabilidad, reunionesAgendadas, reunionesRealizadas, reunionesList, cotizaciones, cotizacionesList, vehiculos, vehiculosList, facturados, facturadosList, tareasPendientes, negociosActivos, cotizacionesPendientes, cotsVigentes, cotsVencidas, cotsVentaFutura, cotsCompraReal, cotsFracasadas };
   }, [scoped, periodBounds, isAdminOrJefatura, cotsSellerFilter, cotsPeriod, cotsSelectedMonth, cotsRangeStart, cotsRangeEnd, clients, quotes]);
+
+  // ── Metas activas según filtro de ejecutivo ──────────────────────────
+  // Si hay un ejecutivo seleccionado → sus metas individuales
+  // Si no hay filtro → suma de metas de todos los ejecutivos (meta sucursal)
+  const activeGoals = useMemo(() => {
+    const METRICS = ["nuevos_clientes", "reuniones", "contactabilidad", "cotizaciones", "cierres", "cumplimiento_cadencia"];
+    const result: Record<string, number> = {};
+
+    if (sellerFilter) {
+      // Metas individuales del ejecutivo seleccionado
+      const userGoals = goals.filter((g: any) => g.userId === sellerFilter);
+      METRICS.forEach((m) => {
+        const g = userGoals.find((g: any) => g.metric === m);
+        result[m] = g ? g.targetValue : 0;
+      });
+    } else {
+      // Sin filtro: sumar metas de todos los ejecutivos con userId
+      const withUser = goals.filter((g: any) => g.userId);
+      METRICS.forEach((m) => {
+        result[m] = withUser
+          .filter((g: any) => g.metric === m)
+          .reduce((acc: number, g: any) => acc + g.targetValue, 0);
+      });
+    }
+
+    return result;
+  }, [goals, sellerFilter]);
 
   const kpiCards = isAdminOrJefatura ? [
     { title: "Nuevos Clientes Ingresados", value: String(kpis.nuevos), icon: Users, color: "text-corporate-blue", bg: "bg-corporate-blue/10", data: kpis.nuevosList, type: "clients" },
@@ -678,48 +706,71 @@ export default function DashboardGeneralPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Tarjeta Relacional */}
           <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-             <h3 className="text-lg font-bold mb-4" style={{ color: "var(--heading-text)" }}>Metas Relacionales (Mes Actual)</h3>
+             <div className="flex items-start justify-between mb-4">
+               <h3 className="text-lg font-bold" style={{ color: "var(--heading-text)" }}>Metas Relacionales</h3>
+               {sellerFilter && (
+                 <span className="text-xs px-2 py-1 rounded-full bg-corporate-blue/10 text-corporate-blue font-medium">
+                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Ejecutivo"}
+                 </span>
+               )}
+             </div>
              <div className="space-y-4">
                 <div>
                    <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Nuevos Clientes</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.nuevos} / {goals.find(g => g.metric === 'nuevos_clientes')?.targetValue || 0}</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.nuevos} / {activeGoals["nuevos_clientes"] || 0}</span>
                    </div>
                    <div className="h-2 w-full bg-corporate-blue/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-corporate-blue transition-all duration-500" style={{ width: `${Math.min(100, (kpis.nuevos / Math.max(1, goals.find(g => g.metric === 'nuevos_clientes')?.targetValue || 1)) * 100)}%` }}></div>
+                      <div className="h-full bg-corporate-blue transition-all duration-500" style={{ width: `${Math.min(100, (kpis.nuevos / Math.max(1, activeGoals["nuevos_clientes"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
                 <div>
                    <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Reuniones Realizadas</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.reunionesRealizadas} / {goals.find(g => g.metric === 'reuniones')?.targetValue || 0}</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.reunionesRealizadas} / {activeGoals["reuniones"] || 0}</span>
                    </div>
                    <div className="h-2 w-full bg-green-400/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-green-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.reunionesRealizadas / Math.max(1, goals.find(g => g.metric === 'reuniones')?.targetValue || 1)) * 100)}%` }}></div>
+                      <div className="h-full bg-green-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.reunionesRealizadas / Math.max(1, activeGoals["reuniones"] || 1)) * 100)}%` }}></div>
+                   </div>
+                </div>
+                <div>
+                   <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Contactabilidad</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.contactabilidad.toFixed(1)}% / {activeGoals["contactabilidad"] || 0}%</span>
+                   </div>
+                   <div className="h-2 w-full bg-purple-400/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.contactabilidad / Math.max(1, activeGoals["contactabilidad"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
              </div>
           </div>
           {/* Tarjeta Transaccional */}
           <div className="backdrop-blur-xl border rounded-[1.25rem] p-6 shadow-sm transition-all duration-300" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-             <h3 className="text-lg font-bold mb-4" style={{ color: "var(--heading-text)" }}>Metas Transaccionales (Mes Actual)</h3>
+             <div className="flex items-start justify-between mb-4">
+               <h3 className="text-lg font-bold" style={{ color: "var(--heading-text)" }}>Metas Transaccionales</h3>
+               {sellerFilter && (
+                 <span className="text-xs px-2 py-1 rounded-full bg-emerald-400/10 text-emerald-400 font-medium">
+                   {sellers.find((s: any) => s.id === sellerFilter)?.name?.split(" ")[0] || "Ejecutivo"}
+                 </span>
+               )}
+             </div>
              <div className="space-y-4">
                 <div>
                    <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Cotizaciones Generadas</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.cotizaciones} / {goals.find(g => g.metric === 'cotizaciones')?.targetValue || 0}</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.cotizaciones} / {activeGoals["cotizaciones"] || 0}</span>
                    </div>
                    <div className="h-2 w-full bg-purple-400/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.cotizaciones / Math.max(1, goals.find(g => g.metric === 'cotizaciones')?.targetValue || 1)) * 100)}%` }}></div>
+                      <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: `${Math.min(100, (kpis.cotizaciones / Math.max(1, activeGoals["cotizaciones"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
                 <div>
                    <div className="flex justify-between items-center mb-1">
                       <span className="text-sm font-medium" style={{ color: "var(--muted-text)" }}>Negocios Cerrados (Unidades)</span>
-                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.facturados + kpis.vehiculos} / {goals.find(g => g.metric === 'cierres')?.targetValue || 0}</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--heading-text)" }}>{kpis.facturados + kpis.vehiculos} / {activeGoals["cierres"] || 0}</span>
                    </div>
                    <div className="h-2 w-full bg-emerald-400/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${Math.min(100, ((kpis.facturados + kpis.vehiculos) / Math.max(1, goals.find(g => g.metric === 'cierres')?.targetValue || 1)) * 100)}%` }}></div>
+                      <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: `${Math.min(100, ((kpis.facturados + kpis.vehiculos) / Math.max(1, activeGoals["cierres"] || 1)) * 100)}%` }}></div>
                    </div>
                 </div>
              </div>
