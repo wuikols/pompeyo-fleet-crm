@@ -173,6 +173,7 @@ model Client {
   assignmentHistory AssignmentHistory[]
   legalRepresentatives LegalRepresentative[]
   leads                Lead[]
+  cadences             ClientCadence[]
 }
 
 
@@ -861,6 +862,7 @@ model Goal {
 model ClientCadence {
   id                 String   @id @default(uuid())
   clientId           String
+  client             Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   ownerId            String
   type               String   @default("POST_QUOTE") // PRE_QUOTE | POST_QUOTE
   status             String   @default("active") // active, paused, completed, stopped

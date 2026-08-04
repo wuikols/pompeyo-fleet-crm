@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
             const newCadence = await prisma.clientCadence.create({
               data: {
                 clientId: c.id,
-                ownerId: c.opportunities[0].assigneeId || "system",
+                ownerId: c.ownerId || "system",
                 type: "POST_QUOTE",
                 status: "active"
               }

@@ -563,14 +563,14 @@ export default function DashboardGeneralPanel() {
       if (o.stage !== "Cerrado Ganado" && o.stage !== "Cerrado Perdido" && o.stage !== "Ganado" && o.stage !== "Perdido") {
         const lastUpdate = new Date(o.updatedAt || o.createdAt).getTime();
         if (lastUpdate < thirtyDaysAgo) {
-          alerts.push({ id: o.id, type: "stalled_deal", title: o.name, desc: "Sin movimiento > 30 días", link: `/negocios/${o.id}`, date: lastUpdate });
+          alerts.push({ id: o.id, type: "stalled_deal", title: o.description || "Oportunidad", desc: "Sin movimiento > 30 días", link: `/negocios/${o.id}`, date: lastUpdate });
         }
       }
     });
 
     // Clientes sin contacto > 90 días
     scoped.clients.forEach(c => {
-      const lastContact = c.lastContactDate ? new Date(c.lastContactDate).getTime() : new Date(c.createdAt).getTime();
+      const lastContact = c.updatedAt ? new Date(c.updatedAt).getTime() : new Date(c.createdAt).getTime();
       if (lastContact < ninetyDaysAgo) {
         alerts.push({ id: c.id, type: "forgotten_client", title: c.name, desc: "Sin contacto > 90 días", link: `/clientes/${c.id}`, date: lastContact });
       }

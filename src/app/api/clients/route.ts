@@ -280,6 +280,7 @@ export async function POST(request: NextRequest) {
     const cadence = await prisma.clientCadence.create({
       data: {
         clientId: newClient.id,
+        ownerId: resolvedOwnerId || "system",
         type: "PRE_QUOTE",
         status: "active",
       }
