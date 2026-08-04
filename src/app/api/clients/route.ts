@@ -275,6 +275,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // --- NUEVO: Crear cadencia inicial "PRE_QUOTE" automáticamente ---
+    const { generateCadenceTouches } = await import("@/lib/cadence-service");
+    const cadence = await prisma.clientCadence.create({
+      data: {
+        clientId: newClient.id,
+        type: "PRE_QUOTE",
+        status: "active",
+      }
+    });
+    await generateCadenceTouches(cadence.id, "PRE_QUOTE");
+    // --- FIN NUEVO ---
+
     // Enriquecer la respuesta para compatibilidad de la UI
     const responseData = {
       ...newClient,
