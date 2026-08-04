@@ -701,8 +701,8 @@ export default function DashboardGeneralPanel() {
         </div>
       </div>
 
+      <div className="flex flex-col gap-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
           {/* Columna izquierda: metas apiladas */}
           <div className="flex flex-col gap-4">
 
