@@ -37,7 +37,12 @@ export default function KpiDetailModal({ isOpen, onClose, title, data, type }: K
                   {type === "clients" && (
                     <div>
                       <p className="font-semibold" style={{ color: "var(--heading-text)" }}>{item.name}</p>
-                      <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>Fecha: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</p>
+                      <div className="flex justify-between items-center mt-1">
+                        <p className="text-xs" style={{ color: "var(--muted-text)" }}>Fecha: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</p>
+                        <p className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-500">
+                          {item.owner?.name ? `Asignado a ${item.owner.name}` : (item.creator?.name ? `Creado por ${item.creator.name}` : 'Sin asignar')}
+                        </p>
+                      </div>
                     </div>
                   )}
                   {type === "quotes" && (
@@ -47,6 +52,9 @@ export default function KpiDetailModal({ isOpen, onClose, title, data, type }: K
                         <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
                           {item.vehicleCount} Vehículo(s) · {item.status}
                         </p>
+                        <p className="text-[10px] font-medium mt-2 px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-500 inline-block">
+                          Cotizado por {item.creator?.name || item.user?.name || "Desconocido"}
+                        </p>
                       </div>
                       <span className="text-sm font-bold text-corporate-blue">
                         {new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(item.amount || 0)}
@@ -55,7 +63,12 @@ export default function KpiDetailModal({ isOpen, onClose, title, data, type }: K
                   )}
                   {type === "activities" && (
                     <div>
-                      <p className="font-semibold" style={{ color: "var(--heading-text)" }}>{item.type} · {item.client?.name || item.opportunity?.client?.name || 'N/A'}</p>
+                      <div className="flex justify-between items-start">
+                        <p className="font-semibold" style={{ color: "var(--heading-text)" }}>{item.type} · {item.client?.name || item.opportunity?.client?.name || 'N/A'}</p>
+                        <p className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-500">
+                          Realizada por {item.user?.name || item.user || "Desconocido"}
+                        </p>
+                      </div>
                       <p className="text-xs mt-1" style={{ color: "var(--muted-text)" }}>
                         Fecha: {new Date(item.date).toLocaleString()}
                       </p>

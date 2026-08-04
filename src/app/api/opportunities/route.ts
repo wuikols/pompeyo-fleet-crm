@@ -112,7 +112,10 @@ export async function GET(request: NextRequest) {
       }, 0);
       let nextStage: string | null = null;
       let nextProb = 0;
-      if (projectStages.includes("compra_real")) {
+      if (projectStages.includes("facturado")) {
+        nextStage = "FACTURADO";
+        nextProb = 100;
+      } else if (projectStages.includes("compra_real")) {
         nextStage = "ORDEN_COMPRA";
         nextProb = 100;
       } else if (projectStages.includes("vigente")) {
@@ -122,7 +125,7 @@ export async function GET(request: NextRequest) {
       if (!nextStage) continue;
 
       // Solo avanzar hacia adelante: si ya está en una etapa más avanzada, no retroceder
-      const STAGE_ORDER = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA"];
+      const STAGE_ORDER = ["PROSPECTO", "REUNION_REALIZADA", "COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
       const currentStage = c.opportunities[0].stage;
       const currentIdx = STAGE_ORDER.indexOf(currentStage);
       const nextIdx = STAGE_ORDER.indexOf(nextStage);

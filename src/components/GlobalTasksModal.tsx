@@ -107,7 +107,7 @@ export default function GlobalTasksModal({ isOpen, onClose }: GlobalTasksModalPr
         body: JSON.stringify({
           clientId: task.clientId,
           userId: user?.id,
-          type: "Agendamiento",
+          type: task.type,
           description: desc,
         }),
       });

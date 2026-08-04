@@ -37,6 +37,29 @@ export async function POST(request: Request) {
       },
     });
 
+    // Sincronizar Cotizaciones si la etapa del negocio cambia a Venta (ORDEN_COMPRA) o FACTURADO
+    if (updatedOpportunity.clientId) {
+      if (stage === "FACTURADO") {
+        // Mover cotizaciones 'compra_real' a 'facturado'
+        await prisma.quoteProject.updateMany({
+          where: { clientId: updatedOpportunity.clientId, stage: "compra_real" },
+          data: { stage: "facturado" },
+        });
+      } else if (stage === "ORDEN_COMPRA") {
+        // Mover cotizaciones 'vigente' a 'compra_real'
+        await prisma.quoteProject.updateMany({
+          where: { clientId: updatedOpportunity.clientId, stage: "vigente" },
+          data: { stage: "compra_real" },
+        });
+      } else if (stage === "FRACASADO") {
+        // Mover cotizaciones 'vigente' a 'rechazada'
+        await prisma.quoteProject.updateMany({
+          where: { clientId: updatedOpportunity.clientId, stage: "vigente" },
+          data: { stage: "rechazada" },
+        });
+      }
+    }
+
     return NextResponse.json(updatedOpportunity);
   } catch (error: any) {
     console.error("Error al mover oportunidad:", error);

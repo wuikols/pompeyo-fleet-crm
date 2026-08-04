@@ -84,6 +84,7 @@ export default function DashboardGeneralPanel() {
   const [quotes, setQuotes] = useState<any[]>([]);
   const [cadences, setCadences] = useState<any[]>([]);
   const [goals, setGoals] = useState<any[]>([]);
+  const [schedules, setSchedules] = useState<any[]>([]);
   const [sellers,    setSellers]    = useState<any[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isLoading,   setIsLoading]   = useState(true);
@@ -133,13 +134,14 @@ export default function DashboardGeneralPanel() {
     const clientsUrl = isVendedor ? `/api/clients?ownerId=${user.id}` : "/api/clients";
 
     try {
-      const [cRes, oRes, aRes, qRes, cadRes, gRes] = await Promise.all([
+      const [cRes, oRes, aRes, qRes, cadRes, gRes, sRes] = await Promise.all([
         fetch(clientsUrl).then(r => r.ok ? r.json() : []),
         fetch("/api/opportunities").then(r => r.ok ? r.json() : []),
         fetch("/api/activities").then(r => r.ok ? r.json() : []),
         fetch("/api/quote-projects").then(r => r.ok ? r.json() : []),
         fetch(isVendedor ? `/api/cadences?sellerId=${user.id}` : "/api/cadences").then(r => r.ok ? r.json() : []),
         fetch("/api/goals?month=" + (new Date().getMonth() + 1) + "&year=" + new Date().getFullYear()).then(r => r.ok ? r.json() : []),
+        fetch("/api/schedule").then(r => r.ok ? r.json() : []),
       ]);
       setClients(Array.isArray(cRes) ? cRes : []);
       setOpps(Array.isArray(oRes) ? oRes : []);
@@ -147,6 +149,7 @@ export default function DashboardGeneralPanel() {
       setQuotes(Array.isArray(qRes) ? qRes : []);
       setCadences(Array.isArray(cadRes) ? cadRes : []);
       setGoals(Array.isArray(gRes) ? gRes : []);
+      setSchedules(Array.isArray(sRes) ? sRes : []);
       setLastUpdated(new Date());
     } catch (err) {
       console.error("Dashboard fetch error:", err);
@@ -226,8 +229,12 @@ export default function DashboardGeneralPanel() {
       ? cadences.filter(c => c.client?.ownerId === sellerFilter)
       : cadences;
 
-    return { clients: scopedClients, activities: scopedActivities, quotes: scopedQuotes, opps: scopedOpps, cadences: scopedCadences };
-  }, [clients, activities, quotes, opps, cadences, isAdminOrJefatura, sellerFilter]);
+    const scopedSchedules = restrict
+      ? schedules.filter(s => s.assigneeId === sellerFilter || (s.client as any)?.ownerId === sellerFilter)
+      : schedules;
+
+    return { clients: scopedClients, activities: scopedActivities, quotes: scopedQuotes, opps: scopedOpps, cadences: scopedCadences, schedules: scopedSchedules };
+  }, [clients, activities, quotes, opps, cadences, schedules, isAdminOrJefatura, sellerFilter]);
 
   // ── KPIs del período ──────────────────────────────────────────────────
   const kpis = useMemo(() => {
@@ -264,6 +271,16 @@ export default function DashboardGeneralPanel() {
     });
     const contactadosList = Array.from(contactadosMap.values());
     const contactados = contactadosList.length;
+
+    // Tambien contar reuniones agendadas del schedule
+    scoped.schedules.forEach((s: any) => {
+      const t = new Date(`${s.date}T${s.time || "00:00"}:00`).getTime();
+      if (isNaN(t) || t < start || t >= end) return;
+      if (MEETING_TYPES.has(s.type) && s.status === "pendiente") {
+        reunionesList.push({ ...s, date: `${s.date}T${s.time || "00:00"}:00`, isSchedule: true });
+        if (t > nowTime) reunionesAgendadas++;
+      }
+    });
 
     // 3. Contactabilidad = Contactados / Total de Clientes en Cartera (%)
     const totalCartera = scoped.clients.length;
