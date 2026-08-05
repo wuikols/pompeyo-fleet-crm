@@ -966,7 +966,7 @@ export default function CotizacionesPage() {
                         </div>
                       )}
 
-                      {quote.isExpired && !quote.isBlocked && (
+                      {!quote.isBlocked && (
                         <button
                           type="button"
                           disabled={recotizandoId === quote.id}
@@ -975,7 +975,7 @@ export default function CotizacionesPage() {
                           style={{ color: 'var(--muted-text)', border: '1px solid var(--card-border)' }}
                           onMouseEnter={e => { e.currentTarget.style.color = '#004de6'; e.currentTarget.style.background = 'rgba(0,77,230,0.1)'; e.currentTarget.style.borderColor = 'rgba(0,77,230,0.3)'; }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-text)'; e.currentTarget.style.background = ''; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
-                          title="Recotizar con precios del mes en curso"
+                          title={quote.isExpired ? "Recotizar con precios del mes en curso" : "Nueva cotización (recotizar este proyecto, ej. otra configuración de vehículos)"}
                         >
                           <RefreshCw className={`w-4 h-4 ${recotizandoId === quote.id ? "animate-spin" : ""}`} />
                         </button>

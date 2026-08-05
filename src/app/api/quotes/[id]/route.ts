@@ -244,7 +244,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (isFinal && body.status === "compra_real" && current.status !== "compra_real") {
       await prisma.quoteProject.update({
         where: { id: current.projectId },
-        data: { stage: "compra_real", salesStage: "Cierre", closedAt: new Date() },
+        data: { stage: "compra_real", salesStage: "Cierre", closedAt: new Date(), stageCompraRealAt: new Date() },
       });
       // Bloquear ambas cotizaciones (preliminar y final) tras aprobación
       await prisma.quote.updateMany({
@@ -288,7 +288,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.status === "rechazada" && current.status !== "rechazada") {
       await prisma.quoteProject.update({
         where: { id: current.projectId },
-        data: { stage: "rechazada", closedAt: new Date() },
+        data: { stage: "rechazada", closedAt: new Date(), stageFracasadaAt: new Date() },
       });
 
       // Crear interacción de fracaso

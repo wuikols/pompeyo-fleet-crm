@@ -16,6 +16,7 @@ import {
   ArrowRight, Wallet, Search, Calculator, Trash2,
 } from "lucide-react";
 import CalculadoraTramitesModal from "@/components/CalculadoraTramitesModal";
+import { CONTACT_ACTIVITY_TYPES, NON_CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
 
 interface ClientContact { id: string; name: string; role: string | null; email: string; phone: string | null; }
 interface ClientOption  { id: string; name: string; rut: string | null; industry: string; contacts: ClientContact[]; }
@@ -27,9 +28,13 @@ interface OpportunityItem {
   // Fechas reales por hito, usadas para filtrar cada columna por SU evento correspondiente
   clientCreatedAt?: string;   // Client.createdAt → "Nuevos Clientes Ingresados"
   contactedAt?: string;       // Activity.date más reciente de contacto → "Clientes Contactados"
-  quoteGeneratedAt?: string;  // Quote.createdAt / stageCotizacionEnviadaAt → "Cotizaciones Generadas"
-  saleDecidedAt?: string;     // stageCompraRealAt / Quote.decidedAt → "Ventas"
-  stageChangedAt?: string;    // Opportunity.updatedAt → "Facturado" / "Perdidas"
+  stageChangedAt?: string;    // Opportunity.stageEnteredAt → "Perdidas" (NO usar updatedAt: cambia por cualquier edición ajena a la etapa)
+  // Cotizaciones Generadas / Ventas / Facturado son registros históricos (1 fila por
+  // Quote/QuoteProject real, un cliente puede tener varios). id ahí NO es un opportunityId,
+  // así que las acciones (mover etapa/fracasar/eliminar/editar fecha) solo se habilitan
+  // cuando currentStage === la columna que se está viendo (la tarjeta "viva" del negocio).
+  opportunityId?: string;
+  currentStage?: string;
 }
 interface Column {
   id: string; title: string; subtitle: string; color: string;
@@ -81,12 +86,7 @@ const emptyForm = {
   newVehicles: "", newRegion: "", newProvince: "", newAddress: "", newComuna: "", newRenewalValue: "", newRenewalUnit: "meses" as "meses" | "años",
   newContactName: "", newContactRole: "", newContactEmail: "", newContactPhone: "",
 };
-const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Sucursal", "WhatsApp", "Correo", "Nota"];
-// Mismos tipos que gatillan "Clientes Contactados" en el disparador del servidor (api/opportunities/route.ts)
-const CONTACT_ACTIVITY_TYPES = [
-  "Reunión", "Llamada", "Cita en Sucursal",
-  "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
-];
+const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Sucursal", "WhatsApp", "Correo", "Nota", ...NON_CONTACT_ACTIVITY_TYPES];
 
 // ── MoveStageDropdown ─────────────────────────────────────────────────────────
 function MoveStageDropdown({ currentStage, onMove, isAdminOrJefatura }: { currentStage: string; onMove: (stage: string, prob: number) => void; isAdminOrJefatura: boolean }) {
@@ -228,13 +228,20 @@ export default function NegociosTab() {
       if (res.ok) {
         const data = await res.json();
         const newCols = makeEmptyColumns();
+        // Un cliente puede tener negocios FRACASADO viejos + uno activo nuevo; para los
+        // registros históricos (cotizaciones/ventas/facturado son por CLIENTE-PROYECTO,
+        // no por negocio) deduplicamos por cliente aquí.
+        const clientsSeen = new Map<string, any>();
+        const liveOppByClient = new Map<string, { id: string; stage: string }>();
+        // Estas 3 columnas dejan de ser "1 tarjeta por negocio" y pasan a ser un registro
+        // histórico (1 fila por Quote/QuoteProject real) porque un mismo cliente puede tener
+        // varias cotizaciones y varias ventas reales en el tiempo.
+        const LEDGER_STAGES = ["COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
+
         data.forEach((opp: any) => {
           let purchaseDateStr: string | undefined = undefined;
           let calculatedAmount = opp.amount;
           let calculatedVehicles = opp.client?.vehicles ?? 0;
-
-          let quoteGeneratedAt: string | undefined = undefined;
-          let saleDecidedAt: string | undefined = undefined;
 
           if (opp.client?.quoteProjects?.length > 0) {
             const qp = opp.client.quoteProjects[0];
@@ -242,13 +249,11 @@ export default function NegociosTab() {
               purchaseDateStr = `${qp.estimatedPurchaseYear}-${String(qp.estimatedPurchaseMonth).padStart(2, "0")}-01`;
             }
             if (qp.quotes && qp.quotes.length > 0) {
-              const activeQuote = qp.quotes[0];
+              // El backend ya no filtra por active:true (trae todas), así que priorizamos
+              // la cotización activa vigente; si no hay, la más reciente.
+              const activeQuote = qp.quotes.find((q: any) => q.active) || qp.quotes[0];
               calculatedAmount = activeQuote.amount * 1.19; // Using bruto value based on 19% IVA
               calculatedVehicles = activeQuote.vehicleCount;
-              // Fecha real en que se generó la cotización (no la fecha estimada de compra)
-              quoteGeneratedAt = qp.stageCotizacionEnviadaAt || activeQuote.createdAt;
-              // Fecha real de la venta/compra (no la estimación manual del vendedor)
-              saleDecidedAt = qp.stageCompraRealAt || activeQuote.decidedAt;
             }
           }
 
@@ -256,7 +261,8 @@ export default function NegociosTab() {
           const contactActivity = (opp.activities || []).find((a: any) => CONTACT_ACTIVITY_TYPES.includes(a.type));
 
           const item: OpportunityItem = {
-            id: opp.id, company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
+            id: opp.id, opportunityId: opp.id, currentStage: opp.stage,
+            company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
             rut: opp.client?.rut || "", vehicles: calculatedVehicles,
             description: opp.description || "", amount: calculatedAmount, probability: opp.probability,
             date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
@@ -264,12 +270,65 @@ export default function NegociosTab() {
             purchaseDate: purchaseDateStr,
             clientCreatedAt: opp.client?.createdAt,
             contactedAt: contactActivity?.date,
-            quoteGeneratedAt,
-            saleDecidedAt,
-            stageChangedAt: opp.updatedAt,
+            stageChangedAt: opp.stageEnteredAt || opp.updatedAt,
           };
-          if (newCols[opp.stage]) newCols[opp.stage].items.push(item);
-          else newCols["PROSPECTO"].items.push(item);
+          // PROSPECTO / REUNION_REALIZADA / FRACASADO siguen siendo 1 tarjeta por negocio.
+          if (!LEDGER_STAGES.includes(opp.stage)) {
+            if (newCols[opp.stage]) newCols[opp.stage].items.push(item);
+            else newCols["PROSPECTO"].items.push(item);
+          }
+
+          if (opp.clientId && opp.client) {
+            clientsSeen.set(opp.clientId, opp.client);
+            if (opp.stage !== "FRACASADO") liveOppByClient.set(opp.clientId, { id: opp.id, stage: opp.stage });
+          }
+        });
+
+        // ── Registros históricos reales: 1 fila por Quote/QuoteProject, no por negocio ──
+        clientsSeen.forEach((client: any, clientId: string) => {
+          const ownerId = client.ownerId || "";
+          const ownerName = executors.find(e => e.id === ownerId)?.name || "";
+          const live = liveOppByClient.get(clientId);
+
+          (client.quoteProjects || []).forEach((qp: any) => {
+            // Cotizaciones Generadas: cada Quote real emitida (incluye recotizaciones)
+            (qp.quotes || []).forEach((q: any) => {
+              newCols["COTIZACION_ENVIADA"].items.push({
+                id: q.id, opportunityId: live?.id, currentStage: live?.stage,
+                company: client.name || "Sin empresa", rut: client.rut || "",
+                vehicles: q.vehicleCount || 0, description: qp.name || "",
+                amount: (q.amount || 0) * 1.19, probability: 60,
+                date: q.createdAt ? String(q.createdAt).slice(0, 10) : "",
+                contact: "", assignee: ownerName, assigneeId: ownerId,
+              });
+            });
+
+            const activeQuote = (qp.quotes || []).find((q: any) => q.active) || qp.quotes?.[0];
+
+            // Ventas: proyectos que llegaron a compra real (se cuenta aunque después se facture)
+            if (qp.stage === "compra_real" || qp.stage === "facturado") {
+              newCols["ORDEN_COMPRA"].items.push({
+                id: `${qp.id}::venta`, opportunityId: live?.id, currentStage: live?.stage,
+                company: client.name || "Sin empresa", rut: client.rut || "",
+                vehicles: activeQuote?.vehicleCount || 0, description: qp.name || "",
+                amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
+                date: (qp.stageCompraRealAt || qp.closedAt) ? String(qp.stageCompraRealAt || qp.closedAt).slice(0, 10) : "",
+                contact: "", assignee: ownerName, assigneeId: ownerId,
+              });
+            }
+
+            // Facturado: proyectos que la jefatura marcó como facturados
+            if (qp.stage === "facturado") {
+              newCols["FACTURADO"].items.push({
+                id: `${qp.id}::facturado`, opportunityId: live?.id, currentStage: live?.stage,
+                company: client.name || "Sin empresa", rut: client.rut || "",
+                vehicles: activeQuote?.vehicleCount || 0, description: qp.name || "",
+                amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
+                date: qp.stageFacturadoAt ? String(qp.stageFacturadoAt).slice(0, 10) : "",
+                contact: "", assignee: ownerName, assigneeId: ownerId,
+              });
+            }
+          });
         });
         setColumns(newCols);
         setLastUpdated(new Date());
@@ -277,14 +336,22 @@ export default function NegociosTab() {
     } catch (err) { console.error(err); } finally {
       if (!silent) setIsRefreshing(false);
     }
-  }, []);
+  }, [executors]);
 
+  // Se ejecuta UNA vez: trae ejecutivos y clientes (no depende de fetchOpportunities,
+  // para no re-disparar estos fetch cada vez que cambie el arreglo de ejecutivos).
   useEffect(() => {
-    fetchOpportunities();
     fetch("/api/users").then(r => r.ok ? r.json() : []).then(d => setExecutors(d)).catch(() => {});
     fetch("/api/clients").then(r => r.ok ? r.json() : []).then((data: any[]) =>
       setClients(data.map(c => ({ id: c.id, name: c.name, rut: c.rut || null, industry: c.industry, contacts: (c.contacts || []).map((ct: any) => ({ id: ct.id, name: ct.name, role: ct.role || null, email: ct.email, phone: ct.phone || null })) })))
     ).catch(() => {});
+  }, []);
+
+  // fetchOpportunities cambia de identidad cuando "executors" llega (ver deps arriba),
+  // así que este efecto vuelve a correr una vez con la lista de ejecutivos ya cargada
+  // (necesaria para mostrar el nombre del ejecutivo en las filas de "Cotizaciones Generadas").
+  useEffect(() => {
+    fetchOpportunities();
   }, [fetchOpportunities]);
 
   useEffect(() => {
@@ -318,7 +385,10 @@ export default function NegociosTab() {
     } catch { fetchOpportunities(); }
   };
 
-  const handleMoveStage = (colId: string, itemId: string, targetStage: string, prob: number) => {
+  // itemId = clave de fila en la UI (puede ser un id de Quote/QuoteProject en columnas-registro);
+  // apiId = opportunityId real a persistir contra el backend. Deben ir separados porque en
+  // Cotizaciones Generadas / Ventas / Facturado ambos ya no son el mismo valor.
+  const handleMoveStage = (colId: string, itemId: string, apiId: string, targetStage: string, prob: number) => {
     const srcCol = columns[colId];
     const dstCol = columns[targetStage];
     if (!srcCol || !dstCol) return;
@@ -329,15 +399,17 @@ export default function NegociosTab() {
       [colId]:       { ...srcCol, items: srcCol.items.filter(i => i.id !== itemId) },
       [targetStage]: { ...dstCol, items: [...dstCol.items, { ...item, probability: prob }] },
     });
-    persistMove(itemId, targetStage, prob);
+    persistMove(apiId, targetStage, prob);
     if (targetStage !== colId) setSelectedStage(targetStage);
+    // Los registros históricos (ledger) no se recalculan en el update optimista;
+    // se resincronizan solos en el próximo refresh (fetchOpportunities).
   };
 
-  const handleFail = (colId: string, itemId: string) => handleMoveStage(colId, itemId, "FRACASADO", 0);
+  const handleFail = (colId: string, itemId: string, apiId: string) => handleMoveStage(colId, itemId, apiId, "FRACASADO", 0);
 
-  const handleDelete = async (colId: string, itemId: string) => {
+  const handleDelete = async (colId: string, itemId: string, apiId: string) => {
     if (!window.confirm("¿Seguro que deseas eliminar este negocio? Esta acción no se puede deshacer.")) return;
-    
+
     // Optimistic UI update
     const srcCol = columns[colId];
     if (srcCol) {
@@ -346,9 +418,9 @@ export default function NegociosTab() {
         [colId]: { ...srcCol, items: srcCol.items.filter(i => i.id !== itemId) }
       });
     }
-    
+
     try {
-      const res = await fetch(`/api/opportunities/${itemId}`, { method: "DELETE" });
+      const res = await fetch(`/api/opportunities/${apiId}`, { method: "DELETE" });
       if (!res.ok) fetchOpportunities();
     } catch {
       fetchOpportunities();
@@ -431,9 +503,11 @@ export default function NegociosTab() {
     switch (stageId) {
       case "PROSPECTO":          return item.clientCreatedAt || item.date;
       case "REUNION_REALIZADA":  return item.contactedAt || item.date;
-      case "COTIZACION_ENVIADA": return item.quoteGeneratedAt || item.date;
-      case "ORDEN_COMPRA":       return item.saleDecidedAt || item.date;
-      case "FACTURADO":
+      // Cotizaciones Generadas / Ventas / Facturado son registro histórico (ver
+      // fetchOpportunities): item.date YA es la fecha real de ese hito puntual.
+      case "COTIZACION_ENVIADA":
+      case "ORDEN_COMPRA":
+      case "FACTURADO":          return item.date;
       case "FRACASADO":          return item.stageChangedAt || item.date;
       default:                   return item.date;
     }
@@ -789,6 +863,12 @@ export default function NegociosTab() {
                 {paginatedItems.map(item => {
                   const isWon  = selectedStage === "ORDEN_COMPRA" || selectedStage === "FACTURADO";
                   const isFail = selectedStage === "FRACASADO";
+                  // Cotizaciones Generadas / Ventas / Facturado son registro histórico: solo son
+                  // editables/accionables cuando la fila coincide con la etapa VIVA actual del
+                  // negocio (currentStage) — evita mutar el negocio equivocado con item.id, que
+                  // ahí es un id de Quote/QuoteProject, no de Opportunity.
+                  const isLiveCard = item.currentStage === undefined || item.currentStage === selectedStage;
+                  const actionOppId = item.opportunityId || item.id;
                   return (
                     <tr key={item.id} className="transition-colors"
                       style={{ borderBottom: "1px solid var(--card-border)" }}
@@ -845,20 +925,27 @@ export default function NegociosTab() {
                         </td>
                       )}
 
-                      {/* Fecha cierre */}
+                      {/* Fecha cierre — de solo lectura en filas de registro histórico
+                          (Cotizaciones Generadas / Ventas / Facturado fuera de su etapa viva). */}
                       <td className="px-4 py-3">
-                        <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: "var(--muted-text)" }}>
-                          <Calendar className="w-3 h-3 shrink-0" />
-                          <input type="date" aria-label="Fecha cierre"
-                            defaultValue={item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : ""}
-                            onBlur={async e => {
-                              const newDate = e.target.value;
-                              if (!newDate || newDate === item.date) return;
-                              try { await fetch(`/api/opportunities/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: newDate }) }); fetchOpportunities(true); } catch {}
-                            }}
-                            className="bg-transparent border-0 outline-none text-xs cursor-pointer hover:underline w-28"
-                            style={{ color: "var(--muted-text)" }} />
-                        </label>
+                        {!isLiveCard ? (
+                          <span className="flex items-center gap-1 text-xs" style={{ color: "var(--muted-text)" }}>
+                            <Calendar className="w-3 h-3 shrink-0" />{item.date || "—"}
+                          </span>
+                        ) : (
+                          <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: "var(--muted-text)" }}>
+                            <Calendar className="w-3 h-3 shrink-0" />
+                            <input type="date" aria-label="Fecha cierre"
+                              defaultValue={item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : ""}
+                              onBlur={async e => {
+                                const newDate = e.target.value;
+                                if (!newDate || newDate === item.date) return;
+                                try { await fetch(`/api/opportunities/${actionOppId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: newDate }) }); fetchOpportunities(true); } catch {}
+                              }}
+                              className="bg-transparent border-0 outline-none text-xs cursor-pointer hover:underline w-28"
+                              style={{ color: "var(--muted-text)" }} />
+                          </label>
+                        )}
                       </td>
 
                       {/* Contacto / Asignado */}
@@ -870,13 +957,18 @@ export default function NegociosTab() {
                         </div>
                       </td>
 
-                      {/* Acciones */}
+                      {/* Acciones — de solo lectura en filas de registro histórico (Cotizaciones
+                          Generadas / Ventas / Facturado fuera de su etapa viva): esas filas
+                          representan una Quote/QuoteProject puntual, no "el negocio" completo. */}
                       <td className="px-4 py-3 text-right">
+                        {!isLiveCard ? (
+                          <span className="text-xs" style={{ color: "var(--muted-text)" }}>Registro histórico</span>
+                        ) : (
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {selectedStage !== "FRACASADO" && selectedStage !== "FACTURADO" && (
                             <>
-                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => handleMoveStage(selectedStage, item.id, stage, prob)} isAdminOrJefatura={isAdminOrJefatura} />
-                              <button onClick={() => handleFail(selectedStage, item.id)}
+                              <MoveStageDropdown currentStage={selectedStage} onMove={(stage, prob) => handleMoveStage(selectedStage, item.id, actionOppId, stage, prob)} isAdminOrJefatura={isAdminOrJefatura} />
+                              <button onClick={() => handleFail(selectedStage, item.id, actionOppId)}
                                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30"
                                 style={{ color: "#ef4444", border: "1px solid rgba(239,68,68,0.2)" }}>
                                 <XCircle className="w-3 h-3 shrink-0" /> Fracasar
@@ -884,7 +976,7 @@ export default function NegociosTab() {
                             </>
                           )}
                           {isAdminOrJefatura && (
-                            <button onClick={() => handleDelete(selectedStage, item.id)}
+                            <button onClick={() => handleDelete(selectedStage, item.id, actionOppId)}
                               title="Eliminar negocio"
                               className="flex items-center justify-center p-1.5 rounded-lg transition-all hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 ml-1"
                               style={{ color: "var(--muted-text)", border: "1px solid transparent" }}>
@@ -892,6 +984,7 @@ export default function NegociosTab() {
                             </button>
                           )}
                         </div>
+                        )}
                       </td>
                     </tr>
                   );

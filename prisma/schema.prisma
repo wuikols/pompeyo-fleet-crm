@@ -253,6 +253,9 @@ model Opportunity {
   description String?    // Descripción del negocio: "10 Hilux", "Renovación flota RM 2026"
   companyName String?    // Nombre libre de empresa cuando no hay cliente vinculado en BD
   stage       String     // "PROSPECTO" | "REUNION_REALIZADA" | "COTIZACION_ENVIADA" | "ORDEN_COMPRA" | "FRACASADO"
+  stageEnteredAt DateTime? // Cuándo entró a la etapa ACTUAL — se setea solo en transiciones reales de stage,
+                           // nunca por updates no relacionados (ej. backfill de assigneeId). Úsese para
+                           // filtrar por período en vez de updatedAt (que cambia por cualquier motivo).
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   
@@ -358,10 +361,12 @@ model QuoteProject {
   estimatedPurchaseYear  Int?                             // Año estimado de compra
   salesStage             String    @default("Contacto Inicial") // Contacto Inicial | Análisis | Cotización Enviada | Negociación | Cierre
   
-  // Tracking de tiempos de conversión de embudo
+  // Tracking de tiempos de conversión de embudo — se setean en las transiciones
+  // reales de stage (ver /api/opportunities/move, /api/quotes/[id], /api/quotes/[id]/generate-final)
   stageCotizacionEnviadaAt DateTime?
   stageCompraRealAt        DateTime?
   stageFracasadaAt         DateTime?
+  stageFacturadoAt         DateTime? // Cuándo la jefatura marcó este proyecto como Facturado
   
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

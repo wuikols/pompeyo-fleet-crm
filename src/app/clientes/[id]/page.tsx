@@ -26,6 +26,8 @@ import PartialPurchaseModal from "@/components/PartialPurchaseModal";
 import PortfolioTransferModal from "@/components/PortfolioTransferModal";
 import { formatPhone } from "@/lib/utils/formatters";
 import GlobalTimeline from "@/components/GlobalTimeline";
+import { NON_CONTACT_ACTIVITY_TYPES, ALL_ACTIVITY_TYPES } from "@/lib/activity-types";
+import ConfirmModal from "@/components/ConfirmModal";
 
 function getTramo(vehicles: number): string {
   if (vehicles >= 99) return "Tramo 3 — Grandes Cuentas";
@@ -101,6 +103,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos" | "expedientes">("empresa");
   const [isSavingInteraction, setIsSavingInteraction] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
 
   // Expedientes state
   const [clientFiles, setClientFiles] = useState<any[]>([]);
@@ -351,6 +354,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
           status: s.status || "pendiente",
           completedAt: s.completedAt ?? null,
           minutaId: s.minuta?.id ?? null,
+          assigneeId: s.assigneeId ?? null,
+          assignee: s.assignee ?? null,
+          createdBy: s.createdBy ?? null,
+          history: Array.isArray(s.history) ? s.history : [],
         }));
         setScheduleItems(mapped);
       })
@@ -572,13 +579,18 @@ const [projectSearch, setProjectSearch] = useState("");
   // Cambiar estado de una gestión (completar / cancelar / reabrir)
   const updateScheduleStatus = async (item: any, status: "completada" | "cancelada" | "pendiente", comment?: string) => {
     try {
+      const verbo = status === "completada" ? "completada" : status === "cancelada" ? "cancelada" : "reabierta";
       const res = await fetch(`/api/schedule/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          // Deja registro estructurado en el propio ScheduleItem (lo muestra ScheduleEventCard),
+          // no solo en la Activity aparte que se puede borrar sin dejar rastro del comentario.
+          historyEntry: { action: verbo, date: new Date().toISOString(), user: user?.name || "Usuario", comment: comment?.trim() || undefined },
+        }),
       });
       if (res.ok) {
-        const verbo = status === "completada" ? "completada" : status === "cancelada" ? "cancelada" : "reabierta";
         addChangeLog(`Gestión ${verbo}: "${item.type}"${item.date ? ` (${item.date})` : ""}`);
         const finalComment = comment?.trim() ? comment.trim() : "Sin observación adicional";
         await fetch("/api/activities", {
@@ -2106,12 +2118,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     <div className="flex flex-wrap items-center gap-2 xl:justify-end">
                       <select value={filterHistorialType} onChange={(e) => setFilterHistorialType(e.target.value)} className="bg-dark-surface border border-dark-border rounded-lg px-3 py-2 text-xs font-medium text-slate-300 outline-none focus:ring-2 focus:ring-corporate-blue">
                         <option value="todos">Todos los Tipos</option>
-                        <option value="Llamada">Llamadas</option>
-                        <option value="Correo">Correos</option>
-                        <option value="WhatsApp">WhatsApp</option>
-                        <option value="Cita en Sucursal">Cita en Sucursal</option>
-                        <option value="Minuta">Minutas</option>
-                        <option value="Nota">Notas de Sistema</option>
+                        {ALL_ACTIVITY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                       <div className="flex items-center gap-2">
                         <input
@@ -2159,6 +2166,7 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                             <option>Correo</option>
                             <option>WhatsApp</option>
                             <option>Cita en Sucursal</option>
+                            {NON_CONTACT_ACTIVITY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                           </select>
                           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                         </div>
@@ -2173,7 +2181,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                       </div>
                     </div>
 
-                    {newInteraction.type === "Cita en Sucursal" && (
+                    {/* Solo aplica a gestiones de HOY: si la fecha es futura, se guarda como
+                        agendamiento (POST /api/schedule), que no soporta este aviso. */}
+                    {newInteraction.type === "Cita en Sucursal" && !(newInteraction.date && new Date(newInteraction.date) > new Date()) && (
                       <div className="flex items-center gap-2 mb-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl select-none animate-in fade-in duration-300">
                         <input
                           type="checkbox"
@@ -2208,12 +2218,13 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         }
 
                         const isFuture = newInteraction.date && new Date(newInteraction.date) > new Date();
+                        let ok = false;
 
                         if (isFuture) {
                           try {
                             const ymd = d.toISOString().slice(0, 10);
                             const hm  = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-                            await fetch("/api/schedule", {
+                            const res = await fetch("/api/schedule", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({
@@ -2227,7 +2238,8 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 createdByRole: user?.role || undefined,
                               }),
                             });
-                            fetchSchedule();
+                            ok = res.ok;
+                            if (ok) fetchSchedule();
                           } catch (e) { console.error("Error creating schedule item:", e); }
                         } else {
                           try {
@@ -2243,12 +2255,18 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                                 notifyAbsentSeller: newInteraction.type === "Cita en Sucursal" && notifyAbsentSeller,
                               }),
                             });
-                            if (res.ok) fetchInteractions();
+                            ok = res.ok;
+                            if (ok) fetchInteractions();
                           } catch (e) { console.error("Error creating activity:", e); }
                         }
-                        
+
                         setIsSavingInteraction(false);
-                        setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
+                        if (ok) {
+                          setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
+                          setToast({ message: isFuture ? "Gestión agendada exitosamente" : "Interacción registrada exitosamente", type: "success" });
+                        } else {
+                          setToast({ message: "No se pudo guardar. Intenta nuevamente.", type: "error" });
+                        }
                       }} disabled={isSavingInteraction} className="px-6 py-2 bg-gradient-to-r from-corporate-blue to-blue-600 !text-white shadow-lg shadow-corporate-blue/20 rounded-xl text-sm font-bold hover:shadow-corporate-blue/40 hover:-translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed">
                         <Check className="w-4 h-4" /> {isSavingInteraction ? "Guardando..." : "Guardar Interacción"}
                       </button>
@@ -2260,19 +2278,29 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     activities={filteredInteractions}
                     scheduleItems={scheduleItems}
                     canDelete={["Administrador", "Jefatura"].includes(user?.role || "")}
-                    onDeleteInteraction={async (actId) => {
-                      if (!confirm("¿Seguro que deseas eliminar esta interacción?")) return;
-                      try {
-                        const res = await fetch(`/api/activities/${actId}`, { method: "DELETE" });
-                        if (res.ok) fetchInteractions();
-                      } catch (e) { console.error("Error deleting interaction:", e); }
+                    onDeleteInteraction={(actId) => {
+                      setConfirmDialog({
+                        message: "¿Seguro que deseas eliminar esta interacción? Esta acción no se puede deshacer.",
+                        onConfirm: async () => {
+                          setConfirmDialog(null);
+                          try {
+                            const res = await fetch(`/api/activities/${actId}`, { method: "DELETE" });
+                            if (res.ok) fetchInteractions();
+                          } catch (e) { console.error("Error deleting interaction:", e); }
+                        },
+                      });
                     }}
-                    onDeleteSchedule={async (schId) => {
-                      if (!confirm("¿Seguro que deseas eliminar este agendamiento?")) return;
-                      try {
-                        const res = await fetch(`/api/schedule/${schId}`, { method: "DELETE" });
-                        if (res.ok) fetchSchedule();
-                      } catch (e) { console.error("Error deleting schedule:", e); }
+                    onDeleteSchedule={(schId) => {
+                      setConfirmDialog({
+                        message: "¿Seguro que deseas eliminar este agendamiento? Esta acción no se puede deshacer.",
+                        onConfirm: async () => {
+                          setConfirmDialog(null);
+                          try {
+                            const res = await fetch(`/api/schedule/${schId}`, { method: "DELETE" });
+                            if (res.ok) fetchSchedule();
+                          } catch (e) { console.error("Error deleting schedule:", e); }
+                        },
+                      });
                     }}
                     onCompleteSchedule={(item) => {
                       setScheduleActionPending({ item, targetStatus: "completada" });
@@ -2368,12 +2396,17 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                     setInitialScheduleItemIdForMinuta(itemId);
                     setHistorialTab("minutas");
                   }}
-                  onDelete={["Administrador", "Jefatura"].includes(user?.role || "") ? async (it) => {
-                    if (!confirm("¿Seguro que deseas eliminar este agendamiento?")) return;
-                    try {
-                      const res = await fetch(`/api/schedule/${it.id}`, { method: "DELETE" });
-                      if (res.ok) fetchSchedule();
-                    } catch (e) { console.error("Error deleting schedule:", e); }
+                  onDelete={["Administrador", "Jefatura"].includes(user?.role || "") ? (it) => {
+                    setConfirmDialog({
+                      message: "¿Seguro que deseas eliminar este agendamiento? Esta acción no se puede deshacer.",
+                      onConfirm: async () => {
+                        setConfirmDialog(null);
+                        try {
+                          const res = await fetch(`/api/schedule/${it.id}`, { method: "DELETE" });
+                          if (res.ok) fetchSchedule();
+                        } catch (e) { console.error("Error deleting schedule:", e); }
+                      },
+                    });
                   } : undefined}
                 />
               );
@@ -2837,11 +2870,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
           const monthAbbr = d.toLocaleDateString("es-CL", { month: "short" });
           const yearNum = d.getFullYear();
           const dateStr = `${dayNum} ${monthAbbr} ${yearNum} ${newEvent.time || "09:00"}`;
-          const eventId = Date.now();
 
-
-          // Persistir también como ScheduleItem (visible para todos los usuarios)
-          let scheduleId: string | number = eventId;
+          // Persistir como ScheduleItem (visible para todos los usuarios)
+          let ok = false;
           try {
             const res = await fetch("/api/schedule", {
               method: "POST",
@@ -2860,22 +2891,23 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                 assignedRole: newEvent.assignedRole || undefined,
               }),
             });
-            if (res.ok) {
-              const created = await res.json();
-              scheduleId = created.id;
-            }
-          } catch { /* BD es la fuente; UI sigue con id temporal */ }
+            ok = res.ok;
+          } catch { ok = false; }
 
-          // Re-fetch activities and schedule items to get the actual database IDs and relations
-          fetchInteractions();
-          fetchSchedule();
-          fetchMyAgenda();
-
-          setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
-          setShowAgendamientoModal(false);
           submittingGestionRef.current = false;
           setSavingGestion(false);
-          setToast({ message: "Agendamiento creado exitosamente", type: "success" });
+
+          if (ok) {
+            // Re-fetch activities and schedule items para traer los IDs y relaciones reales
+            fetchInteractions();
+            fetchSchedule();
+            fetchMyAgenda();
+            setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
+            setShowAgendamientoModal(false);
+            setToast({ message: "Agendamiento creado exitosamente", type: "success" });
+          } else {
+            setToast({ message: "No se pudo crear el agendamiento. Intenta nuevamente.", type: "error" });
+          }
           setTimeout(() => setToast(null), 3000);
         };
         return (
@@ -3350,6 +3382,14 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             </button>
           </div>
         </div>
+      )}
+
+      {confirmDialog && (
+        <ConfirmModal
+          message={confirmDialog.message}
+          onConfirm={confirmDialog.onConfirm}
+          onCancel={() => setConfirmDialog(null)}
+        />
       )}
     </>
   );

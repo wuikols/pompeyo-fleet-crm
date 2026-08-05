@@ -1,18 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateCadenceTouches } from "@/lib/cadence-service";
-
-// Tipos de actividad que disparan el avance a "Clientes Contactados"
-const CONTACT_ACTIVITY_TYPES = [
-  "Reunión", "Llamada", "Cita en Sucursal",
-  "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
-];
+import { CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
 
 export async function GET(request: NextRequest) {
   try {
     const { requirePermission } = await import("@/lib/server-auth");
     const authResult = await requirePermission(request, "negocios", "view");
     if ("error" in authResult) return authResult.error;
+
+    // ── Reparación: stageEnteredAt de negocios existentes (campo nuevo) ──────
+    // Estos negocios nunca tuvieron esta fecha porque el campo es nuevo. Se repara
+    // UNA vez con la mejor fuente que sí quedó intacta (no se toca updatedAt genérico
+    // en ninguna transición): para etapas avanzadas, la última actualización real del
+    // QuoteProject del cliente; si no hay, la fecha de creación del propio negocio.
+    const oppsSinStageDate = await prisma.opportunity.findMany({
+      where: { stageEnteredAt: null },
+      select: {
+        id: true, stage: true, createdAt: true,
+        client: { select: { quoteProjects: { select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 } } },
+      },
+    });
+    if (oppsSinStageDate.length > 0) {
+      await Promise.all(
+        oppsSinStageDate.map((o) => {
+          const advanced = ["COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"].includes(o.stage);
+          const proxyDate = (advanced && o.client?.quoteProjects[0]?.updatedAt) || o.createdAt;
+          return prisma.opportunity.update({ where: { id: o.id }, data: { stageEnteredAt: proxyDate } });
+        })
+      );
+    }
 
     // ── Disparador 0: Backfill de ejecutivo asignado ─────────────────────────
     // Oportunidades sin assigneeId cuyo cliente sí tiene dueño de cartera (ownerId)
@@ -62,6 +79,7 @@ export async function GET(request: NextRequest) {
               probability: 10,
               date: todayStr,
               stage: "PROSPECTO",
+              stageEnteredAt: new Date(),
               clientId: client.id,
               assigneeId: client.ownerId || null,
             },
@@ -99,7 +117,7 @@ export async function GET(request: NextRequest) {
     if (prospectoConActividad.length > 0) {
       await prisma.opportunity.updateMany({
         where: { id: { in: prospectoConActividad.map((o) => o.id) } },
-        data: { stage: "REUNION_REALIZADA", probability: 30 },
+        data: { stage: "REUNION_REALIZADA", probability: 30, stageEnteredAt: new Date() },
       });
     }
 
@@ -156,6 +174,7 @@ export async function GET(request: NextRequest) {
             stage: nextStage,
             probability: nextProb,
             amount: totalAmount > 0 ? totalAmount : c.opportunities[0].amount,
+            stageEnteredAt: new Date(),
           },
         });
 
@@ -192,16 +211,14 @@ export async function GET(request: NextRequest) {
       include: {
         client: {
           include: {
+            // Se traen TODOS los proyectos y TODAS sus cotizaciones (no solo la última/activa)
+            // porque "Cotizaciones Generadas" debe contar cada cotización real emitida
+            // (incluidas recotizaciones), no solo un negocio por cliente.
             quoteProjects: {
               include: {
-                quotes: {
-                  where: { active: true },
-                  orderBy: { createdAt: "desc" },
-                  take: 1
-                }
+                quotes: { orderBy: { createdAt: "desc" } }
               },
-              orderBy: { createdAt: "desc" },
-              take: 1
+              orderBy: { createdAt: "desc" }
             }
           }
         },

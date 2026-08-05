@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Check, X, RotateCcw, Clock, Calendar, CheckCircle2, Circle, Trash2 } from "lucide-react";
+import { NON_CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
 
 interface TimelineEvent {
   id: string;
@@ -85,6 +86,9 @@ export default function GlobalTimeline({ activities, scheduleItems, onCompleteSc
     if (ev.type === "Correo") return <div className="w-3 h-3 rounded-full bg-purple-400" />;
     if (ev.type === "WhatsApp") return <div className="w-3 h-3 rounded-full bg-green-400" />;
     if (ev.type === "Minuta") return <div className="w-3 h-3 rounded-full bg-violet-400" />;
+    if (ev.type.startsWith("Reunión") || ev.type === "Cita en Sucursal") return <div className="w-3 h-3 rounded-full bg-indigo-400" />;
+    if (ev.type === "Llamada, WP, Mail") return <div className="w-3 h-3 rounded-full bg-cyan-400" />;
+    if (NON_CONTACT_ACTIVITY_TYPES.includes(ev.type)) return <div className="w-3 h-3 rounded-full bg-amber-500" />;
     return <div className="w-3 h-3 rounded-full bg-slate-400" />;
   };
 

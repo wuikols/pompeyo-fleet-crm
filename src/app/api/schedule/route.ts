@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createNotification, notifyManagement } from "@/lib/notifications";
+import { createScheduleItemSchema, validationError } from "@/lib/schemas";
 
 export async function GET(request: NextRequest) {
   try {
@@ -78,14 +79,13 @@ export async function POST(request: NextRequest) {
     if ("error" in authResult) return authResult.error;
 
     const body = await request.json();
+    const parsed = createScheduleItemSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
     const {
       clientId, type, date, time, description, location,
       createdBy, createdById, createdByRole,
       assigneeId, assignedRole,
-    } = body;
-    if (!clientId || !type || !date) {
-      return NextResponse.json({ error: "clientId, type y date son requeridos" }, { status: 400 });
-    }
+    } = parsed.data;
 
     const client = await prisma.client.findUnique({
       where: { id: clientId },

@@ -190,6 +190,25 @@ export const createScheduleSchema = z.object({
   notifyBefore: z.number().int().min(0).optional(),
 });
 
+// Valida el body real de POST /api/schedule (agendamientos de ScheduleItem, ficha de
+// cliente / agenda). NO reutiliza createScheduleSchema de arriba: ese schema exige un
+// "title" que este endpoint nunca envía — conectarlo tal cual rechazaría cada creación.
+export const createScheduleItemSchema = z.object({
+  clientId: uuidSchema,
+  type: z.string().min(1, "El tipo de gestión es requerido").max(80),
+  date: z.string().min(1, "La fecha es requerida"),
+  // .nullish() (no solo .optional()): algunos llamadores envían explícitamente
+  // `null` en estos campos en vez de omitirlos (ej. src/app/agenda/page.tsx).
+  time: z.string().max(10).nullish(),
+  description: z.string().max(5000).nullish(),
+  location: z.string().max(300).nullish(),
+  createdBy: z.string().max(120).nullish(),
+  createdById: z.string().max(50).nullish(),
+  createdByRole: z.string().max(50).nullish(),
+  assigneeId: z.string().max(50).nullish(),
+  assignedRole: z.string().max(80).nullish(),
+});
+
 // ── Notas de venta ─────────────────────────────────────────────────────────────
 
 export const createSalesNoteSchema = z.object({

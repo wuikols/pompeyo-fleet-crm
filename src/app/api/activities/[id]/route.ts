@@ -81,13 +81,18 @@ export async function PATCH(
 
 /**
  * DELETE /api/activities/[id]
- * Elimina una interacción. Solo accesible por Jefatura/Administrador (validado en el frontend).
+ * Elimina una interacción. Solo accesible por Jefatura/Administrador.
  */
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const userRole = request.headers.get("x-user-role");
+    if (userRole !== "Administrador" && userRole !== "Jefatura") {
+      return NextResponse.json({ error: "No tienes permisos suficientes para esta acción." }, { status: 403 });
+    }
+
     const { id } = await params;
     const current = await prisma.activity.findUnique({ where: { id } });
     if (!current) {

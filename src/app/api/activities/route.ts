@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { Resend } from "resend";
 import { activityQuerySchema, createActivitySchema, validationError } from "@/lib/schemas";
+import { CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
 
 export async function GET(request: NextRequest) {
   try {
@@ -123,21 +124,26 @@ export async function POST(request: NextRequest) {
     });
 
     // -- TRIGGER 1: Auto-move Opportunity (PROSPECTO -> REUNION_REALIZADA) --
+    // Solo si el tipo de actividad es un contacto EFECTIVO (ver CONTACT_ACTIVITY_TYPES).
+    // Intentos sin respuesta (ej. "Llamada sin respuesta") quedan en el historial
+    // pero NO mueven al cliente a "Contactado".
     try {
-      const opps = await prisma.opportunity.findMany({
-        where: {
-          OR: [
-            { id: opportunityId || undefined },
-            { clientId: clientId || undefined }
-          ],
-          stage: "PROSPECTO"
-        }
-      });
-      for (const opp of opps) {
-        await prisma.opportunity.update({
-          where: { id: opp.id },
-          data: { stage: "REUNION_REALIZADA", probability: 30 }
+      if (CONTACT_ACTIVITY_TYPES.includes(type)) {
+        const opps = await prisma.opportunity.findMany({
+          where: {
+            OR: [
+              { id: opportunityId || undefined },
+              { clientId: clientId || undefined }
+            ],
+            stage: "PROSPECTO"
+          }
         });
+        for (const opp of opps) {
+          await prisma.opportunity.update({
+            where: { id: opp.id },
+            data: { stage: "REUNION_REALIZADA", probability: 30, stageEnteredAt: new Date() }
+          });
+        }
       }
     } catch (e) {
       console.error("Error auto-moving opportunity on activity:", e);

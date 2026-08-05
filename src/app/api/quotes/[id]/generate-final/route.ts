@@ -126,7 +126,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // Mover proyecto a etapa "compra_real"
       await tx.quoteProject.update({
         where: { id: preliminar.projectId },
-        data: { stage: "compra_real" },
+        data: { stage: "compra_real", closedAt: new Date(), stageCompraRealAt: new Date() },
       });
 
       return finalQuote;
