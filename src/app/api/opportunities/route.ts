@@ -219,7 +219,16 @@ export async function GET(request: NextRequest) {
                 quotes: { orderBy: { createdAt: "desc" } }
               },
               orderBy: { createdAt: "desc" }
-            }
+            },
+            // Contacto real más reciente registrado CONTRA EL CLIENTE (no solo contra la
+            // oportunidad-sombra): la ficha de cliente registra la mayoría de interacciones
+            // con clientId, no con opportunityId, así que sin esto "Clientes Contactados"
+            // pierde casi todo el historial real de contacto.
+            activities: {
+              where: { type: { in: CONTACT_ACTIVITY_TYPES } },
+              orderBy: { date: "desc" },
+              take: 1,
+            },
           }
         },
         assignee: true,

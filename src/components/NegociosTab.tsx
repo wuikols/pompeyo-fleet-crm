@@ -16,7 +16,7 @@ import {
   ArrowRight, Wallet, Search, Calculator, Trash2,
 } from "lucide-react";
 import CalculadoraTramitesModal from "@/components/CalculadoraTramitesModal";
-import { CONTACT_ACTIVITY_TYPES, NON_CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
+import { NON_CONTACT_ACTIVITY_TYPES } from "@/lib/activity-types";
 
 interface ClientContact { id: string; name: string; role: string | null; email: string; phone: string | null; }
 interface ClientOption  { id: string; name: string; rut: string | null; industry: string; contacts: ClientContact[]; }
@@ -228,104 +228,116 @@ export default function NegociosTab() {
       if (res.ok) {
         const data = await res.json();
         const newCols = makeEmptyColumns();
-        // Un cliente puede tener negocios FRACASADO viejos + uno activo nuevo; para los
-        // registros históricos (cotizaciones/ventas/facturado son por CLIENTE-PROYECTO,
-        // no por negocio) deduplicamos por cliente aquí.
         const clientsSeen = new Map<string, any>();
-        const liveOppByClient = new Map<string, { id: string; stage: string }>();
-        // Estas 3 columnas dejan de ser "1 tarjeta por negocio" y pasan a ser un registro
-        // histórico (1 fila por Quote/QuoteProject real) porque un mismo cliente puede tener
-        // varias cotizaciones y varias ventas reales en el tiempo.
-        const LEDGER_STAGES = ["COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
+        // Oportunidad VIVA (no-FRACASADO) de cada cliente — fuente de "Mover etapa" y de
+        // los montos/descripción a mostrar en sus filas de registro histórico.
+        const liveOppByClient = new Map<string, any>();
 
         data.forEach((opp: any) => {
-          let purchaseDateStr: string | undefined = undefined;
-          let calculatedAmount = opp.amount;
-          let calculatedVehicles = opp.client?.vehicles ?? 0;
-
-          if (opp.client?.quoteProjects?.length > 0) {
-            const qp = opp.client.quoteProjects[0];
-            if (qp.estimatedPurchaseYear && qp.estimatedPurchaseMonth) {
-              purchaseDateStr = `${qp.estimatedPurchaseYear}-${String(qp.estimatedPurchaseMonth).padStart(2, "0")}-01`;
-            }
-            if (qp.quotes && qp.quotes.length > 0) {
-              // El backend ya no filtra por active:true (trae todas), así que priorizamos
-              // la cotización activa vigente; si no hay, la más reciente.
-              const activeQuote = qp.quotes.find((q: any) => q.active) || qp.quotes[0];
-              calculatedAmount = activeQuote.amount * 1.19; // Using bruto value based on 19% IVA
-              calculatedVehicles = activeQuote.vehicleCount;
-            }
+          // FRACASADO sigue siendo 1 tarjeta por negocio (no por cliente): un mismo cliente
+          // puede acumular varios negocios fracasados distintos a lo largo del tiempo.
+          if (opp.stage === "FRACASADO") {
+            newCols["FRACASADO"].items.push({
+              id: opp.id, opportunityId: opp.id, currentStage: opp.stage,
+              company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
+              rut: opp.client?.rut || "", vehicles: opp.client?.vehicles ?? 0,
+              description: opp.description || "", amount: opp.amount, probability: opp.probability,
+              date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
+              assigneeId: opp.assigneeId || "",
+              stageChangedAt: opp.stageEnteredAt || opp.updatedAt,
+            });
           }
-
-          // Fecha de la interacción de contacto más reciente (no la fecha de creación del negocio-sombra)
-          const contactActivity = (opp.activities || []).find((a: any) => CONTACT_ACTIVITY_TYPES.includes(a.type));
-
-          const item: OpportunityItem = {
-            id: opp.id, opportunityId: opp.id, currentStage: opp.stage,
-            company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
-            rut: opp.client?.rut || "", vehicles: calculatedVehicles,
-            description: opp.description || "", amount: calculatedAmount, probability: opp.probability,
-            date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
-            assigneeId: opp.assigneeId || "",
-            purchaseDate: purchaseDateStr,
-            clientCreatedAt: opp.client?.createdAt,
-            contactedAt: contactActivity?.date,
-            stageChangedAt: opp.stageEnteredAt || opp.updatedAt,
-          };
-          // PROSPECTO / REUNION_REALIZADA / FRACASADO siguen siendo 1 tarjeta por negocio.
-          if (!LEDGER_STAGES.includes(opp.stage)) {
-            if (newCols[opp.stage]) newCols[opp.stage].items.push(item);
-            else newCols["PROSPECTO"].items.push(item);
-          }
-
           if (opp.clientId && opp.client) {
             clientsSeen.set(opp.clientId, opp.client);
-            if (opp.stage !== "FRACASADO") liveOppByClient.set(opp.clientId, { id: opp.id, stage: opp.stage });
+            if (opp.stage !== "FRACASADO") liveOppByClient.set(opp.clientId, opp);
           }
         });
 
-        // ── Registros históricos reales: 1 fila por Quote/QuoteProject, no por negocio ──
+        // ── Registros históricos: 1 fila por CLIENTE (Ingresados/Contactados) o por
+        // Quote/QuoteProject real (Cotizaciones/Ventas/Facturado) — independiente de en qué
+        // etapa esté el negocio HOY, para que un cliente que ya avanzó siga contando en los
+        // hitos que efectivamente ocurrieron dentro del período consultado (antes, un cliente
+        // que avanzaba de etapa "desaparecía" de las columnas anteriores).
         clientsSeen.forEach((client: any, clientId: string) => {
           const ownerId = client.ownerId || "";
           const ownerName = executors.find(e => e.id === ownerId)?.name || "";
           const live = liveOppByClient.get(clientId);
 
+          let purchaseDateStr: string | undefined = undefined;
+          let calculatedAmount = live?.amount ?? 0;
+          let calculatedVehicles = client.vehicles ?? 0;
+          if (client.quoteProjects?.length > 0) {
+            const qp0 = client.quoteProjects[0];
+            if (qp0.estimatedPurchaseYear && qp0.estimatedPurchaseMonth) {
+              purchaseDateStr = `${qp0.estimatedPurchaseYear}-${String(qp0.estimatedPurchaseMonth).padStart(2, "0")}-01`;
+            }
+            if (qp0.quotes?.length > 0) {
+              const activeQuote0 = qp0.quotes.find((q: any) => q.active) || qp0.quotes[0];
+              calculatedAmount = activeQuote0.amount * 1.19;
+              calculatedVehicles = activeQuote0.vehicleCount;
+            }
+          }
+
+          // Contacto real más reciente contra el cliente — ya viene filtrado a tipos
+          // efectivos y ordenado desc. desde el backend (client.activities).
+          const contactActivity = (client.activities || [])[0];
+
+          const baseItem = {
+            opportunityId: live?.id, currentStage: live?.stage,
+            company: client.name || "Sin empresa", rut: client.rut || "",
+            vehicles: calculatedVehicles, description: live?.description || "",
+            amount: calculatedAmount, probability: live?.probability ?? 10,
+            contact: live?.contact || "", assignee: ownerName, assigneeId: ownerId,
+            purchaseDate: purchaseDateStr,
+          };
+
+          // Nuevos Clientes Ingresados: 1 fila por cliente — Client.createdAt siempre existe.
+          newCols["PROSPECTO"].items.push({
+            ...baseItem, id: `${clientId}::ingresado`,
+            date: client.createdAt ? String(client.createdAt).slice(0, 10) : "",
+            clientCreatedAt: client.createdAt,
+          });
+
+          // Clientes Contactados: solo si hubo al menos un contacto efectivo real.
+          if (contactActivity) {
+            newCols["REUNION_REALIZADA"].items.push({
+              ...baseItem, id: `${clientId}::contactado`,
+              date: String(contactActivity.date).slice(0, 10),
+              contactedAt: contactActivity.date,
+            });
+          }
+
           (client.quoteProjects || []).forEach((qp: any) => {
             // Cotizaciones Generadas: cada Quote real emitida (incluye recotizaciones)
             (qp.quotes || []).forEach((q: any) => {
               newCols["COTIZACION_ENVIADA"].items.push({
-                id: q.id, opportunityId: live?.id, currentStage: live?.stage,
-                company: client.name || "Sin empresa", rut: client.rut || "",
-                vehicles: q.vehicleCount || 0, description: qp.name || "",
-                amount: (q.amount || 0) * 1.19, probability: 60,
+                ...baseItem, id: q.id, description: qp.name || "",
+                vehicles: q.vehicleCount || 0, amount: (q.amount || 0) * 1.19, probability: 60,
                 date: q.createdAt ? String(q.createdAt).slice(0, 10) : "",
-                contact: "", assignee: ownerName, assigneeId: ownerId,
               });
             });
 
             const activeQuote = (qp.quotes || []).find((q: any) => q.active) || qp.quotes?.[0];
+            // Fallback a qp.updatedAt: nunca dejar la fecha vacía — un item sin fecha real
+            // se excluye del filtro de período en vez de "pasar" en cualquier mes (ver filterItems).
+            const saleDate = qp.stageCompraRealAt || qp.closedAt || qp.updatedAt;
+            const facturadoDate = qp.stageFacturadoAt || qp.updatedAt;
 
             // Ventas: proyectos que llegaron a compra real (se cuenta aunque después se facture)
             if (qp.stage === "compra_real" || qp.stage === "facturado") {
               newCols["ORDEN_COMPRA"].items.push({
-                id: `${qp.id}::venta`, opportunityId: live?.id, currentStage: live?.stage,
-                company: client.name || "Sin empresa", rut: client.rut || "",
-                vehicles: activeQuote?.vehicleCount || 0, description: qp.name || "",
-                amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
-                date: (qp.stageCompraRealAt || qp.closedAt) ? String(qp.stageCompraRealAt || qp.closedAt).slice(0, 10) : "",
-                contact: "", assignee: ownerName, assigneeId: ownerId,
+                ...baseItem, id: `${qp.id}::venta`, description: qp.name || "",
+                vehicles: activeQuote?.vehicleCount || 0, amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
+                date: saleDate ? String(saleDate).slice(0, 10) : "",
               });
             }
 
             // Facturado: proyectos que la jefatura marcó como facturados
             if (qp.stage === "facturado") {
               newCols["FACTURADO"].items.push({
-                id: `${qp.id}::facturado`, opportunityId: live?.id, currentStage: live?.stage,
-                company: client.name || "Sin empresa", rut: client.rut || "",
-                vehicles: activeQuote?.vehicleCount || 0, description: qp.name || "",
-                amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
-                date: qp.stageFacturadoAt ? String(qp.stageFacturadoAt).slice(0, 10) : "",
-                contact: "", assignee: ownerName, assigneeId: ownerId,
+                ...baseItem, id: `${qp.id}::facturado`, description: qp.name || "",
+                vehicles: activeQuote?.vehicleCount || 0, amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
+                date: facturadoDate ? String(facturadoDate).slice(0, 10) : "",
               });
             }
           });
@@ -524,41 +536,45 @@ export default function NegociosTab() {
       if (isAdminOrJefatura && filterExecutive && item.assigneeId !== filterExecutive) return false;
       // Filtro fechas basado en period — cada columna usa su propia fecha de hito
       const targetDate = getTargetDate(item, stageId);
+      const itemDateObj = targetDate ? parseFlexibleDate(targetDate) : null;
 
-      if (targetDate) {
-        const itemDateObj = parseFlexibleDate(targetDate);
+      const now = new Date();
+      let dateFrom: Date | null = null;
+      let dateTo: Date | null = null;
 
-        if (itemDateObj && !isNaN(itemDateObj.getTime())) {
-          const now = new Date();
-          let dateFrom: Date | null = null;
-          let dateTo: Date | null = null;
-
-          if (period === "dia") {
-            dateFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            dateTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-          } else if (period === "semana") {
-            const day = now.getDay();
-            const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-            dateFrom = new Date(now.getFullYear(), now.getMonth(), diff);
-            dateTo = new Date(dateFrom.getFullYear(), dateFrom.getMonth(), dateFrom.getDate() + 6, 23, 59, 59);
-          } else if (period === "mes") {
-            const [y, m] = selectedMonth.split("-");
-            dateFrom = new Date(Number(y), Number(m) - 1, 1);
-            dateTo = new Date(Number(y), Number(m), 0, 23, 59, 59);
-          } else if (period === "rango") {
-            if (rangeStart) {
-              const [y, m, d] = rangeStart.split("-");
-              dateFrom = new Date(Number(y), Number(m) - 1, Number(d));
-            }
-            if (rangeEnd) {
-              const [y, m, d] = rangeEnd.split("-");
-              dateTo = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
-            }
-          }
-
-          if (dateFrom && itemDateObj < dateFrom) return false;
-          if (dateTo && itemDateObj > dateTo) return false;
+      if (period === "dia") {
+        dateFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        dateTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      } else if (period === "semana") {
+        const day = now.getDay();
+        const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+        dateFrom = new Date(now.getFullYear(), now.getMonth(), diff);
+        dateTo = new Date(dateFrom.getFullYear(), dateFrom.getMonth(), dateFrom.getDate() + 6, 23, 59, 59);
+      } else if (period === "mes") {
+        const [y, m] = selectedMonth.split("-");
+        dateFrom = new Date(Number(y), Number(m) - 1, 1);
+        dateTo = new Date(Number(y), Number(m), 0, 23, 59, 59);
+      } else if (period === "rango") {
+        if (rangeStart) {
+          const [y, m, d] = rangeStart.split("-");
+          dateFrom = new Date(Number(y), Number(m) - 1, Number(d));
         }
+        if (rangeEnd) {
+          const [y, m, d] = rangeEnd.split("-");
+          dateTo = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
+        }
+      }
+
+      // Solo hay restricción real de período si dateFrom/dateTo quedaron seteados
+      // (siempre pasa en día/semana/mes; en rango solo si el usuario eligió fechas).
+      if (dateFrom || dateTo) {
+        // Sin fecha real conocida para este item: no se puede confirmar que caiga
+        // dentro del período — se EXCLUYE (antes "pasaba" incorrectamente en
+        // cualquier período seleccionado, mostrando ventas/facturaciones viejas
+        // sin fecha en meses donde no correspondía).
+        if (!itemDateObj || isNaN(itemDateObj.getTime())) return false;
+        if (dateFrom && itemDateObj < dateFrom) return false;
+        if (dateTo && itemDateObj > dateTo) return false;
       }
       // Búsqueda de texto
       if (searchOpps.trim()) {
@@ -867,7 +883,10 @@ export default function NegociosTab() {
                   // editables/accionables cuando la fila coincide con la etapa VIVA actual del
                   // negocio (currentStage) — evita mutar el negocio equivocado con item.id, que
                   // ahí es un id de Quote/QuoteProject, no de Opportunity.
-                  const isLiveCard = item.currentStage === undefined || item.currentStage === selectedStage;
+                  // Todas las filas (incluidas Ingresados/Contactados) son ahora registro
+                  // histórico por defecto; solo son accionables si coinciden con la etapa
+                  // VIVA real del negocio del cliente (y existe una oportunidad real que mover).
+                  const isLiveCard = !!item.opportunityId && item.currentStage === selectedStage;
                   const actionOppId = item.opportunityId || item.id;
                   return (
                     <tr key={item.id} className="transition-colors"
