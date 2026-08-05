@@ -13,6 +13,25 @@ export async function GET(request: NextRequest) {
     const { requirePermission } = await import("@/lib/server-auth");
     const authResult = await requirePermission(request, "negocios", "view");
     if ("error" in authResult) return authResult.error;
+
+    // ── Disparador 0: Backfill de ejecutivo asignado ─────────────────────────
+    // Oportunidades sin assigneeId cuyo cliente sí tiene dueño de cartera (ownerId)
+    // → se les copia el ejecutivo, para que el filtro por ejecutivo funcione.
+    const oppsSinEjecutivo = await prisma.opportunity.findMany({
+      where: { assigneeId: null, client: { ownerId: { not: null } } },
+      select: { id: true, client: { select: { ownerId: true } } },
+    });
+    if (oppsSinEjecutivo.length > 0) {
+      await Promise.all(
+        oppsSinEjecutivo.map((o) =>
+          prisma.opportunity.update({
+            where: { id: o.id },
+            data: { assigneeId: o.client!.ownerId },
+          })
+        )
+      );
+    }
+
     // ── Disparador 1: Generación de Oportunidad ──────────────────────────────
     // Clientes activos sin ninguna oportunidad activa (no-FRACASADO)
     // → Se les crea automáticamente una en etapa PROSPECTO
@@ -44,6 +63,7 @@ export async function GET(request: NextRequest) {
               date: todayStr,
               stage: "PROSPECTO",
               clientId: client.id,
+              assigneeId: client.ownerId || null,
             },
           });
           

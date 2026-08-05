@@ -22,8 +22,14 @@ interface ClientOption  { id: string; name: string; rut: string | null; industry
 interface OpportunityItem {
   id: string; company: string; rut: string; vehicles: number;
   description: string; amount: number; probability: number;
-  date: string; contact: string; assignee: string;
+  date: string; contact: string; assignee: string; assigneeId: string;
   purchaseDate?: string;
+  // Fechas reales por hito, usadas para filtrar cada columna por SU evento correspondiente
+  clientCreatedAt?: string;   // Client.createdAt → "Nuevos Clientes Ingresados"
+  contactedAt?: string;       // Activity.date más reciente de contacto → "Clientes Contactados"
+  quoteGeneratedAt?: string;  // Quote.createdAt / stageCotizacionEnviadaAt → "Cotizaciones Generadas"
+  saleDecidedAt?: string;     // stageCompraRealAt / Quote.decidedAt → "Ventas"
+  stageChangedAt?: string;    // Opportunity.updatedAt → "Facturado" / "Perdidas"
 }
 interface Column {
   id: string; title: string; subtitle: string; color: string;
@@ -76,6 +82,11 @@ const emptyForm = {
   newContactName: "", newContactRole: "", newContactEmail: "", newContactPhone: "",
 };
 const ACTIVITY_TYPES = ["Llamada", "Reunión", "Cita en Sucursal", "WhatsApp", "Correo", "Nota"];
+// Mismos tipos que gatillan "Clientes Contactados" en el disparador del servidor (api/opportunities/route.ts)
+const CONTACT_ACTIVITY_TYPES = [
+  "Reunión", "Llamada", "Cita en Sucursal",
+  "Reunión Terreno", "Reunión Sucursal", "Reunión OnLine", "Llamada, WP, Mail",
+];
 
 // ── MoveStageDropdown ─────────────────────────────────────────────────────────
 function MoveStageDropdown({ currentStage, onMove, isAdminOrJefatura }: { currentStage: string; onMove: (stage: string, prob: number) => void; isAdminOrJefatura: boolean }) {
@@ -222,6 +233,9 @@ export default function NegociosTab() {
           let calculatedAmount = opp.amount;
           let calculatedVehicles = opp.client?.vehicles ?? 0;
 
+          let quoteGeneratedAt: string | undefined = undefined;
+          let saleDecidedAt: string | undefined = undefined;
+
           if (opp.client?.quoteProjects?.length > 0) {
             const qp = opp.client.quoteProjects[0];
             if (qp.estimatedPurchaseYear && qp.estimatedPurchaseMonth) {
@@ -231,14 +245,28 @@ export default function NegociosTab() {
               const activeQuote = qp.quotes[0];
               calculatedAmount = activeQuote.amount * 1.19; // Using bruto value based on 19% IVA
               calculatedVehicles = activeQuote.vehicleCount;
+              // Fecha real en que se generó la cotización (no la fecha estimada de compra)
+              quoteGeneratedAt = qp.stageCotizacionEnviadaAt || activeQuote.createdAt;
+              // Fecha real de la venta/compra (no la estimación manual del vendedor)
+              saleDecidedAt = qp.stageCompraRealAt || activeQuote.decidedAt;
             }
           }
+
+          // Fecha de la interacción de contacto más reciente (no la fecha de creación del negocio-sombra)
+          const contactActivity = (opp.activities || []).find((a: any) => CONTACT_ACTIVITY_TYPES.includes(a.type));
+
           const item: OpportunityItem = {
             id: opp.id, company: opp.client?.name || opp.companyName || opp.contact || "Sin empresa",
             rut: opp.client?.rut || "", vehicles: calculatedVehicles,
             description: opp.description || "", amount: calculatedAmount, probability: opp.probability,
             date: opp.date, contact: opp.contact || "", assignee: opp.assignee?.name || "",
-            purchaseDate: purchaseDateStr
+            assigneeId: opp.assigneeId || "",
+            purchaseDate: purchaseDateStr,
+            clientCreatedAt: opp.client?.createdAt,
+            contactedAt: contactActivity?.date,
+            quoteGeneratedAt,
+            saleDecidedAt,
+            stageChangedAt: opp.updatedAt,
           };
           if (newCols[opp.stage]) newCols[opp.stage].items.push(item);
           else newCols["PROSPECTO"].items.push(item);
@@ -372,43 +400,59 @@ export default function NegociosTab() {
 
   // KPIs
 
+  // Parser flexible para el campo legacy Opportunity.date (string libre, sin formato fijo)
+  const parseFlexibleDate = (targetDate: string): Date | null => {
+    if (/^\d{4}-\d{2}-\d{2}/.test(targetDate)) {
+      // Cubre tanto "YYYY-MM-DD" como ISO completo ("YYYY-MM-DDTHH:mm:ss.sssZ")
+      const d = new Date(targetDate);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    const match = targetDate.match(/^(\d{2})\s+([a-zA-Z]+)\.?\s+(\d{4})$/);
+    if (match) {
+      const day = Number(match[1]);
+      const monthStr = match[2].toLowerCase().substring(0, 3);
+      const year = Number(match[3]);
+      const monthMap: Record<string, number> = {
+        'ene': 0, 'feb': 1, 'mar': 2, 'abr': 3, 'may': 4, 'jun': 5,
+        'jul': 6, 'ago': 7, 'sep': 8, 'oct': 9, 'nov': 10, 'dic': 11
+      };
+      return new Date(year, monthMap[monthStr] ?? 0, day);
+    }
+    if (targetDate.includes("/")) {
+      const parts = targetDate.split("/");
+      if (parts.length === 3) return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+    }
+    return null;
+  };
+
+  // Cada columna se filtra por SU fecha real de hito, no por la fecha de creación
+  // del negocio-sombra ni por la estimación manual de compra del vendedor.
+  const getTargetDate = (item: OpportunityItem, stageId: string): string | undefined => {
+    switch (stageId) {
+      case "PROSPECTO":          return item.clientCreatedAt || item.date;
+      case "REUNION_REALIZADA":  return item.contactedAt || item.date;
+      case "COTIZACION_ENVIADA": return item.quoteGeneratedAt || item.date;
+      case "ORDEN_COMPRA":       return item.saleDecidedAt || item.date;
+      case "FACTURADO":
+      case "FRACASADO":          return item.stageChangedAt || item.date;
+      default:                   return item.date;
+    }
+  };
+
   // ── Filtrar items según roles, ejecutivo, fechas y búsqueda ────────────
   const filterItems = (items: OpportunityItem[], stageId: string): OpportunityItem[] => {
     return items.filter(item => {
       // Rol: vendedor ve solo sus negocios
-      if (!isAdminOrJefatura && authUser?.name) {
-        if (item.assignee && item.assignee !== authUser.name) return false;
+      if (!isAdminOrJefatura && authUser?.id) {
+        if (item.assigneeId && item.assigneeId !== authUser.id) return false;
       }
-      // Filtro ejecutivo (solo admin/jefatura)
-      if (isAdminOrJefatura && filterExecutive && item.assignee !== filterExecutive) return false;
-      // Filtro fechas basado en period
-      const advancedStages = ["COTIZACION_ENVIADA", "ORDEN_COMPRA", "FACTURADO"];
-      const usePurchaseDate = advancedStages.includes(stageId) && !!item.purchaseDate;
-      const targetDate = usePurchaseDate ? item.purchaseDate! : item.date;
+      // Filtro ejecutivo (solo admin/jefatura) — por ID, no por nombre
+      if (isAdminOrJefatura && filterExecutive && item.assigneeId !== filterExecutive) return false;
+      // Filtro fechas basado en period — cada columna usa su propia fecha de hito
+      const targetDate = getTargetDate(item, stageId);
 
       if (targetDate) {
-        let itemDateObj: Date | null = null;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
-          const [y, m, d] = targetDate.split('-');
-          itemDateObj = new Date(Number(y), Number(m) - 1, Number(d));
-        } else {
-          const match = targetDate.match(/^(\d{2})\s+([a-zA-Z]+)\.?\s+(\d{4})$/);
-          if (match) {
-            const day = Number(match[1]);
-            const monthStr = match[2].toLowerCase().substring(0, 3);
-            const year = Number(match[3]);
-            const monthMap: Record<string, number> = {
-              'ene': 0, 'feb': 1, 'mar': 2, 'abr': 3, 'may': 4, 'jun': 5,
-              'jul': 6, 'ago': 7, 'sep': 8, 'oct': 9, 'nov': 10, 'dic': 11
-            };
-            itemDateObj = new Date(year, monthMap[monthStr] ?? 0, day);
-          } else if (targetDate.includes("/")) {
-            const parts = targetDate.split("/");
-            if (parts.length === 3) {
-              itemDateObj = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-            }
-          }
-        }
+        const itemDateObj = parseFlexibleDate(targetDate);
 
         if (itemDateObj && !isNaN(itemDateObj.getTime())) {
           const now = new Date();
@@ -470,10 +514,9 @@ export default function NegociosTab() {
   const paginatedItems = totalItems.slice(startIndex, startIndex + actualPageSize);
   const totalPages = Math.max(1, Math.ceil(totalItems.length / actualPageSize));
 
-  // Ejecutivos únicos para el filtro (admin)
-  const allExecutives = [...new Set(
-    Object.values(columns).flatMap(c => c.items.map(i => i.assignee)).filter(Boolean)
-  )].sort();
+  // Ejecutivos para el filtro (admin/jefatura) — viene de /api/users, no de los negocios
+  // ya existentes, para que aparezcan todos los ejecutivos aunque aún no tengan negocios.
+  const allExecutives = [...executors].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 w-full min-w-0">
@@ -537,7 +580,7 @@ export default function NegociosTab() {
             className="py-2 px-3 text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-corporate-blue"
             style={{ background: "var(--input-bg)", border: "1px solid var(--input-border)", color: "var(--input-text)", minWidth: 160 }}>
             <option value="">Todos los ejecutivos</option>
-            {allExecutives.map(e => <option key={e} value={e}>{e}</option>)}
+            {allExecutives.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         )}
         
