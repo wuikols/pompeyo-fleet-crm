@@ -1455,8 +1455,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [autoOpenWhatsApp, setAutoOpenWhatsApp] = useState(false);
   const [triggerPrint, setTriggerPrint] = useState(false);
   const [showMedioModal, setShowMedioModal] = useState(false);
-  const [showSaveSuccessModal, setShowSaveSuccessModal] = useState(false);
-  
+
   const [prelConditionsExpanded, setPrelConditionsExpanded] = useState(false);
   const [finalConditionsExpanded, setFinalConditionsExpanded] = useState(false);
   const [showConditionsAlert, setShowConditionsAlert] = useState(false);
@@ -1500,7 +1499,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       return;
     }
 
-    setShowSaveSuccessModal(false); // descartar cualquier confirmación previa visible
     setCalcModalState({ isOpen: true, quoteKind, vehicleIndex: idx, vehicleId, priceEntry });
   };
 
@@ -1808,10 +1806,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         throw new Error(err.error || "Error al guardar");
       }
       showToast("ok", `${isFinal ? "FINAL" : "Preliminar"} guardada`);
-      if (!isFinal) {
-        setShowSaveSuccessModal(true);
-        setTimeout(() => setShowSaveSuccessModal(false), 2500);
-      }
       // Refrescar el proyecto entero para volver a sincronizar IDs de vehículos
       await refreshFromServer();
       onSave?.({ id: initialData?.id });
@@ -2281,19 +2275,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
       )}
 
       {/* Modal de éxito al guardar cotización preliminar */}
-      {showSaveSuccessModal && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 pointer-events-none">
-          <div className="pointer-events-auto animate-in fade-in zoom-in-95 duration-200 rounded-2xl shadow-2xl px-8 py-6 flex flex-col items-center gap-3"
-            style={{ background: 'var(--card-bg)', border: '1px solid rgba(34,197,94,0.3)' }}>
-            <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-400" />
-            </div>
-            <p className="font-bold text-lg" style={{ color: 'var(--heading-text)' }}>Cotización Guardada Exitosamente</p>
-            <p className="text-sm text-center" style={{ color: 'var(--muted-text)' }}>Los cambios han sido guardados.</p>
-          </div>
-        </div>
-      )}
-
       {/* MODAL CALCULADORA DE TRÁMITES */}
       {tramitesModalOpen && (
         <CalculadoraTramitesModal
