@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { formatRut, validateRut } from "@/lib/rut";
 import { formatChileanPhone } from "@/lib/phone";
 import { validateEmail } from "@/lib/utils/formatters";
@@ -223,6 +224,7 @@ export default function NegociosTab() {
 
   const router    = useRouter();
   const { user: authUser } = useAuth();
+  const { showToast } = useToast();
   const isAdminOrJefatura = authUser?.role === "Administrador" || authUser?.role === "Jefatura";
 
   const fetchOpportunities = useCallback(async (silent = false) => {
@@ -397,8 +399,13 @@ export default function NegociosTab() {
   const persistMove = async (opportunityId: string, stage: string, probability: number) => {
     try {
       const res = await fetch("/api/opportunities/move", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId, stage, probability }) });
-      if (!res.ok) fetchOpportunities();
-    } catch { fetchOpportunities(); }
+      if (res.ok) {
+        showToast("success", stage === "FRACASADO" ? "Negocio marcado como fracasado" : "Etapa actualizada");
+      } else {
+        showToast("error", "No se pudo actualizar la etapa. Intenta nuevamente.");
+        fetchOpportunities();
+      }
+    } catch { showToast("error", "No se pudo actualizar la etapa. Intenta nuevamente."); fetchOpportunities(); }
   };
 
   // itemId = clave de fila en la UI (puede ser un id de Quote/QuoteProject en columnas-registro);
@@ -437,8 +444,14 @@ export default function NegociosTab() {
 
     try {
       const res = await fetch(`/api/opportunities/${apiId}`, { method: "DELETE" });
-      if (!res.ok) fetchOpportunities();
+      if (res.ok) {
+        showToast("success", "Negocio eliminado");
+      } else {
+        showToast("error", "No se pudo eliminar el negocio.");
+        fetchOpportunities();
+      }
     } catch {
+      showToast("error", "No se pudo eliminar el negocio.");
       fetchOpportunities();
     }
   };
@@ -478,6 +491,7 @@ export default function NegociosTab() {
           const others  = selectedClient.contacts.filter(c => !(c as any).isPrimary);
           await fetch(`/api/clients/${selectedClient.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ primaryContact: primary ? { name: primary.name, email: primary.email, phone: primary.phone, role: primary.role } : undefined, additionalContacts: [...others.map(c => ({ name: c.name, email: c.email, phone: c.phone, role: c.role })), { name: form.newContactName.trim(), email: form.newContactEmail.trim() || "", phone: form.newContactPhone.trim() || undefined, role: form.newContactRole.trim() || undefined }] }) });
         }
+        showToast("success", "Negocio creado exitosamente");
         if (isNewCompany && resolvedClientId) { closeModal(); router.push(`/clientes/${resolvedClientId}`); }
         else { await fetchOpportunities(); closeModal(); }
       } else { const err = await res.json(); setFormError(err.error || "Error al crear la oportunidad"); }

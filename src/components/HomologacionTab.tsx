@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useToast } from "@/context/ToastContext";
 import { Upload, Trash2, RefreshCw, FileSpreadsheet, CheckCircle, AlertCircle, ChevronDown, AlertTriangle } from "lucide-react";
 
 interface HomologRecord {
@@ -29,13 +30,10 @@ export default function HomologacionTab() {
   const [loading, setLoading]       = useState(false);
   const [uploading, setUploading]   = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
-  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastCtx = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const showToast = (type: "ok" | "err", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 5000);
-  };
+  const showToast = (type: "ok" | "err", msg: string) => toastCtx.showToast(type === "ok" ? "success" : "error", msg);
 
   const fetchRecords = async () => {
     setLoading(true);
@@ -104,13 +102,6 @@ export default function HomologacionTab() {
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-6 right-6 z-[200] flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-sm font-medium animate-in slide-in-from-right-4 duration-300 ${toast.type === "ok" ? "bg-emerald-900/90 text-emerald-200 border border-emerald-700" : "bg-red-900/90 text-red-200 border border-red-700"}`}>
-          {toast.type === "ok" ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
 
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

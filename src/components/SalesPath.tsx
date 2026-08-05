@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useToast } from "@/context/ToastContext";
 import { Check, ChevronRight, AlertCircle, CheckCircle } from "lucide-react";
 
 export type SalesStage = 
@@ -30,17 +31,14 @@ export function SalesPath({ projectId, currentStage, onStageChange, readOnly = f
   const [activeStage, setActiveStage] = useState<SalesStage>(currentStage);
   const [selectedStage, setSelectedStage] = useState<SalesStage>(currentStage);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastCtx = useToast();
 
   useEffect(() => {
     setActiveStage(currentStage);
     setSelectedStage(currentStage);
   }, [currentStage]);
 
-  const showToast = (type: "ok" | "err", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3000);
-  };
+  const showToast = (type: "ok" | "err", msg: string) => toastCtx.showToast(type === "ok" ? "success" : "error", msg);
 
   const handleStageClick = (stage: SalesStage) => {
     if (readOnly) return;
@@ -82,18 +80,6 @@ export function SalesPath({ projectId, currentStage, onStageChange, readOnly = f
 
   return (
     <div className="w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-sm mb-6 p-4">
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`fixed top-6 right-6 z-[200] flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-sm font-medium animate-in slide-in-from-right-4 duration-300 ${
-          toast.type === "ok" 
-            ? "bg-emerald-900/90 text-emerald-200 border border-emerald-700" 
-            : "bg-red-900/90 text-red-200 border border-red-700"
-        }`}>
-          {toast.type === "ok" ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
-
       {/* Path Bar */}
       <div className="flex h-10 w-full overflow-x-auto sm:overflow-hidden rounded-md scrollbar-thin" style={{ background: 'var(--table-header-bg)' }}>
         {STAGES.map((stage, idx) => {

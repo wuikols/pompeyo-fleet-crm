@@ -15,6 +15,7 @@ import { SalesPath, SalesStage } from "./SalesPath";
 import FracasarReasonModal from "./FracasarReasonModal";
 import VehicleFnIModal, { FnIConfig } from "./VehicleFnIModal";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * QuoteProjectEditor — Vista de 2 columnas (PRELIMINAR | FINAL)
@@ -1425,6 +1426,7 @@ function GenerateFinalModal({ isOpen, preliminar, onClose, onConfirm }: Generate
 
 export default function QuoteProjectEditor({ isOpen, onClose, client, initialData, onSave }: QuoteProjectEditorProps) {
   const { user } = useAuth();
+  const toastCtx = useToast();
   const canEdit = useMemo(() => {
     if (!user) return false;
     if (user.role === "Administrador" || user.role === "Jefatura") return true;
@@ -1447,7 +1449,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
   const [savingPrel, setSavingPrel] = useState(false);
   const [savingFinal, setSavingFinal] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
-  const [toast, setToast] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
   const [isPDFModalOpen, setIsPDFModalOpen] = useState(false);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
   const [autoOpenSend, setAutoOpenSend] = useState(false);
@@ -1647,10 +1648,7 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
     return () => window.removeEventListener("keydown", handler, true);
   }, [isOpen, onClose, showEmailPreview, generateModalOpen]);
 
-  const showToast = (kind: "ok" | "err", msg: string) => {
-    setToast({ kind, msg });
-    setTimeout(() => setToast(null), 3500);
-  };
+  const showToast = (kind: "ok" | "err", msg: string) => toastCtx.showToast(kind === "ok" ? "success" : "error", msg);
 
   // ── Flujo de envío: primero preguntar medio, luego minuta ─────────────
   const handleEnviarCliente = () => {
@@ -2088,15 +2086,6 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
               </div>
             </div>
 
-            {toast && (
-              <div className={`text-xs font-medium px-3 py-1.5 rounded-lg self-end animate-in fade-in duration-200 ${
-                toast.kind === "ok"
-                  ? "bg-green-500/10 text-green-400 border border-green-500/20"
-                  : "bg-red-500/10 text-red-400 border border-red-500/20"
-              }`}>
-                {toast.msg}
-              </div>
-            )}
           </div>
 
           <div className="px-5 mt-2">

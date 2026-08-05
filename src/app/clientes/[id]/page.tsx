@@ -17,6 +17,7 @@ import PremiumDateTimePicker from "@/components/PremiumDateTimePicker";
 import ScheduleEventCard from "@/components/ScheduleEventCard";
 import QuoteProjectEditor from "@/components/QuoteProjectEditor";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import OrdenCompraTab from "@/components/OrdenCompraTab";
 import NotaVentaTab from "@/components/NotaVentaTab";
 import MinutasTab from "@/components/MinutasTab";
@@ -51,6 +52,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const router = useRouter();
   const { user } = useAuth();
+  const { showToast } = useToast();
   // Estado inicial vacío — los datos reales se cargan desde la BD vía useEffect.
   // Las arrays vacías evitan mostrar datos ficticios mientras se carga.
   const mockClient = {
@@ -102,7 +104,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
   const [datosSubTab, setDatosSubTab] = useState<"empresa" | "contactos" | "expedientes">("empresa");
   const [isSavingInteraction, setIsSavingInteraction] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
 
   // Expedientes state
@@ -2263,9 +2264,9 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
                         setIsSavingInteraction(false);
                         if (ok) {
                           setNewInteraction({ type: "Llamada", description: "", date: "" }); setNotifyAbsentSeller(false); setShowNewInteraction(false);
-                          setToast({ message: isFuture ? "Gestión agendada exitosamente" : "Interacción registrada exitosamente", type: "success" });
+                          showToast("success", isFuture ? "Gestión agendada exitosamente" : "Interacción registrada exitosamente");
                         } else {
-                          setToast({ message: "No se pudo guardar. Intenta nuevamente.", type: "error" });
+                          showToast("error", "No se pudo guardar. Intenta nuevamente.");
                         }
                       }} disabled={isSavingInteraction} className="px-6 py-2 bg-gradient-to-r from-corporate-blue to-blue-600 !text-white shadow-lg shadow-corporate-blue/20 rounded-xl text-sm font-bold hover:shadow-corporate-blue/40 hover:-translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed">
                         <Check className="w-4 h-4" /> {isSavingInteraction ? "Guardando..." : "Guardar Interacción"}
@@ -2904,11 +2905,10 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
             fetchMyAgenda();
             setNewEvent({ type: "Reunión Sucursal", date: "", time: "", description: "", location: "", assigneeId: "", assignedRole: "" });
             setShowAgendamientoModal(false);
-            setToast({ message: "Agendamiento creado exitosamente", type: "success" });
+            showToast("success", "Agendamiento creado exitosamente");
           } else {
-            setToast({ message: "No se pudo crear el agendamiento. Intenta nuevamente.", type: "error" });
+            showToast("error", "No se pudo crear el agendamiento. Intenta nuevamente.");
           }
-          setTimeout(() => setToast(null), 3000);
         };
         return (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -3371,18 +3371,6 @@ ${minuta.observaciones ? `<section><h3>Observaciones Adicionales</h3><p class="b
         </div>
       )}
 
-      {/* Global Toast */}
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-[9999] animate-in slide-in-from-bottom-5 fade-in duration-300">
-          <div className={`px-5 py-3 rounded-xl shadow-lg border flex items-center gap-3 ${toast.type === "success" ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-red-500/10 border-red-500/20 text-red-400"}`}>
-            {toast.type === "success" ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-            <span className="text-sm font-medium">{toast.message}</span>
-            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
 
       {confirmDialog && (
         <ConfirmModal

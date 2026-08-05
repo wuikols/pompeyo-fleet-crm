@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import NewClientModal from "@/components/NewClientModal";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { supabase } from "@/lib/supabase";
 
 type Lead = {
@@ -54,7 +55,7 @@ export default function LeadsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterSource, setFilterSource] = useState("Todos");
   const [filterStatus, setFilterStatus] = useState("Todos");
-  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastCtx = useToast();
 
   // Estados para vinculación y creación de clientes
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
@@ -67,10 +68,7 @@ export default function LeadsPage() {
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientSearchQuery, setClientSearchQuery] = useState("");
 
-  const showToast = (type: "ok" | "err", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 4000);
-  };
+  const showToast = (type: "ok" | "err", msg: string) => toastCtx.showToast(type === "ok" ? "success" : "error", msg);
 
   const fetchLeads = async () => {
     try {
@@ -308,13 +306,6 @@ export default function LeadsPage() {
 
   return (
     <div className="leads-page space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Toast de notificación */}
-      {toast && (
-        <div className={`fixed bottom-6 right-6 z-[200] flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-medium animate-in slide-in-from-bottom-4 ${toast.type === "ok" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-red-500/20 text-red-300 border border-red-500/30"}`}>
-          {toast.type === "ok" ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex items-center justify-between">

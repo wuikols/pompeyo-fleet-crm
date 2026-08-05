@@ -3,6 +3,7 @@ import { Outfit, Caveat } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/context/AuthContext";
+import { ToastProvider } from "@/context/ToastContext";
 import { LayoutWrapper } from "@/components/LayoutWrapper";
 import { SessionGuard } from "@/components/SessionGuard";
 import { VersionGuard } from "@/components/VersionGuard";
@@ -27,11 +28,13 @@ export default function RootLayout({
     <html lang="es">
       <body className={`font-sans antialiased min-h-screen overflow-x-hidden transition-colors duration-300 ${outfit.variable} ${caveat.variable}`} style={{ background: 'var(--background)', color: 'var(--foreground)' }}>
         <ThemeProvider>
-          <AuthProvider>
-            <SessionGuard />
-            <VersionGuard />
-            <LayoutWrapper>{children}</LayoutWrapper>
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <SessionGuard />
+              <VersionGuard />
+              <LayoutWrapper>{children}</LayoutWrapper>
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

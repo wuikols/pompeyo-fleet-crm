@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { usePermissions } from "@/context/PermissionsContext";
+import { useToast } from "@/context/ToastContext";
 import {
   ShieldCheck, Plus, Trash2, RefreshCw, Save, AlertCircle,
   ChevronDown, Users, Eye, Edit, PlusCircle, Trash, Download, CheckSquare,
@@ -72,7 +73,7 @@ export default function PermissionsTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastCtx = useToast();
   const [needsSeed, setNeedsSeed] = useState(false);
   const [successModal, setSuccessModal] = useState(false);
 
@@ -98,10 +99,7 @@ export default function PermissionsTab() {
   const [userOverrideData, setUserOverrideData] = useState<UserWithOverrides | null>(null);
   const [userDraft, setUserDraft] = useState<Record<string, Partial<UserOverride> & { clear?: boolean }>>({});
 
-  const showToast = (type: "ok" | "err", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3500);
-  };
+  const showToast = (type: "ok" | "err", msg: string) => toastCtx.showToast(type === "ok" ? "success" : "error", msg);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -316,13 +314,6 @@ export default function PermissionsTab() {
   return (
     <div className="space-y-6 animate-in fade-in">
 
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed bottom-6 right-6 z-[200] flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-medium animate-in slide-in-from-bottom-4 ${toast.type === "ok" ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-red-500/20 text-red-300 border border-red-500/30"}`}>
-          {toast.type === "ok" ? <ShieldCheck className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
 
       {/* Modal de éxito al guardar */}
       {successModal && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useToast } from "@/context/ToastContext";
 import { Upload, Trash2, RefreshCw, FileSpreadsheet, CheckCircle, AlertCircle, ChevronDown } from "lucide-react";
 
 interface PriceEntry {
@@ -41,13 +42,10 @@ export default function PreciosListaTab() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
+  const toastCtx = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const showToast = (type: "ok" | "err", msg: string) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 4000);
-  };
+  const showToast = (type: "ok" | "err", msg: string) => toastCtx.showToast(type === "ok" ? "success" : "error", msg);
 
   const fetchEntries = async () => {
     setLoading(true);
@@ -112,18 +110,6 @@ export default function PreciosListaTab() {
 
   return (
     <div className="space-y-5">
-      {/* Toast */}
-      {toast && (
-        <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-in slide-in-from-top-2 duration-200 ${
-            toast.type === "ok" ? "bg-green-600 text-white" : "bg-red-600 text-white"
-          }`}
-        >
-          {toast.type === "ok" ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-          {toast.msg}
-        </div>
-      )}
-
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
