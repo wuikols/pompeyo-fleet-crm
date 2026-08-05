@@ -56,7 +56,12 @@ function parsePriceFile(
 
   const relevantSheets = wb.SheetNames.filter((s) => {
     const sl = s.toUpperCase();
-    return !sl.includes("MESES") && !sl.includes("TASA") && !sl.includes("BONO") && !sl.includes("ZONA");
+    // "STORE" (STORE PEUGEOT, STORE, etc.) tiene una estructura de columnas totalmente
+    // distinta (tabla de tienda online) — forzarla contra el layout estándar produce
+    // aportes/bonos con valores basura, y como se procesa después de PASAJEROS/COMERCIALES,
+    // esos valores mal leídos PISABAN el precio correcto para vehículos duplicados
+    // (ej. Landtrek: "Aporte Financiera" $500.000 real → terminaba en $6.475.000).
+    return !sl.includes("MESES") && !sl.includes("TASA") && !sl.includes("BONO") && !sl.includes("ZONA") && !sl.includes("STORE");
   });
 
   for (const sheetName of relevantSheets) {
