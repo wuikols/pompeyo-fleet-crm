@@ -674,18 +674,22 @@ export function QuotePDFDocument({
                 const unitBruto = Math.round(unitNet * 1.19);
                 const totalNet  = v.totalLineaNeto || unitNet * (v.cantidad || 1);
                 const totalBru  = v.totalLineaBruto || Math.round(totalNet * 1.19);
-                const marca   = v.marca || "";
-                const modelo  = v.modelo || v.tipoVehiculo || "—";
-                const anio    = v.anio ? String(v.anio) : "";
+                const marca     = v.marca || "";
+                const modelo    = v.modelo || "—";
+                const anio      = v.anio ? String(v.anio) : "";
+                const tipo      = v.tipoVehiculo || "";
+                const condicion = v.condicion || "Nuevo";
                 // Última fila de la tabla (no hay accesorios después) → esquinas inferiores redondeadas.
                 const isLastRow = i === calculatedVehicles.length - 1 && !(calculatedAccessories && calculatedAccessories.length > 0);
                 return (
                   <View key={i} style={isLastRow ? [S.trow, S.trowLast] : S.trow} wrap={false}>
                     <Text style={[S.tdB, S.cCant]}>{v.cantidad}</Text>
                     <View style={[S.cDesc, { paddingHorizontal: 3 }]}>
-                      {marca ? <Text style={S.tdDescMarca}>{marca}</Text> : null}
-                      <Text style={S.tdDescModelo}>{modelo}</Text>
-                      {anio ? <Text style={S.tdDescAnio}>{anio}</Text> : null}
+                      {marca ? <Text style={S.tdDescMarca}>Marca: {marca}</Text> : null}
+                      <Text style={S.tdDescModelo}>Modelo: {modelo}</Text>
+                      {anio ? <Text style={S.tdDescAnio}>Año: {anio}</Text> : null}
+                      <Text style={S.tdDescAnio}>Tipo: {tipo || "—"}</Text>
+                      <Text style={S.tdDescAnio}>Condición: {condicion}</Text>
                     </View>
                     <Text style={[S.td, S.cLista]}>{fmt(listaNet)}</Text>
                     <Text style={[descNet > 0 ? S.tdRed : S.td, S.cDesc2]}>

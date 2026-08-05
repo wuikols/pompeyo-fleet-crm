@@ -423,13 +423,16 @@ model QuoteVehicle {
   quote             Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   // Datos descriptivos (snapshot — no FK al catálogo para preservar histórico)
   vehicleSiiId      String? // ID opcional del catálogo SII al momento de la selección
-  tipo              String?
+  tipo              String? // NO es "tipo de vehículo": marcador especial "Adicional" para líneas de accesorios/ítems extra
   marca             String
   modelo            String
   version           String?
   anio              Int?
   transmision       String?
   traccion          String?
+  condicion         String  @default("Nuevo") // "Nuevo" | "Usado" — informativo
+  codigoCit         String? // CIT extraído de la lista de precios (VehiclePriceList.codigoRef)
+  tipoVehiculo      String? // Tipo real (Furgón/Minibus/Station Wagon/etc.), buscado por codigoCit en VehicleHomologacion; editable a mano si no hay match
   // Comerciales
   cantidad          Int     @default(1)
   precioUnitarioNet Float   @default(0)                 // Neto unitario CLP

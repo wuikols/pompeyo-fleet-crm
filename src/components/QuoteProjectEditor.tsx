@@ -56,6 +56,9 @@ interface QuoteVehicleLine {
   anio?: number | null;
   transmision?: string | null;
   traccion?: string | null;
+  condicion?: string | null;      // "Nuevo" | "Usado"
+  codigoCit?: string | null;      // CIT extraído de la lista de precios
+  tipoVehiculo?: string | null;   // Tipo real, buscado por CIT en homologación SII
   cantidad: number;
   precioUnitarioNet: number;     // Neto unitario CLP
   descuentoPct: number | string; // % de descuento (sobre neto)
@@ -157,6 +160,9 @@ function quoteFromApi(q: any): QuoteState {
       anio: v.anio,
       transmision: v.transmision,
       traccion: v.traccion,
+      condicion: v.condicion || "Nuevo",
+      codigoCit: v.codigoCit,
+      tipoVehiculo: v.tipoVehiculo,
       cantidad: v.cantidad ?? 1,
       precioUnitarioNet: v.precioUnitarioNet ?? 0,
       descuentoPct: v.descuentoPct ?? 0,
@@ -193,6 +199,7 @@ function emptyVehicleLine(): QuoteVehicleLine {
     id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     marca: "", modelo: "", version: "",
     anio: new Date().getFullYear(),
+    condicion: "Nuevo",
     cantidad: 1,
     precioUnitarioNet: 0,
     descuentoPct: 0,
@@ -251,6 +258,14 @@ function QuoteColumn({
   const [expandedVehicles, setExpandedVehicles] = useState<Record<string, boolean>>({});
   const isVehicleExpanded = (v: any) => expandedVehicles[v.id] !== undefined ? expandedVehicles[v.id] : (v.id?.startsWith ? v.id.startsWith("tmp-") : false);
   const toggleVehicle = (id: string) => setExpandedVehicles(prev => ({ ...prev, [id]: prev[id] === undefined ? !(id?.startsWith && id.startsWith("tmp-")) : !prev[id] }));
+
+  // Refs "siempre actuales" para el callback async de búsqueda de homologación por CIT
+  // (selectModelo), que resuelve después de que React ya pudo re-renderizar con nuevo
+  // estado — usar el `quote`/`onChange` capturados en el momento del click quedaría obsoleto.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const vehiclesRef = useRef(quote?.vehicles);
+  vehiclesRef.current = quote?.vehicles;
 
   useEffect(() => {
     if (!showStatusMenu) return;
@@ -327,10 +342,31 @@ function QuoteColumn({
         bonoRed: bRed,
         bonoFi: bFi,
         precioUnitarioNet: pLista - (bStellantis + bRed) - bFi,
-        descuentoPct: 0
+        descuentoPct: 0,
+        condicion: v.condicion || "Nuevo",
+        codigoCit: entry.codigoRef || null,
+        tipoVehiculo: null, // se completa abajo, async, cuando responda la búsqueda por CIT
       };
     }) ?? []);
     setOpenDropdown(null);
+
+    // Tipo de Vehículo: se busca por CIT (codigoRef) en la homologación del SII y se
+    // autocompleta. Si no hay match, queda vacío y el vendedor lo puede escribir a mano.
+    if (entry.codigoRef || entry.version) {
+      const params = new URLSearchParams();
+      if (entry.codigoRef) params.set("cit", entry.codigoRef);
+      if (entry.version) params.set("version", entry.version);
+      fetch(`/api/vehicle-homologacion?${params.toString()}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const tipoEncontrado = d?.record?.tipo;
+          if (!tipoEncontrado) return;
+          onChangeRef.current(vehiclesRef.current?.map((v) =>
+            v.id === vehicleId ? { ...v, tipoVehiculo: tipoEncontrado } : v
+          ) ?? []);
+        })
+        .catch(() => {});
+    }
   }, [onChange, quote]);
   // ────────────────────────────────────────────────────────────────────────
 
@@ -839,6 +875,28 @@ function QuoteColumn({
                     <input type="text" value={v.anio ?? ""} disabled={!canEditStructure || isLocked}
                       onChange={(e) => updateLine(v.id, { anio: parseInt(e.target.value.replace(/\D/g, "")) || null })}
                       className={inputCls} placeholder="2026" />
+                  </div>
+                </div>
+
+                {/* FILA 1.5: Condición (Nuevo/Usado) y Tipo de Vehículo (autocompletado por CIT) */}
+                <div className="grid grid-cols-12 gap-2">
+                  <div className="col-span-4 sm:col-span-3">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">Condición</label>
+                    <select value={v.condicion || "Nuevo"} disabled={isLocked}
+                      onChange={(e) => updateLine(v.id, { condicion: e.target.value })}
+                      className={inputCls}>
+                      <option value="Nuevo">Nuevo</option>
+                      <option value="Usado">Usado</option>
+                    </select>
+                  </div>
+                  <div className="col-span-8 sm:col-span-9">
+                    <label className="block text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1" title="Se autocompleta buscando el CIT del vehículo en la homologación del SII; si no encuentra, escríbelo a mano.">
+                      Tipo de Vehículo
+                    </label>
+                    <input type="text" value={v.tipoVehiculo || ""} disabled={isLocked}
+                      onChange={(e) => updateLine(v.id, { tipoVehiculo: e.target.value })}
+                      placeholder="Ej: Furgón, SUV, Station Wagon..."
+                      className={inputCls} />
                   </div>
                 </div>
 
@@ -1737,6 +1795,9 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
             calcConfig: v.calcConfig ?? null,
             observaciones: v.observaciones,
             vehicleSiiId: v.vehicleSiiId,
+            condicion: v.condicion || "Nuevo",
+            codigoCit: v.codigoCit ?? null,
+            tipoVehiculo: v.tipoVehiculo ?? null,
           })),
           conditionsJson: JSON.stringify({ conditions: q.conditions }),
           notes: q.notes,
@@ -1868,7 +1929,10 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
         totalLineaBruto: precioFinalBruto * (v.cantidad || 1),
         descuentoDealerPct: lista > 0 ? (descuentoTotal$ / lista) * 100 : 0,
         descuentoMarcaPct: 0,
-        tipoVehiculo: v.tipo || "",
+        // v.tipo NO es el tipo de vehículo (es el marcador "Adicional" de ítems extra,
+        // vacío en vehículos reales) — el tipo real, buscado por CIT, es v.tipoVehiculo.
+        tipoVehiculo: v.tipoVehiculo || "",
+        condicion: v.condicion || "Nuevo",
         color: "",
       };
     });
@@ -2249,27 +2313,19 @@ export default function QuoteProjectEditor({ isOpen, onClose, client, initialDat
           onPegarComentario={handlePegarTramitesEnComentario}
           quoteVehicles={(final || preliminar)?.vehicles.filter((v) => v.tipo !== "Adicional") || []}
           onSaveVehicleTramites={(vehicleId, tramitesData) => {
-            if (final) {
-              setFinal((prev) => {
-                if (!prev) return prev;
-                return {
-                  ...prev,
-                  vehicles: prev.vehicles.map((v) => 
-                    v.id === vehicleId ? { ...v, calcConfig: { ...(v.calcConfig || {}), tramites: tramitesData } } : v
-                  )
-                };
-              });
-            } else if (preliminar) {
-              setPreliminar((prev) => {
-                if (!prev) return prev;
-                return {
-                  ...prev,
-                  vehicles: prev.vehicles.map((v) => 
-                    v.id === vehicleId ? { ...v, calcConfig: { ...(v.calcConfig || {}), tramites: tramitesData } } : v
-                  )
-                };
-              });
-            }
+            // Antes esto solo actualizaba el estado local (setFinal/setPreliminar) sin
+            // persistir nunca en el servidor ni avisar éxito/error — si el usuario cerraba
+            // el modal sin además guardar la cotización completa aparte, el ajuste manual
+            // de trámites se perdía en silencio. Ahora reutiliza saveQuote(), la misma
+            // función del botón "Guardar" principal (persiste, muestra toast, resincroniza).
+            const target = final || preliminar;
+            if (!target) return;
+            const updatedVehicles = target.vehicles.map((v) =>
+              v.id === vehicleId ? { ...v, calcConfig: { ...(v.calcConfig || {}), tramites: tramitesData } } : v
+            );
+            const updatedQuote = { ...target, vehicles: updatedVehicles };
+            if (final) setFinal(updatedQuote); else setPreliminar(updatedQuote);
+            saveQuote(updatedQuote, final ? "FINAL" : "PRELIMINAR");
           }}
         />
       )}

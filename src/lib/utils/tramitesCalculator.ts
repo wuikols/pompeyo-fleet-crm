@@ -63,9 +63,9 @@ function tipoEsFurgon(tipo: string): boolean {
   return (
     t.includes("furgon") ||
     t.includes("furgón") ||
-    t.includes("van de carga") ||
-    t.includes("minibus") ||
-    t.includes("minibús")
+    t.includes("van de carga")
+    // "minibus"/"minibús" quitado a propósito: vehículos como Spacetourer/Traveller
+    // (8-9 pasajeros) quedan homologados como "Minibus" pero SÍ pagan Impuesto Verde.
   );
 }
 

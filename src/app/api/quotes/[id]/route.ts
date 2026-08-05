@@ -129,6 +129,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
                 bonoFi: v.bonoFi ?? 0,
                 calcConfig: v.calcConfig ?? undefined,
                 observaciones: v.observaciones ?? null,
+                condicion: v.condicion || "Nuevo",
+                codigoCit: v.codigoCit ?? null,
+                tipoVehiculo: v.tipoVehiculo ?? null,
               },
             })
           )
@@ -148,6 +151,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               anio: v.anio ?? null,
               transmision: v.transmision ?? null,
               traccion: v.traccion ?? null,
+              condicion: v.condicion || "Nuevo",
+              codigoCit: v.codigoCit ?? null,
+              tipoVehiculo: v.tipoVehiculo ?? null,
               cantidad: v.cantidad ?? 1,
               precioUnitarioNet: v.precioUnitarioNet ?? 0,
               descuentoPct: v.descuentoPct ?? 0,
