@@ -35,6 +35,10 @@ interface OpportunityItem {
   // cuando currentStage === la columna que se está viendo (la tarjeta "viva" del negocio).
   opportunityId?: string;
   currentStage?: string;
+  // Id real del QuoteProject detrás de una fila de Ventas/Facturado — permite corregir
+  // manualmente su fecha real (stageCompraRealAt/stageFacturadoAt) cuando el hito se
+  // registró en el CRM con retraso respecto a cuándo ocurrió de verdad.
+  recordId?: string;
 }
 interface Column {
   id: string; title: string; subtitle: string; color: string;
@@ -326,7 +330,7 @@ export default function NegociosTab() {
             // Ventas: proyectos que llegaron a compra real (se cuenta aunque después se facture)
             if (qp.stage === "compra_real" || qp.stage === "facturado") {
               newCols["ORDEN_COMPRA"].items.push({
-                ...baseItem, id: `${qp.id}::venta`, description: qp.name || "",
+                ...baseItem, id: `${qp.id}::venta`, recordId: qp.id, description: qp.name || "",
                 vehicles: activeQuote?.vehicleCount || 0, amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
                 date: saleDate ? String(saleDate).slice(0, 10) : "",
               });
@@ -335,7 +339,7 @@ export default function NegociosTab() {
             // Facturado: proyectos que la jefatura marcó como facturados
             if (qp.stage === "facturado") {
               newCols["FACTURADO"].items.push({
-                ...baseItem, id: `${qp.id}::facturado`, description: qp.name || "",
+                ...baseItem, id: `${qp.id}::facturado`, recordId: qp.id, description: qp.name || "",
                 vehicles: activeQuote?.vehicleCount || 0, amount: (activeQuote?.amount || 0) * 1.19, probability: 100,
                 date: facturadoDate ? String(facturadoDate).slice(0, 10) : "",
               });
@@ -945,9 +949,33 @@ export default function NegociosTab() {
                       )}
 
                       {/* Fecha cierre — de solo lectura en filas de registro histórico
-                          (Cotizaciones Generadas / Ventas / Facturado fuera de su etapa viva). */}
+                          (Cotizaciones Generadas / Ventas / Facturado fuera de su etapa viva).
+                          En Ventas/Facturado, Jefatura/Admin sí puede corregir la fecha real
+                          del hito (ej. venta cerrada en julio pero recién movida en el CRM
+                          en agosto) directamente contra el QuoteProject. */}
                       <td className="px-4 py-3">
-                        {!isLiveCard ? (
+                        {!isLiveCard && item.recordId && isAdminOrJefatura && (selectedStage === "ORDEN_COMPRA" || selectedStage === "FACTURADO") ? (
+                          <label className="flex items-center gap-1 text-xs cursor-pointer" style={{ color: "var(--muted-text)" }} title="Corregir fecha real del hito">
+                            <Calendar className="w-3 h-3 shrink-0" />
+                            <input type="date" aria-label="Corregir fecha real"
+                              defaultValue={item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : ""}
+                              onBlur={async e => {
+                                const newDate = e.target.value;
+                                if (!newDate || newDate === item.date) return;
+                                const field = selectedStage === "ORDEN_COMPRA" ? "stageCompraRealAt" : "stageFacturadoAt";
+                                try {
+                                  await fetch(`/api/quote-projects/${item.recordId}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ [field]: newDate }),
+                                  });
+                                  fetchOpportunities(true);
+                                } catch {}
+                              }}
+                              className="bg-transparent border-0 outline-none text-xs cursor-pointer hover:underline w-28"
+                              style={{ color: "var(--muted-text)" }} />
+                          </label>
+                        ) : !isLiveCard ? (
                           <span className="flex items-center gap-1 text-xs" style={{ color: "var(--muted-text)" }}>
                             <Calendar className="w-3 h-3 shrink-0" />{item.date || "—"}
                           </span>

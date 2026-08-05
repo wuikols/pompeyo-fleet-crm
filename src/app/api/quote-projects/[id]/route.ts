@@ -59,6 +59,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.name !== undefined) data.name = body.name;
     if (body.stage !== undefined) data.stage = body.stage;
     if (body.closedAt !== undefined) data.closedAt = body.closedAt ? new Date(body.closedAt) : null;
+    // Corrección manual de la fecha real de hito (ej. venta/factura registrada con
+    // retraso en el CRM): solo Jefatura/Admin, para no dejarla abierta a cualquiera.
+    if (body.stageCompraRealAt !== undefined || body.stageFacturadoAt !== undefined) {
+      if (userRole !== "Administrador" && userRole !== "Jefatura") {
+        return NextResponse.json({ error: "Solo Jefatura/Administrador puede corregir esta fecha." }, { status: 403 });
+      }
+      if (body.stageCompraRealAt !== undefined) data.stageCompraRealAt = body.stageCompraRealAt ? new Date(body.stageCompraRealAt) : null;
+      if (body.stageFacturadoAt !== undefined) data.stageFacturadoAt = body.stageFacturadoAt ? new Date(body.stageFacturadoAt) : null;
+    }
     if (body.estimatedPurchaseMonth !== undefined) data.estimatedPurchaseMonth = body.estimatedPurchaseMonth;
     if (body.estimatedPurchaseYear !== undefined) data.estimatedPurchaseYear = body.estimatedPurchaseYear;
 
