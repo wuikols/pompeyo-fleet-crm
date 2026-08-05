@@ -241,6 +241,11 @@ export default function CalculadoraTramitesModal({
 
   // ── Al seleccionar modelo: precargar precio + buscar CIT + homologación ─
   const prevCITRef = useRef<string>("");
+  // true cuando el vehículo tenía trámites guardados manualmente (handleSelectQuoteVehicle):
+  // evita que la búsqueda de homologación de abajo pise el SOAP/Impuesto Verde que el
+  // usuario ya ajustó y guardó a mano — antes esta búsqueda corría igual justo después de
+  // restaurar el valor guardado y lo dejaba de nuevo en el default del tipo de vehículo.
+  const manualTramitesLoadedRef = useRef(false);
   useEffect(() => {
     if (!selectedVersion || !selectedMarca) return;
     const entry = priceEntries.find(
@@ -266,7 +271,7 @@ export default function CalculadoraTramitesModal({
     // Tipo desde la hoja del Excel (Pasajero / Comercial) — se sobrescribe si homologación tiene más detalle
     if (entry.tipo && (!isQuoteMode || !tipoVehiculo)) {
       setTipoVehiculo(entry.tipo);
-      setSoap(defaultSoapPorTipo(entry.tipo));
+      if (!manualTramitesLoadedRef.current) setSoap(defaultSoapPorTipo(entry.tipo));
     }
 
     // Usar el codigoRef como CIT si tiene formato real (alfanumérico con guion/letras),
@@ -301,8 +306,10 @@ export default function CalculadoraTramitesModal({
             ? "Eléctrico"
             : (rec.tipo || "");
           if (tipoFinal) setTipoVehiculo(tipoFinal);
-          setSoap(defaultSoapPorTipo(tipoFinal));
-          setImpVerdeOverride(null);
+          if (!manualTramitesLoadedRef.current) {
+            setSoap(defaultSoapPorTipo(tipoFinal));
+            setImpVerdeOverride(null);
+          }
           setHomologFound(true);
         } else {
           setRendimientoUrbano(0);
@@ -429,6 +436,7 @@ export default function CalculadoraTramitesModal({
     setPermisoOverride(null);
     setImpVerdeOverride(null);
     prevCITRef.current = ""; // force homolog lookup
+    manualTramitesLoadedRef.current = false;
 
     // Si el vehículo ya tiene trámites guardados, precargarlos
     if (v.calcConfig?.tramites) {
@@ -440,6 +448,10 @@ export default function CalculadoraTramitesModal({
       if (t.soap) setSoap(t.soap);
       if (t.tramites) setTramites(t.tramites);
       if (t.mesFactura) setMesFactura(t.mesFactura);
+      // Ya se restauró SOAP/Impuesto Verde a mano: que la búsqueda de homologación
+      // (dispara justo después, por el cambio de selectedMarca/selectedVersion) no
+      // los vuelva a pisar con el default del tipo de vehículo.
+      if (t.soap || t.impVerdeOverride) manualTramitesLoadedRef.current = true;
     }
   };
 
