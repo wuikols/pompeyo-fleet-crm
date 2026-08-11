@@ -64,7 +64,6 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
-  const startDate = monthStart; // we can adjust to show previous month days if we want a perfect grid, but let's keep it simple
   
   // To make a perfect grid, we find the first day of the week
   const startDayOfWeek = monthStart.getDay() === 0 ? 6 : monthStart.getDay() - 1; // Mon = 0
@@ -93,12 +92,12 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
         <button
           key={day.toISOString()}
           onClick={(e) => { e.preventDefault(); handleDayClick(day); }}
-          className={`h-8 w-8 mx-auto rounded-full flex items-center justify-center text-xs font-medium transition-all ${
+          className={`h-8 w-8 mx-auto rounded-full flex items-center justify-center text-xs font-medium transition-all cursor-pointer ${
             isSelected 
               ? "bg-corporate-blue text-white shadow-md shadow-corporate-blue/30 scale-110" 
               : isToday 
-                ? "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white" 
-                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-border"
+                ? "bg-slate-700 text-white border border-corporate-blue/50 font-bold" 
+                : "text-slate-300 hover:bg-dark-border hover:text-white"
           }`}
         >
           {day.getDate()}
@@ -113,7 +112,7 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
   let displayValue = placeholder;
   if (value) {
     const d = new Date(value);
-    displayValue = format(d, "d 'de' MMMM, yyyy - HH:mm", { locale: es });
+    displayValue = format(d, "d 'de' MMMM, yyyy — HH:mm", { locale: es });
   }
 
   return (
@@ -121,32 +120,32 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-white dark:bg-dark-bg/60 border border-slate-200 dark:border-dark-border/80 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between outline-none focus:ring-2 focus:ring-corporate-blue/50 transition-all shadow-inner hover:bg-slate-50 dark:hover:bg-dark-surface/60"
+        className="w-full bg-dark-bg/60 border border-dark-border rounded-xl px-4 py-2.5 text-sm font-medium text-slate-200 flex items-center justify-between outline-none focus:ring-2 focus:ring-corporate-blue/50 transition-all shadow-inner hover:bg-dark-surface/60 cursor-pointer"
       >
-        <div className="flex items-center gap-2">
-          <CalendarIcon className="w-4 h-4 text-corporate-blue" />
-          <span>{displayValue}</span>
+        <div className="flex items-center gap-2 overflow-hidden">
+          <CalendarIcon className="w-4 h-4 text-corporate-blue shrink-0" />
+          <span className="truncate">{displayValue}</span>
         </div>
-        <Clock className="w-4 h-4 text-slate-400" />
+        <Clock className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-[280px] bg-white dark:bg-[#1a1c23] border border-slate-200 dark:border-dark-border rounded-2xl shadow-2xl z-[100] animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
-          <div className="p-4 bg-slate-50 dark:bg-dark-surface/40 border-b border-slate-200 dark:border-dark-border flex items-center justify-between">
+        <div className="absolute top-full left-0 mt-2 w-[280px] bg-dark-surface border border-dark-border rounded-2xl shadow-2xl z-[100] animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
+          <div className="p-4 bg-dark-bg/40 border-b border-dark-border flex items-center justify-between">
             <button 
               type="button"
               onClick={(e) => { e.preventDefault(); setCurrentMonth(subMonths(currentMonth, 1)); }}
-              className="p-1.5 hover:bg-slate-200 dark:hover:bg-dark-border rounded-lg transition-colors text-slate-500 dark:text-slate-400"
+              className="p-1.5 hover:bg-dark-border rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm font-bold text-slate-800 dark:text-white capitalize">
+            <span className="text-sm font-bold text-slate-100 capitalize">
               {format(currentMonth, "MMMM yyyy", { locale: es })}
             </span>
             <button 
               type="button"
               onClick={(e) => { e.preventDefault(); setCurrentMonth(addMonths(currentMonth, 1)); }}
-              className="p-1.5 hover:bg-slate-200 dark:hover:bg-dark-border rounded-lg transition-colors text-slate-500 dark:text-slate-400"
+              className="p-1.5 hover:bg-dark-border rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -163,8 +162,8 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
             </div>
           </div>
 
-          <div className="p-4 bg-slate-50 dark:bg-dark-surface/40 border-t border-slate-200 dark:border-dark-border flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <div className="p-4 bg-dark-bg/40 border-t border-dark-border flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-slate-300">
               <Clock className="w-4 h-4 text-corporate-blue" />
               Hora:
             </div>
@@ -172,7 +171,7 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
               <select 
                 value={hour} 
                 onChange={handleHourChange}
-                className="bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-corporate-blue text-slate-800 dark:text-white cursor-pointer"
+                className="bg-dark-bg border border-dark-border rounded-lg px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-corporate-blue text-slate-200 cursor-pointer"
               >
                 {Array.from({length: 24}).map((_, i) => (
                   <option key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</option>
@@ -182,10 +181,9 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
               <select 
                 value={minute} 
                 onChange={handleMinuteChange}
-                className="bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border rounded-lg px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-corporate-blue text-slate-800 dark:text-white cursor-pointer"
+                className="bg-dark-bg border border-dark-border rounded-lg px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-corporate-blue text-slate-200 cursor-pointer"
               >
                 {Array.from({length: 60}).map((_, i) => {
-                  // Option step by 5 minutes for cleaner UI, or all 60. We do step 5
                   if (i % 5 !== 0) return null;
                   return <option key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</option>;
                 })}
@@ -193,11 +191,11 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
             </div>
           </div>
           
-          <div className="p-3 border-t border-slate-200 dark:border-dark-border bg-white dark:bg-[#1a1c23]">
+          <div className="p-3 border-t border-dark-border bg-dark-surface">
             <button 
               type="button" 
               onClick={() => setIsOpen(false)}
-              className="w-full py-2 bg-corporate-blue hover:bg-blue-600 text-white rounded-lg text-sm font-bold transition-colors shadow-md shadow-corporate-blue/20 flex items-center justify-center gap-2"
+              className="w-full py-2 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg text-sm font-bold transition-colors shadow-md shadow-corporate-blue/20 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Check className="w-4 h-4" /> Confirmar
             </button>
@@ -207,3 +205,4 @@ export default function PremiumDateTimePicker({ value, onChange, placeholder = "
     </div>
   );
 }
+

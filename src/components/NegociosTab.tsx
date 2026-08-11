@@ -787,10 +787,9 @@ export default function NegociosTab() {
             badgeClass = "bg-black/20 !text-white ring-1 ring-white/20 shadow-sm";
             dot = null;
           } else {
-            // Todas las inactivas (pasadas y futuras) tienen gris clarito para resaltar sobre el fondo
-            bgClass = "bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700";
-            textClass = "text-slate-700 dark:!text-white font-medium";
-            badgeClass = "bg-black/10 dark:bg-black/40 text-inherit";
+            bgClass = "bg-slate-800 hover:bg-slate-700";
+            textClass = "text-slate-300 font-medium";
+            badgeClass = "bg-black/40 text-inherit";
             
             if (isCompleted) {
               dot = <CheckCircle2 className="w-3.5 h-3.5 opacity-100 text-emerald-600 dark:text-emerald-400" />;

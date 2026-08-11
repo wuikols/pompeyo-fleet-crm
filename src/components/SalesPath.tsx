@@ -87,9 +87,9 @@ export function SalesPath({ projectId, currentStage, onStageChange, readOnly = f
           const isCurrent = idx === activeIndex;
           const isSelected = stage === selectedStage;
           
-          let bgClass = "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400";
+          let bgClass = "bg-slate-800 text-slate-400";
           let bgStyle: any = {};
-          let hoverClassCustom = "hover-opacity"; // We can handle hover via opacity or just leave it
+          let hoverClassCustom = "hover-opacity";
           
           if (isCompleted) {
             bgClass = "bg-emerald-500 text-white";
