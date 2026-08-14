@@ -557,7 +557,7 @@ export default function FnITab({ clientId }: { clientId: string }) {
 
                   <div>
                     <label className="text-xs font-bold uppercase tracking-wider block mb-1" style={{ color: 'var(--muted-text)' }}>Fecha Primer Pago</label>
-                    <input type="date" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
+                    <input type="date" min="1950-01-01" max="2100-12-31" value={formData.fechaPrimerPago} onChange={(e) => setFormData({ ...formData, fechaPrimerPago: e.target.value })} className="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-corporate-blue outline-none" style={{ color: 'var(--input-text)' }} />
                   </div>
 
                   <div>

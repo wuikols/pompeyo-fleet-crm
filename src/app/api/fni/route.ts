@@ -34,17 +34,39 @@ export async function GET(request: Request) {
   }
 }
 
+/**
+ * Valida y convierte una fecha "YYYY-MM-DD" (input type=date) a Date.
+ * Rechaza años fuera de rango (ej: "20263-10-01" por un dígito de más al
+ * escribir) que Prisma no logra convertir y hacían caer el endpoint con 500.
+ */
+function parseFechaPrimerPago(raw: unknown): { ok: true; value: Date | null } | { ok: false; error: string } {
+  if (!raw) return { ok: true, value: null };
+  const str = String(raw);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (!match) return { ok: false, error: "Fecha Primer Pago inválida" };
+  const year = Number(match[1]);
+  if (year < 1950 || year > 2100) {
+    return { ok: false, error: `El año de la Fecha Primer Pago (${year}) no es válido` };
+  }
+  const date = new Date(str);
+  if (isNaN(date.getTime())) return { ok: false, error: "Fecha Primer Pago inválida" };
+  return { ok: true, value: date };
+}
+
 export async function POST(request: Request) {
   const authResult = await requirePermission(request as any, "cotizaciones", "create");
   if ("error" in authResult) return authResult.error;
 
   try {
     const data = await request.json();
-    
+
     // Required base field: quoteVehicleId
     if (!data.quoteVehicleId) {
       return NextResponse.json({ error: "quoteVehicleId is required" }, { status: 400 });
     }
+
+    const fecha = parseFechaPrimerPago(data.fechaPrimerPago);
+    if (!fecha.ok) return NextResponse.json({ error: fecha.error }, { status: 400 });
 
     const sim = await prisma.creditSimulation.create({
       data: {
@@ -67,7 +89,7 @@ export async function POST(request: Request) {
         montoCredito: data.montoCredito || 0,
         cae: data.cae || 0,
         tipoCredito: data.tipoCredito || "Convencional",
-        fechaPrimerPago: data.fechaPrimerPago ? new Date(data.fechaPrimerPago) : null,
+        fechaPrimerPago: fecha.value,
         quoteVehicleId: data.quoteVehicleId,
       },
     });
