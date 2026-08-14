@@ -118,7 +118,8 @@ export function QuotePDFPreviewModal({
           qrDataUrl = await QRCode.toDataURL(sellerQrUrl, { width: 130, margin: 1 });
         } catch { /* ignore */ }
 
-        const fniSims = (calculatedVehicles ?? []).filter((v: any) => v.calcConfig?.fni).map((v: any) => {
+        // 1) Simulación rápida embebida en cada línea de vehículo (calcConfig.fni)
+        const embeddedFniSims = (calculatedVehicles ?? []).filter((v: any) => v.calcConfig?.fni).map((v: any) => {
           const precioBruto = (v.precioUnitarioNet || 0) * 1.19;
           return {
             ...v.calcConfig.fni,
@@ -134,6 +135,19 @@ export function QuotePDFPreviewModal({
             }
           };
         });
+
+        // 2) Cotizaciones de crédito reales agregadas desde "Seguimiento F&I" del cliente,
+        // vinculadas a los vehículos de esta cotización — deben incluirse igual que la embebida.
+        let dbFniSims: any[] = [];
+        try {
+          const vehicleIds = (calculatedVehicles ?? []).map((v: any) => v.id).filter(Boolean);
+          if (vehicleIds.length > 0) {
+            const res = await fetch(`/api/fni?vehicleIds=${vehicleIds.join(",")}`);
+            if (res.ok) dbFniSims = await res.json();
+          }
+        } catch { /* no bloquear el PDF si falla la consulta */ }
+
+        const fniSims = [...dbFniSims, ...embeddedFniSims];
 
         const docElement = (
           <QuotePDFDocument
