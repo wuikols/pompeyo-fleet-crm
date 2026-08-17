@@ -10,6 +10,9 @@ export interface FnIConfig {
   plazo: number;
   tasaInteres: number;
   valorCuota: number;
+  fechaPrimerPago?: string;
+  incluyeSeguro?: boolean;
+  segurosAsociados?: string;
 }
 
 interface Props {
@@ -32,6 +35,9 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
     plazo: 36,
     tasaInteres: 1.5,
     valorCuota: 0,
+    fechaPrimerPago: "",
+    incluyeSeguro: false,
+    segurosAsociados: "",
   });
   const [tasaInteresStr, setTasaInteresStr] = useState("1.5");
 
@@ -48,6 +54,9 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
           plazo: 36,
           tasaInteres: 1.5,
           valorCuota: 0,
+          fechaPrimerPago: "",
+          incluyeSeguro: false,
+          segurosAsociados: "",
         });
         setTasaInteresStr("1.5");
       }
@@ -73,7 +82,7 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
 
   return (
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+      <div
         className="w-full max-w-lg rounded-2xl flex flex-col shadow-2xl overflow-hidden relative"
         style={{ background: "var(--card-bg)", color: "var(--card-text)", border: "1px solid var(--card-border)" }}
       >
@@ -198,6 +207,41 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
                     placeholder="0"
                   />
                 </div>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1 opacity-70">Fecha Primer Pago</label>
+                <input
+                  type="date"
+                  min="1950-01-01"
+                  max="2100-12-31"
+                  value={formData.fechaPrimerPago || ""}
+                  onChange={e => setFormData({ ...formData, fechaPrimerPago: e.target.value })}
+                  className="w-full bg-transparent border rounded-lg px-3 py-2 text-sm outline-none"
+                  style={{ borderColor: "var(--card-border)" }}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <label className="flex items-center gap-2 text-sm font-medium cursor-pointer mb-1">
+                  <input
+                    type="checkbox"
+                    checked={!!formData.incluyeSeguro}
+                    onChange={e => setFormData({ ...formData, incluyeSeguro: e.target.checked })}
+                    className="rounded border-dark-border bg-dark-bg text-corporate-blue focus:ring-corporate-blue"
+                  />
+                  Incluye Seguros
+                </label>
+                {formData.incluyeSeguro && (
+                  <input
+                    type="text"
+                    value={formData.segurosAsociados || ""}
+                    onChange={e => setFormData({ ...formData, segurosAsociados: e.target.value })}
+                    className="w-full bg-transparent border rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: "var(--card-border)" }}
+                    placeholder="Detalle de seguros (Desgravamen, Cesantía, Vehículo, etc.)"
+                  />
+                )}
               </div>
             </div>
           </form>

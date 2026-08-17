@@ -118,26 +118,8 @@ export function QuotePDFPreviewModal({
           qrDataUrl = await QRCode.toDataURL(sellerQrUrl, { width: 130, margin: 1 });
         } catch { /* ignore */ }
 
-        // 1) Simulación rápida embebida en cada línea de vehículo (calcConfig.fni)
-        const embeddedFniSims = (calculatedVehicles ?? []).filter((v: any) => v.calcConfig?.fni).map((v: any) => {
-          const precioBruto = (v.precioUnitarioNet || 0) * 1.19;
-          return {
-            ...v.calcConfig.fni,
-            estadoAprobacion: v.calcConfig.fni.estadoAprobacion || "En Evaluación",
-            montoSolicitado: v.calcConfig.fni.montoSolicitado || precioBruto,
-            montoAFinanciar: Math.max(0, precioBruto - (v.calcConfig.fni.pie || 0)),
-            quoteVehicle: {
-              marca: v.marca,
-              modelo: v.modelo,
-              version: v.version,
-              anio: v.anio,
-              quote: { folio: quote.id, project: { name: quote.project?.name } }
-            }
-          };
-        });
-
-        // 2) Cotizaciones de crédito reales agregadas desde "Seguimiento F&I" del cliente,
-        // vinculadas a los vehículos de esta cotización — deben incluirse igual que la embebida.
+        // 1) Cotizaciones de crédito reales agregadas desde "Seguimiento F&I" del cliente,
+        // vinculadas a los vehículos de esta cotización.
         let dbFniSims: any[] = [];
         try {
           const vehicleIds = (calculatedVehicles ?? []).map((v: any) => v.id).filter(Boolean);
@@ -146,6 +128,33 @@ export function QuotePDFPreviewModal({
             if (res.ok) dbFniSims = await res.json();
           }
         } catch { /* no bloquear el PDF si falla la consulta */ }
+
+        // 2) Simulación rápida embebida en cada línea de vehículo (calcConfig.fni).
+        // Si ya existe una cotización de crédito real (arriba) para ese mismo vehículo,
+        // se omite la embebida: es solo el borrador inicial del cotizador y puede haber
+        // quedado desactualizada (ej. "Incluye Seguros" marcado después en Seguimiento F&I)
+        // — mostrar ambas hacía aparecer dos bloques de "Condiciones del Crédito"
+        // contradictorios en el mismo PDF.
+        const vehicleIdsWithDbSim = new Set(dbFniSims.map((s: any) => s.quoteVehicleId));
+        const embeddedFniSims = (calculatedVehicles ?? [])
+          .filter((v: any) => v.calcConfig?.fni && !vehicleIdsWithDbSim.has(v.id))
+          .map((v: any) => {
+            const precioBruto = (v.precioUnitarioNet || 0) * 1.19;
+            return {
+              ...v.calcConfig.fni,
+              estadoAprobacion: v.calcConfig.fni.estadoAprobacion || "En Evaluación",
+              montoSolicitado: v.calcConfig.fni.montoSolicitado || precioBruto,
+              montoAFinanciar: Math.max(0, precioBruto - (v.calcConfig.fni.pie || 0)),
+              quoteVehicleId: v.id,
+              quoteVehicle: {
+                marca: v.marca,
+                modelo: v.modelo,
+                version: v.version,
+                anio: v.anio,
+                quote: { folio: quote.id, project: { name: quote.project?.name } }
+              }
+            };
+          });
 
         const fniSims = [...dbFniSims, ...embeddedFniSims];
 
