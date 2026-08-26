@@ -693,10 +693,12 @@ model AiChatConfig {
 // pre-compra, etc.) que se trasladan al cliente sumándolos al precio final del
 // vehículo en el Cotizador de Precios. Lista global editable ("+ Nuevo Cargo"):
 // queda guardada hasta que el usuario la actualice, no es por vehículo/cotización.
+// Visible para todos los usuarios; solo Administrador/Jefatura puede editarla
+// (ver requireRole en /api/logistics-charges).
 model LogisticsCharge {
   id        String   @id @default(uuid())
   nombre    String
-  monto     Float    @default(0) // Neto CLP
+  monto     Float    @default(0) // Bruto CLP (con IVA) — el cotizador lo convierte a neto (÷1.19) antes de sumarlo al precio del vehículo
   orden     Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

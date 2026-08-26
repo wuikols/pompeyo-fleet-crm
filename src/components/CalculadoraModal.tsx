@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Save, AlertCircle, Calculator, Plus, Trash2, Truck } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import { useAuth } from "@/context/AuthContext";
 import ConfirmModal from "@/components/ConfirmModal";
 import {
   getTopeRed as getTopeRedPure,
@@ -39,9 +40,14 @@ interface CalculadoraModalProps {
 
 export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, initialConfig, appliedBonos, onApply }: CalculadoraModalProps) {
   const { theme } = useTheme();
+  const { user: authUser } = useAuth();
+  const canEditCharges = authUser?.role === "Administrador" || authUser?.role === "Jefatura";
   const [activeTab, setActiveTab] = useState<"aportes" | "resultados" | "gastos">("aportes");
 
   // --- Cargos de Logística (globales, persistidos en BD, con cargo al cliente) ---
+  // Se ingresan en BRUTO (con IVA); se convierten a neto (÷1.19) antes de sumarse
+  // al precio neto del vehículo. Solo Administrador/Jefatura puede editarlos
+  // (canEditCharges) — el resto de usuarios los ve pero no los modifica.
   const [charges, setCharges] = useState<LogisticsCharge[]>([]);
   const [chargesLoading, setChargesLoading] = useState(false);
   const [confirmDeleteChargeId, setConfirmDeleteChargeId] = useState<string | null>(null);
@@ -207,10 +213,12 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const utilidadNeto = margenCompraNeto - bonoRedNeto - accesoriosNeto;
   const utilidadPct = precioListaNeto > 0 ? (utilidadNeto / precioListaNeto) * 100 : 0;
 
-  // Cargos de logística: se trasladan íntegramente al cliente sumándose al precio
-  // final (neto → bruto). NO afectan el margen/utilidad de Pompeyo, que se calcula
-  // solo sobre bonos y accesorios.
-  const totalCargosLogisticaNeto = charges.reduce((acc, c) => acc + (c.monto || 0), 0);
+  // Cargos de logística: se ingresan en BRUTO (con IVA), se convierten a neto y se
+  // trasladan íntegramente al cliente sumándose al precio final (neto → bruto).
+  // NO afectan el margen/utilidad de Pompeyo, que se calcula solo sobre bonos y
+  // accesorios.
+  const totalCargosLogisticaBruto = charges.reduce((acc, c) => acc + (c.monto || 0), 0);
+  const totalCargosLogisticaNeto = totalCargosLogisticaBruto / 1.19;
 
   const descuentoTotalNeto = bonoRedNeto + Math.round(aporteStellantisNeto) + Math.round(aporteFiNeto);
   const precioVentaNetoBase = precioListaNeto - descuentoTotalNeto;
@@ -444,7 +452,7 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
             onClick={() => setActiveTab("gastos")}
             className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${activeTab === "gastos" ? "border-corporate-blue text-corporate-blue" : (theme === 'light' ? 'border-transparent text-slate-500 hover:text-slate-800' : 'border-transparent text-slate-400 hover:text-white')}`}
           >
-            3. Cargos Logística{totalCargosLogisticaNeto > 0 ? ` (${fmt(totalCargosLogisticaNeto)})` : ""}
+            3. Cargos Logística{totalCargosLogisticaBruto > 0 ? ` (${fmt(totalCargosLogisticaBruto)})` : ""}
           </button>
         </div>
 
@@ -700,11 +708,19 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
               <div className="flex items-start gap-2 p-3 rounded-lg text-xs bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20">
                 <Truck className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
-                  Estos cargos (traslado, combustible, set y pisos, revisión pre-compra, etc.) se <strong>trasladan al cliente</strong>:
-                  se suman al precio neto final del vehículo y el bruto se recalcula automáticamente. No afectan el margen de Pompeyo.
-                  Son globales para todas las cotizaciones y quedan guardados hasta que los actualices aquí.
+                  Estos cargos (traslado, combustible, set y pisos, revisión pre-compra, etc.) se ingresan en <strong>bruto (con IVA)</strong> y
+                  se <strong>trasladan al cliente</strong>: se convierten a neto y se suman al precio neto final del vehículo, recalculando el
+                  bruto automáticamente. No afectan el margen de Pompeyo. Son globales para todas las cotizaciones y quedan guardados hasta
+                  que se actualicen aquí.
                 </p>
               </div>
+
+              {!canEditCharges && (
+                <div className="flex items-start gap-2 p-3 rounded-lg text-xs bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <p>Solo Administrador o Jefatura pueden crear, editar o eliminar cargos. Tú puedes verlos, pero no modificarlos.</p>
+                </div>
+              )}
 
               {chargesLoading ? (
                 <p className="text-xs" style={{ color: "var(--muted-text)" }}>Cargando cargos…</p>
@@ -721,43 +737,58 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                         onChange={(e) => handleChargeLocalChange(c.id, { nombre: e.target.value })}
                         onBlur={(e) => persistCharge(c.id, { nombre: e.target.value.trim() || "Nuevo Cargo" })}
                         placeholder="Nombre del cargo"
-                        className={`flex-1 rounded-lg px-3 py-2 text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
+                        readOnly={!canEditCharges}
+                        disabled={!canEditCharges}
+                        className={`flex-1 rounded-lg px-3 py-2 text-sm outline-none border disabled:opacity-70 disabled:cursor-not-allowed ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
                         style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
                       />
-                      <input
-                        type="text"
-                        value={formatInputMoney(Math.round(c.monto))}
-                        onChange={(e) => handleChargeLocalChange(c.id, { monto: parseInputMoney(e.target.value) })}
-                        onBlur={(e) => persistCharge(c.id, { monto: parseInputMoney(e.target.value) })}
-                        className={`w-40 rounded-lg px-3 py-2 font-mono text-sm text-right outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
-                        style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
-                      />
-                      <button
-                        onClick={() => setConfirmDeleteChargeId(c.id)}
-                        className="p-2 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
-                        title="Eliminar cargo"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex flex-col items-end">
+                        <label className={`text-[9px] uppercase font-bold ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>$ Bruto</label>
+                        <input
+                          type="text"
+                          value={formatInputMoney(Math.round(c.monto))}
+                          onChange={(e) => handleChargeLocalChange(c.id, { monto: parseInputMoney(e.target.value) })}
+                          onBlur={(e) => persistCharge(c.id, { monto: parseInputMoney(e.target.value) })}
+                          disabled={!canEditCharges}
+                          className={`w-40 rounded-lg px-3 py-2 font-mono text-sm text-right outline-none border disabled:opacity-70 disabled:cursor-not-allowed ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
+                          style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
+                        />
+                      </div>
+                      {canEditCharges && (
+                        <button
+                          onClick={() => setConfirmDeleteChargeId(c.id)}
+                          className="p-2 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          title="Eliminar cargo"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   ))}
 
                   {charges.length === 0 && (
                     <p className="text-xs italic" style={{ color: "var(--muted-text)" }}>
-                      No hay cargos cargados. Usa &quot;+ Nuevo Cargo&quot; para agregar el primero (ej: Logística, Combustible, Set y Pisos…).
+                      {canEditCharges
+                        ? 'No hay cargos cargados. Usa "+ Nuevo Cargo" para agregar el primero (ej: Logística, Combustible, Set y Pisos…).'
+                        : "No hay cargos cargados todavía."}
                     </p>
                   )}
 
-                  <button
-                    onClick={handleAddCharge}
-                    className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-dashed transition-colors cursor-pointer text-corporate-blue border-corporate-blue/40 hover:bg-corporate-blue/10"
-                  >
-                    <Plus className="w-4 h-4" /> Nuevo Cargo
-                  </button>
+                  {canEditCharges && (
+                    <button
+                      onClick={handleAddCharge}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-dashed transition-colors cursor-pointer text-corporate-blue border-corporate-blue/40 hover:bg-corporate-blue/10"
+                    >
+                      <Plus className="w-4 h-4" /> Nuevo Cargo
+                    </button>
+                  )}
 
                   <div className={`flex justify-between items-center p-4 rounded-xl border font-bold ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-slate-900/30 border-dark-border'}`}>
-                    <span style={{ color: "var(--heading-text)" }}>Total Cargos Logística (Neto)</span>
-                    <span className="font-mono text-corporate-orange">{fmt(totalCargosLogisticaNeto)}</span>
+                    <span style={{ color: "var(--heading-text)" }}>Total Cargos Logística</span>
+                    <span className="font-mono text-corporate-orange text-right">
+                      {fmt(totalCargosLogisticaBruto)} bruto
+                      <span className="block text-xs font-normal opacity-60">({fmt(totalCargosLogisticaNeto)} neto)</span>
+                    </span>
                   </div>
                 </div>
               )}

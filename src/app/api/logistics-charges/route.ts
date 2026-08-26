@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/server-auth";
 
 // Cargos de logística/preparación globales (Cotizador de Precios › pestaña "Cargos
 // Logística"): traslado, combustible, set y pisos, revisión pre-compra, etc. Se
 // trasladan al cliente sumándose al precio final del vehículo. Lista única para
 // todo el sistema — no es por vehículo ni por cotización.
+// `monto` se ingresa en BRUTO (con IVA) — el cotizador lo convierte a neto (÷1.19)
+// antes de sumarlo al precio neto del vehículo.
+// Visible para cualquier usuario autenticado; solo Administrador/Jefatura puede
+// crear/editar/eliminar (ver requireRole en POST/PATCH/DELETE).
 
 export async function GET() {
   try {
@@ -19,6 +24,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireRole(req, ["Administrador", "Jefatura"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await req.json();
     const nombre = typeof body.nombre === "string" && body.nombre.trim() ? body.nombre.trim() : "Nuevo Cargo";
