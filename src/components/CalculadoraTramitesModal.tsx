@@ -438,20 +438,24 @@ export default function CalculadoraTramitesModal({
     prevCITRef.current = ""; // force homolog lookup
     manualTramitesLoadedRef.current = false;
 
-    // Si el vehículo ya tiene trámites guardados, precargarlos
+    // Si el vehículo ya tiene trámites guardados, precargarlos.
+    // OJO: usar chequeos de tipo (typeof === "number" / != null) y NO "truthy" —
+    // un valor guardado a mano en $0 (ej. Impuesto Verde marcado exento manualmente)
+    // es un 0 legítimo, y `if (t.impVerdeOverride)` lo trata como "no hay override"
+    // por ser falsy, perdiéndolo silenciosamente al reabrir.
     if (v.calcConfig?.tramites) {
       const t = v.calcConfig.tramites;
-      if (t.permisoOverride) setPermisoOverride(t.permisoOverride);
-      if (t.impVerdeOverride) setImpVerdeOverride(t.impVerdeOverride);
-      if (t.contratoTag) setContratoTag(t.contratoTag);
-      if (t.inscripcion) setInscripcion(t.inscripcion);
-      if (t.soap) setSoap(t.soap);
-      if (t.tramites) setTramites(t.tramites);
-      if (t.mesFactura) setMesFactura(t.mesFactura);
+      if (typeof t.permisoOverride === "number") setPermisoOverride(t.permisoOverride);
+      if (typeof t.impVerdeOverride === "number") setImpVerdeOverride(t.impVerdeOverride);
+      if (typeof t.contratoTag === "number") setContratoTag(t.contratoTag);
+      if (typeof t.inscripcion === "number") setInscripcion(t.inscripcion);
+      if (typeof t.soap === "number") setSoap(t.soap);
+      if (typeof t.tramites === "number") setTramites(t.tramites);
+      if (typeof t.mesFactura === "number") setMesFactura(t.mesFactura);
       // Ya se restauró SOAP/Impuesto Verde a mano: que la búsqueda de homologación
       // (dispara justo después, por el cambio de selectedMarca/selectedVersion) no
       // los vuelva a pisar con el default del tipo de vehículo.
-      if (t.soap || t.impVerdeOverride) manualTramitesLoadedRef.current = true;
+      if (t.soap != null || t.impVerdeOverride != null) manualTramitesLoadedRef.current = true;
     }
   };
 
@@ -882,8 +886,15 @@ export default function CalculadoraTramitesModal({
                     }}
                     onBlur={() => {
                       setPermisoInputFocused(false);
-                      const parsed = parseInput(permisoOverrideStr);
-                      setPermisoOverride(parsed > 0 ? parsed : null);
+                      // Campo vacío → volver a cálculo automático. Cualquier valor
+                      // escrito (incluyendo "0", ej. exención Ley 21.505 aplicada a
+                      // mano) queda como override real — antes un 0 se trataba igual
+                      // que "vacío" y se perdía el override.
+                      if (permisoOverrideStr.trim() === "") {
+                        setPermisoOverride(null);
+                      } else {
+                        setPermisoOverride(parseInput(permisoOverrideStr));
+                      }
                     }}
                     placeholder={permisoCalculado > 0 ? formatInput(permisoCalculado) : "Ingresa valor factura"}
                     className={`w-full rounded-lg pl-7 pr-3 py-2 font-mono text-sm outline-none border transition-colors ${
@@ -930,8 +941,17 @@ export default function CalculadoraTramitesModal({
                     }}
                     onBlur={() => {
                       setImpVerdeInputFocused(false);
-                      const parsed = parseInput(impVerdeOverrideStr);
-                      setImpVerdeOverride(parsed > 0 ? parsed : null);
+                      // Campo vacío → volver a cálculo automático. Cualquier valor
+                      // escrito (incluyendo "0", ej. marcar el vehículo exento a
+                      // mano) queda como override real — antes un 0 se trataba
+                      // igual que "vacío" y se perdía el override (por eso al
+                      // dejar Impuesto Verde en $0 y guardar, al reabrir volvía a
+                      // cobrarse).
+                      if (impVerdeOverrideStr.trim() === "") {
+                        setImpVerdeOverride(null);
+                      } else {
+                        setImpVerdeOverride(parseInput(impVerdeOverrideStr));
+                      }
                     }}
                     placeholder={
                       rendimientoUrbano && emisionesNox
