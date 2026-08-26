@@ -1,14 +1,21 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, Save, AlertCircle, Calculator } from "lucide-react";
+import { X, Save, AlertCircle, Calculator, Plus, Trash2, Truck } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import ConfirmModal from "@/components/ConfirmModal";
 import {
   getTopeRed as getTopeRedPure,
   computeDefaultStateValues,
   computeBestPricing,
   type CalcConfig,
 } from "@/lib/calculadora";
+
+interface LogisticsCharge {
+  id: string;
+  nombre: string;
+  monto: number;
+}
 
 // Re-exportado para no romper imports existentes de `CalcConfig` desde este archivo.
 export type { CalcConfig };
@@ -32,7 +39,64 @@ interface CalculadoraModalProps {
 
 export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, priceEntry, initialConfig, appliedBonos, onApply }: CalculadoraModalProps) {
   const { theme } = useTheme();
-  const [activeTab, setActiveTab] = useState<"aportes" | "resultados">("aportes");
+  const [activeTab, setActiveTab] = useState<"aportes" | "resultados" | "gastos">("aportes");
+
+  // --- Cargos de Logística (globales, persistidos en BD, con cargo al cliente) ---
+  const [charges, setCharges] = useState<LogisticsCharge[]>([]);
+  const [chargesLoading, setChargesLoading] = useState(false);
+  const [confirmDeleteChargeId, setConfirmDeleteChargeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setChargesLoading(true);
+    fetch("/api/logistics-charges")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) setCharges(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setChargesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  const persistCharge = async (id: string, patch: { nombre?: string; monto?: number }) => {
+    try {
+      await fetch(`/api/logistics-charges/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+    } catch {}
+  };
+
+  const handleAddCharge = async () => {
+    try {
+      const res = await fetch("/api/logistics-charges", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: "Nuevo Cargo", monto: 0 }),
+      });
+      const created = await res.json();
+      if (res.ok) setCharges((prev) => [...prev, created]);
+    } catch {}
+  };
+
+  const handleChargeLocalChange = (id: string, patch: { nombre?: string; monto?: number }) => {
+    setCharges((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  };
+
+  const handleDeleteCharge = async (id: string) => {
+    setCharges((prev) => prev.filter((c) => c.id !== id));
+    setConfirmDeleteChargeId(null);
+    try {
+      await fetch(`/api/logistics-charges/${id}`, { method: "DELETE" });
+    } catch {}
+  };
 
   // --- Estado Global de la Calculadora (Configuración Rápida en Cabecera) ---
   const [tipoVenta, setTipoVenta] = useState<"retail" | "comercial">("retail");
@@ -142,9 +206,15 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
 
   const utilidadNeto = margenCompraNeto - bonoRedNeto - accesoriosNeto;
   const utilidadPct = precioListaNeto > 0 ? (utilidadNeto / precioListaNeto) * 100 : 0;
-  
+
+  // Cargos de logística: se trasladan íntegramente al cliente sumándose al precio
+  // final (neto → bruto). NO afectan el margen/utilidad de Pompeyo, que se calcula
+  // solo sobre bonos y accesorios.
+  const totalCargosLogisticaNeto = charges.reduce((acc, c) => acc + (c.monto || 0), 0);
+
   const descuentoTotalNeto = bonoRedNeto + Math.round(aporteStellantisNeto) + Math.round(aporteFiNeto);
-  const precioVentaNeto = precioListaNeto - descuentoTotalNeto;
+  const precioVentaNetoBase = precioListaNeto - descuentoTotalNeto;
+  const precioVentaNeto = precioVentaNetoBase + totalCargosLogisticaNeto;
   const precioVentaBruto = precioVentaNeto * 1.19;
 
   // --- CÁLCULOS COMPARATIVA DE PRECIOS ---
@@ -154,7 +224,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const retRed = retRedRaw;
   const retFi = stateValues.retail_aporteFiVal;
   const retTotalDesc = Math.round(retStellantis) + retRed + Math.round(retFi);
-  const retPrecioNeto = precioListaNeto - retTotalDesc;
+  const retPrecioNetoBase = precioListaNeto - retTotalDesc;
+  const retPrecioNeto = retPrecioNetoBase + totalCargosLogisticaNeto;
   const retPrecioBruto = retPrecioNeto * 1.19;
   const retUtilidadNeto = margenCompraNeto - retRed - stateValues.retail_accesoriosVal;
   const retUtilidadPct = precioListaNeto > 0 ? (retUtilidadNeto / precioListaNeto) * 100 : 0;
@@ -165,7 +236,8 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
   const comRed = comRedRaw;
   const comFi = stateValues.comercial_aporteFiVal;
   const comTotalDesc = Math.round(comStellantis) + comRed + Math.round(comFi);
-  const comPrecioNeto = precioListaNeto - comTotalDesc;
+  const comPrecioNetoBase = precioListaNeto - comTotalDesc;
+  const comPrecioNeto = comPrecioNetoBase + totalCargosLogisticaNeto;
   const comPrecioBruto = comPrecioNeto * 1.19;
   const comUtilidadNeto = margenCompraNeto - comRed - stateValues.comercial_accesoriosVal;
   const comUtilidadPct = precioListaNeto > 0 ? (comUtilidadNeto / precioListaNeto) * 100 : 0;
@@ -192,8 +264,10 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
     // resultado sea idéntico sea cual sea el origen del cálculo.
     const config: CalcConfig = { tipoVenta, excepcionTopes, tramoB2b, tipoConcesionario, medioPago, stateValues };
     const best = computeBestPricing(priceEntry, config);
+    // Los cargos de logística se trasladan al cliente: se suman al neto final
+    // (el descuentoPct no cambia, porque no son un descuento sino un cargo aparte).
     onApply({
-      precioNetoFinal: best.precioUnitarioNet,
+      precioNetoFinal: best.precioUnitarioNet + Math.round(totalCargosLogisticaNeto),
       bonoStellantisFinal: best.bonoStellantis,
       bonoRedFinal: best.bonoRed,
       bonoFiFinal: best.bonoFi,
@@ -360,11 +434,17 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
           >
             1. Bonos y Aportes
           </button>
-          <button 
+          <button
             onClick={() => setActiveTab("resultados")}
             className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${activeTab === "resultados" ? "border-corporate-blue text-corporate-blue" : (theme === 'light' ? 'border-transparent text-slate-500 hover:text-slate-800' : 'border-transparent text-slate-400 hover:text-white')}`}
           >
             2. Resultados y Comparativa
+          </button>
+          <button
+            onClick={() => setActiveTab("gastos")}
+            className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${activeTab === "gastos" ? "border-corporate-blue text-corporate-blue" : (theme === 'light' ? 'border-transparent text-slate-500 hover:text-slate-800' : 'border-transparent text-slate-400 hover:text-white')}`}
+          >
+            3. Cargos Logística{totalCargosLogisticaNeto > 0 ? ` (${fmt(totalCargosLogisticaNeto)})` : ""}
           </button>
         </div>
 
@@ -573,12 +653,28 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                         {comUtilidadPct.toFixed(2)}% — {fmt(comUtilidadBruto)} bruto <span className="text-xs font-normal opacity-60">({fmt(comUtilidadNeto)} neto)</span>
                       </td>
                     </tr>
-                    {/* Total Precio Venta Neto */}
+                    {/* Total Precio Venta Neto (antes de cargos de logística) */}
                     <tr className="border-b font-bold text-base" style={{ borderColor: "var(--card-border)" }}>
                       <td className="px-4 py-3" style={{ color: "var(--heading-text)" }}>Total Precio Venta (Neto)</td>
-                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNeto)}</td>
-                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNeto)}</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNetoBase)}</td>
+                      <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNetoBase)}</td>
                     </tr>
+                    {/* Cargos de logística trasladados al cliente */}
+                    {totalCargosLogisticaNeto > 0 && (
+                      <tr className="border-b" style={{ borderColor: "var(--card-border)" }}>
+                        <td className="px-4 py-3 text-corporate-orange font-semibold">+ Cargos Logística (a cliente)</td>
+                        <td className="px-4 py-3 text-right font-mono text-corporate-orange">+{fmt(totalCargosLogisticaNeto)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-corporate-orange">+{fmt(totalCargosLogisticaNeto)}</td>
+                      </tr>
+                    )}
+                    {/* Total facturado al cliente (Neto), con cargos incluidos */}
+                    {totalCargosLogisticaNeto > 0 && (
+                      <tr className="border-b font-bold text-base" style={{ borderColor: "var(--card-border)" }}>
+                        <td className="px-4 py-3" style={{ color: "var(--heading-text)" }}>Total Facturado al Cliente (Neto)</td>
+                        <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(retPrecioNeto)}</td>
+                        <td className="px-4 py-3 text-right font-mono" style={{ color: "var(--heading-text)" }}>{fmt(comPrecioNeto)}</td>
+                      </tr>
+                    )}
                     {/* Precio Final Con IVA */}
                     <tr className="border-b font-bold text-lg" style={{ background: "var(--table-header-bg)", borderColor: "var(--card-border)" }}>
                       <td className="px-4 py-3 text-corporate-blue">Precio Final (Con IVA)</td>
@@ -594,6 +690,75 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
                 <div className="flex gap-2 items-start p-3 rounded-lg text-xs bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-500/20">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <p>El margen de la opción activa ({tipoVentaLabel}: {utilidadPct.toFixed(2)}%) está por debajo del umbral mínimo del {umbralRojo.toFixed(2)}%. La operación podría requerir autorización posterior.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "gastos" && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2 p-3 rounded-lg text-xs bg-corporate-orange/10 text-corporate-orange border border-corporate-orange/20">
+                <Truck className="w-4 h-4 shrink-0 mt-0.5" />
+                <p>
+                  Estos cargos (traslado, combustible, set y pisos, revisión pre-compra, etc.) se <strong>trasladan al cliente</strong>:
+                  se suman al precio neto final del vehículo y el bruto se recalcula automáticamente. No afectan el margen de Pompeyo.
+                  Son globales para todas las cotizaciones y quedan guardados hasta que los actualices aquí.
+                </p>
+              </div>
+
+              {chargesLoading ? (
+                <p className="text-xs" style={{ color: "var(--muted-text)" }}>Cargando cargos…</p>
+              ) : (
+                <div className="space-y-2">
+                  {charges.map((c) => (
+                    <div
+                      key={c.id}
+                      className={`flex items-center gap-3 p-3 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/10 border-dark-border'}`}
+                    >
+                      <input
+                        type="text"
+                        value={c.nombre}
+                        onChange={(e) => handleChargeLocalChange(c.id, { nombre: e.target.value })}
+                        onBlur={(e) => persistCharge(c.id, { nombre: e.target.value.trim() || "Nuevo Cargo" })}
+                        placeholder="Nombre del cargo"
+                        className={`flex-1 rounded-lg px-3 py-2 text-sm outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
+                        style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
+                      />
+                      <input
+                        type="text"
+                        value={formatInputMoney(Math.round(c.monto))}
+                        onChange={(e) => handleChargeLocalChange(c.id, { monto: parseInputMoney(e.target.value) })}
+                        onBlur={(e) => persistCharge(c.id, { monto: parseInputMoney(e.target.value) })}
+                        className={`w-40 rounded-lg px-3 py-2 font-mono text-sm text-right outline-none border ${theme === 'light' ? 'border-slate-300' : 'border-dark-border'}`}
+                        style={{ background: "var(--input-bg)", color: "var(--input-text)" }}
+                      />
+                      <button
+                        onClick={() => setConfirmDeleteChargeId(c.id)}
+                        className="p-2 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        title="Eliminar cargo"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {charges.length === 0 && (
+                    <p className="text-xs italic" style={{ color: "var(--muted-text)" }}>
+                      No hay cargos cargados. Usa &quot;+ Nuevo Cargo&quot; para agregar el primero (ej: Logística, Combustible, Set y Pisos…).
+                    </p>
+                  )}
+
+                  <button
+                    onClick={handleAddCharge}
+                    className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-dashed transition-colors cursor-pointer text-corporate-blue border-corporate-blue/40 hover:bg-corporate-blue/10"
+                  >
+                    <Plus className="w-4 h-4" /> Nuevo Cargo
+                  </button>
+
+                  <div className={`flex justify-between items-center p-4 rounded-xl border font-bold ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-slate-900/30 border-dark-border'}`}>
+                    <span style={{ color: "var(--heading-text)" }}>Total Cargos Logística (Neto)</span>
+                    <span className="font-mono text-corporate-orange">{fmt(totalCargosLogisticaNeto)}</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -622,6 +787,14 @@ export default function CalculadoraModal({ isOpen, onClose, initialVehicleName, 
         </div>
 
       </div>
+
+      {confirmDeleteChargeId && (
+        <ConfirmModal
+          message="¿Eliminar este cargo de logística? Se quitará para todas las cotizaciones que usen el cotizador."
+          onConfirm={() => handleDeleteCharge(confirmDeleteChargeId)}
+          onCancel={() => setConfirmDeleteChargeId(null)}
+        />
+      )}
     </div>
   );
 }
