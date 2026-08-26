@@ -689,6 +689,19 @@ model AiChatConfig {
   updatedAt    DateTime @updatedAt @default(now())
 }
 
+// Cargos de logística/preparación (traslado, combustible, set y pisos, revisión
+// pre-compra, etc.) que se trasladan al cliente sumándolos al precio final del
+// vehículo en el Cotizador de Precios. Lista global editable ("+ Nuevo Cargo"):
+// queda guardada hasta que el usuario la actualice, no es por vehículo/cotización.
+model LogisticsCharge {
+  id        String   @id @default(uuid())
+  nombre    String
+  monto     Float    @default(0) // Neto CLP
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Agreement {
   id          String   @id @default(uuid())
   name        String   @unique
