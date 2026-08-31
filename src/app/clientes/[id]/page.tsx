@@ -201,6 +201,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ id: str
             status: q.stage,           // vigente | compra_real | rechazada | vencida
             stage: q.stage,
             statusLabel: q.stage,
+            salesStage: q.salesStage,  // etapa del pipeline (Contacto Inicial…Cierre) — no pisar con undefined
             sentAt: live?.sentAt ?? null,
             date: q.date,
             dateISO: q.dateISO,
@@ -787,6 +788,7 @@ const [projectSearch, setProjectSearch] = useState("");
               status: q.stage,
               stage: q.stage,
               statusLabel: q.stage,
+              salesStage: q.salesStage,  // etapa del pipeline (Contacto Inicial…Cierre) — no pisar con undefined
               liveStatus: live?.status ?? null,
               date: q.date,
               dateISO: q.dateISO,

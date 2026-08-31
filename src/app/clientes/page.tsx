@@ -15,6 +15,7 @@ import DeletionRequestModal from "@/components/DeletionRequestModal";
 import PortfolioTransferModal from "@/components/PortfolioTransferModal";
 import BulkAgreementModal from "@/components/BulkAgreementModal";
 import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/context/PermissionsContext";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -248,6 +249,7 @@ function RowPanel({ client, onClose, currentUserId, onRegistered }: { client: an
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function ClientesPage() {
   const { user } = useAuth();
+  const { can } = usePermissions();
   const isAdminOrJefatura = user?.role === "Administrador" || user?.role === "Jefatura";
   const canBulkActions    = isAdminOrJefatura;
   // La atribución "Reasignar Carteras" otorga acceso a reasignar aunque el usuario
@@ -462,21 +464,25 @@ export default function ClientesPage() {
             <RefreshCw className={`w-4 h-4 text-corporate-blue ${isRefreshing ? "animate-spin" : ""}`} />
             Actualizar
           </button>
-          {isAdminOrJefatura ? (
-            <button onClick={() => downloadExcel(filterSellerId || undefined)} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-              <Download className="w-4 h-4 text-green-400" />
-              {filterSellerId ? "Descargar cartera vendedor" : "Descargar cartera completa"}
-            </button>
-          ) : (
-            <button onClick={() => downloadExcel(user?.id)} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
-              <Download className="w-4 h-4 text-green-400" />
-              Descargar mi cartera
+          {can("clientes", "export") && (
+            isAdminOrJefatura ? (
+              <button onClick={() => downloadExcel(filterSellerId || undefined)} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+                <Download className="w-4 h-4 text-green-400" />
+                {filterSellerId ? "Descargar cartera vendedor" : "Descargar cartera completa"}
+              </button>
+            ) : (
+              <button onClick={() => downloadExcel(user?.id)} className="px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2" style={{ background: "var(--card-bg)", color: "var(--heading-text)", border: "1px solid var(--card-border)" }}>
+                <Download className="w-4 h-4 text-green-400" />
+                Descargar mi cartera
+              </button>
+            )
+          )}
+          {can("clientes", "create") && (
+            <button onClick={() => { setEditingClient(null); setIsModalOpen(true); }} className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2">
+              <Plus className="w-5 h-5" />
+              Nuevo Cliente
             </button>
           )}
-          <button onClick={() => { setEditingClient(null); setIsModalOpen(true); }} className="px-5 py-2.5 bg-corporate-blue hover:bg-corporate-blueDark text-white rounded-lg font-medium shadow-[0_0_15px_rgba(0,77,230,0.4)] transition-all flex items-center gap-2">
-            <Plus className="w-5 h-5" />
-            Nuevo Cliente
-          </button>
         </div>
       </div>
 

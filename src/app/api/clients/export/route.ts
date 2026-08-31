@@ -1,17 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import * as XLSX from "xlsx";
+import { requirePermission } from "@/lib/server-auth";
+import { getAccessibleUserIds } from "@/lib/permissions";
 
 // GET /api/clients/export?sellerId=xxx  (admin: filtra por vendedor; sin param: todos)
 export async function GET(request: NextRequest) {
   try {
+    const authResult = await requirePermission(request, "clientes", "export");
+    if ("error" in authResult) return authResult.error;
+    const authUser = authResult.user;
+    const { ownOnly, teamOnly } = authResult.permissions;
+
     const { searchParams } = new URL(request.url);
-    const sellerId = searchParams.get("sellerId");
+    let sellerId = searchParams.get("sellerId");
+
+    const accessibleIds = await getAccessibleUserIds(authUser.id, ownOnly, teamOnly);
+
+    if (accessibleIds !== null) {
+      if (sellerId && !accessibleIds.includes(sellerId)) {
+        return NextResponse.json(
+          { error: "No dispones de permisos para exportar la cartera de este vendedor" },
+          { status: 403 }
+        );
+      }
+      if (!sellerId && ownOnly) {
+        sellerId = authUser.id;
+      }
+    }
 
     let portfolioNames: string[] | null = null;
     if (sellerId) {
       const portfolios = await prisma.portfolio.findMany({
         where: { ownerId: sellerId },
+        select: { name: true },
+      });
+      portfolioNames = portfolios.map((p) => p.name);
+    } else if (accessibleIds !== null) {
+      const portfolios = await prisma.portfolio.findMany({
+        where: { ownerId: { in: accessibleIds } },
         select: { name: true },
       });
       portfolioNames = portfolios.map((p) => p.name);

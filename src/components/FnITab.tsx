@@ -288,12 +288,12 @@ export default function FnITab({ clientId }: { clientId: string }) {
       case "Aprobado":
       case "Aprobación Instantánea":
       case "Cursado":
-        return <span className="px-2 py-1 bg-green-500/10 text-green-400 border border-green-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+        return <span className="inline-block px-2 py-1 bg-green-500/10 text-green-400 border border-green-500/20 rounded text-[10px] uppercase font-bold tracking-wider whitespace-nowrap">{status}</span>;
       case "Rechazado":
       case "Caducado":
-        return <span className="px-2 py-1 bg-red-500/10 text-red-400 border border-red-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+        return <span className="inline-block px-2 py-1 bg-red-500/10 text-red-400 border border-red-500/20 rounded text-[10px] uppercase font-bold tracking-wider whitespace-nowrap">{status}</span>;
       default:
-        return <span className="px-2 py-1 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded text-[10px] uppercase font-bold tracking-wider">{status}</span>;
+        return <span className="inline-block px-2 py-1 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded text-[10px] uppercase font-bold tracking-wider whitespace-nowrap">{status}</span>;
     }
   };
 
