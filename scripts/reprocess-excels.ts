@@ -150,14 +150,14 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
                           prof_t2: parseFloat(rowStellantis[6])||0,
                           noprof_t1: parseFloat(rowStellantis[7])||0,
                           noprof_t2: parseFloat(rowStellantis[8])||0,
-                          gc: parseFloat(rowStellantis[10])||0
+                          gc: parseFloat(rowStellantis[9])||0
                       },
                       red: {
                           prof_t1: parseFloat(rowRed[5])||0,
                           prof_t2: parseFloat(rowRed[6])||0,
                           noprof_t1: parseFloat(rowRed[7])||0,
                           noprof_t2: parseFloat(rowRed[8])||0,
-                          gc: parseFloat(rowRed[10])||0
+                          gc: parseFloat(rowRed[9])||0
                       }
                   };
               }
