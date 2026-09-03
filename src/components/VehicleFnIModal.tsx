@@ -82,7 +82,7 @@ export default function VehicleFnIModal({ isOpen, onClose, onSave, initialData, 
 
   return (
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+      <div
         className="w-full max-w-lg rounded-2xl flex flex-col shadow-2xl overflow-hidden relative"
         style={{ background: "var(--card-bg)", color: "var(--card-text)", border: "1px solid var(--card-border)" }}
       >
