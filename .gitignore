@@ -50,13 +50,14 @@ prisma/dev.db-journal
 prisma/seed-data/vehicles-snapshot.json
 
 # Logs y archivos transitorios del proyecto
-dev.log
-tunnel.log
-tunnel.out.log
+*.log
+*.tmp
 diff.txt
 first_commit_page.tsx
 original_page.tsx
 cleanup.js
+graphify-out/
+output/
 
 # Playwright test artifacts
 /test-results
