@@ -280,7 +280,7 @@ function parseDiscountFile(wb: XLSX.WorkBook): Record<string, any> {
 
 // ── POST: upload Excel ────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const authResult = await requirePermission(req as any, "inventario", "create");
+  const authResult = await requirePermission(req as any, "config_precios", "create");
   if ("error" in authResult) return authResult.error;
 
   try {
@@ -472,7 +472,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const authResult = await requirePermission(request as any, "inventario", "delete");
+  const authResult = await requirePermission(request as any, "config_precios", "delete");
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(request.url);
